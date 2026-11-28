@@ -28,19 +28,27 @@ export async function POST(req: NextRequest) {
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const body = await req.json()
-  const name = typeof body.name === 'string' ? body.name.trim().toLowerCase() : ''
-  if (!name) return NextResponse.json({ error: 'name requis' }, { status: 400 })
 
-  const tag = await prisma.tag.upsert({
-    where: { name_userId: { name, userId } },
-    create: {
-      name,
-      userId,
-      ...(typeof body.category === 'string' ? { category: body.category } : {}),
-      ...(typeof body.color === 'string' ? { color: body.color } : {}),
-    },
-    update: {},
-  })
+  // 0.2 lot 3 (28/11) : `tagId` lie à un tag EXISTANT du membre, sans repasser
+  // par le nom (un tag « TP » venu de l'extension ne doit pas engendrer un « tp »).
+  let tag
+  if (typeof body.tagId === 'string' && body.tagId) {
+    tag = await prisma.tag.findFirst({ where: { id: body.tagId, userId } })
+    if (!tag) return NextResponse.json({ error: 'tag introuvable' }, { status: 404 })
+  } else {
+    const name = typeof body.name === 'string' ? body.name.trim().toLowerCase() : ''
+    if (!name) return NextResponse.json({ error: 'name requis' }, { status: 400 })
+    tag = await prisma.tag.upsert({
+      where: { name_userId: { name, userId } },
+      create: {
+        name,
+        userId,
+        ...(typeof body.category === 'string' ? { category: body.category } : {}),
+        ...(typeof body.color === 'string' ? { color: body.color } : {}),
+      },
+      update: {},
+    })
+  }
 
   let linkedNotes = 0
   let linkedMessages = 0
@@ -51,7 +59,9 @@ export async function POST(req: NextRequest) {
     const owned = await prisma.note.findMany({ where: { id: { in: noteIds }, userId }, select: { id: true } })
     if (owned.length > 0) {
       const res = await prisma.noteTag.createMany({
-        data: owned.map(n => ({ noteId: n.id, tagId: tag.id })),
+        // origine 'journal' : la resynchro de l'extension, qui remplace les
+        // tags de note qu'ELLE a posés, ne touche plus à ceux-ci (28/11).
+        data: owned.map(n => ({ noteId: n.id, tagId: tag.id, origine: 'journal' })),
         skipDuplicates: true,
       })
       linkedNotes = res.count

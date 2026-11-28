@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/db'
 import CanvasShell from '@/components/CanvasShell'
 import ConceptsEmergence, { ConceptStat } from '@/components/ConceptsEmergence'
+import { reperesDesNotes } from '@/lib/concepts/suggestions-pur'
 
 // Toujours frais : les concepts émergent à mesure que tu tagues et juges.
 export const dynamic = 'force-dynamic'
@@ -17,7 +18,7 @@ export default async function ConceptsPage() {
   if (!user) redirect('/auth')
   const userId = user.id
 
-  const [tags, annotations] = await Promise.all([
+  const [tags, annotations, notesCapturees] = await Promise.all([
     prisma.tag.findMany({
       where: { userId },
       include: {
@@ -26,7 +27,13 @@ export default async function ConceptsPage() {
       },
     }),
     prisma.annotation.findMany({ where: { userId }, select: { grade: true, noteId: true } }),
+    // 0.2 lot 3 : ce que la capture IA a repéré dans SES notes.
+    prisma.note.findMany({
+      where: { userId, deletedAt: null, concepts: { isEmpty: false } },
+      select: { id: true, concepts: true },
+    }),
   ])
+  const reperes = reperesDesNotes(notesCapturees, tags.map(t => t.name))
 
   // noteId → ensemble des tags présents sur cette note (via tag de note OU tag de bloc)
   const noteIdsByTag = new Map<string, Set<string>>()
@@ -73,7 +80,7 @@ export default async function ConceptsPage() {
 
   return (
     <CanvasShell user={{ email: user.email ?? '', name: user.user_metadata?.full_name ?? '' }}>
-      <ConceptsEmergence concepts={stats} totalJudged={totalJudged} />
+      <ConceptsEmergence concepts={stats} totalJudged={totalJudged} reperes={reperes} />
     </CanvasShell>
   )
 }

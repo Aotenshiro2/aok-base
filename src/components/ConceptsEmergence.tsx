@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Lightbulb, ChevronRight } from 'lucide-react'
+import ConceptsReperes, { type Repere } from './ConceptsReperes'
 
 export type ConceptStat = {
   id: string
@@ -47,7 +48,7 @@ function GradeLean({ grades }: { grades: Record<string, number> }) {
   )
 }
 
-export default function ConceptsEmergence({ concepts, totalJudged }: { concepts: ConceptStat[]; totalJudged: number }) {
+export default function ConceptsEmergence({ concepts, totalJudged, reperes = [] }: { concepts: ConceptStat[]; totalJudged: number; reperes?: Repere[] }) {
   const [filtre, setFiltre] = useState<string | null>(null)
 
   // 0.2 — le filtre ne connaît AUCUNE catégorie à l'avance : il lit celles qui
@@ -68,7 +69,10 @@ export default function ConceptsEmergence({ concepts, totalJudged }: { concepts:
         <div className="text-center">
           <div className="text-5xl mb-4 opacity-30">🏷️</div>
           <p className="text-sm mb-1" style={{ color: 'var(--node-title)' }}>Aucun concept pour l&apos;instant</p>
-          <p className="text-xs max-w-xs mx-auto" style={{ color: 'var(--node-meta)' }}>Tague tes blocs et tes notes (market shift, IOF, session…) : les contextes récurrents apparaîtront ici.</p>
+          <p className="text-xs max-w-xs mx-auto mb-6" style={{ color: 'var(--node-meta)' }}>Tague tes blocs et tes notes (market shift, IOF, session…) : les contextes récurrents apparaîtront ici.</p>
+          <div className="max-w-xl mx-auto px-4 text-left">
+            <ConceptsReperes reperes={reperes} />
+          </div>
         </div>
       </div>
     )
@@ -87,6 +91,9 @@ export default function ConceptsEmergence({ concepts, totalJudged }: { concepts:
             Les contextes et variantes qui reviennent le plus. À mesure que tu juges A/B/C, chacun révèle s&apos;il te mène plutôt vers du A ou du C — <span style={{ color: 'var(--node-title)' }}>pas ceux que tu penses, ceux que tes notes confirment.</span>
           </p>
         </div>
+
+        {/* Lot 3 : ce que la capture a vu et qu'il n'a pas encore en concept */}
+        <ConceptsReperes reperes={reperes} />
 
         {/* Réalité des données : la tendance a besoin de jugements */}
         {totalJudged < 15 && (

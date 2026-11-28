@@ -209,9 +209,11 @@ export async function POST(req: NextRequest) {
   // Tags au niveau note (NoteTag) — même taxonomie Tag que les messages.
   // Sync extension = source de vérité : on remplace l'état complet (un tag retiré
   // dans l'extension disparaît aussi du journal).
+  // 28/11 : seulement les liens posés PAR l'extension. Ceux confirmés dans le
+  // journal (origine 'journal', lot 3 du 0.2) ne sont pas à elle, ils restent.
   if (source === 'extension' && Array.isArray(tags)) {
     const cleanTags = tags.filter((t: unknown): t is string => typeof t === 'string' && t.trim().length > 0)
-    await prisma.noteTag.deleteMany({ where: { noteId: note.id } })
+    await prisma.noteTag.deleteMany({ where: { noteId: note.id, origine: 'extension' } })
     for (const tagName of cleanTags) {
       const tag = await prisma.tag.upsert({
         where: { name_userId: { name: tagName, userId } },

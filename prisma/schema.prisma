@@ -292,9 +292,14 @@ model CollectionNote {
 }
 
 model NoteTag {
-  noteId String
-  tagId  String
-  note   Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  noteId  String
+  tagId   String
+  // Qui a posé le lien (28/11/2026, migration 20261128200000_journal_notetag_origine) :
+  // 'extension' (défaut, et toutes les lignes d'avant) ou 'journal'. La resynchro
+  // de l'extension ne remplace que les siens ; un lien confirmé dans le journal
+  // (lot 3 du 0.2, groupe promu en concept) survit.
+  origine String @default("extension")
+  note  Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
   tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
 
   @@id([noteId, tagId])

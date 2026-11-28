@@ -4,6 +4,8 @@ import { prisma } from '@/lib/db'
 import CanvasShell from '@/components/CanvasShell'
 import ConceptStudy, { type DonneesConcept } from '@/components/ConceptStudy'
 import { parseBlockContent } from '@/lib/utils'
+import { compterLettres, frictionCollective, frictionsDuMembre, type FrictionCollective } from '@/lib/concepts/friction-pur'
+import { LONGUEUR_MIN_TEXTE, suggererNotes } from '@/lib/concepts/suggestions-pur'
 
 // Toujours frais : un tag posé il y a dix secondes doit apparaître ici.
 export const dynamic = 'force-dynamic'
@@ -64,7 +66,7 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
 
   const annotations = await prisma.annotation.findMany({
     where: { userId, noteId: { in: [...seanceParId.keys()] } },
-    select: { noteId: true, grade: true, causeCategory: true },
+    select: { id: true, noteId: true, grade: true, phrase: true, causeCategory: true, createdAt: true },
   })
 
   // ── Les chiffres ──────────────────────────────────────────────────────────
@@ -86,11 +88,12 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     }
   }
 
-  const notation = { A: 0, B: 0, C: 0 } as Record<string, number>
+  // Par LETTRE : 'C-' et 'B+' comptent (nuances 1.8.6). Jusqu'au 28/11 cette
+  // page lisait la note exacte et ignorait toutes les notes nuancées.
+  const notation = compterLettres(annotations.map(a => a.grade))
   const causes = { technique: 0, connaissance: 0, emotionnel: 0 } as Record<string, number>
   const gradesParSeance = new Map<string, string[]>()
   for (const a of annotations) {
-    if (notation[a.grade] !== undefined) notation[a.grade]++
     if (a.causeCategory && causes[a.causeCategory] !== undefined) causes[a.causeCategory]++
     if (a.noteId) {
       if (!gradesParSeance.has(a.noteId)) gradesParSeance.set(a.noteId, [])
@@ -182,6 +185,7 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
   })
   const membres = new Set(memeConcept.map(t => t.userId))
   let notationCollective: { A: number; B: number; C: number } | null = null
+  let frictionBase: FrictionCollective | null = null
   if (membres.size >= SEUIL_NOTATION) {
     const seancesCollectives = new Set<string>()
     for (const t of memeConcept) {
@@ -190,12 +194,63 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     }
     const annosCollectives = await prisma.annotation.findMany({
       where: { noteId: { in: [...seancesCollectives] }, note: { deletedAt: null } },
-      select: { grade: true }, // ← rien d'autre ne doit jamais être sélectionné ici
+      // ← rien d'autre ne doit jamais être sélectionné ici : ni phrase, ni noteId.
+      // userId ne sert qu'à compter les membres distincts et ne sort pas de la page.
+      select: { userId: true, grade: true, causeCategory: true },
     })
-    const c = { A: 0, B: 0, C: 0 } as Record<string, number>
-    for (const a of annosCollectives) if (c[a.grade] !== undefined) c[a.grade]++
-    notationCollective = { A: c.A, B: c.B, C: c.C }
+    const c = compterLettres(annosCollectives.map(a => a.grade))
+    notationCollective = { A: c.A, B: c.B, C: c.C + c.D }
+    frictionBase = frictionCollective(annosCollectives)
   }
+
+  // ── La friction de CE membre (lot 5, SPEC §11.8) ─────────────────────────
+  // Sans aucun seuil : ce sont ses propres jugements, avec sa propre phrase.
+  const sesFrictions = frictionsDuMembre(annotations)
+  const friction: DonneesConcept['friction'] = {
+    causeDominante: sesFrictions.causeDominante,
+    lignes: sesFrictions.frictions.map(f => {
+      const s = f.noteId ? seanceParId.get(f.noteId) : undefined
+      return {
+        id: f.id, grade: f.grade, phrase: f.phrase, cause: f.cause,
+        seanceId: s?.id ?? null, seanceTitre: s?.title ?? null,
+        date: jour(new Date(f.horodatage)),
+      }
+    }),
+    collective: frictionBase,
+  }
+
+  // ── Lot 3 : les notes qui en parlent sans le lien ────────────────────────
+  // La capture IA a déjà lu ses notes (Note.concepts[]) ; le mot écrit en toutes
+  // lettres compte aussi. Il confirme d'un clic, il ne saisit rien.
+  const [sesNotes, blocsQuiMentionnent] = await Promise.all([
+    prisma.note.findMany({
+      where: { userId, deletedAt: null },
+      select: { id: true, title: true, concepts: true, createdAt: true, firstSyncAt: true },
+    }),
+    tag.name.trim().length >= LONGUEUR_MIN_TEXTE
+      ? prisma.message.findMany({
+          where: { note: { userId, deletedAt: null }, content: { contains: tag.name.trim(), mode: 'insensitive' } },
+          select: { noteId: true, content: true, type: true },
+          take: 300,
+        })
+      : Promise.resolve([] as { noteId: string; content: string; type: string }[]),
+  ])
+  const textesParNote = new Map<string, string[]>()
+  for (const b of blocsQuiMentionnent) {
+    const { text } = parseBlockContent(b.content, b.type)
+    if (!text) continue
+    if (!textesParNote.has(b.noteId)) textesParNote.set(b.noteId, [])
+    textesParNote.get(b.noteId)!.push(text)
+  }
+  const suggestions = suggererNotes(
+    tag.name,
+    sesNotes.map(n => ({
+      id: n.id, titre: n.title, concepts: n.concepts,
+      textes: textesParNote.get(n.id) ?? [],
+      horodatage: (n.createdAt ?? n.firstSyncAt).getTime(),
+    })),
+    idsSeances,
+  ).map(s => ({ id: s.id, titre: s.titre, raison: s.raison, date: jour(new Date(s.horodatage)) }))
 
   // ── La fiche du concept (lot 5) ──────────────────────────────────────────
   // Clé = le nom normalisé, pas le tagId : la fiche vaut pour tous ceux qui
@@ -212,7 +267,7 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     // c'est ce qui la rend relisable par Brice — mais l'ORDRE des tips dépend de
     // ce que CE membre a posé. Qui collectionne les C sur ce concept voit d'abord
     // l'erreur fréquente ; qui aligne les A voit d'abord le geste juste.
-    const enPeine = notation.C > notation.A
+    const enPeine = notation.C + notation.D > notation.A
     const ordonnes = [...tips].sort((a, b) => {
       const poids = (t: Tip) => (enPeine ? (t.angle === 'friction' ? 0 : 1) : (t.angle === 'geste' ? 0 : 1))
       return poids(a) - poids(b)
@@ -228,6 +283,8 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
 
   const donnees: DonneesConcept = {
     fiche,
+    friction,
+    suggestions,
     collectif: {
       membres: membres.size >= SEUIL_MEMBRES ? membres.size : null,
       notation: notationCollective,
@@ -241,7 +298,10 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
       blocs: [...blocsTexteParSeance.values()].reduce((n, l) => n + l.length, 0),
       captures: captures.length,
       resultats,
-      notation: { A: notation.A, B: notation.B, C: notation.C },
+      // Le D n'apparaît que s'il existe (opt-in extension, 24/09).
+      notation: notation.D > 0
+        ? { A: notation.A, B: notation.B, C: notation.C, D: notation.D }
+        : { A: notation.A, B: notation.B, C: notation.C },
       causes: { technique: causes.technique, connaissance: causes.connaissance, emotionnel: causes.emotionnel },
     },
   }

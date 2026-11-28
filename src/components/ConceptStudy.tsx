@@ -28,7 +28,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Images, FileText, TrendingUp, Maximize2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { ArrowLeft, Images, FileText, TrendingUp, Maximize2, AlertTriangle, Link2, Check } from 'lucide-react'
 import ImageLightbox from './ImageLightbox'
 
 export type DonneesConcept = {
@@ -61,10 +62,28 @@ export type DonneesConcept = {
     corrigee: boolean
     cadre: 'geste' | 'friction'
   } | null
+  /** La couche friction (lot 5, SPEC §11.8). `lignes` = SES jugements C/D, avec
+   *  sa phrase : sa donnée, aucun seuil. `collective` = des NOMBRES, null sous
+   *  3 membres distincts qui ont noté C sur ce concept. */
+  friction: {
+    causeDominante: 'technique' | 'connaissance' | 'emotionnel' | null
+    lignes: {
+      id: string; grade: string; phrase: string
+      cause: 'technique' | 'connaissance' | 'emotionnel' | null
+      seanceId: string | null; seanceTitre: string | null; date: string | null
+    }[]
+    collective: {
+      membres: number; jugements: number
+      causes: { technique: number; connaissance: number; emotionnel: number }
+      causeDominante: 'technique' | 'connaissance' | 'emotionnel' | null
+    } | null
+  }
+  /** Lot 3 : ses notes qui parlent du concept sans le porter. Un clic les lie. */
+  suggestions: { id: string; titre: string; raison: 'capture' | 'texte'; date: string | null }[]
   stats: {
     seances: number; blocs: number; captures: number
     resultats: { gain: number; perte: number; be: number }
-    notation: { A: number; B: number; C: number }
+    notation: Record<string, number>
     causes: { technique: number; connaissance: number; emotionnel: number }
   }
 }
@@ -130,8 +149,78 @@ function Repartition({ titre, chemin, parts, couleurs }: {
   )
 }
 
+const NOM_CAUSE_MINUSCULE: Record<string, string> = { technique: 'technique', connaissance: 'de connaissance', emotionnel: 'émotionnelle' }
+
+/** Lot 3 : lier une note au concept d'un clic. Lien de NOTE, jamais de bloc :
+ *  les blocs d'une note de l'extension sont remplacés à chaque resynchro. */
+function Suggestions({ tagId, suggestions }: { tagId: string; suggestions: DonneesConcept['suggestions'] }) {
+  const router = useRouter()
+  const [liees, setLiees] = useState<Set<string>>(new Set())
+  const [enCours, setEnCours] = useState<string | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
+
+  async function lier(noteId: string) {
+    setEnCours(noteId)
+    setErreur(null)
+    try {
+      const r = await fetch('/api/tags', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tagId, noteIds: [noteId] }),
+      })
+      if (!r.ok) throw new Error(String(r.status))
+      setLiees(prev => new Set(prev).add(noteId))
+      router.refresh()
+    } catch {
+      setErreur('Le lien n’a pas pu être posé. Réessaie dans un instant.')
+    } finally {
+      setEnCours(null)
+    }
+  }
+
+  return (
+    <div className="mt-8">
+      <div className="flex items-center gap-2 mb-1">
+        <Link2 size={16} style={{ color: 'var(--node-title)' }} />
+        <h2 className="text-sm font-semibold" style={{ color: 'var(--node-title)' }}>Tes notes qui en parlent</h2>
+        <span className="text-[11px]" style={{ color: 'var(--node-meta)' }}>{suggestions.length}</span>
+      </div>
+      <p className="text-[12px] mb-3" style={{ color: 'var(--node-meta)' }}>
+        Elles parlent de ce concept sans y être reliées. Un clic suffit.
+      </p>
+      <div className="space-y-2">
+        {suggestions.map(s => {
+          const faite = liees.has(s.id)
+          return (
+            <div key={s.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
+              <div className="flex-1 min-w-0">
+                <Link href={`/notes/${s.id}`} className="block text-[13px] font-medium truncate hover:underline" style={{ color: 'var(--node-title)' }}>
+                  {s.titre}
+                </Link>
+                <p className="text-[11px]" style={{ color: 'var(--node-meta)' }}>
+                  {s.raison === 'capture' ? 'Repéré par la capture' : 'Le mot est écrit dans la note'}
+                  {s.date ? ` · ${s.date}` : ''}
+                </p>
+              </div>
+              <button
+                onClick={() => lier(s.id)}
+                disabled={faite || enCours !== null}
+                className="flex-shrink-0 text-[12px] font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5 disabled:opacity-60"
+                style={{ background: faite ? 'transparent' : 'var(--node-title)', color: faite ? '#22c55e' : 'var(--node-bg)', border: faite ? '1px solid #22c55e' : 'none' }}
+              >
+                {faite ? <><Check size={12} /> Reliée</> : enCours === s.id ? 'Un instant' : 'Relier'}
+              </button>
+            </div>
+          )
+        })}
+      </div>
+      {erreur && <p className="text-[12px] mt-2" style={{ color: '#ef4444' }}>{erreur}</p>}
+    </div>
+  )
+}
+
 export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
-  const { tag, seances, captures, voisins, stats, collectif, fiche } = donnees
+  const { tag, seances, captures, voisins, stats, collectif, fiche, friction, suggestions } = donnees
   const [agrandie, setAgrandie] = useState<string | null>(null)
 
   const seancesAvecTexte = seances.filter(s => s.blocsTexte.length > 0)
@@ -184,6 +273,46 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
                 <span key={k} className="text-[12px] px-3 py-1 rounded-full" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)', color: 'var(--node-preview)' }}>
                   {NOM_CAUSE[k]} <strong style={{ color: 'var(--node-title)' }}>{n}</strong>
                 </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ── Où tu butes (couche friction, SPEC §11.8) ────────────────────
+            SES jugements C/D sur les séances de ce concept, avec sa phrase.
+            Aucun seuil : c'est sa donnée. Le corpus montre le geste juste,
+            ceci montre l'endroit où il se cogne. */}
+        {friction.lignes.length > 0 && (
+          <div className="mb-8">
+            <div className="flex items-center gap-2 mb-1">
+              <AlertTriangle size={16} style={{ color: '#ef4444' }} />
+              <h2 className="text-sm font-semibold" style={{ color: 'var(--node-title)' }}>Où tu butes</h2>
+              <span className="text-[11px]" style={{ color: 'var(--node-meta)' }}>{friction.lignes.length}</span>
+            </div>
+            <p className="text-[12px] mb-3" style={{ color: 'var(--node-meta)' }}>
+              {friction.causeDominante
+                ? <>Sur ce concept, quand ça casse, la cause que tu relèves le plus souvent est <strong style={{ color: 'var(--node-title)' }}>{NOM_CAUSE_MINUSCULE[friction.causeDominante]}</strong>.</>
+                : <>Tes jugements C sur les séances de ce concept, avec ce que tu as écrit.</>}
+            </p>
+            <div className="space-y-2">
+              {friction.lignes.map(l => (
+                <div key={l.id} className="flex gap-2.5 rounded-xl px-3 py-2.5" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
+                  <span className="text-[10px] font-bold min-w-5 h-5 px-0.5 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${COULEUR_GRADE[l.grade[0]] ?? '#ef4444'}22`, color: COULEUR_GRADE[l.grade[0]] ?? '#ef4444' }}>
+                    {l.grade.replace('-', '−')}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] leading-relaxed" style={{ color: 'var(--node-preview)' }}>
+                      {l.phrase || <span style={{ color: 'var(--node-meta)' }}>Sans phrase.</span>}
+                    </p>
+                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--node-meta)' }}>
+                      {l.cause && <>{NOM_CAUSE[l.cause]} · </>}
+                      {l.seanceId
+                        ? <Link href={`/notes/${l.seanceId}`} className="hover:underline">{l.seanceTitre}</Link>
+                        : 'Séance'}
+                      {l.date && <> · {l.date}</>}
+                    </p>
+                  </div>
+                </div>
               ))}
             </div>
           </div>
@@ -290,6 +419,8 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
           </div>
         )}
 
+        {suggestions.length > 0 && <Suggestions tagId={tag.id} suggestions={suggestions} />}
+
         {/* ── Où aller ensuite ────────────────────────────────────────────── */}
         {voisins.length > 0 && (
           <div className="mt-10">
@@ -383,6 +514,16 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
               ) : (
                 <p className="text-[11px] mt-2" style={{ color: 'var(--node-meta)', opacity: 0.8 }}>
                   Pas encore assez de monde dessus pour qu&apos;une tendance collective veuille dire quelque chose.
+                </p>
+              )}
+              {/* Friction collective : des NOMBRES, à partir de 3 membres
+                  distincts qui ont noté C. Jamais une phrase, jamais un nom. */}
+              {collectif.notation && friction.collective && (
+                <p className="text-[12px] mt-3" style={{ color: 'var(--node-preview)' }}>
+                  <strong style={{ color: 'var(--node-title)' }}>{friction.collective.membres} membres</strong> ont noté C sur ce concept
+                  {friction.collective.causeDominante
+                    ? <>, et la cause qui revient le plus est <strong style={{ color: 'var(--node-title)' }}>{NOM_CAUSE_MINUSCULE[friction.collective.causeDominante]}</strong> ({friction.collective.causes[friction.collective.causeDominante]} sur {friction.collective.jugements}).</>
+                    : <> ({friction.collective.jugements} jugements), sans cause qui se détache.</>}
                 </p>
               )}
             </Tuile>

@@ -1,5 +1,56 @@
 # ETAT du journal d etudes
 
+## LE JOURNAL (PRODUIT) : ETAT REEL AU 28/11/2026 (verifie ce soir : depot, base en lecture seule)
+
+Ce fichier suit surtout la BASE COMMUNE (aok-base : Cockpit, Academie, bot, paiements). Cette section dit ou en
+est le PRODUIT, le Journal d'etudes. Feuille de route : ROADMAP.md, chantier : tete de TODO.md, plan : SPEC-second-cerveau.md §7-11.
+
+- Version affichee : 0.2 « Observer les concepts » (src/app/versions/versions.ts, MISE_A_JOUR 13/11). EN LIGNE sur
+  master : page /versions (db86624, 13/11) et la police retablie (7b5ca76, 14/11) ; les sections « PAGE /versions »
+  plus bas disent « NON pousse » : c'est perime, elles sont sur master. Dernier changement du Journal lui-meme en
+  ligne : ecran Mes trades et fiche d'un trade (767a1c1, 05/11). master = origin/master 6ca2701 (28/11, cockpit).
+- Lots du 0.2 en ligne : 0 (taxonomie), 1 (page /concepts/[tagId]), 2 (chiffres honnetes), 5 premiere marche
+  (« Dans la base ») et table ConceptFiche (2 fiches, amd et mss).
+- La matiere a monte depuis le 31/08 (base, 28/11) : 422 etiquettes, 790 liens note, 241 liens bloc, 451 notes dont
+  81 avec Note.concepts[] (1 sur 200 au 31/08), 134 notations, 10 membres actifs sur 60 jours (145 notes).
+  Notes presentes : A, A+, A-, B, B+, B-, C, C+, C- (aucun D). 52 concepts portent un C personnel, 0 n'a 3 membres
+  qui le notent C.
+- Migrations (dossier du workspace sites/Aoknowledgecom/supabase/migrations, 267 fichiers sur origin/master) :
+  l'historique Supabase n'enregistre que les migrations passees par l'outil (90 lignes, horodatage d'application,
+  pas celui du fichier) ; les autres ont ete appliquees en SQL direct. Pour le Journal, ConceptFiche
+  (20260901170000) est bien en base. Deux migrations en base ne sont pas sur origin/master :
+  cockpit_niveau_taux_depart_par_membre et cockpit_lives_ajoutes (28/11, branches du Cockpit non fusionnees).
+- Branche des worktrees : beaucoup de branches locales sans origin (journal-versions, journal-police : contenu
+  deja sur master, a nettoyer sur accord). Checkout principal apps/journal-d-etude : master en retard de 205.
+
+## JOURNAL 0.2 : COUCHE FRICTION ET LOT 3 (28/11/2026, Yume Orchestre, « Le journal. Pareil, il a la roadmap, on peut avancer dessus » ; branche journal-friction depuis origin/master 6ca2701, + branche journal-friction du workspace pour la migration ; NON en ligne)
+
+- Friction (SPEC §11.8, sans IA) : src/lib/concepts/friction-pur.ts. Page concept : « Ou tu butes » = SES notations
+  C/D sur les seances du concept, sa phrase, la cause, la seance ; sa cause dominante seulement si posee 2 fois et
+  strictement devant. Aucun seuil (sa donnee). « Dans la base » : friction collective en NOMBRES (membres, jugements,
+  cause dominante), seulement a partir de 3 membres DISTINCTS qui ont note C ; la lecture collective ne selectionne
+  que userId, grade, causeCategory (jamais la phrase). Muette aujourd'hui (0 concept au seuil), voulu.
+- Correctif : la page concept comptait la note exacte et ignorait les notes nuancees (C-, B+...) ; compterLettres.
+- Lot 3 (sans IA de plus) : src/lib/concepts/suggestions-pur.ts. Page concept « Tes notes qui en parlent » : notes du
+  membre non reliees dont Note.concepts[] contient le concept (capture), puis celles ou le mot est ecrit en mot
+  entier (titre ou bloc, 4 lettres au moins, sans accents ni casse), 8 au plus ; bouton « Relier » = lien de NOTE
+  (jamais de bloc : les blocs d'une note de l'extension sont remplaces a chaque resynchro). /concepts « Repere dans
+  tes notes » : concepts de la capture qui ne sont pas encore des tags, un clic cree le tag (sans categorie devinee)
+  et le relie a ses notes, puis ouvre sa page. C'est la porte des membres qui ne taguent jamais.
+- PIEGE TROUVE : POST /api/notes (synchro de l'extension) faisait noteTag.deleteMany sur TOUTE la note, donc un lien
+  pose dans le journal (lot 3, mais aussi « promouvoir un groupe en concept » depuis le 17/07) disparaissait a la
+  resynchro suivante. Correctif : colonne NoteTag.origine ('extension' par defaut, 'journal' pose par POST /api/tags),
+  la synchro ne supprime plus que origine 'extension'. POST /api/tags accepte aussi tagId (tag du membre, 404 sinon).
+- MIGRATION 20261128200000_journal_notetag_origine.sql (workspace, branche journal-friction) : additive (une colonne
+  avec defaut, une contrainte check, un commentaire), aucune donnee touchee, RLS inchangee. NON APPLIQUEE : refusee le
+  28/11 par le garde-fou du mode auto, attend Brice. ORDRE : migration d'abord, puis le code (sans la colonne,
+  « Relier » et la synchro de l'extension echoueraient ; le code en ligne aujourd'hui l'ignore sans dommage).
+  Conseils de securite Supabase avant : 10 types, aucun sur NoteTag ; a relire apres application.
+- Verifs : scripts/verifier-friction-concepts.mjs (12 blocs), tsc 0 erreur, eslint des fichiers touches 0, next build
+  OK (/concepts 4.7 kB, /concepts/[tagId] 6.92 kB). Pas fait : essai en navigateur connecte (il faut une session de
+  membre, et la colonne en base pour « Relier »).
+- Mise en ligne : feature nouvelle, reste sur sa branche ; push de master au go de Brice, APRES la migration.
+
 ## BLACK FRIDAY : BF26 AU PAIEMENT, PRIX MEMBRE ELARGI, PARTIES RESERVEES (27-28/11/2026 ; branche bf-paiements depuis origin/master 770aa89, poussee sur la branche SEULEMENT, PAS sur master : paiements, validation de Brice ; aucune migration)
 
 - BF26 (src/lib/code-promo-pur.ts) : sessions Checkout d'un module (corpsSession) et de Pilotage / Duo

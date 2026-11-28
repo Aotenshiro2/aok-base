@@ -127,15 +127,31 @@ pull` vide les clés sensibles), donc aucune génération automatisée depuis la
 machine. Les 2 fiches livrées ont été rédigées à la lecture du corpus, sourcées
 tip par tip — c'est ce que veut dire « sans mentir ».
 
+**Fait le 28/11/2026 (branche `journal-friction`, NON en ligne, voir `ETAT.md`) :**
+- [x] **Lot 5, couche friction, sans IA.** Mesure du 28/11 : 52 concepts portent
+      au moins un C personnel, AUCUN n'a 3 membres qui le notent C (2 en ont 2).
+      Donc : « Où tu butes » sur la page concept (ses C/D avec sa phrase, sa cause
+      dominante, aucun seuil) ; friction collective en NOMBRES dans « Dans la
+      base », à partir de 3 membres distincts (muette aujourd'hui, voulu).
+      Correctif au passage : la page concept ignorait les notes nuancées (C-, B+).
+- [x] **Lot 3, première marche, sans IA de plus.** Page concept : « Tes notes qui
+      en parlent » (Note.concepts[] de la capture, puis le mot en toutes lettres,
+      4 lettres au moins), un clic relie la NOTE. `/concepts` : « Repéré dans tes
+      notes », un clic crée le concept et le relie (porte des membres qui ne
+      taguent jamais). Lien protégé de la resynchro par `NoteTag.origine`
+      (migration additive, EN ATTENTE d'application).
+- [x] Curseur de `ROADMAP.md` : il pointait déjà sur 0.2.x (fait le 31/08).
+
 **Reste :**
-- [ ] **Lot 3 — faire monter les liens** (la lecture douce par l'IA). C'est lui
-      qui décide si le 0.2 sert à quelque chose : 54 captures liées sur ~930, et
-      3 membres actifs ne taguent jamais.
-- [ ] **Lot 5, couche friction** : elle vit déjà dans Postgres, donc aucune
-      ingestion à construire — à faire AVANT la couche corpus, qui est bloquée.
-- [ ] **Lot 4 — le graphe global**, en dernier.
-- [ ] Déplacer le curseur « ← EN COURS » de `ROADMAP.md`, qui pointe encore sur
-      0.1.x.
+- [ ] Appliquer la migration `20261128200000_journal_notetag_origine` (workspace,
+      branche `journal-friction`), puis aperçu, puis mise en ligne.
+- [ ] **Lot 3, la suite** : tag au moment de la notation (table concept ↔
+      segment de trade, sans clé étrangère) ; lecture douce par l'IA des blocs et
+      des captures (réutiliser le circuit de la capture, jamais un second).
+- [ ] **Lot 5, génération des tips friction** dans `ConceptFiche` (angle
+      'friction', la correction prime) : à brancher quand un concept atteindra
+      3 membres qui le notent C. Sans matière, elle ne génèrerait rien.
+- [ ] **Lot 4, le graphe global**, en dernier.
 
 ---
 
