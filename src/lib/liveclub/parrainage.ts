@@ -550,12 +550,16 @@ export async function parrainageApresRemboursement(evenement: unknown): Promise<
  * null = tables ou colonnes absentes (migrations 20261105120000 et
  * 20261105190000), ou base illisible : ni avertissement ni carte.
  */
-export async function lireEtatDeclaration(mois: string, db: Lecteur = prisma): Promise<EtatDeclaration | null> {
+export async function lireEtatDeclaration(mois: string, db: Lecteur = prisma, o: { payeJusquau?: Date } = {}): Promise<EtatDeclaration | null> {
+  // (28/11) payeJusquau : les seuls filleuls payes jusqu'a cet instant (le
+  // resume du matin compare le du de la veille et celui du jour).
+  const jusquau = o.payeJusquau ?? null
   try {
     const filleuls = await db.$queryRaw<{ filleul_id: string; parrain: string; prenom: string | null; commission: number; statut: FilleulDuMois['statut']; depense_id: string | null }[]>`
       select f.filleul_id::text as filleul_id, p.parrain, f.prenom, f.commission::float8 as commission, f.statut, f.depense_id::text as depense_id
       from public.cockpit_liveclub_filleuls f join public.cockpit_liveclub_parrains p on p.code_id = f.code_id
-      where f.mois = ${mois} order by f.paye_le`
+      where f.mois = ${mois} and (${jusquau}::timestamptz is null or f.paye_le <= ${jusquau}::timestamptz)
+      order by f.paye_le`
     const depenses = await db.$queryRaw<{ depense_id: string; montant: number; pose_le: Date }[]>`
       select depense_id::text as depense_id, montant::float8 as montant, pose_le from public.cockpit_depenses
       where parrainage_mois = ${mois} and retire_le is null order by pose_le desc limit 1`

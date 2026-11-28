@@ -68,6 +68,10 @@ import {
   ilYAMouvement, titreResume, composerResume, decouperResume, entreesHistoriqueResume, detailSuspens,
 } from '../src/lib/liveclub/resume-pur.ts'
 import {
+  TITRE_BLOC_ARGENT, TITRE_BLOC_DUS, joursCouverts, libelleFenetre, montantResume, totalParDevise, blocArgent, blocDus, blocAudience,
+  composerEntete, abonnesTikTokDe, totalKitDe, ventesSansAllerRetour,
+} from '../src/lib/liveclub/resume-entete-pur.ts'
+import {
   textePropre, identiteTelegram, ligneNom, cleNomDuJour, nomANoter, MAX_PSEUDO, MAX_NOM, MAX_MEMOIRE_NOMS,
   champsARafraichir, cleIdentite, identiteARelire, memoriserIdentite,
   PLAFOND_RELECTURES_PSEUDO, JOURS_RELECTURE_SANS_PSEUDO, JOURS_RELECTURE_PSEUDO,
@@ -2443,7 +2447,7 @@ test('resume : composition (une ligne par personne, rubriques vides omises, rien
   const texte = composerResume(evenements, personnes, { depuis: DEPUIS, jusqua: JUSQUA })
   const lignes = texte.split('\n')
   assert.equal(lignes[0], TITRE_RESUME)
-  assert.equal(TITRE_RESUME, 'Live Club, ce qui a bougé depuis hier')
+  assert.equal(TITRE_RESUME, 'Ce qui a bougé depuis hier')
   // Les rubriques dans l'ordre, toutes presentes ici (sauf « À contacter », 18/10 :
   // scripts/verifier-a-contacter.mjs la verifie ; et les emails qui ne sont pas
   // arrives, 31/10 : scripts/verifier-rebonds-email.mjs ; les parrainages,
@@ -2479,7 +2483,7 @@ test('resume : composition (une ligne par personne, rubriques vides omises, rien
   const double = composerResume([evenements[2], { ...evenements[2], quand: JUSQUA }], personnes, { depuis: DEPUIS, jusqua: JUSQUA })
   assert.equal(double.split('\n').filter(l => l.startsWith('- ')).length, 1)
   // Fenetre plus longue qu'un jour et demi (apres une coupure) : la date de depart.
-  assert.equal(titreResume('2026-10-11T07:00:00Z', JUSQUA), 'Live Club, ce qui a bougé depuis le 11 octobre 2026')
+  assert.equal(titreResume('2026-10-11T07:00:00Z', JUSQUA), 'Ce qui a bougé depuis le 11 octobre 2026')
   assert.equal(titreResume(DEPUIS, JUSQUA), TITRE_RESUME)
   if (process.env.MONTRER_RESUME === '1') console.log(`\n----- exemple de resume -----\n${texte}\n----- fin -----\n`)
 })
@@ -2885,6 +2889,128 @@ test('formation incluse : une seule adresse (l academie du site depuis le 18/10)
   const bienvenue = emails.slice(emails.indexOf('export function modeleBienvenue('), emails.indexOf('\n}\n', emails.indexOf('export function modeleBienvenue(')))
   assert.ok(bienvenue.includes('${URL_FORMATION_LIVECLUB}') && !bienvenue.includes('URL_FORMATION_EMAIL_BIENVENUE'))
   assert.match(bienvenue, /c'est pour la communauté ; les vidéos de formation incluses sont dans l'académie du site/)
+})
+
+// (28/11, Brice) La tete du resume : Argent, Dû ce mois, Audience (resume-entete-pur.ts).
+test('resume : tete Argent (zero, plusieurs ventes, Live Club non reliste, remboursement, litiges)', () => {
+  // Les jours couverts : la veille de Paris, ou plusieurs jours apres une coupure.
+  assert.deepEqual(joursCouverts('2026-11-27T07:13:53Z', '2026-11-28T07:13:48Z'), ['2026-11-27'])
+  assert.deepEqual(joursCouverts('2026-11-28T06:00:00Z', '2026-11-28T07:13:48Z'), ['2026-11-27'])
+  assert.deepEqual(joursCouverts('2026-11-25T07:00:00Z', '2026-11-28T07:00:00Z'), ['2026-11-25', '2026-11-26', '2026-11-27'])
+  assert.equal(libelleFenetre(['2026-11-27']), 'hier')
+  assert.equal(libelleFenetre(['2026-11-25', '2026-11-26', '2026-11-27']), 'depuis le 25/11')
+  assert.equal(montantResume(523000), '5 230 €')
+  assert.equal(montantResume(5940), '59,40 €')
+  assert.equal(montantResume(2500, 'usd'), '25 USD')
+  assert.equal(totalParDevise([]), '0 €')
+  assert.equal(totalParDevise([{ centimes: 2500, devise: 'USD' }]), '25 USD')
+  assert.equal(totalParDevise([{ centimes: 47800, devise: 'EUR' }, { centimes: 2500, devise: 'USD' }]), '478 € + 25 USD')
+  // PayPal : une conversion (+25 USD, -25 USD le meme jour) ou un essai rembourse aussitot n'est pas une vente.
+  const paypal = ventesSansAllerRetour([
+    { source: 'paypal', devise: 'USD', jour: '2026-11-21', centimes: 2500 },
+    { source: 'paypal', devise: 'USD', jour: '2026-11-21', centimes: -2500 },
+    { source: 'paypal', devise: 'EUR', jour: '2026-11-21', centimes: -2377 },
+    { source: 'paypal', devise: 'EUR', jour: '2026-11-08', centimes: 100 },
+    { source: 'paypal', devise: 'EUR', jour: '2026-11-08', centimes: -100 },
+    { source: 'stripe', devise: 'EUR', jour: '2026-11-08', centimes: 100 },
+    { source: 'stripe', devise: 'EUR', jour: '2026-11-27', centimes: 23900 },
+    { source: 'stripe', devise: 'EUR', jour: '2026-11-27', centimes: 23900 },
+  ])
+  assert.deepEqual(paypal.map(v => `${v.source} ${v.centimes}`), ['stripe 100', 'stripe 23900', 'stripe 23900'])
+  // Zero vente : la ligne de total seule, avec 0, et pas de mouvement.
+  const zero = blocArgent({ ventes: [], mois: [{ centimes: 523000, devise: 'EUR' }], remboursements: [], litiges: [], fenetre: 'hier' })
+  assert.equal(zero.texte, `${TITRE_BLOC_ARGENT}\nVentes : 0 hier, 0 € ; 5 230 € depuis le 1er`)
+  assert.equal(zero.mouvement, false)
+  // Plusieurs ventes : le total compte tout, les lignes taisent l'abonnement Live Club.
+  const deux = blocArgent({
+    ventes: [
+      { offreId: 'live-club', offre: 'Live Club', payeur: 'Paul Martin', centimes: 23900, devise: 'EUR' },
+      { offreId: 'formation-smart-money', offre: 'Formation Trader Autonome', payeur: 'Jean Dupont', centimes: 99700, devise: 'EUR' },
+      { offreId: null, offre: null, payeur: null, centimes: 5000, devise: 'EUR' },
+    ],
+    mois: [{ centimes: 523000, devise: 'EUR' }],
+    remboursements: [{ offre: 'Live Club', payeur: 'Luc', centimes: 9900, devise: 'EUR' }],
+    litiges: [
+      { genre: 'ouvert', statut: 'needs_response', offre: 'Live Club', payeur: 'Zoe', centimes: 9900, devise: 'eur' },
+      { genre: 'clos', statut: 'lost', offre: null, payeur: null, centimes: 9900, devise: 'eur' },
+    ],
+    fenetre: 'hier',
+  })
+  assert.deepEqual(deux.texte.split('\n'), [
+    'Argent',
+    'Ventes : 3 hier, 1 286 € ; 5 230 € depuis le 1er',
+    '- Formation Trader Autonome : Jean Dupont, 997 €',
+    '- Vente sans offre reconnue : payeur inconnu, 50 €',
+    '- Remboursement : Live Club, Luc, 99 €',
+    '- Litige ouvert : Live Club, Zoe, 99 €',
+    '- Litige clos, perdu : Vente sans offre reconnue, payeur inconnu, 99 €',
+  ])
+  assert.equal(deux.mouvement, true)
+  assert.ok(!/[–—]/.test(deux.texte))
+})
+
+test('resume : tete Dû ce mois (vide, zero omis, un du qui monte) et Audience', () => {
+  assert.equal(blocDus([], 'hier'), null)
+  assert.equal(blocDus([{ nom: 'Fab', genre: 'parrain', nombre: 0, centimes: 0, ajout: 0 }], 'hier'), null)
+  // Un du qui monte : la veille 1 live (75 €), le matin 2 lives (150 €, +75 € hier).
+  const veille = blocDus([{ nom: 'Adrien', genre: 'lives', nombre: 1, centimes: 7500, ajout: 0 }], 'hier')
+  assert.equal(veille.texte, `${TITRE_BLOC_DUS}\n- Adrien : 1 live, 75 € à date`)
+  assert.equal(veille.mouvement, false)
+  const matin = blocDus([
+    { nom: 'Nadège', genre: 'parrain', nombre: 0, centimes: 0, ajout: 0 },
+    { nom: 'Alex', genre: 'parrain', nombre: 3, centimes: 5940, ajout: 1980 },
+    { nom: 'Adrien', genre: 'lives', nombre: 2, centimes: 15000, ajout: 7500 },
+  ], 'hier')
+  assert.deepEqual(matin.texte.split('\n'), [
+    'Dû ce mois',
+    '- Adrien : 2 lives, 150 € à date (+75 € hier)',
+    '- Alex : 3 filleuls, 59,40 € à date (+19,80 € hier)',
+  ])
+  assert.equal(matin.mouvement, true)
+  // Audience : une ligne, l'ordre des canaux, canal sans releve omis, premier releve sans ecart.
+  assert.equal(blocAudience([]), null)
+  assert.equal(blocAudience([{ nom: 'Facebook', abonnes: 0, precedent: 0 }]), null)
+  const aud = blocAudience([
+    { nom: 'Newsletter', abonnes: 2345, precedent: 2337 },
+    { nom: 'YouTube', abonnes: 2100, precedent: 2070, surLaSemaine: true, ancien: true },
+    { nom: 'Instagram', abonnes: 1234, precedent: 1229 },
+    { nom: 'Facebook', abonnes: 812, precedent: 812 },
+    { nom: 'TikTok', abonnes: 3456, precedent: null },
+  ])
+  assert.equal(aud.texte, 'Audience\nAbonnés : Instagram 1 234 (+5), Facebook 812 (0), TikTok 3 456, YouTube 2 100 (+30 sur la semaine), Newsletter 2 345 (+8)')
+  assert.equal(aud.mouvement, true)
+  // Un ecart ancien (YouTube entre deux semaines) seul ne fait pas partir le resume.
+  assert.equal(blocAudience([{ nom: 'YouTube', abonnes: 2100, precedent: 2070, surLaSemaine: true, ancien: true }]).mouvement, false)
+  // La tete : blocs illisibles (null) omis ; zero partout = pas de mouvement.
+  const vide = composerEntete({ argent: null, dus: null, audience: null })
+  assert.deepEqual(vide, { blocs: [], mouvement: false })
+  const calme = composerEntete({
+    argent: { ventes: [], mois: [], remboursements: [], litiges: [], fenetre: 'hier' },
+    dus: [{ nom: 'Adrien', genre: 'lives', nombre: 9, centimes: 67500, ajout: 0 }],
+    audience: [{ nom: 'Instagram', abonnes: 1538, precedent: 1538 }],
+  })
+  assert.equal(calme.blocs.length, 3)
+  assert.equal(calme.mouvement, false)
+  // Le resume : la tete sous le titre, avant les rubriques ; sans mouvement nulle part, rien.
+  assert.equal(composerResume([], new Map(), { depuis: '2026-11-27T07:00:00Z', jusqua: '2026-11-28T07:00:00Z', entete: calme }), null)
+  const avecVente = composerEntete({
+    argent: { ventes: [{ offreId: 'live-club', offre: 'Live Club', payeur: 'X', centimes: 23900, devise: 'EUR' }], mois: [], remboursements: [], litiges: [], fenetre: 'hier' },
+    dus: null, audience: null,
+  })
+  const texte = composerResume([{ rubrique: 'pauses', qui: 't1', quand: '2026-11-27T10:00:00Z', detail: 'pause' }], new Map(),
+    { depuis: '2026-11-27T07:00:00Z', jusqua: '2026-11-28T07:00:00Z', entete: avecVente })
+  assert.deepEqual(texte.split('\n\n').map(b => b.split('\n')[0]), ['Ce qui a bougé depuis hier', 'Argent', 'Pauses et reprises'])
+  assert.equal(composerResume([], new Map(), { depuis: '2026-11-27T07:00:00Z', jusqua: '2026-11-28T07:00:00Z', entete: avecVente }).split('\n\n').length, 2)
+})
+
+test('resume : releves TikTok et Kit (lecture du nombre, format inconnu = rien)', () => {
+  const page = '<script>{"__DEFAULT_SCOPE__":{"webapp.user-detail":{"userInfo":{"user":{"uniqueId":"x"},"stats":{"followingCount":12,"followerCount":366,"heartCount":900}}}}}</script>'
+  assert.equal(abonnesTikTokDe(page), 366)
+  assert.equal(abonnesTikTokDe('<html>verify</html>'), null)
+  assert.equal(abonnesTikTokDe('"followerCount":12'), null)
+  assert.equal(totalKitDe({ subscribers: [], pagination: { total_count: 2345 } }), 2345)
+  assert.equal(totalKitDe({ pagination: {} }), null)
+  assert.equal(totalKitDe(null), null)
 })
 
 console.log(`\n${n} blocs verifies, tout est bon.`)

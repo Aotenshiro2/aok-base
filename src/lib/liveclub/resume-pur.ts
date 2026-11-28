@@ -67,7 +67,9 @@ export type EvenementResume = {
   relais?: readonly string[]
 }
 
-export const TITRE_RESUME = 'Live Club, ce qui a bougé depuis hier'
+// (28/11, Brice) « Je n'aurais pas écrit ni AOK ni Live Club. J'aurais juste
+// dit ce qui a bougé depuis hier. »
+export const TITRE_RESUME = 'Ce qui a bougé depuis hier'
 /** Limite d'un message Telegram (sendMessage), en caracteres. */
 export const MAX_MESSAGE_TELEGRAM = 4096
 /** Au-dela, le titre donne la date de depart au lieu de « depuis hier ». */
@@ -821,7 +823,7 @@ export function titreResume(depuisIso: string, jusquaIso: string): string {
   const ecart = Date.parse(jusquaIso) - Date.parse(depuisIso)
   if (!Number.isFinite(ecart) || ecart <= FENETRE_HIER_MS) return TITRE_RESUME
   const jour = dateFr(depuisIso)
-  return jour ? `Live Club, ce qui a bougé depuis le ${jour}` : TITRE_RESUME
+  return jour ? `Ce qui a bougé depuis le ${jour}` : TITRE_RESUME
 }
 
 /**
@@ -831,15 +833,21 @@ export function titreResume(depuisIso: string, jusquaIso: string): string {
  * la meme personne) n'est dit qu'une fois. `bientot` (18/10) : le nombre de
  * membres qui entrent dans une fenetre de contact dans les 7 jours, dit en
  * pied ; il ne suffit jamais a envoyer.
+ *
+ * (28/11) `entete` : les blocs de tete deja composes (Argent, Dû ce mois,
+ * Audience, resume-entete-pur.ts), places juste sous le titre, avant les
+ * rubriques du Live Club. Ils ne font partir le resume que s'ils portent un
+ * mouvement (une vente, un remboursement, un litige, un du qui monte, un
+ * nombre d'abonnes qui change) : la ligne de total a 0 ne suffit pas.
  */
 export function composerResume(
   evenements: readonly EvenementResume[],
   personnes: ReadonlyMap<string, Personne>,
-  o: { depuis: string; jusqua: string; bientot?: number },
+  o: { depuis: string; jusqua: string; bientot?: number; entete?: { blocs: readonly string[]; mouvement: boolean } },
 ): string | null {
-  if (!ilYAMouvement(evenements)) return null
+  if (!ilYAMouvement(evenements) && !o.entete?.mouvement) return null
   const tries = [...evenements].sort((a, b) => Date.parse(a.quand) - Date.parse(b.quand))
-  const blocs: string[] = [titreResume(o.depuis, o.jusqua)]
+  const blocs: string[] = [titreResume(o.depuis, o.jusqua), ...(o.entete?.blocs ?? []).filter(Boolean)]
   for (const { cle, titre } of RUBRIQUES_RESUME) {
     const parQui = new Map<string, string[]>()
     for (const e of tries) {

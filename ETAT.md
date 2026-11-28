@@ -1,5 +1,38 @@
 # ETAT du journal d etudes
 
+## RESUME DU MATIN : « CE QUI A BOUGE DEPUIS HIER », ARGENT, DU CE MOIS, AUDIENCE (28/11/2026, demande de Brice ; branche resume-ce-qui-a-bouge depuis la branche locale rappel-veille-impaye 8485a4b, commitee NON poussee ; aucune migration)
+
+- Titre exact « Ce qui a bougé depuis hier » (ou « Ce qui a bougé depuis le 25 novembre 2026 » apres une coupure),
+  ni AOK ni Live Club (resume-pur.ts, TITRE_RESUME, titreResume).
+- Trois blocs de tete AVANT les rubriques du Live Club (inchangees, dans leur ordre) : regles et texte dans
+  resume-entete-pur.ts (pur, sans import), lectures dans resume-entete.ts. Chaque bloc lu a part (code d'erreur
+  argent, dus, dus_lives, dus_parrains, audience, audience_social, audience_youtube, audience_kit, audience_tiktok) :
+  illisible = le bloc saute, jamais le resume.
+  - Argent : « Ventes : 3 hier, 577 € ; 6 490,38 € depuis le 1er » (jours de Paris couverts par la fenetre, cumul du
+    mois du dernier jour couvert), puis une ligne par vente HORS offre live-club (offre, payeur, montant), par
+    remboursement (rembourse_le dans la fenetre) et par litige ouvert ou clos dans la fenetre. Les allers-retours
+    PayPal du meme jour (+25 USD / -25 USD, essai a 1 €) ne sont pas des ventes (ventesSansAllerRetour).
+  - Du ce mois : lives de la vue cockpit_lives_detectes (Zoom dans Annonce + cockpit_lives_ajoutes) au tarif de
+    tarifDuMois (nouvelle lecture livesDuMoisParIntervenant dans repartition/serveur.ts) ; commissions de parrainage
+    par lireEtatDeclaration (nouveau 3e parametre payeJusquau pour l'ajout depuis le repere). Personne a 0 omise.
+  - Audience, une ligne : Instagram et Facebook (cockpit_social_jour, dernier releve vs precedent ; 0 = pas de
+    releve, Facebook est a 0 en base donc omis), YouTube (cockpit_kpis yt_abonnes_total, « sur la semaine »),
+    TikTok (page publique @bricedlb, followerCount de userInfo.stats, timeout 6 s) et Newsletter (Kit v4,
+    subscribers?status=active&include_total_count=true&per_page=1). Kit et TikTok sont gardes chaque matin dans
+    cockpit_releves_audience (plateforme kit / tiktok, compte aoknowledge / bricedlb, upsert sur la cle primaire
+    releve_date, plateforme, compte), APRES le retour de l'apercu : jamais en apercu.
+- Mouvement : une vente, un remboursement, un litige, un du qui monte ou un nombre d'abonnes qui change fait partir
+  le resume ; la ligne « Ventes : 0 » seule, non ; un ecart YouTube sans releve neuf, non.
+- Melanie : meme texte (RESUME_COURT_MELANIE inchange ; la version courte ne porte pas la tete).
+- Apercu : scripts/apercu-resume-matin.mjs (lecture seule, cles d'ecriture retirees, fetch hors GET et Telegram
+  refuses ; rejoue la fenetre du resume du jour grace a resumeDuMatin({ apercu, depuis })). Essai du 28/11 :
+  rien d'ecrit (cockpit_liveclub_resumes 44/44, cockpit_releves_audience 0/0) ; TikTok repond (366) ; Kit 401 avec
+  la cle du coffre local (cle v3), a revoir en prod avec CONVERTKIT_API_KEY (v4).
+- Verifs : verifier-liveclub (70 blocs) et verifier-reouverture-impaye (10 blocs) ok ; tsc et eslint propres.
+  verifier-parrainage echoue deja sur la base (chemin de migration relatif au workspace, hors worktree).
+- Limites : PayPal n'est synchronise qu'une fois par semaine, ses ventes entrent dans le cumul du mois a la synchro,
+  pas forcement dans « hier ». Le du des lives compte les jours de la vue jusqu'au dernier jour couvert.
+
 ## BOT LIVE CLUB : MESSAGE LA VEILLE DE LA SORTIE POUR IMPAYE (28/11/2026, demande d'un membre, go de Brice ; branche rappel-veille-impaye depuis origin/master 6ca2701, commitee NON poussee ; aucune migration)
 
 - Regle pure : veilleSortieImpaye (pur.ts) = etat 'grace' ET plus de JOURS_IMPAYE_SORTIE - JOURS_AVANT_SORTIE_VEILLE
