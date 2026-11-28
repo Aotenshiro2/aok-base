@@ -187,6 +187,7 @@ import { TEXTE_BOUTON_MAX } from '@/lib/besoins/bouton-pur'
 // (06/11, apres-midi) Signaux de friction du bot (bouton perime, message non
 // compris, agent en echec) : sans IA, au serveur, rien de change pour le membre.
 import { signalerBot } from '@/lib/besoins/signaux'
+import { contexteEchecAgent } from '@/lib/besoins/signaux-pur'
 import {
   REGLE_RAISON_SORTIE, jetonBienForme, libelleBouton, messageErreur, normaliserEmail, pauseDejaProposee, relationAbsente,
   sortieAExpliquer, texteDette, texteTarifReserve, type GesteDate,
@@ -1638,8 +1639,9 @@ async function converserAvecAgent(
     reponse = await repondreAuMembre(u.id, historique, texte, { contexte })
   } catch (err) {
     console.warn(`[liveclub/bot] agent indisponible : ${messageErreur(err)}`)
-    // (06/11) L'agent n'a pas abouti, le bot retombe sur le menu : signal, sans contexte.
-    await signalerBot(u.id, 'bot.agent_echec')
+    // (06/11) L'agent n'a pas abouti, le bot retombe sur le menu : signal.
+    // (28/11) Contexte : le type de panne et l'etape, en jetons (jamais le message brut ni le texte du membre).
+    await signalerBot(u.id, 'bot.agent_echec', contexteEchecAgent(err))
     // (22/10) L'equipe a repondu pendant ce temps : elle a la main, rien a dire.
     if (await equipeAEcritDepuis(u.id, recuLe)) return
     // L'agent ne sait pas repondre : le fil passe en « veut un humain ».

@@ -81,7 +81,8 @@ const DEFINITIONS = {
   'bot.bouton_perime': { apps: 'serveur', genre: 'impasse', titre: 'Bot : bouton périmé', contexte: {} },
   'bot.message_non_compris': { apps: 'serveur', genre: 'impasse', titre: 'Bot : message non compris', contexte: {} },
   'bot.info_absente': { apps: 'serveur', genre: 'impasse', titre: "Bot : l'info manque dans les fiches ou les cours", contexte: { sujet: 'texte' } },
-  'bot.agent_echec': { apps: 'serveur', genre: 'refus', titre: "Bot : l'agent n'a pas abouti", contexte: {} },
+  // (28/11) Le type de panne (jetonErreurAgent : api_400, delai, reseau, base, code, reponse_vide, tours_epuises) et l'etape.
+  'bot.agent_echec': { apps: 'serveur', genre: 'refus', titre: "Bot : l'agent n'a pas abouti", contexte: { erreur: 'jeton', etape: 'jeton' } },
   'bot.transmis_sans_reponse': { apps: 'serveur', genre: 'impasse', titre: "Bot : transmis à l'équipe faute de réponse", contexte: { sujet: 'texte' } },
   'site.info_absente': { apps: 'serveur', genre: 'impasse', titre: "Chat du support : l'info manque", contexte: { app: 'app_fil', sujet: 'texte' } },
 } satisfies Record<string, DefinitionSignal>
@@ -391,6 +392,8 @@ export type SuiviLimites = {
   limites: LimiteNotee[]
   /** L'agent n'a pas abouti (tours epuises, reponse vide) : le bot retombe sur le menu. */
   echec: boolean
+  /** (28/11) Pourquoi : jeton du contexte de bot.agent_echec (reponse_vide, tours_epuises). */
+  echecErreur?: 'reponse_vide' | 'tours_epuises'
   /** Message suspect (detecteur d'injection) : rien des limites n'est garde. */
   prudence: boolean
 }
@@ -510,7 +513,7 @@ export function triLimites(s: SuiviLimites, o: {
   app?: string
 }): BilanLimites {
   if (s.prudence) {
-    return { limites: [], signaux: s.echec && o.bot === 'liveclub' ? [{ cle: 'bot.agent_echec', contexte: {} }] : [], ecarte: 'prudence' }
+    return { limites: [], signaux: s.echec && o.bot === 'liveclub' ? [{ cle: 'bot.agent_echec', contexte: contexteServeur('bot.agent_echec', { erreur: s.echecErreur }) }] : [], ecarte: 'prudence' }
   }
   if (echangeSensible(s, o.reponse) && !o.admin) return { limites: [], signaux: [], ecarte: 'sensible' }
   const limites = [...s.limites]
@@ -525,9 +528,55 @@ export function triLimites(s: SuiviLimites, o: {
       signaux.push({ cle: 'bot.transmis_sans_reponse', contexte: contexteServeur('bot.transmis_sans_reponse', { sujet: derniere?.sujet ?? '' }) })
       if (!limites.length) limites.push(LIMITE_SANS_REPONSE)
     }
-    if (s.echec) signaux.push({ cle: 'bot.agent_echec', contexte: {} })
+    if (s.echec) signaux.push({ cle: 'bot.agent_echec', contexte: contexteServeur('bot.agent_echec', { erreur: s.echecErreur }) })
   } else if (derniereVide) {
     signaux.push({ cle: 'site.info_absente', contexte: contexteServeur('site.info_absente', { app: o.app ?? '', sujet: derniereVide.sujet }) })
   }
   return { limites, signaux, ecarte: null }
+}
+
+// ---------------------------------------------------------------------------
+// (28/11) L'agent des membres a leve : le type de panne, sans donnee
+// ---------------------------------------------------------------------------
+
+/**
+ * Une exception de repondreAuMembre, avec l'etape ou elle est partie (jeton
+ * fixe du code : relais, lots, appel_modele, outils...). Le message reste
+ * celui de l'erreur d'origine (journal du serveur seulement).
+ */
+export class ErreurAgentMembre extends Error {
+  readonly etape: string
+  readonly origine: unknown
+  constructor(etape: string, origine: unknown) {
+    super(origine instanceof Error ? origine.message : String(origine))
+    this.name = 'ErreurAgentMembre'
+    this.etape = etape
+    this.origine = origine
+  }
+}
+
+/**
+ * Le type d'une erreur, en jeton court : api_<statut> (erreur HTTP de l'API
+ * Anthropic : 400, 401, 429, 529...), delai, reseau, base (Prisma, table
+ * absente), cle_absente, ou code (exception de notre code). Jamais le
+ * message brut : il peut citer le texte du membre ou un identifiant. Lu par
+ * proprietes, pas par nom de classe (le bundle du serveur peut les renommer).
+ */
+export function jetonErreurAgent(err: unknown): string {
+  const e = (err && typeof err === 'object' ? err : {}) as { status?: unknown; message?: unknown; name?: unknown; code?: unknown; clientVersion?: unknown }
+  if (typeof e.status === 'number' && Number.isInteger(e.status) && e.status >= 100 && e.status <= 599) return `api_${e.status}`
+  const msg = typeof e.message === 'string' ? e.message : ''
+  const nom = typeof e.name === 'string' ? e.name : ''
+  if (nom === 'AbortError' || nom === 'TimeoutError' || /^Request timed out/.test(msg) || /\bETIMEDOUT\b/.test(msg)) return 'delai'
+  if (/^Connection error/.test(msg) || /fetch failed|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|socket hang up/i.test(msg)) return 'reseau'
+  if (nom === 'ErreurTableLiveClub' || typeof e.clientVersion === 'string' || /^PrismaClient/.test(nom) || (typeof e.code === 'string' && /^P\d{4}$/.test(e.code))) return 'base'
+  if (/^Cle API absente/.test(msg)) return 'cle_absente'
+  return 'code'
+}
+
+/** Le contexte de bot.agent_echec pour une exception de repondreAuMembre : { erreur, etape? }, jetons seulement. */
+export function contexteEchecAgent(err: unknown): Contexte {
+  const etape = err instanceof ErreurAgentMembre ? err.etape : undefined
+  const origine = err instanceof ErreurAgentMembre ? err.origine : err
+  return contexteServeur('bot.agent_echec', { erreur: jetonErreurAgent(origine), etape })
 }
