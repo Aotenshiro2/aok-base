@@ -13,15 +13,28 @@ export default async function SessionPage() {
   if (!user) redirect('/auth')
   const userId = user.id
 
-  const [rituals, dueCount] = await Promise.all([
+  const [rituals, dueCount, abc, notes] = await Promise.all([
     prisma.ritual.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } }),
     // Notes réorganisées mais pas encore relues — même badge « Relire » que l'accueil
     prisma.canvas.count({ where: { userId, type: 'note-study', reviewedAt: null, nodes: { some: {} } } }),
+    // 0.6 : le « chantier du moment » de la carte A/B/C, rappelé avant la séance
+    prisma.abcGame.findUnique({ where: { userId }, select: { focus: true } }),
+    // 0.7 : les notes des 120 derniers jours, rapprochées de chaque séance par jour (côté navigateur, à l'heure locale)
+    prisma.note.findMany({
+      where: { userId, createdAt: { gte: new Date(Date.now() - 120 * 86400000) } },
+      select: { id: true, title: true, createdAt: true },
+      orderBy: { createdAt: 'asc' },
+      take: 500,
+    }),
   ])
 
   return (
     <CanvasShell user={{ email: user.email ?? '', name: user.user_metadata?.full_name ?? '' }} dueCount={dueCount}>
-      <RitualBoard initial={rituals as unknown as RitualData[]} />
+      <RitualBoard
+        initial={rituals as unknown as RitualData[]}
+        focus={abc?.focus?.trim() || null}
+        notes={notes.flatMap(n => n.createdAt ? [{ id: n.id, title: n.title, createdAt: n.createdAt.toISOString() }] : [])}
+      />
     </CanvasShell>
   )
 }

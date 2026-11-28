@@ -27,6 +27,26 @@ le numéro affiché correspond au module le plus avancé considéré exploitable
 **Critère de sortie de bêta** : un élève fait le parcours complet — capturer une
 séance, la retravailler, la relire, explorer un concept — sans Brice à côté.
 
+## Plan des versions 0.3 à 0.9 (posé le 28/11/2026, à juger par Brice)
+
+Tous ces écrans existent déjà (inventaire du 28/11). Le travail n'est plus de les
+créer mais de les RELIER entre eux et à la matière du membre. Règle commune : aucune
+nouvelle table avant la bêta, aucun pourcentage sous 10 occurrences.
+
+| Version | Ce qui existe | Ce qui manque | Premier pas sans migration |
+|---|---|---|---|
+| 0.3 Relire | `/review`, ReviewDeck (re-jugement A/B/C/D, « Retravailler », rappel à 14 jours) | Une seule file pour deux sources (canvas non relus, jugements échus) ; la relecture reste un geste MANUEL (frontière de Brice) | Sur la carte, les concepts de la note avec un lien vers leur page ; retirer les relectures orphelines (canvas sans nœud) |
+| 0.4 Analyser | `/analytics` : où je perds, calibration note × résultat, progression | Les chiffres en R, jours et heures, déjà calculés pour le brief mentor (`mentorat-brief.ts`) | Une 4e section qui les affiche. Mais le moteur tourne à vide (peu de notations) : la priorité reste de faire monter la matière |
+| 0.5 Pattern maps | `/patterns`, fiche d'escalade par aire (avidité, peur, tilt, confiance, discipline) | Aucun lien avec les notes ni les trades | Sous chaque fiche, les C/D du membre dont la cause correspond, avec sa phrase (même lecture que « Où tu butes ») |
+| 0.6 Cartes ABC | `/game`, 3 colonnes nourries des trades notés, « chantier du moment » | Le chantier n'était rappelé nulle part | **FAIT le 28/11 (branche journal-friction)** : le chantier s'affiche en tête du Rituel, un clic ramène à la carte |
+| 0.7 Rituel | `/session`, warmup et cooldown, séance préremplie par l'extension | Le rituel ne connaissait pas les notes de la séance | **FAIT le 28/11 (branche journal-friction)** : chaque séance liste les notes du même jour, en lecture seule. Suite : le cooldown qui reprend les C/D du jour |
+| 0.8 Mes trades (alpha) | `/journal` : calendrier, file, fiche par trade, « Ouvrir la note » (05/11) | Le retour des élèves de confiance | Lire les retours « Aide et idées » avant de choisir le chantier alpha ; supprimer `/market` (placeholder orphelin) si Brice confirme |
+| 0.9 Bêta | `/guide` (9 étapes), OnboardingOverlay, connexion par lien | Overlay plus ancien que le guide ; checklist de secrets (mot de passe Railway dans l'historique git) | Aligner l'overlay sur les 9 étapes du guide ; la checklist de secrets attend Brice |
+
+Réserve de Brice (28/11) : l'approche définitive pour « consolider un cours dans son
+esprit » (concepts, canvas) n'est pas tranchée, et le Carnet et Pilotage ajoutent des
+briques en parallèle. Ces pas restent donc petits, réversibles, sur branche.
+
 ## L'état d'esprit de la phase actuelle
 
 La base est solide (« un très beau moteur ») : capture extension → sync →

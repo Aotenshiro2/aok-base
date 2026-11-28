@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Trash2, Sunrise, Moon, CheckCircle2 } from 'lucide-react'
+import Link from 'next/link'
+import { Plus, Trash2, Sunrise, Moon, CheckCircle2, FileText, Target } from 'lucide-react'
 
 export type RitualData = {
   id: string
@@ -78,7 +79,7 @@ function EmotionGauge({ id, initial }: { id: string; initial: number | null }) {
   )
 }
 
-function RitualCard({ r, onDelete }: { r: RitualData; onDelete: () => void }) {
+function RitualCard({ r, onDelete, notes }: { r: RitualData; onDelete: () => void; notes: NoteDuJour[] }) {
   const [closed, setClosed] = useState(r.closed)
   const date = new Date(r.createdAt).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -124,11 +125,40 @@ function RitualCard({ r, onDelete }: { r: RitualData; onDelete: () => void }) {
           <CheckCircle2 size={13} /> {closed ? 'Rouvrir la séance' : 'Clôturer la séance'}
         </button>
       </div>
+      <NotesDuJour notes={notes} />
     </div>
   )
 }
 
-export default function RitualBoard({ initial }: { initial: RitualData[] }) {
+export type NoteDuJour = { id: string; title: string | null; createdAt: string }
+
+const jourLocal = (d: string | Date) => new Date(d).toDateString()
+
+// 0.7 : les notes écrites le même jour que la séance, en lecture seule
+function NotesDuJour({ notes }: { notes: NoteDuJour[] }) {
+  if (notes.length === 0) return null
+  return (
+    <div className="px-4 py-3" style={{ borderTop: '1px solid var(--float-border)' }}>
+      <div className="flex items-center gap-1.5 mb-1.5">
+        <FileText size={13} style={{ color: 'var(--node-meta)' }} />
+        <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: 'var(--node-meta)' }}>
+          {notes.length > 1 ? `Tes ${notes.length} notes de ce jour` : 'Ta note de ce jour'}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {notes.map(n => (
+          <Link key={n.id} href={`/notes/${n.id}`}
+            className="text-xs px-2.5 py-1 rounded-lg"
+            style={{ background: 'var(--canvas-bg)', border: '1px solid var(--node-border)', color: 'var(--node-title)' }}>
+            {n.title?.trim() || 'Note sans titre'}
+          </Link>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export default function RitualBoard({ initial, focus = null, notes = [] }: { initial: RitualData[]; focus?: string | null; notes?: NoteDuJour[] }) {
   const [rituals, setRituals] = useState<RitualData[]>(initial)
   const [creating, setCreating] = useState(false)
 
@@ -160,6 +190,17 @@ export default function RitualBoard({ initial }: { initial: RitualData[] }) {
           </p>
         </div>
 
+        {focus && (
+          <Link href="/game" className="flex items-start gap-2 rounded-xl px-4 py-3 mb-5"
+            style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)' }}>
+            <Target size={15} className="mt-0.5 shrink-0" style={{ color: '#3b82f6' }} />
+            <span>
+              <span className="block text-[11px] font-semibold uppercase tracking-wide" style={{ color: '#3b82f6' }}>Ton chantier du moment</span>
+              <span className="block text-sm" style={{ color: 'var(--node-title)' }}>{focus}</span>
+            </span>
+          </Link>
+        )}
+
         <button onClick={create} disabled={creating}
           className="flex items-center gap-2 text-sm font-medium px-4 py-2.5 rounded-xl text-white mb-5 disabled:opacity-50"
           style={{ background: '#3b82f6' }}>
@@ -174,7 +215,10 @@ export default function RitualBoard({ initial }: { initial: RitualData[] }) {
           </div>
         ) : (
           <div className="space-y-4">
-            {rituals.map(r => <RitualCard key={r.id} r={r} onDelete={() => remove(r.id)} />)}
+            {rituals.map(r => (
+              <RitualCard key={r.id} r={r} onDelete={() => remove(r.id)}
+                notes={notes.filter(n => jourLocal(n.createdAt) === jourLocal(r.createdAt))} />
+            ))}
           </div>
         )}
       </div>
