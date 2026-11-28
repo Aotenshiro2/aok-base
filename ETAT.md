@@ -42,10 +42,10 @@ est le PRODUIT, le Journal d'etudes. Feuille de route : ROADMAP.md, chantier : t
   resynchro suivante. Correctif : colonne NoteTag.origine ('extension' par defaut, 'journal' pose par POST /api/tags),
   la synchro ne supprime plus que origine 'extension'. POST /api/tags accepte aussi tagId (tag du membre, 404 sinon).
 - MIGRATION 20261128200000_journal_notetag_origine.sql (workspace, branche journal-friction) : additive (une colonne
-  avec defaut, une contrainte check, un commentaire), aucune donnee touchee, RLS inchangee. NON APPLIQUEE : refusee le
-  28/11 par le garde-fou du mode auto, attend Brice. ORDRE : migration d'abord, puis le code (sans la colonne,
-  « Relier » et la synchro de l'extension echoueraient ; le code en ligne aujourd'hui l'ignore sans dommage).
-  Conseils de securite Supabase avant : 10 types, aucun sur NoteTag ; a relire apres application.
+  avec defaut, une contrainte check, un commentaire), aucune donnee touchee, RLS inchangee. APPLIQUEE le 28/11 au
+  soir sur go de Brice dans le chat (« Oui, l'appliquer ») : les 790 lignes valent 'extension'. Le code en ligne
+  (master) l'ignore sans dommage. Conseils de securite Supabase avant et apres : identiques (395 entrees ; « RLS
+  sans politique » sur NoteTag existait deja, acces par Prisma cote serveur).
 - Verifs : scripts/verifier-friction-concepts.mjs (12 blocs), tsc 0 erreur, eslint des fichiers touches 0, next build
   OK (/concepts 4.7 kB, /concepts/[tagId] 6.92 kB). Pas fait : essai en navigateur connecte (il faut une session de
   membre, et la colonne en base pour « Relier »).

@@ -139,12 +139,13 @@ tip par tip — c'est ce que veut dire « sans mentir ».
       4 lettres au moins), un clic relie la NOTE. `/concepts` : « Repéré dans tes
       notes », un clic crée le concept et le relie (porte des membres qui ne
       taguent jamais). Lien protégé de la resynchro par `NoteTag.origine`
-      (migration additive, EN ATTENTE d'application).
+      (migration additive, appliquée le 28/11 au soir).
 - [x] Curseur de `ROADMAP.md` : il pointait déjà sur 0.2.x (fait le 31/08).
 
 **Reste :**
-- [ ] Appliquer la migration `20261128200000_journal_notetag_origine` (workspace,
-      branche `journal-friction`), puis aperçu, puis mise en ligne.
+- [x] Migration `20261128200000_journal_notetag_origine` appliquée (28/11).
+- [ ] Essai de « Relier » sur l'aperçu avec une session de membre, puis mise en
+      ligne (push de master) au go de Brice.
 - [ ] **Lot 3, la suite** : tag au moment de la notation (table concept ↔
       segment de trade, sans clé étrangère) ; lecture douce par l'IA des blocs et
       des captures (réutiliser le circuit de la capture, jamais un second).
