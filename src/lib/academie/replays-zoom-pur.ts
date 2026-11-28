@@ -1,0 +1,247 @@
+// LES REPLAYS ZOOM DU LIVE CLUB : LA DEMANDE DE VALIDATION (28/11/2026, brief
+// D:\7_Agents\briefs\2026-11-28-replays-zoom-circuit-validation.md, go de Brice « Oui, lance »).
+//
+// Brice : « etre sur que les videos qui partent ne soient pas des coachings
+// individuels ou des choses qui n'ont pas de rapport avec le live club [...]
+// nous envoyer une demande via agent AOK pour finaliser le post, du moins
+// valider ». Pour la source Zoom seulement, cela remplace « replays publies par
+// defaut » (15/11).
+//
+// Le circuit (passage de Windows, D:\6_Societe\Pilotage\Academie\catalogue\outils\replays_zoom.py) :
+//   attendu (le live de Mel ou d'Adrien est au calendrier) -> trouve (un
+//   enregistrement Zoom commence pres du debut prevu) -> en_attente_validation
+//   (la demande est partie a Brice, Mel et Adrien) -> valide | refuse (un refus
+//   est definitif) -> publie (la meme suite que replays_automatiques.py).
+// Rien ne part sur Bunny ni dans le module avant « valide ». Sans reponse, rien
+// ne part ; une seule relance le lendemain, puis plus rien.
+//
+// Ce fichier est PUR : aucun import a l'execution (scripts/verifier-replays-zoom.mjs
+// le teste sans base ni reseau ; scripts/replays-zoom.mjs l'importe tel quel).
+// Les textes partent en texte brut (pas de parse_mode), sans tiret cadratin.
+
+export type StatutDemande = 'en_attente_validation' | 'valide' | 'refuse' | 'publie'
+export const STATUTS_DEMANDE: readonly StatutDemande[] = ['en_attente_validation', 'valide', 'refuse', 'publie']
+
+export type Nature = 'live_club' | 'coaching' | 'reunion' | 'autre'
+export const NATURES: readonly Nature[] = ['live_club', 'coaching', 'reunion', 'autre']
+
+/** Seuils du signal rouge (Brice, 28/11). */
+export const DUREE_ROUGE_MIN = 20
+export const PARTICIPANTS_ROUGE = 3
+
+/** Un destinataire de la demande : son prenom, son compte Telegram, le message recu (pour retirer les boutons). */
+export type Destinataire = { qui: string; telegram_id: number; message_id?: number | null }
+
+/** Ce que la demande montre. `debut` en ISO (UTC), affiche a l'heure de Paris. */
+export type InfosDemande = {
+  titre: string
+  animateur: string
+  debut: string
+  duree_s: number | null
+  participants: number | null
+  nature: Nature | null
+  nature_raison: string | null
+}
+
+// ---------------------------------------------------------------- signal rouge
+/** Les raisons du signal rouge, dans l'ordre de la demande. Vide = pas de signal. */
+export function signauxRouges(i: Pick<InfosDemande, 'duree_s' | 'participants' | 'nature'>): string[] {
+  const s: string[] = []
+  if (typeof i.duree_s === 'number' && i.duree_s < DUREE_ROUGE_MIN * 60) s.push(`moins de ${DUREE_ROUGE_MIN} min`)
+  if (typeof i.participants === 'number' && i.participants < PARTICIPANTS_ROUGE) s.push(`moins de ${PARTICIPANTS_ROUGE} participants`)
+  if (i.nature && i.nature !== 'live_club') s.push(`la transcription ressemble à ${LIBELLE_NATURE_COURT[i.nature]}`)
+  return s
+}
+
+const LIBELLE_NATURE: Record<Nature, string> = {
+  live_club: 'live de groupe du Live Club',
+  coaching: 'coaching individuel',
+  reunion: 'réunion',
+  autre: 'autre chose qu\'un live',
+}
+const LIBELLE_NATURE_COURT: Record<Nature, string> = {
+  live_club: 'un live',
+  coaching: 'un coaching',
+  reunion: 'une réunion',
+  autre: 'autre chose qu\'un live',
+}
+
+// ---------------------------------------------------------------- mise en forme
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
+
+/** Jour, date et heure de Paris : « lundi 17/11 à 09:00 ». */
+export function quandParis(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '?'
+  const p = Object.fromEntries(new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris', weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(d).map(x => [x.type, x.value]))
+  const jour = String(p.weekday ?? JOURS[d.getUTCDay()]).toLowerCase()
+  return `${jour} ${p.day}/${p.month} à ${p.hour}:${p.minute}`
+}
+
+/** « 17/11 » a Paris. */
+export function dateParis(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '?'
+  return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit' }).format(d)
+}
+
+export function dureeTexte(s: number | null | undefined): string {
+  if (typeof s !== 'number' || !Number.isFinite(s) || s <= 0) return 'durée inconnue'
+  const m = Math.round(s / 60)
+  return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${Math.max(1, m)} min`
+}
+
+function propre(t: unknown, max: number): string {
+  const s = typeof t === 'string' ? t : ''
+  return s.replace(/[\u2014\u2013]/g, '-').replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
+}
+
+// ---------------------------------------------------------------- les textes
+/** La demande : courte, une idee par ligne, le signal rouge en tete s'il y en a un. */
+export function texteDemande(i: InfosDemande): string {
+  const rouges = signauxRouges(i)
+  const lignes: string[] = []
+  if (rouges.length > 0) lignes.push(`🔴 SIGNAL ROUGE : ${rouges.join(', ')}.`)
+  lignes.push(`Replay Zoom à valider : ${propre(i.titre, 120) || 'Live Club'}`)
+  lignes.push(`${propre(i.animateur, 60) || '?'}, ${quandParis(i.debut)}, ${dureeTexte(i.duree_s)}, ${typeof i.participants === 'number' ? `${i.participants} participant${i.participants > 1 ? 's' : ''}` : 'participants inconnus'}.`)
+  if (i.nature) {
+    const raison = propre(i.nature_raison, 220)
+    lignes.push(`Nature estimée : ${LIBELLE_NATURE[i.nature]}.${raison ? ` ${raison}` : ''}`)
+  } else {
+    lignes.push('Nature estimée : non analysée.')
+  }
+  lignes.push('Sans réponse, rien ne part. Le premier qui répond tranche.')
+  return lignes.join('\n')
+}
+
+/** La relance du lendemain, une seule fois. */
+export function texteRelance(i: InfosDemande): string {
+  const rouges = signauxRouges(i)
+  return [
+    `Relance : le replay Zoom du ${quandParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'}, ${propre(i.animateur, 60) || '?'}) attend toujours une réponse.`,
+    ...(rouges.length > 0 ? [`🔴 SIGNAL ROUGE : ${rouges.join(', ')}.`] : []),
+    'Sans réponse, il ne sera pas publié. Pas d\'autre relance.',
+  ].join('\n')
+}
+
+export type Verbe = 'publier' | 'ne_pas_publier'
+
+/** Aux autres destinataires, une fois tranche. */
+export function texteDejaDecide(i: Pick<InfosDemande, 'titre' | 'debut'>, statut: StatutDemande, par: string | null): string {
+  const qui = propre(par, 40) || "Quelqu'un de l'équipe"
+  const quoi = `le replay Zoom du ${dateParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'})`
+  if (statut === 'refuse') return `Déjà refusé par ${qui} : ${quoi} ne sera pas publié.`
+  return `Déjà validé par ${qui} : ${quoi} part dans Replays du Live Club.`
+}
+
+/** A celui qui vient de trancher. */
+export function texteConfirmation(i: Pick<InfosDemande, 'titre' | 'debut'>, verbe: Verbe): string {
+  const quoi = `le replay Zoom du ${dateParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'})`
+  return verbe === 'publier'
+    ? `C'est noté : ${quoi} part dans Replays du Live Club au prochain passage.`
+    : `C'est noté : ${quoi} ne sera pas publié. Le refus est définitif.`
+}
+
+// ---------------------------------------------------------------- les boutons
+// callback_data : rz:p:<id> (Publier) et rz:n:<id> (Ne pas publier), id = academie_replays_zoom.id.
+export const LIBELLE_PUBLIER = 'Publier'
+export const LIBELLE_NE_PAS_PUBLIER = 'Ne pas publier'
+
+export function dataBouton(id: number, verbe: Verbe): string {
+  return `rz:${verbe === 'publier' ? 'p' : 'n'}:${id}`
+}
+
+export function clavierDemande(id: number): { text: string; callback_data: string }[][] {
+  return [[
+    { text: LIBELLE_PUBLIER, callback_data: dataBouton(id, 'publier') },
+    { text: LIBELLE_NE_PAS_PUBLIER, callback_data: dataBouton(id, 'ne_pas_publier') },
+  ]]
+}
+
+export function lireBoutonReplayZoom(data: unknown): { id: number; verbe: Verbe } | null {
+  const m = typeof data === 'string' ? /^rz:([pn]):(\d{1,15})$/.exec(data) : null
+  if (!m) return null
+  const id = Number(m[2])
+  return Number.isSafeInteger(id) && id > 0 ? { id, verbe: m[1] === 'p' ? 'publier' : 'ne_pas_publier' } : null
+}
+
+// ---------------------------------------------------------------- relectures
+/** Les destinataires gardes en base, relus champ par champ (un tableau abime ne donne personne). */
+export function lireDestinataires(v: unknown): Destinataire[] {
+  if (!Array.isArray(v)) return []
+  const out: Destinataire[] = []
+  for (const x of v) {
+    if (!x || typeof x !== 'object') continue
+    const o = x as Record<string, unknown>
+    const id = Number(o.telegram_id)
+    const qui = typeof o.qui === 'string' ? o.qui.trim().slice(0, 40) : ''
+    if (!Number.isSafeInteger(id) || id <= 0 || !qui) continue
+    const mid = Number(o.message_id)
+    out.push({ qui, telegram_id: id, message_id: Number.isSafeInteger(mid) && mid > 0 ? mid : null })
+  }
+  return out
+}
+
+/** Le clic vient-il d'un destinataire de CETTE demande ? Seule porte d'entree du bouton (Adrien n'a pas de compte du cockpit). */
+export function destinataireDuClic(dest: readonly Destinataire[], telegramId: number): Destinataire | null {
+  return Number.isSafeInteger(telegramId) && telegramId > 0 ? dest.find(d => d.telegram_id === telegramId) ?? null : null
+}
+
+// ---------------------------------------------------------------- calendrier et rapprochement
+/** La fenetre de surveillance (Brice : « debut du live plus 1 heure et [...] une surveillance de 2 heures »). */
+export const FENETRE_APRES_MIN = 60
+export const FENETRE_DUREE_MIN = 120
+/**
+ * Ecart tolere entre le debut prevu et le debut de la reunion Zoom (start_time). Mesure du 28/11 sur les 10 lives
+ * rapproches du 11 au 27/11 : de -9,4 a +14,5 min. 30 min laisse une marge du double sans toucher le live suivant.
+ */
+export const TOLERANCE_MIN = 30
+
+export type LiveCalendrier = { cle: string; debut: string; animateur: string; titre: string; source: 'programme' | 'ajout' }
+export type EnregistrementZoom = { uuid: string; debut: string; duree_min: number | null }
+
+/** Mel ou Adrien ? Le calendrier ecrit « Mel », « Adrien et Mel », « Mélanie ». Brice seul : hors circuit (YouTube). */
+export function animateurDuCircuit(animateur: unknown): string | null {
+  const t = typeof animateur === 'string' ? animateur.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() : ''
+  const mel = /\b(mel|melanie|melmom)\b/.test(t)
+  const adrien = /\b(adri|adrien|yesindeed)\b/.test(t)
+  if (mel && adrien) return 'Mélanie et Adrien'
+  if (mel) return 'Mélanie'
+  if (adrien) return 'Adrien'
+  return null
+}
+
+export function fenetreSurveillance(debut: string): { du: number; au: number } {
+  const t = new Date(debut).getTime()
+  return { du: t + FENETRE_APRES_MIN * 60_000, au: t + (FENETRE_APRES_MIN + FENETRE_DUREE_MIN) * 60_000 }
+}
+
+/**
+ * Chaque live recoit au plus un enregistrement, le plus proche de son debut
+ * (dans la tolerance), et un enregistrement ne sert qu'a un live. Les
+ * enregistrements sans live sont rendus a part : hors calendrier, jamais publies.
+ */
+export function rapprocher(
+  lives: readonly LiveCalendrier[], enr: readonly EnregistrementZoom[], toleranceMin = TOLERANCE_MIN,
+): { paires: { live: LiveCalendrier; enr: EnregistrementZoom; ecart_min: number }[]; sansLive: EnregistrementZoom[]; sansEnr: LiveCalendrier[] } {
+  const couples: { li: number; ei: number; ecart: number }[] = []
+  lives.forEach((l, li) => enr.forEach((e, ei) => {
+    const ecart = (new Date(e.debut).getTime() - new Date(l.debut).getTime()) / 60_000
+    if (Number.isFinite(ecart) && Math.abs(ecart) <= toleranceMin) couples.push({ li, ei, ecart })
+  }))
+  couples.sort((a, b) => Math.abs(a.ecart) - Math.abs(b.ecart))
+  const pris = new Set<number>(), servis = new Set<number>()
+  const paires: { live: LiveCalendrier; enr: EnregistrementZoom; ecart_min: number }[] = []
+  for (const c of couples) {
+    if (pris.has(c.ei) || servis.has(c.li)) continue
+    pris.add(c.ei); servis.add(c.li)
+    paires.push({ live: lives[c.li], enr: enr[c.ei], ecart_min: Math.round(c.ecart * 10) / 10 })
+  }
+  return {
+    paires,
+    sansLive: enr.filter((_, i) => !pris.has(i)),
+    sansEnr: lives.filter((_, i) => !servis.has(i)),
+  }
+}
