@@ -77,6 +77,8 @@ const DOUBLES = {
   modeleSortieDesabonne: (c) => E.modeleSortieDesabonne(c),
   modeleSortieImpaye: (c) => E.modeleSortieImpaye(UNE, LIMITE, c),
   modeleSortieImpaye_deux: (c) => E.modeleSortieImpaye(DEUX, LIMITE, c),
+  modeleVeilleImpaye: (c) => E.modeleVeilleImpaye(UNE, c),
+  modeleVeilleImpaye_deux: (c) => E.modeleVeilleImpaye(DEUX, c),
   modeleReouverture: (c) => E.modeleReouverture('https://t.me/+lien', c === 'telegram' ? 'prive' : 'email'),
   modeleFinFenetre_annulee: (c) => E.modeleFinFenetre(true, c),
   modeleFinFenetre: (c) => E.modeleFinFenetre(false, c),
@@ -173,6 +175,48 @@ test('sortie pour impaye, par email : le lien du bot, aucun bouton du bot dans l
   assert.ok(html.includes(`(<a href="${LIEN_BOT}" style="color:#111827">${LIEN_BOT}</a>) : il vous redonne`), html)
   // Meme un modele en prive passe dans htmlEmail ne montre pas le bouton du bot.
   assert.ok(!E.htmlEmail(E.modeleSortieImpaye(UNE, LIMITE)).includes('m:regle'))
+})
+
+test('veille de la sortie pour impaye (28/11) : il previent, tutoie en prive, vouvoie par email, aucun bouton du bot', () => {
+  const t = E.modeleVeilleImpaye(UNE)
+  assert.equal(t.sujet, "Ton paiement Live Club n'est pas passé")
+  assert.deepEqual(t.paragraphes, [
+    'Salut !',
+    "Ton dernier paiement pour le Live Club n'est pas passé. S'il n'est pas réglé d'ici demain matin, ton accès au groupe Telegram sera suspendu.",
+    'Il reste 49 € à régler sur ta facture du 17 octobre 2026.',
+    "Une fois réglé, tu restes dans le groupe, rien d'autre à faire.",
+    'Une question ? Écris-moi ici.',
+  ])
+  assert.deepEqual(t.bouton, { texte: 'Régler ma facture', url: LIEN_FACTURE })
+  assert.equal(t.boutonBot, undefined)
+  assert.deepEqual(E.boutonsTelegram(t), [[{ texte: 'Régler ma facture', url: LIEN_FACTURE }]])
+
+  const m = E.modeleVeilleImpaye(UNE, 'email')
+  assert.equal(m.sujet, "Votre paiement Live Club n'est pas passé")
+  assert.deepEqual(m.paragraphes, [
+    'Bonjour,',
+    "Votre dernier paiement pour le Live Club n'est pas passé. S'il n'est pas réglé d'ici demain matin, votre accès au groupe Telegram sera suspendu.",
+    'Il reste 49 € à régler sur votre facture du 17 octobre 2026.',
+    "Une fois réglé, vous restez dans le groupe, rien d'autre à faire.",
+    'Une question ? Répondez à cet email.',
+  ])
+  assert.deepEqual(m.bouton, { texte: 'Régler ma facture', url: LIEN_FACTURE })
+  assert.equal(m.boutonBot, undefined)
+  // Tutoiement d'un cote, vouvoiement de l'autre, jamais melanges.
+  assert.ok(!/\b(vous|votre|vos)\b/i.test(visible(t)), 'vouvoiement en prive')
+  assert.ok(!/\b(tu|ton|ta|tes|toi)\b/i.test(visible(m)), 'tutoiement dans l email')
+  // Ni tiret cadratin ni demi-cadratin, dans aucune version.
+  for (const x of [t, m, E.modeleVeilleImpaye(DEUX), E.modeleVeilleImpaye(DEUX, 'email')]) {
+    assert.ok(!/[—–]/.test(visible(x)), 'tiret long')
+  }
+  // Plusieurs factures : les liens dans le texte, pas de bouton.
+  const d = E.modeleVeilleImpaye(DEUX)
+  assert.equal(d.bouton, undefined)
+  assert.ok(d.paragraphes.some(p => p.includes(LIEN_FACTURE)))
+  // Branchement dans le passage : prive d'abord, email sinon, reserve une fois par facture.
+  const passage = readFileSync(path.join(RACINE, 'src/lib/liveclub/passage.ts'), 'utf8')
+  assert.match(passage, /modeleVeilleImpaye\(impaye\.aRegler\),\s+e => emailVeilleImpaye\(e, impaye\.aRegler\)\)/)
+  assert.ok(passage.includes('liveclub:veille_impaye:${a.id}:${r.telegramId}:${facture ?? \'\'}'))
 })
 
 test('decision du clic : paye = lien, pas paye = dette, sinon une phrase claire', () => {

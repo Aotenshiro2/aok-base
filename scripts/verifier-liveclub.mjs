@@ -20,7 +20,7 @@ import {
   libelleBouton, phraseGeste, expurgerLiensInvitation,
   premierEchecFacture, lireImpaye, etatImpaye, enRetardDePaiement, joursDepuisPremierEchec, finGraceImpaye,
   limiteFenetreImpaye, detteOuverte, texteDette, phraseImpaye, faitsImpaye, phraseARegler,
-  JOURS_IMPAYE_SORTIE, JOURS_FENETRE_RETOUR,
+  JOURS_IMPAYE_SORTIE, JOURS_FENETRE_RETOUR, JOURS_AVANT_SORTIE_VEILLE, veilleSortieImpaye,
   sortieAExpliquer, JOURS_RAISON_SORTIE, REGLE_RAISON_SORTIE,
   accesSansAbonnement, parcoursSansRattachement,
   lireTelegramId, COMMANDE_BOT_MEMBRE, aiguillageMessagePrive, TEXTE_TRANSMIS_AU_COCKPIT, TEXTE_NON_TRANSMIS_AU_COCKPIT,
@@ -937,6 +937,37 @@ test('impayes : droit a J+4 et J+6 d un past_due, droit d un unpaid', () => {
   assert.equal(etatImpaye(actif, J(20)), 'a_jour')
   assert.equal(decisionSortieImpaye('a_jour', true), 'rien')
   assert.equal(decisionSortieImpaye('grace', true), 'grace')
+})
+
+test('impayes : la veille de la sortie (veille_impaye, 28/11), entre 4 et 5 jours apres le premier echec', () => {
+  assert.equal(JOURS_AVANT_SORTIE_VEILLE, 1)
+  const pd = enRetard('past_due')
+  // 4,5 jours : en grace, le passage suivant le sortira.
+  assert.equal(etatImpaye(pd, J(4.5)), 'grace')
+  assert.ok(veilleSortieImpaye(pd, J(4.5)))
+  assert.ok(veilleSortieImpaye(enRetard('unpaid'), J(4.5)))
+  // Pile 5 jours : encore en grace, encore la veille ; une minute de plus : suspendu.
+  assert.ok(veilleSortieImpaye(pd, J(5)))
+  assert.ok(!veilleSortieImpaye(pd, J(5) + 60_000))
+  // 3,9 jours : trop tot ; pile 4 jours : pas encore (strictement plus de 4).
+  assert.ok(!veilleSortieImpaye(pd, J(3.9)))
+  assert.ok(!veilleSortieImpaye(pd, J(4)))
+  // 5,1 jours : deja suspendu, c'est la sortie, pas la veille.
+  assert.equal(etatImpaye(pd, J(5.1)), 'suspendu')
+  assert.ok(!veilleSortieImpaye(pd, J(5.1)))
+  // A jour, impaye illisible, pas lu, sans facture datable : jamais.
+  const actif = resumerAbonnement(abo({ id: 'sub_TESTACTIF001' }), PRODUITS)
+  assert.ok(!veilleSortieImpaye(actif, J(4.5)))
+  assert.ok(!veilleSortieImpaye({ ...pd, impaye: 'illisible' }, J(4.5)))
+  assert.ok(!veilleSortieImpaye({ ...pd, impaye: undefined }, J(4.5)))
+  assert.ok(!veilleSortieImpaye(enRetard('past_due', []), J(4.5)))
+  assert.ok(!veilleSortieImpaye({ ...pd, impaye: { ...pd.impaye, depuis: 'pas une date' } }, J(4.5)))
+  // Libelles du journal et du resume.
+  assert.equal(phraseGeste({ geste: 'rappel', resultat: 'fait', regle: 'veille_impaye', details: { canal: 'prive' } }),
+    'Prévenu la veille de sa sortie (paiement en retard), montant et lien de la facture.')
+  assert.equal(phraseGeste({ geste: 'rappel', resultat: 'fait', regle: 'veille_impaye', details: { canal: 'email' } }),
+    'Prévenu la veille de sa sortie (paiement en retard) par email, montant et lien de la facture.')
+  assert.equal(phraseGeste({ geste: 'rappel', resultat: 'simule', regle: 'veille_impaye' }), null)
 })
 
 test('impayes : sortie simulee sans l interrupteur, reelle avec LIVECLUB_SORTIES_IMPAYES ou LIVECLUB_SORTIES_ACTIVES', () => {
@@ -2295,6 +2326,11 @@ test('resume : gestes du journal -> rubriques et phrases', () => {
   assert.equal(ev(geste('invitation', 'reouverture_impaye', { details: { canal: 'email' } })).detail, 'paiement passé : accès rouvert, lien envoyé par email')
   // Ce qui n'a pas sa place : rappels, liens, simulations, echecs, refus.
   assert.equal(ev(geste('rappel', 'prelevement_j3')), null)
+  assert.equal(ev(geste('rappel', 'sortie_impaye')), null)
+  // (28/11) Sauf la veille d'une sortie pour impaye, dans « impayes » ; simulee : rien.
+  assert.deepEqual(ev(geste('rappel', 'veille_impaye')), { rubrique: 'impayes', detail: 'prévenu la veille de sa sortie (paiement en retard)' })
+  assert.equal(ev(geste('rappel', 'veille_impaye', { details: { canal: 'email' } })).detail, 'prévenu la veille de sa sortie (paiement en retard) par email')
+  assert.equal(ev(geste('rappel', 'veille_impaye', { resultat: 'simule' })), null)
   assert.equal(ev(geste('invitation', 'retour_groupe')), null)
   assert.equal(ev(geste('retrait', 'desabonne', { resultat: 'simule' })), null)
   assert.equal(ev(geste('retrait', 'impaye_5j', { resultat: 'echec' })), null)

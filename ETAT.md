@@ -1,5 +1,25 @@
 # ETAT du journal d etudes
 
+## BOT LIVE CLUB : MESSAGE LA VEILLE DE LA SORTIE POUR IMPAYE (28/11/2026, demande d'un membre, go de Brice ; branche rappel-veille-impaye depuis origin/master 6ca2701, commitee NON poussee ; aucune migration)
+
+- Regle pure : veilleSortieImpaye (pur.ts) = etat 'grace' ET plus de JOURS_IMPAYE_SORTIE - JOURS_AVANT_SORTIE_VEILLE
+  (5 - 1 = 4) jours depuis le premier echec : le passage suivant sortira le membre.
+- Passage : tacheVeillesImpayes (passage.ts, etape 'veilles_impayes'), APRES impayes, reouvertures, fenetre_30j,
+  desabonnes et exemptions (un compte sorti ce passage-ci, ctx.sortis, n'est pas prevenu). Memes garde-fous que la
+  sortie : present, pas intouchable, droitAvantSortie 'non' seulement, impaye lu et date, compte rattache. Geste
+  'rappel', regle 'veille_impaye', une fois par abonnement, compte et facture (reserverGeste, cle
+  liveclub:veille_impaye:abo:tg:facture), details facture_id, impaye_depuis, sortie_prevue. SIMULE (ligne 'simule',
+  rien ne part) sans sortiesImpayesActives(). Compteurs s.impayes.veilles, veilles_simulees, veilles_deja,
+  veilles_tues, veilles_echecs.
+- Modele : modeleVeilleImpaye / emailVeilleImpaye (emails.ts), tutoiement en prive, vouvoiement par email, bouton
+  « Régler ma facture » s'il n'y a qu'une facture avec lien, aucun boutonBot.
+- Libelles : phraseGeste (pur.ts), evenementDeGeste (resume-pur.ts, rubrique impayes : seul rappel du resume), prompt
+  de l'agent du cockpit (agent-cockpit.ts).
+- Verifs : verifier-liveclub (67 blocs) et verifier-reouverture-impaye (10 blocs) ok ; tsc et eslint propres.
+  verifier-accueil-groupe et verifier-mails-achat echouent sans lien avec ce lot (fichiers non touches).
+- Limite connue : un passage manque ou decale de plus de quelques minutes autour de J+4 / J+5 peut sauter la veille
+  (la sortie part quand meme au passage suivant).
+
 ## BLACK FRIDAY : BF26 AU PAIEMENT, PRIX MEMBRE ELARGI, PARTIES RESERVEES (27-28/11/2026 ; branche bf-paiements depuis origin/master 770aa89, poussee sur la branche SEULEMENT, PAS sur master : paiements, validation de Brice ; aucune migration)
 
 - BF26 (src/lib/code-promo-pur.ts) : sessions Checkout d'un module (corpsSession) et de Pilotage / Duo

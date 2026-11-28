@@ -243,6 +243,13 @@ export function evenementDeGeste(
     }
     case 'arret_annule':
       return { rubrique: 'arrets', detail: "arrêt annulé, l'abonnement continue" }
+    // (28/11) Seul rappel du resume : la veille d'une sortie pour impaye, que
+    // l'equipe voit arriver (les autres rappels restent hors du resume).
+    case 'rappel':
+      if (regle === 'veille_impaye') {
+        return { rubrique: 'impayes', detail: `prévenu la veille de sa sortie (paiement en retard)${d.canal === 'email' ? ' par email' : ''}` }
+      }
+      return null
     case 'invitation':
       if (regle === 'reouverture_impaye') {
         return { rubrique: 'impayes', detail: `paiement passé : accès rouvert, lien envoyé${d.canal === 'email' ? ' par email' : ''}` }
