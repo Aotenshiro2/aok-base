@@ -1,5 +1,15 @@
 # ETAT du journal d etudes
 
+## AOKA, ETAPE 1 : ROUTE DES TRADES DE L'APP DE BUREAU (29/11/2026, branche aoka-etape-1, commitee NON poussee ; aucune migration, aucune cle)
+
+- POST /api/aoka/evenements (Bearer Supabase, getUserId comme le Carnet) : lot d'evenements au format commun du
+  coupe-circuit (aoka-pur.ts). trade_clos -> TradeImport, source aoka-mt5 | aoka-ninjatrader, idExterne = cle courte
+  du compte (empreinte calculee sur la machine) + numero du deal MT5 ou de l'execution NinjaTrader ; dedoublonnage
+  par la cle seule, puis confirmerImport (positions + Carnet), compteId null. position_vue, solde... comptes, pas gardes.
+- GET /api/aoka/evenements?decalage=+01:00 : les trades aoka-* ecrits aujourd'hui (ecran « ce qu'Aoka a envoye »).
+- L'objectif (TP) est lu et envoye mais TradeImport n'a pas de colonne : pas garde (migration a demander si utile).
+- App et modules : D:\8_Developpement\aoka\app (depot local). scripts/verifier-aoka.mjs (8 blocs).
+
 ## RESUME DU MATIN : « CE QUI A BOUGE DEPUIS HIER », ARGENT, DU CE MOIS, AUDIENCE (28/11/2026, demande de Brice ; branche resume-ce-qui-a-bouge depuis la branche locale rappel-veille-impaye 8485a4b, commitee NON poussee ; aucune migration)
 
 - Titre exact « Ce qui a bougé depuis hier » (ou « Ce qui a bougé depuis le 25 novembre 2026 » apres une coupure),
