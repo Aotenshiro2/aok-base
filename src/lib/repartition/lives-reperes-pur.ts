@@ -73,9 +73,11 @@ function eurosCourts(centimes: number): string {
 
 /**
  * La ligne du dimanche pour un intervenant, en minuscule et sans point final
- * (format des lignes du resume) : « 2 lives repérés cette semaine (mardi 14,
- * jeudi 16) ; 3 ce mois-ci ». Les jours sont ceux de ses liens Zoom dans
- * Annonce, sans doublon.
+ * (format des lignes du resume) : « 2 lives faits cette semaine (mardi 14,
+ * jeudi 16) ; 3 ce mois-ci ». Les jours sont ceux de la vue
+ * cockpit_lives_detectes (liens Zoom dans Annonce et ajouts avec preuve),
+ * sans doublon, jamais apres aujourd'hui (29/11, Brice : jamais les lives a
+ * venir, le meme chiffre que le montant du).
  */
 export function ligneLivesSemaine(jours: readonly string[], aujourdhui: string): string {
   const uniques = [...new Set(jours)].sort()
@@ -84,7 +86,7 @@ export function ligneLivesSemaine(jours: readonly string[], aujourdhui: string):
   const mois = uniques.filter(j => j.slice(0, 7) === aujourdhui.slice(0, 7) && j <= aujourdhui)
   const liste = semaine.map(j => `${nomJour(j)} ${numeroDuJour(j)}`).join(', ')
   const n = semaine.length
-  return `${n} live${n > 1 ? 's' : ''} repéré${n > 1 ? 's' : ''} cette semaine${n ? ` (${liste})` : ''} ; ${mois.length} ce mois-ci`
+  return `${n} live${n > 1 ? 's' : ''} fait${n > 1 ? 's' : ''} cette semaine${n ? ` (${liste})` : ''} ; ${mois.length} ce mois-ci`
 }
 
 /**
@@ -100,7 +102,7 @@ export function carteLives(o: {
   const jours = `${uniques.map(numeroDuJour).join(', ')}/${o.mois.slice(5, 7)}`
   const court = `Lives ${deNom(o.intervenant)} en ${nomMoisLives(o.mois)} : ${n} repéré${n > 1 ? 's' : ''} (${jours}), `
     + `${n} x ${eurosCourts(o.prixUnitaire)} = ${eurosCourts(n * o.prixUnitaire)}. Déclarer en dépense du ${o.produit} ?`
-  const carte = `${court} Repérés par ses liens Zoom dans le sujet Annonce : un live annulé ou en double se corrige `
+  const carte = `${court} Repérés par ses liens Zoom dans le sujet Annonce ou ajoutés avec la preuve du flyer : un live annulé ou en double se corrige `
     + `en me redonnant le bon nombre.${o.complement ? ` ${o.complement}` : ''}`
   return { carte, court }
 }

@@ -32,8 +32,9 @@ export const RUBRIQUES_RESUME: readonly { cle: RubriqueResume; titre: string }[]
   { cle: 'nouveaux', titre: 'Arrivées (nouveaux et retours)' },
   // (05/11) Une ligne par nouveau filleul (parrainage-pur.ts, detailResumeParrainage).
   { cle: 'parrainages', titre: 'Parrainages (nouveaux filleuls)' },
-  // (05/11) Le dimanche : les lives reperes des intervenants (liens Zoom dans Annonce, lives-reperes-pur.ts).
-  { cle: 'lives', titre: 'Lives des intervenants (repérés dans Annonce)' },
+  // (05/11) Le dimanche : les lives des intervenants (lives-reperes-pur.ts).
+  // (29/11) Les lives deja faits, lus a la meme source que le montant du.
+  { cle: 'lives', titre: 'Lives des intervenants (déjà faits)' },
   { cle: 'arrets', titre: 'Arrêts demandés ou annulés' },
   { cle: 'pauses', titre: 'Pauses et reprises' },
   { cle: 'impayes', titre: 'Impayés' },
@@ -65,6 +66,12 @@ export type EvenementResume = {
   ancien?: boolean
   /** (20/11) « À contacter » : les relais d'accueil qui s'en occupent (version courte : regroupes en une ligne). */
   relais?: readonly string[]
+  /**
+   * (29/11) Le detail de la version courte (Melanie), quand il differe : la
+   * ligne d'attente d'un humain y reste sans la phrase « ce qu'il attend »
+   * (sa version doit rester la plus courte).
+   */
+  detailCourt?: string
 }
 
 // (28/11, Brice) « Je n'aurais pas écrit ni AOK ni Live Club. J'aurais juste
@@ -565,8 +572,15 @@ export function detailTarifReserve(o: { tarif: string; paye: boolean }): string 
   return o.paye ? `tarif réservé payé (${o.tarif})` : `tarif réservé ouvert (${o.tarif}), en attente de paiement`
 }
 
-export function detailAttenteHumain(escaladeIso: string, app: string | null): string {
-  return `attend une réponse de l'équipe depuis le ${dateHeureParis(escaladeIso)}${app && app !== 'telegram' ? ` (support du site, ${app})` : ''}`
+/**
+ * « attend une réponse de l'équipe depuis le 28 novembre à 23 h 04 ». (29/11,
+ * Brice) `complement` : la phrase qui dit ce qu'il attend ou ce qui le bloque
+ * (phrase-attente-pur.ts, complementAttente), apres un point.
+ */
+export function detailAttenteHumain(escaladeIso: string, app: string | null, complement?: string | null): string {
+  const base = `attend une réponse de l'équipe depuis le ${dateHeureParis(escaladeIso)}${app && app !== 'telegram' ? ` (support du site, ${app})` : ''}`
+  const c = typeof complement === 'string' ? complement.trim().replace(/[.\s]+$/, '') : ''
+  return c ? `${base}. ${c}` : base
 }
 
 /**
@@ -922,7 +936,8 @@ export function composerResumeCourt(
         continue
       }
       const details = parQui.get(e.qui) ?? []
-      if (!details.includes(e.detail)) details.push(e.detail)
+      const detail = e.detailCourt ?? e.detail
+      if (!details.includes(detail)) details.push(detail)
       parQui.set(e.qui, details)
     }
     for (const qui of relayes) parQui.delete(qui)

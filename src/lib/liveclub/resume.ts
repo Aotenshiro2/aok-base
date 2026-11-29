@@ -71,6 +71,11 @@ import { estRegleRebond, phraseRebondResume } from './rebonds-pur'
 import { lireFilleulsFenetre } from './parrainage'
 import { detailResumeParrainage } from './parrainage-pur'
 import { joursLivesReperes } from '@/lib/cartes-fin-de-mois'
+import { filSuspect, phraseAttenteIA } from './phrase-attente'
+import { complementAttente, politesseSeule } from './phrase-attente-pur'
+
+/** (29/11) Au plus tant de phrases « ce qu'il attend » par resume (un appel Haiku chacune). */
+const MAX_PHRASES_ATTENTE = 12
 import { estDimanche, ligneLivesSemaine, lundiDe } from '@/lib/repartition/lives-reperes-pur'
 
 /** Une liste d'identifiants (texte) d'un champ de details, ou rien. */
@@ -664,19 +669,30 @@ export async function resumeDuMatin(o: { maintenant?: Date; apercu?: boolean; de
     const equipe = await facultatif('equipe', erreurs, () => prisma.$queryRaw<{ telegram_id: bigint }[]>`
       select telegram_id from public.cockpit_telegram_comptes`)
     const idsEquipe = equipe.map(e => Number(e.telegram_id))
-    const attentesBrutes = await facultatif('support', erreurs, () => prisma.$queryRaw<{ id: string; app: string | null; telegram_id: bigint | null; user_id: string; email: string | null; escalade: Date }[]>`
-      select id, app, "telegramId" as telegram_id, "userId" as user_id, "contactEmail" as email, "escalatedAt" as escalade
+    const attentesBrutes = await facultatif('support', erreurs, () => prisma.$queryRaw<{ id: string; app: string | null; telegram_id: bigint | null; user_id: string; email: string | null; escalade: Date; messages: unknown }[]>`
+      select id, app, "telegramId" as telegram_id, "userId" as user_id, "contactEmail" as email, "escalatedAt" as escalade, messages
       from public."SupportThread" where "escalatedAt" is not null
       order by "escalatedAt" limit 50`)
-    const attentes = attentesHorsEquipe(attentesBrutes, idsEquipe)
-    for (const s of attentes) {
+    // (29/11, Brice) Un fil ou l'equipe a repondu et ou le membre n'a ecrit
+    // depuis qu'un « Merci » n'attend plus personne (fil 4e1678f7 du 28/11).
+    const attentes = attentesHorsEquipe(attentesBrutes, idsEquipe).filter(s => !politesseSeule(s.messages))
+    // (29/11, Brice) Sous chaque personne, UNE phrase : ce qu'elle attend ou ce
+    // qui la bloque (Haiku, phrase-attente.ts ; panne : l'extrait cite de son
+    // dernier message). Au plus MAX_PHRASES_ATTENTE appels, en parallele. La
+    // version courte (Melanie) garde la ligne sans la phrase.
+    const phrases = await Promise.all(attentes.map((s, i) =>
+      i >= MAX_PHRASES_ATTENTE ? Promise.resolve(null) : phraseAttenteIA(s.id, s.messages)))
+    attentes.forEach((s, i) => {
       const tid = s.telegram_id === null ? null : Number(s.telegram_id)
       const qui = tid ? `t${tid}` : /^[0-9a-f-]{36}$/i.test(s.user_id) ? `p${s.user_id}` : `h${s.id}`
+      const escalade = s.escalade.toISOString()
+      const complement = complementAttente(phrases[i], s.messages, filSuspect(s.messages))
       ajouter({
-        rubrique: 'humains', qui, quand: s.escalade.toISOString(), ancien: s.escalade <= depuis,
-        detail: detailAttenteHumain(s.escalade.toISOString(), s.app),
+        rubrique: 'humains', qui, quand: escalade, ancien: s.escalade <= depuis,
+        detail: detailAttenteHumain(escalade, s.app, complement),
+        detailCourt: detailAttenteHumain(escalade, s.app),
       }, { email: s.email, telegramId: tid })
-    }
+    })
 
     // (16/10) Les fils ou le bot a repris SEUL la main (filet de securite : 24 h
     // sans message de l'equipe, support-pont-pur.ts). Lus dans les messages des

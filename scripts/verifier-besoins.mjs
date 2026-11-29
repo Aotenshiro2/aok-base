@@ -583,7 +583,7 @@ await bloc('chat support : besoins gardes en memoire, enregistres APRES la sauve
   assert.match(route, /return NextResponse\.json\(\{ threadId: saved\.id, reply: replyFinale \}/)
   const importsDe = (f) => [...lire(f).matchAll(/^import\b[^']*?from '([^']+)'/gm)].map(m => m[1])
   for (const i of importsDe('src/lib/support-prompt.ts')) assert.ok(!/db|prisma|serveur|supabase|support-pont/.test(i), `support-prompt importe ${i}`)
-  assert.deepEqual(importsDe('src/lib/besoins/pur.ts').sort(), ['../politique-information', '../securite/injection-pur', '@anthropic-ai/sdk', 'node:crypto'])
+  assert.deepEqual(importsDe('src/lib/besoins/pur.ts').sort(), ['../liveclub/phrase-attente-pur', '../politique-information', '../securite/injection-pur', '@anthropic-ai/sdk', 'node:crypto'])
   assert.deepEqual(importsDe('src/lib/besoins/moteur.ts').sort(), ['./pur', '@anthropic-ai/sdk'])
 })
 

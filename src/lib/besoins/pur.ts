@@ -24,6 +24,7 @@ import { createHash } from 'node:crypto'
 import type Anthropic from '@anthropic-ai/sdk'
 import { TEXTE_RETIRE, filtrerSortie } from '../politique-information'
 import { analyserTexte, rendreVisible, resumeAnalyse } from '../securite/injection-pur'
+import { extraitCite } from '../liveclub/phrase-attente-pur'
 
 // ---------------------------------------------------------------------------
 // Le vocabulaire (le meme que les contraintes de la migration 20261106120000)
@@ -126,12 +127,11 @@ export const MAX_EXTRAIT_FILET = 140
  * texte_membre et texte_visible, sous l'alerte du cockpit).
  */
 export function resumeAvecMots(resume: string, texte: string, suspect: boolean): string {
-  const plat = typeof texte === 'string' ? texte.replace(/\s+/g, ' ').trim() : ''
-  if (suspect || !plat) return resume
+  if (suspect) return resume
+  // (29/11) Le meme extrait que la ligne d'attente du resume du matin (extraitCite).
   const place = Math.min(MAX_EXTRAIT_FILET, MAX_RESUME - resume.length - ' : « '.length - ' »'.length)
-  if (place < 20) return resume
-  const extrait = plat.length > place ? `${plat.slice(0, place - 1).trimEnd()}…` : plat
-  return `${resume} : « ${extrait} »`
+  const cite = extraitCite(texte, place)
+  return cite ? `${resume} : ${cite}` : resume
 }
 
 function ascii(s: string): string {
