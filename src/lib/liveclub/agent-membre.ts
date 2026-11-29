@@ -15,7 +15,12 @@
 // rend statut et dates ; mes_montants, du 30/09, des montants deja mis en
 // forme, un booleen « remise », des dates et le lien de paiement d'une facture
 // ouverte : ni identifiant Stripe, ni code, ni nom de coupon, voir
-// faitsMontants dans pur.ts). Les liens partenaires et les liens utiles PUBLIES sont
+// faitsMontants dans pur.ts). (29/11, Brice) Une seule exception, le code CITE :
+// lien_avec_code_cite ne lit qu'un code que le membre a ecrit lui-meme (le
+// serveur le retrouve dans ses messages) et rend un texte du serveur, le lien
+// de paiement avec le code dedans ou la meme phrase « ne s'applique pas » pour
+// un code qui ne vaut pas ou n'existe pas (code-promo-cite-pur.ts). Aucun nom
+// de coupon, aucun autre code, aucun geste Stripe. Les liens partenaires et les liens utiles PUBLIES sont
 // dans le prompt, via src/lib/politique-information.ts (30/09) ; le modele
 // n'en cree aucun. demander_un_humain (29/09,
 // decision 5) ne touche a rien : il leve le drapeau veutHumain, et c'est le
@@ -80,6 +85,9 @@ import {
   TEXTE_REPRISE_MESSAGES_NOTE, decisionReprendreMessages,
 } from './ne-plus-contacter-pur'
 import { leverNePlusContacter, nePlusContacterPose, poserNePlusContacter } from './ne-plus-contacter'
+// (29/11) Le code promo cite par le membre : lien de paiement avec le code dedans.
+import { NOM_OUTIL_CODE_CITE } from './code-promo-cite-pur'
+import { lienAvecCodeCite } from './code-promo-cite'
 
 export { MODELE_LIVECLUB }
 
@@ -311,7 +319,7 @@ async function boucleAgentMembre(
       // (31/10) Ni declaration de lots. (01/11) Ni pause par depot broker.
       if (prudence && (TYPE_PAR_OUTIL[bloc.name] || bloc.name === NOM_OUTIL_MEMBRE_A_CONTACTER
         || bloc.name === NOM_OUTIL_PROPOSER_CORRECTION_PSEUDO || bloc.name === NOM_OUTIL_LOTS
-        || bloc.name === NOM_OUTIL_MEMBRE_PAUSE_DEPOT)) {
+        || bloc.name === NOM_OUTIL_MEMBRE_PAUSE_DEPOT || bloc.name === NOM_OUTIL_CODE_CITE)) {
         resultats.push({ type: 'tool_result', tool_use_id: bloc.id, content: JSON.stringify(REFUS_PRUDENCE_MEMBRE) })
         continue
       }
@@ -405,6 +413,16 @@ async function boucleAgentMembre(
       // La boucle s'arrete la, sans texte du modele.
       if (bloc.name === NOM_OUTIL_MEMBRE_PAUSE_DEPOT) {
         const r = await parcoursPauseDepotMembre(telegramId, bloc.input, { textesDuMembre })
+        if (r.veutHumain) humain = true
+        return r.panne ? { texte: r.texte, repli: true, ...drapeau() } : { texte: r.texte, ...drapeau() }
+      }
+
+      // (29/11, Brice) Le code promo CITE par le membre : le serveur verifie
+      // que le code est ecrit dans ses messages, le lit chez Stripe et repond
+      // lui-meme (le lien avec le code dedans, ou « ne s'applique pas »). La
+      // boucle s'arrete la, sans texte du modele.
+      if (bloc.name === NOM_OUTIL_CODE_CITE) {
+        const r = await lienAvecCodeCite(telegramId, bloc.input, { textesDuMembre })
         if (r.veutHumain) humain = true
         return r.panne ? { texte: r.texte, repli: true, ...drapeau() } : { texte: r.texte, ...drapeau() }
       }
@@ -533,6 +551,11 @@ async function boucleAgentMembre(
       const vu = avant ? [...historique, { role: 'assistant' as const, content: avant }] : historique
       if (type === 'arret' && prep.pausePossible && !pauseDejaProposee(vu)) {
         return { texte: avant ? `${avant}\n\n${TEXTE_PAUSE_AVANT_ARRET}` : TEXTE_PAUSE_AVANT_ARRET, pauseAvantArret: true, ...drapeau() }
+      }
+      // (29/11, eval CF11) Changement de formule : le serveur seul ecrit, le
+      // texte du modele tombe (il demandait parfois « tu as un code promo ? »).
+      if (type === 'changement_formule' || type === 'annuler_changement') {
+        return { texte: prep.resume, action: prep.action, ...drapeau() }
       }
       return { texte: avant ? `${avant}\n\n${prep.resume}` : prep.resume, action: prep.action, ...drapeau() }
     }
