@@ -475,7 +475,7 @@ export function modeleRelanceLots(n: 1 | 2, limite: string, canal: Canal = 'tele
       sujet: 'Vos premiers lots chez le broker',
       paragraphes: [
         'Bonjour,',
-        "Petit rappel pour votre accès au Live Club par le broker : vos premiers lots ne sont pas encore tradés chez lui, et tant qu'ils ne le sont pas, l'affiliation ne nous paie pas.",
+        "Petit rappel pour votre accès au Live Club par le broker : il vous reste juste à trader vos premiers lots chez lui. Tant que ce n'est pas fait, l'affiliation ne nous paie pas.",
         `Le plus simple : ouvrez votre plateforme chez le broker, prenez une position de ${EXEMPLE_LOTS}, gardez-la ${TENUE_LOTS}, puis fermez-la.`,
         `C'est tout, et vous avez jusqu'au ${formaterDateFr(limite)}. ${dire}`,
       ],

@@ -51,8 +51,14 @@ import { ligneDecisionEquipe, momentParis } from '../cartes-equipe-pur'
  */
 export const DELAI_LOTS_JOURS = 21
 
-/** (31/10) La premiere relance, en jours apres le depart. Decidee par Brice : 14. */
-export const RELANCE_LOTS_1_JOURS = 14
+/**
+ * La premiere relance, en jours apres le depart. Brice, 31/10 : 14. Brice,
+ * 29/11 : plus tot, « pour attraper plus tot les petits malins qui entrent puis
+ * bloquent les differents acces de controle » : 3 (choix de Yume). Le texte
+ * reste un simple rappel, pas un retard. La seconde relance (J+18) et le
+ * delai de 21 jours ne changent pas.
+ */
+export const RELANCE_LOTS_1_JOURS = 3
 
 /**
  * (31/10) La seconde relance, en jours AVANT la fin du delai (J+18 avec 21
@@ -267,7 +273,7 @@ const QUAND_C_EST_FAIT = `Quand c'est fait, appuie sur « ${BOUTON_LOTS.texte} �
 /** Relance 1, en prive : un pas-a-pas tres court. */
 export function texteRelanceLots1(limite: string): string {
   return [
-    `Salut ! Petit rappel pour ton accès au Live Club par le broker : tes premiers lots ne sont pas encore tradés chez lui, et tant qu'ils ne le sont pas, l'affiliation ne nous paie pas.`,
+    `Salut ! Petit rappel pour ton accès au Live Club par le broker : il te reste juste à trader tes premiers lots chez lui. Tant que ce n'est pas fait, l'affiliation ne nous paie pas.`,
     `Le plus simple, en trois étapes :\n${ETAPES_LOTS.map((e, i) => `${i + 1}. ${e}`).join('\n')}`,
     `C'est tout, et tu as jusqu'au ${dateLots(limite)}. ${QUAND_C_EST_FAIT}`,
   ].join('\n\n')
