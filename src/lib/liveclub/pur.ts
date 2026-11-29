@@ -1488,6 +1488,8 @@ export function phraseGeste(g: GesteLu): string | null {
       if (regle === 'impaye_5j') return 'Sortie du groupe (paiement en retard depuis plus de 5 jours).'
       if (regle === 'lots_non_faits') return 'Sortie du groupe, sans blocage : accès broker en pause, premiers lots pas tradés dans le délai.'
       if (regle === 'depot_perdu') return 'Sortie du groupe, sans blocage : accès broker fermé, dépôt pas activé chez le broker (commission perdue).'
+      // (29/11) Le bot des membres bloque (bot-bloque-pur.ts).
+      if (regle === 'bot_bloque') return 'Sortie du groupe, sans blocage : bot des membres bloqué, accès gratuit par le broker.'
       if (regle === 'changement_compte') return "Sortie du groupe, sans blocage : l'abonnement est passé sur un autre compte Telegram de son titulaire."
       return "Sorti du groupe par l'équipe."
     case 'fin_acces':
@@ -1546,6 +1548,15 @@ export function phraseGeste(g: GesteLu): string | null {
         return fait
           ? `Conseil d'accueil envoyé${nom ? ` (${nom})` : ''}.`
           : `Conseil d'accueil sauté${nom ? ` (${nom})` : ''} : sujet déjà abordé avec le bot.`
+      }
+      // (29/11) L'alerte du bot bloque a l'equipe (la note du blocage, 'echec', n'a pas de phrase).
+      if (regle === 'bot_bloque_alerte') {
+        if (!fait) return null
+        return d.issue === 'sorti'
+          ? "Bot des membres bloqué : sorti du groupe sans blocage, l'équipe est prévenue."
+          : d.issue === 'simule'
+            ? "Bot des membres bloqué : sortie simulée, l'équipe est prévenue."
+            : `Bot des membres bloqué : il garde le groupe (${d.issue === 'acces_manuel' ? 'accès posé à la main' : 'abonné'}), l'équipe est prévenue.`
       }
       if (!fait) return 'Rappel non envoyé.'
       const canal = d.canal === 'email' ? ' par email' : ''

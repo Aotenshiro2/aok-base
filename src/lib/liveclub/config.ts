@@ -241,6 +241,27 @@ export function fermetureDepotPerduActive(): boolean {
 }
 
 /**
+ * (29/11, Brice) LE BOT DES MEMBRES BLOQUE (bot-bloque-pur.ts) : un membre
+ * present qui a bloque le bot. Acces broker gratuit = sorti sans ban ; abonne
+ * ou acces manuel = alerte seulement ; exempte, admin = proteges. Active par
+ * defaut ; LIVECLUB_BOT_BLOQUE=0 coupe toute la tache du passage (le blocage
+ * reste note a l'envoi).
+ */
+export function botBloqueActif(): boolean {
+  return process.env.LIVECLUB_BOT_BLOQUE?.trim() !== '0'
+}
+
+/**
+ * La SORTIE reelle pour un bot bloque : coupee par defaut (aucune sortie
+ * retroactive en masse au deploiement), LIVECLUB_BOT_BLOQUE_SORTIES=1
+ * l'active, et il faut AUSSI sortiesActives(). Coupee : une sortie 'simule'
+ * tracee une fois et l'alerte seule.
+ */
+export function sortiesBotBloqueActives(): boolean {
+  return botBloqueActif() && process.env.LIVECLUB_BOT_BLOQUE_SORTIES?.trim() === '1' && sortiesActives()
+}
+
+/**
  * (31/10, Brice : « etaler les messages d'infos du bot ») L'ACCUEIL ETALE EN
  * CONSEILS (tips-accueil-pur.ts) : message de l'admission court pour un
  * nouveau, puis un conseil par jour au plus (J+1, J+2, J+4, J+7) depuis le

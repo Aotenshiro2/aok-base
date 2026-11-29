@@ -213,6 +213,8 @@ export function evenementDeGeste(
       if (regle === 'lots_non_faits') return { rubrique: 'sorties', detail: 'accès broker en pause : premiers lots pas tradés dans le délai, sorti du groupe sans blocage' }
       // (31/10) « Pas de commission, pas d'accès » (lots-pur.ts) : fermé, pas un bannissement.
       if (regle === 'depot_perdu') return { rubrique: 'sorties', detail: 'accès broker fermé : dépôt pas activé (commission perdue), sorti du groupe sans blocage' }
+      // (29/11) Le bot des membres bloque (bot-bloque-pur.ts) : acces gratuit, pas un bannissement.
+      if (regle === 'bot_bloque') return { rubrique: 'sorties', detail: 'a bloqué le bot des membres (accès gratuit par le broker) : sorti du groupe sans blocage' }
       return { rubrique: 'sorties', detail: "sorti du groupe par l'équipe" }
     case 'fin_acces':
       return regle === 'fin_exemption' || d.motif === 'fin_exemption'

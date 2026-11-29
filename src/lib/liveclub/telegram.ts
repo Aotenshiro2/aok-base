@@ -8,6 +8,7 @@
 
 import { chatId } from './config'
 import { callbackDataValide, messageErreur, nomLienInvitation } from './pur'
+import { blocageANoter } from './bot-bloque-pur'
 
 const API_TG = 'https://api.telegram.org'
 const ATTENTE_MAX_S = 10
@@ -18,8 +19,32 @@ export type ResultatTelegram =
 
 const pause = (ms: number) => new Promise(r => setTimeout(r, ms))
 
-/** Appel brut qui ne jette pas, avec respect de retry_after. */
+/**
+ * (29/11) Le bot des membres bloque : un envoi prive refuse par le VRAI
+ * blocage (403 « bot was blocked by the user », blocageANoter) est note une
+ * fois par episode (bot-bloque.ts, import dynamique : pas de base dans ce
+ * module). Ne jette pas, ne change pas la reponse rendue a l'appelant.
+ */
+async function noterSiBloque(methode: string, corps: Record<string, unknown>, r: ResultatTelegram): Promise<void> {
+  if (r.ok) return
+  const tid = blocageANoter(methode, corps, r)
+  if (tid === null) return
+  try {
+    const { noterBotBloque } = await import('./bot-bloque')
+    await noterBotBloque(tid, methode)
+  } catch (err) {
+    console.warn(`[telegram] blocage non note : ${messageErreur(err).slice(0, 120)}`)
+  }
+}
+
+/** Appel brut qui ne jette pas, avec respect de retry_after. Note le bot bloque (noterSiBloque). */
 export async function appelTelegram(methode: string, corps: Record<string, unknown>): Promise<ResultatTelegram> {
+  const r = await appelTelegramBrut(methode, corps)
+  await noterSiBloque(methode, corps, r)
+  return r
+}
+
+async function appelTelegramBrut(methode: string, corps: Record<string, unknown>): Promise<ResultatTelegram> {
   const jeton = process.env.TELEGRAM_LIVECLUB_BOT_TOKEN?.trim()
   if (!jeton) return { ok: false, erreur: 'TELEGRAM_LIVECLUB_BOT_TOKEN absent du projet journal.', code: null }
   for (let essai = 0; essai < 3; essai++) {
@@ -142,6 +167,18 @@ export async function envoyerFichierTelegram(
   champs: Record<string, string>,
   fichier: FichierAEnvoyer,
   bot: BotTelegram = 'liveclub',
+): Promise<ResultatTelegram> {
+  const r = await envoyerFichierBrut(methode, champs, fichier, bot)
+  // (29/11) Le bot bloque ne se note que pour le bot des membres (Agent AOK a son propre jeton).
+  if (bot === 'liveclub') await noterSiBloque(methode, champs, r)
+  return r
+}
+
+async function envoyerFichierBrut(
+  methode: 'sendPhoto' | 'sendDocument',
+  champs: Record<string, string>,
+  fichier: FichierAEnvoyer,
+  bot: BotTelegram,
 ): Promise<ResultatTelegram> {
   const jeton = jetonDe(bot)
   if (!jeton) return { ok: false, erreur: `Jeton du bot ${bot} absent du projet journal.`, code: null }
