@@ -164,6 +164,14 @@ bloc('carte d Agent AOK : perdue, et regularisation (attendue ou lots faits)', (
   assert.equal(RP.resumeCourtRepartition('marquer_commission', { etat: 'attendue', qui: 'Jean' }), 'Commission de nouveau attendue : Jean (régularisation).')
   assert.equal(RP.resumeCourtRepartition('marquer_commission', { etat: 'lots_faits', le: '2026-11-05', qui: 'Jean' }), 'Lots faits le 05/11 : Jean.')
   assert.match(L.PHRASE_CARTE_PERTE_FERME, /il sort du groupe sans blocage et reçoit un message pour régulariser ; Brice et Mel sont prévenus\./)
+  // (29/11) La carte courte de Melanie dit ce qui va se passer : sortie sans blocage, message, deux portes.
+  assert.match(L.ALERTE_CARTE_PERTE_FERME, /sort du groupe sans blocage et reçoit un message avec les deux façons de revenir \(régulariser avec vous, ou s'abonner\)\./)
+  assert.ok(!/[—–]/.test(L.ALERTE_CARTE_PERTE_FERME), 'carte courte : pas de tiret long')
+  assert.equal(`${RP.resumeCourtRepartition('marquer_commission', { etat: 'perdue', qui: 'Jean' })} ${L.ALERTE_CARTE_PERTE_FERME}`.startsWith('Commission perdue : Jean. Son accès broker'), true)
+  // Les mots de Melanie pour un depot retire sont dans la consigne d'Agent AOK.
+  const consigne = lire('src/lib/agent-cockpit.ts')
+  for (const mots of ['« il a retiré son dépôt »', '« il a retiré direct derrière »', '« dépôt perdu »']) assert.ok(consigne.includes(mots), mots)
+  assert.match(consigne, /cockpit_telegram_noms garde TOUS ses noms passés/)
   assert.match(L.PHRASE_CARTE_REGULARISATION, /elle redevient attendue, et son accès broker au Live Club rouvre/)
   for (const i of ['lien', 'lien_deja', 'dans_le_groupe', 'sans_lien', 'pas_prevenu', 'encore_ferme', 'en_pause_lots', 'panne']) {
     assert.ok(L.phraseApresRegularisation(i).length > 20, i)

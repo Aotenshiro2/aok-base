@@ -528,8 +528,13 @@ export const MARQUEUR_ALERTE_DEPOT = "[système] Alerte « commission perdue, ac
 /** La carte « marquer perdue » d'un depot dont l'acces se ferme (avant la confirmation). */
 export const PHRASE_CARTE_PERTE_FERME = "Son accès broker au Live Club se ferme (pas de commission, pas d'accès) : au passage du matin, il sort du groupe sans blocage et reçoit un message pour régulariser ; Brice et Mel sont prévenus."
 
-/** La meme, en court (carte de Melanie). */
-export const ALERTE_CARTE_PERTE_FERME = 'Son accès broker au Live Club se ferme.'
+/**
+ * La meme, en court (carte de Melanie). (29/11, Brice : « fait en sorte que
+ * Mel puisse l'indiquer a l'agent ») Elle dit ce qui va se passer avant le
+ * clic : la sortie sans blocage au passage du matin, le message et les deux
+ * facons de revenir.
+ */
+export const ALERTE_CARTE_PERTE_FERME = "Son accès broker au Live Club se ferme : demain matin, il sort du groupe sans blocage et reçoit un message avec les deux façons de revenir (régulariser avec vous, ou s'abonner)."
 
 /** La carte de regularisation d'une commission perdue (avant la confirmation). */
 export const PHRASE_CARTE_REGULARISATION = 'Régularisation : la commission était perdue, elle redevient attendue, et son accès broker au Live Club rouvre (lien de retour vers le groupe s\'il en est sorti).'
