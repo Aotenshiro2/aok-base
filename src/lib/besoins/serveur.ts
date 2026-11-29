@@ -221,6 +221,17 @@ export function depotsServeur(o: { echange?: string } = {}): Depots {
       }
     },
 
+    async rouvrirCarte(carteId) {
+      try {
+        const n = await prisma.$executeRaw`
+          update public.besoin set statut = 'a_trier', statut_change_le = now(), updated_at = now()
+          where id = ${carteId}::uuid and statut in ('livre', 'refuse') and fusionne_dans is null`
+        return n > 0
+      } catch (err) {
+        return relancer(err)
+      }
+    },
+
     async marquerAccuse(demandeId) {
       try {
         await prisma.$executeRaw`

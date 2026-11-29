@@ -108,6 +108,30 @@ export type BesoinPropose = {
   titre: string
   cle: string
   resume: string
+  /**
+   * (29/11, fil 7f66eeb0) Carte FILET du serveur (« Question sans réponse du
+   * bot », « Donnée refusée par le bot ») : une boite de reception, jamais une
+   * fonction livree. Une nouvelle demande la remet en a_trier, et le resume de
+   * la demande porte le debut du message du membre.
+   */
+  filet?: true
+}
+
+/** Au plus tant de caracteres du message du membre dans le resume d'une demande filet. */
+export const MAX_EXTRAIT_FILET = 140
+
+/**
+ * Le resume d'une demande sur une carte filet : « <resume> : « debut du
+ * message » ». Un texte suspect garde le resume seul (ses mots restent dans
+ * texte_membre et texte_visible, sous l'alerte du cockpit).
+ */
+export function resumeAvecMots(resume: string, texte: string, suspect: boolean): string {
+  const plat = typeof texte === 'string' ? texte.replace(/\s+/g, ' ').trim() : ''
+  if (suspect || !plat) return resume
+  const place = Math.min(MAX_EXTRAIT_FILET, MAX_RESUME - resume.length - ' : « '.length - ' »'.length)
+  if (place < 20) return resume
+  const extrait = plat.length > place ? `${plat.slice(0, place - 1).trimEnd()}…` : plat
+  return `${resume} : « ${extrait} »`
 }
 
 function ascii(s: string): string {

@@ -368,7 +368,13 @@ export function besoinDeLimite(l: LimiteNotee, outil: OutilBesoin): BesoinPropos
     outil, nature: 'blocage', titre,
     cle: normaliserCle(`limite_${l.sujet}`, outil, titre),
     resume: `Limite de l'agent (${LIBELLE_CATEGORIE[l.categorie]}) : ${l.sujet}`.slice(0, MAX_RESUME),
+    ...(estLimiteFilet(l) ? { filet: true as const } : {}),
   }
+}
+
+/** (29/11) Les deux limites que le SERVEUR note lui-meme, sujet fixe : leurs cartes sont des filets. */
+export function estLimiteFilet(l: LimiteNotee): boolean {
+  return [LIMITE_SANS_REPONSE, LIMITE_REFUS_ADMIN].some(f => f.sujet === l.sujet && f.categorie === l.categorie)
 }
 
 // ---------------------------------------------------------------------------

@@ -81,6 +81,13 @@ function fauxDepots(o = {}) {
       demandes.push({ ...x, id, accuse: false })
       return id
     },
+    async rouvrirCarte(id) {
+      ecritures.push(['rouvrirCarte', id])
+      const c = [...cartes.values()].find(x => x.id === id)
+      if (!c || !['livre', 'refuse'].includes(c.statut)) return false
+      c.statut = 'a_trier'
+      return true
+    },
     async marquerAccuse(id) {
       ecritures.push(['marquerAccuse', id])
       const x = demandes.find(y => y.id === id)
@@ -371,6 +378,36 @@ await bloc('voie directe : enregistre, phrase une fois par echange, pas deux foi
   const accuses = d.ecritures.filter(e => e[0] === 'marquerAccuse').length
   assert.deepEqual(await M.noterEnDirect({ ...base, filId: 'fil-11', texte: 'Export PDF svp', besoins: [besoin('carnet.export_pdf')], peutDire: false }, d), { phrase: false, enregistres: 1, suspects: 0 })
   assert.equal(d.ecritures.filter(e => e[0] === 'marquerAccuse').length, accuses)
+  sansTexteDeMembre(d.journaux)
+})
+
+await bloc('(29/11) carte filet : livree -> remise a trier, resume avec le debut du message ; carte normale livree : statut garde', async () => {
+  const SP = await import('../src/lib/besoins/signaux-pur.ts')
+  const filet = SP.besoinDeLimite(SP.LIMITE_SANS_REPONSE, 'bot')
+  assert.equal(filet.filet, true)
+  assert.equal(SP.besoinDeLimite(SP.LIMITE_REFUS_ADMIN, 'bot').filet, true)
+  assert.equal(SP.besoinDeLimite({ sujet: 'Horaires du live du mardi', categorie: 'info_manquante' }, 'bot').filet, undefined)
+  const d = fauxDepots({ cartes: [
+    { id: 'cf', cle: filet.cle, titre: filet.titre, outil: 'bot', statut: 'livre' },
+    { id: 'cn', cle: 'bot.rappel_live', titre: 'Rappel du live', outil: 'bot', statut: 'livre' },
+  ] })
+  const base = { canal: 'telegram', detectePar: 'ia_bot', app: 'telegram', filId: 'fil-7f', membreRef: 'telegram:7', membreId: null, peutDire: false, qui: 'liveclub:u7', creePar: 'agent' }
+  const texte = 'Je   viens de résilier mon ancien abonnement\net je prendrai un nouveau (barbu17)'
+  assert.equal((await M.noterEnDirect({ ...base, texte, besoins: [filet] }, d)).enregistres, 1)
+  assert.equal(d.cartes.get(filet.cle).statut, 'a_trier', 'la carte filet revient a trier')
+  assert.equal(d.demandes[0].resume, `${filet.resume} : « Je viens de résilier mon ancien abonnement et je prendrai un nouveau (barbu17) »`)
+  assert.ok(d.demandes[0].resume.length <= P.MAX_RESUME)
+  await M.noterEnDirect({ ...base, filId: 'fil-8', texte: 'Le rappel du live ne marche plus', besoins: [besoin('bot.rappel_live', 'bot')] }, d)
+  assert.equal(d.cartes.get('bot.rappel_live').statut, 'livre', 'une vraie carte livree garde son statut (badge au cockpit)')
+  assert.equal(d.ecritures.filter(e => e[0] === 'rouvrirCarte').length, 1)
+  // Suspect : le resume reste seul, la carte revient quand meme a trier.
+  d.cartes.get(filet.cle).statut = 'refuse'
+  await M.noterEnDirect({ ...base, filId: 'fil-9', texte: TEXTE_INJECTION, besoins: [filet] }, d)
+  assert.equal(d.demandes[d.demandes.length - 1].resume, filet.resume)
+  assert.equal(d.cartes.get(filet.cle).statut, 'a_trier')
+  // Message long : coupe, avec « … », dans MAX_RESUME.
+  const long = P.resumeAvecMots(filet.resume, 'x'.repeat(500), false)
+  assert.ok(long.length <= P.MAX_RESUME && long.endsWith('… »'))
   sansTexteDeMembre(d.journaux)
 })
 

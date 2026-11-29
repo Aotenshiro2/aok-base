@@ -22,7 +22,7 @@ import {
   type BesoinPropose, type BesoinRepere, type CanalBesoin, type CurseurFil, type DetectePar, type FilAClasser,
   type LectureFil, type OutilBesoin, type SuitePasse,
   MAX_CARTES_REGROUPEMENT, analyseDemande, besoinsDistincts, cleSuffixee, decouperEnPaquets, empreinteTexte, erreurCourte,
-  lireReponseRegroupement, lireReponseReperage, messagesAClasser, requeteRegroupement, requeteReperage, texteDeDemande,
+  lireReponseRegroupement, lireReponseReperage, messagesAClasser, requeteRegroupement, requeteReperage, resumeAvecMots, texteDeDemande,
 } from './pur'
 
 /** Une carte lue en base (ou prevue, en essai : id vide). */
@@ -96,6 +96,8 @@ export type Depots = {
   /** null = deja enregistree (meme carte, meme fil, meme empreinte). */
   insererDemande(d: DemandeAEcrire): Promise<string | null>
   marquerAccuse(demandeId: string): Promise<void>
+  /** (29/11) Remet en a_trier une carte livree ou refusee ; true = elle a bouge. */
+  rouvrirCarte(carteId: string): Promise<boolean>
   avancerCurseur(c: CurseurAEcrire): Promise<void>
   /** null = une autre passe tourne. */
   ouvrirPasse(par: string): Promise<string | null>
@@ -230,11 +232,20 @@ export async function noterEnDirect(n: NoteDirecte, depots: Depots): Promise<Iss
         if (!carte.id) continue
         const id = await depots.insererDemande({
           besoinId: carte.id, canal: n.canal, app: n.app || null, filId: n.filId, membreRef: n.membreRef, membreId: n.membreId,
-          texte, empreinte, empreintesMessages: [empreinte], resume: b.resume, detectePar: n.detectePar,
+          texte, empreinte, empreintesMessages: [empreinte],
+          resume: b.filet ? resumeAvecMots(b.resume, texte, analyse.suspect) : b.resume, detectePar: n.detectePar,
           suspect: analyse.suspect, suspectRaison: analyse.raison, texteVisible: analyse.visible,
         })
         if (!id) continue
         issue.enregistres++
+        // (29/11) Une carte filet livree ou refusee revient « à trier » : sinon la demande ne se voit plus.
+        if (b.filet) {
+          try {
+            if (await depots.rouvrirCarte(carte.id)) depots.journal('carte filet remise a trier')
+          } catch (err) {
+            depots.journal(`carte filet non rouverte : ${erreurCourte(err)}`)
+          }
+        }
         if (analyse.suspect) {
           issue.suspects++
           continue
