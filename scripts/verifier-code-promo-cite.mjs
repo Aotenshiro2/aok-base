@@ -2,7 +2,8 @@
 // src/lib/liveclub/code-promo-cite-pur.ts et son cablage.
 // - le code doit etre ecrit par le membre (jamais un code devine) ;
 // - BARBU17 (coupon reserve au mensuel a 99 EUR) : lien du 99 EUR avec le code
-//   dedans pour le mensuel, « ne s'applique pas » pour le forfait (lien sans code) ;
+//   dedans pour le mensuel ; pour le forfait, il explique que le code ne vaut que
+//   sur le mensuel, demande son choix, et aucun lien avant (Brice, 29/11) ;
 // - code inconnu, expire, epuise, reserve a un client, coupon invalide : la meme
 //   phrase qu'un code qui ne s'applique pas (pas d'oracle) ;
 // - abonnement en cours : pas de second mensuel, deja au forfait, arret prevu,
@@ -75,19 +76,38 @@ await bloc('un code valable pour tous les produits : le premier lien (139 EUR, p
   assert.equal(d.url, `${LIEN_139}?prefilled_promo_code=TOUS10`)
 })
 
-await bloc('BARBU17 sur le forfait : ne s\'applique pas, le lien du forfait sans code', () => {
+await bloc('BARBU17 sur le forfait (Brice 29/11) : il explique, demande le choix, AUCUN lien', () => {
   const d = decider({ offre: 'forfait_3_mois' })
   assert.equal(d.ok, false)
+  assert.equal(d.motif, 'choix_autre_offre')
+  assert.ok(d.texte.includes('fonctionne uniquement sur l\'abonnement au mois'))
+  assert.ok(d.texte.includes('1. Le forfait de 3 mois, sans le code (son lien de paiement est valable jusqu\'au lundi 30 novembre à 23 h 59).'))
+  assert.ok(d.texte.includes('2. L\'abonnement au mois avec ton code BARBU17.'))
+  assert.ok(d.texte.includes('Dis-moi lequel tu choisis'))
+  assert.ok(!/https?:\/\//.test(d.texte), 'aucun lien avant son choix')
+})
+
+await bloc('apres son choix « le mensuel » : UN lien, le code dedans', () => {
+  const d = decider({ offre: 'mensuel' })
+  assert.equal(d.ok, true)
+  assert.equal((d.texte.match(/https?:\/\//g) ?? []).length, 1)
+  assert.ok(d.texte.includes('prefilled_promo_code=BARBU17'))
+})
+
+await bloc('le forfait refuse les codes : un code valable partout = le choix, pas de lien', () => {
+  const tous = K.lireCodePromo(promoBarbu, { valid: true })
+  const d = decider({ offre: 'forfait_3_mois', code: 'TOUS10', textesDuMembre: ['tous10'], codes: [tous] })
+  assert.equal(d.motif, 'choix_autre_offre')
+  assert.ok(!/https?:\/\//.test(d.texte))
+})
+
+await bloc('sur le forfait, un code qui ne vaut nulle part : ne s\'applique pas, le lien du forfait sans code', () => {
+  const nulle = K.lireCodePromo(promoBarbu, { valid: true, applies_to: { products: ['prod_autre'] } })
+  const d = decider({ offre: 'forfait_3_mois', codes: [nulle] })
   assert.equal(d.motif, 'ne_s_applique_pas')
   assert.ok(d.texte.includes('ne s\'applique pas au forfait de 3 mois'))
   assert.ok(d.texte.includes(C.LIEN_DIRECT_FORFAIT))
   assert.ok(!d.texte.includes('prefilled_promo_code'))
-})
-
-await bloc('le forfait refuse les codes : meme un code valable partout ne s\'y applique pas', () => {
-  const tous = K.lireCodePromo(promoBarbu, { valid: true })
-  const d = decider({ offre: 'forfait_3_mois', code: 'TOUS10', textesDuMembre: ['tous10'], codes: [tous] })
-  assert.equal(d.motif, 'ne_s_applique_pas')
 })
 
 await bloc('code inconnu, expire, epuise, reserve, coupon invalide : la meme phrase', () => {
@@ -135,10 +155,10 @@ await bloc('arret programme (fil 7f66eeb0) : le lien, a prendre a partir de la f
   assert.ok(d.texte.includes('prefilled_promo_code=BARBU17'))
 })
 
-await bloc('au mois vers le forfait avec un code qui ne vaut pas : le lien sans code', () => {
+await bloc('au mois vers le forfait avec un code du mensuel : le choix, pas de lien', () => {
   const d = decider({ offre: 'forfait_3_mois', abonnements: [{ formule: 'mensuel', arretPrevu: false, finTexte: '2 décembre 2026' }] })
-  assert.equal(d.motif, 'ne_s_applique_pas')
-  assert.ok(d.texte.includes(C.LIEN_DIRECT_FORFAIT))
+  assert.equal(d.motif, 'choix_autre_offre')
+  assert.ok(!/https?:\/\//.test(d.texte))
 })
 
 await bloc('plusieurs abonnements en cours : l\'equipe', () => {

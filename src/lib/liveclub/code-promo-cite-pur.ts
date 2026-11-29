@@ -60,6 +60,7 @@ export const LIENS_AVEC_CODE: Readonly<Record<OffreCode, readonly LienOffre[]>> 
 }
 
 const NOM_OFFRE: Readonly<Record<OffreCode, string>> = { mensuel: "à l'abonnement au mois", forfait_3_mois: 'au forfait de 3 mois' }
+const NOM_OFFRE_SEUL: Readonly<Record<OffreCode, string>> = { mensuel: "sur l'abonnement au mois", forfait_3_mois: 'sur le forfait de 3 mois' }
 const EQUIPE = "Si tu veux, je préviens l'équipe : elle te répond ici."
 
 export function offreValide(x: unknown): x is OffreCode {
@@ -132,7 +133,7 @@ export type AbonnementEnCours = {
 }
 
 export type MotifCodeCite =
-  | 'code_illisible' | 'offre_invalide' | 'ne_s_applique_pas' | 'offre_finie'
+  | 'code_illisible' | 'offre_invalide' | 'ne_s_applique_pas' | 'offre_finie' | 'choix_autre_offre'
   | 'plusieurs_abonnements' | 'deja_abonne' | 'deja_dans_la_formule'
 
 export type DecisionCodeCite =
@@ -166,6 +167,21 @@ export function decisionCodeCite(e: {
   }
   const lien = liens.find(l => l.codes && e.codes.some(c => codeValablePour(c, l.produit, e.maintenantMs)))
   if (!lien) {
+    // (Brice, 29/11, fil 7f66eeb0) Le code vaut pour l'AUTRE offre : on explique,
+    // on lui demande son choix, et aucun lien dans ce message. Le lien part
+    // apres son choix, un seul (deux liens d'un coup = confusion et mauvais clic).
+    const autre: OffreCode = offre === 'mensuel' ? 'forfait_3_mois' : 'mensuel'
+    const liensAutre = LIENS_AVEC_CODE[autre].filter(l => l.jusquaMs === undefined || e.maintenantMs < l.jusquaMs)
+    if (liensAutre.some(l => l.codes && e.codes.some(c => codeValablePour(c, l.produit, e.maintenantMs)))) {
+      const forfait = offre === 'forfait_3_mois'
+        ? "Le forfait de 3 mois, sans le code (son lien de paiement est valable jusqu'au lundi 30 novembre à 23 h 59)."
+        : 'Le forfait de 3 mois avec ton code ' + code + '.'
+      const mois = offre === 'mensuel' ? "L'abonnement au mois, sans le code." : `L'abonnement au mois avec ton code ${code}.`
+      return {
+        ok: false, motif: 'choix_autre_offre',
+        texte: `Ton code ${code} fonctionne uniquement ${NOM_OFFRE_SEUL[autre]}. Tu as donc deux possibilités :\n1. ${forfait}\n2. ${mois}\nDis-moi lequel tu choisis et je t'envoie le lien de paiement.`,
+      }
+    }
     const sans = offre === 'forfait_3_mois'
       ? `\n\nLe forfait de 3 mois se prend sans code, avec ce lien :\n${liens[0].url}`
       : ''
