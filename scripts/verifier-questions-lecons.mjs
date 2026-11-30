@@ -253,7 +253,13 @@ await bloc('routes : le droit sur la lecon avant la table, aucun texte de membre
   assert.ok(site.indexOf('droitsAcademie(compte.id)') < site.indexOf('questionsDeLecon('), 'le droit est lu avant les questions')
   assert.ok(site.indexOf("ouverture.acces !== 'ouvert'") < site.indexOf('poserQuestion('), 'le droit est verifie avant l ecriture')
   assert.match(site, /compteCompletDuJeton\(req\.headers\.get\('authorization'\)\)/)
-  assert.match(cockpit, /from public\.cockpit_allowlist where user_id/)
+  // (30/11/2026) Le garde du Support : l'allowlist OU le niveau animateur (acces-support-cockpit.ts), avant toute lecture.
+  assert.match(cockpit, /if \(!\(await accesSupportCockpit\(userId\)\)\) return NextResponse\.json\(\{ error: 'Réservé au cockpit' \}, \{ status: 403/)
+  assert.ok(cockpit.indexOf('accesSupportCockpit(userId)') < cockpit.indexOf('lireDemandeEquipe('), 'le garde passe avant la lecture du corps')
+  const garde = lire('../src/lib/acces-support-cockpit.ts')
+  assert.match(garde, /from public\.cockpit_allowlist where user_id/)
+  assert.match(garde, /from public\.cockpit_niveaux where user_id = \$\{userId\}::uuid and niveau = 'animateur'/)
+  assert.match(Q.SQL_LABEL_EQUIPE, /cockpit_niveaux n where n\.user_id = \$1::uuid and n\.niveau = 'animateur'/)
   for (const [nom, src] of [['site', site], ['cockpit', cockpit], ['envois', envois]]) {
     const logs = src.split('\n').filter(l => /console\.(log|info|warn|error)/.test(l))
     for (const l of logs) {

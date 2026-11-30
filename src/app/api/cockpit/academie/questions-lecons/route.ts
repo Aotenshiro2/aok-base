@@ -7,6 +7,7 @@ import {
 } from '@/lib/academie/questions-lecons'
 import { envoyerMailReponse } from '@/lib/academie/questions-lecons-envois'
 import { relationAbsente } from '@/lib/liveclub/pur'
+import { accesSupportCockpit } from '@/lib/acces-support-cockpit'
 
 /**
  * POST /api/cockpit/academie/questions-lecons : LA BOITE des questions posees
@@ -14,8 +15,9 @@ import { relationAbsente } from '@/lib/liveclub/pur'
  * migration 20261109090000_academie_questions_lecons.sql). Ecran : cockpit,
  * espace Support, onglet « Questions des leçons ».
  *
- * Reservee a cockpit_allowlist (projet Supabase partage avec un site public),
- * jeton de session du cockpit en Bearer, comme /api/cockpit/academie/questions.
+ * Reservee a cockpit_allowlist et, depuis le 30/11/2026, au niveau animateur
+ * (accesSupportCockpit, comme les autres routes du Support) ; jeton de session
+ * du cockpit en Bearer, comme /api/cockpit/academie/questions.
  *
  * { action: 'lister', vue?: 'attente' | 'traitees' }
  *   200 { ok: true, questions: [...avec lecon, module, email de l'auteur], attente }
@@ -44,10 +46,9 @@ export async function POST(req: NextRequest) {
   const userId = await getUserId(req)
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers })
 
-  // Le garde reel : l'allowlist du cockpit.
-  const allow = await prisma.$queryRaw<{ ok: number }[]>`
-    select 1 as ok from public.cockpit_allowlist where user_id = ${userId}::uuid`
-  if (allow.length === 0) return NextResponse.json({ error: 'Réservé au cockpit' }, { status: 403, headers })
+  // Le garde reel : l'allowlist du cockpit, et (30/11/2026, brief espace-adrien-questions-arbre-conso-lives)
+  // le niveau animateur, comme les autres routes du Support : il lit et repond comme Brice.
+  if (!(await accesSupportCockpit(userId))) return NextResponse.json({ error: 'Réservé au cockpit' }, { status: 403, headers })
 
   const corps: unknown = await req.json().catch(() => ({}))
   const d = lireDemandeEquipe(corps)
