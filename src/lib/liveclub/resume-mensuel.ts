@@ -170,6 +170,7 @@ export async function lireChiffresMois(b: BornesMois, erreurs: string[]): Promis
       const r = await prisma.$queryRaw<{
         releve: string | null; total: number | null; avant_date: string | null; avant: number | null
         ig: number | null; ig_avant: number | null; tt: number | null; tt_avant: number | null
+        sk_lu: number | null; sk_ns2: number | null; sk_lu_avant: number | null; sk_ns2_avant: number | null
       }[]>`
         with c as (select snapshot_date, value_num::float8 as v from public.cockpit_kpis where key = 'audience_cumul'),
         maintenant as (select snapshot_date, v from c where snapshot_date < ${fin}::date order by snapshot_date desc limit 1),
@@ -186,21 +187,33 @@ export async function lireChiffresMois(b: BornesMois, erreurs: string[]): Promis
           (select t.abonnes::float8 from public.cockpit_releves_audience t, maintenant m where t.plateforme = 'tiktok'
              and t.releve_date <= m.snapshot_date and t.releve_date > m.snapshot_date - 7 order by t.releve_date desc limit 1) as tt,
           (select t.abonnes::float8 from public.cockpit_releves_audience t, avant m where t.plateforme = 'tiktok'
-             and t.releve_date <= m.snapshot_date and t.releve_date > m.snapshot_date - 7 order by t.releve_date desc limit 1) as tt_avant`
+             and t.releve_date <= m.snapshot_date and t.releve_date > m.snapshot_date - 7 order by t.releve_date desc limit 1) as tt_avant,
+          (select k.value_num::float8 from public.cockpit_kpis k, maintenant m where k.key = 'audience_skool' and k.snapshot_date = m.snapshot_date) as sk_lu,
+          (select k.value_num::float8 from public.cockpit_kpis k, maintenant m where k.key = 'ns2_skool_cumul' and k.snapshot_date = m.snapshot_date) as sk_ns2,
+          (select k.value_num::float8 from public.cockpit_kpis k, avant m where k.key = 'audience_skool' and k.snapshot_date = m.snapshot_date) as sk_lu_avant,
+          (select k.value_num::float8 from public.cockpit_kpis k, avant m where k.key = 'ns2_skool_cumul' and k.snapshot_date = m.snapshot_date) as sk_ns2_avant`
       const l = r[0]
       // Pas de releve dans le mois : non mesure.
       if (!l?.releve || l.total === null || l.releve < debut) return null
+      // Skool hors du total (Brice, 30/11/2026). Un releve qui porte audience_skool est deja hors
+      // Skool (cockpit_data.py depuis le 30/11) ; avant, le cumul l'incluait : on retire
+      // ns2_skool_cumul du meme jour. Sans l'un ni l'autre, le total n'est pas mesure.
+      const horsSkool = (cumul: number | null, lu: number | null, ns2: number | null) =>
+        cumul === null ? null : lu !== null ? { cumul, skool: lu } : ns2 !== null ? { cumul: cumul - ns2, skool: ns2 } : null
+      const hs = horsSkool(l.total, l.sk_lu, l.sk_ns2)
+      const hsAvant = horsSkool(l.avant, l.sk_lu_avant, l.sk_ns2_avant)
+      if (!hs) return null
       const corrige = (cumul: number, ig: number | null) => cumul - INSTAGRAM_SAISIE_CSV + (ig ?? INSTAGRAM_SAISIE_CSV)
       const tiktok = l.tt !== null
-      const total = corrige(l.total, l.ig) + (l.tt ?? 0)
+      const total = corrige(hs.cumul, l.ig) + (l.tt ?? 0)
       // Ecart sur les memes comptes aux deux bouts : sans Instagram en base au depart, non mesure ;
       // TikTok seulement s'il etait deja releve au depart.
-      const ecart = l.avant === null || l.ig === null || l.ig_avant === null
+      const ecart = hsAvant === null || l.ig === null || l.ig_avant === null
         ? null
-        : corrige(l.total, l.ig) - corrige(l.avant, l.ig_avant) + (tiktok && l.tt_avant !== null ? l.tt! - l.tt_avant : 0)
+        : corrige(hs.cumul, l.ig) - corrige(hsAvant.cumul, l.ig_avant) + (tiktok && l.tt_avant !== null ? l.tt! - l.tt_avant : 0)
       return {
         total: Math.round(total), ecart: ecart === null ? null : Math.round(ecart), releve: l.releve,
-        tiktok, tiktokHorsEcart: tiktok && l.tt_avant === null && ecart !== null,
+        tiktok, tiktokHorsEcart: tiktok && l.tt_avant === null && ecart !== null, skool: Math.round(hs.skool),
       }
     }),
     bloc(`support_${b.mois}`, erreurs, async () => {

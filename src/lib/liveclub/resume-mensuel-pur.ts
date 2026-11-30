@@ -104,7 +104,8 @@ export type ChiffresMois = {
   // total : audience_cumul corrige (Instagram lu en base, TikTok ajoute). ecart : null si un
   // compte du total n'a pas de point de depart comparable. tiktok : compte dans le total ;
   // tiktokHorsEcart : present ce mois mais pas au releve d'avant, donc hors de l'ecart.
-  audience: { total: number; ecart: number | null; releve: string; tiktok: boolean; tiktokHorsEcart: boolean } | null
+  // skool : abonnes Skool au releve, HORS du total (decision de Brice du 30/11/2026), lu a part.
+  audience: { total: number; ecart: number | null; releve: string; tiktok: boolean; tiktokHorsEcart: boolean; skool: number | null } | null
   support: { fils: number } | null
 }
 
@@ -125,8 +126,8 @@ export const INSTAGRAM_SAISIE_CSV = 1562
 
 /** De quoi est fait le total d'audience, en une ligne. */
 export function compositionAudience(tiktok: boolean): string {
-  const c = ['YouTube (Brice, Mélanie, Yes Indeed)', 'Instagram', ...(tiktok ? ['TikTok'] : []), 'Kit', 'Skool (fermé depuis le 08/11)']
-  return `${tiktok ? 7 : 6} comptes : ${c.join(', ')}`
+  const c = ['YouTube (Brice, Mélanie, Yes Indeed)', 'Instagram', ...(tiktok ? ['TikTok'] : []), 'Kit']
+  return `${tiktok ? 6 : 5} comptes : ${c.join(', ')}`
 }
 
 /** '+5', '0', '-2'. */
@@ -259,6 +260,7 @@ function blocAudience(c: ChiffresMois, p: ChiffresMois, b: { precedent: BornesMo
   const av = nomMois(b.precedent.mois)
   t.push(`- Abonnés au ${jourEnClair(g.releve)} : ${nombreResume(g.total)}`)
   t.push(`- ${compositionAudience(g.tiktok)}`)
+  if (g.skool !== null) t.push(`- Skool, hors du total (communauté fermée le 08/11) : ${nombreResume(g.skool)}`)
   const avant = a && a.ecart !== null ? signe(a.ecart) : NON_MESURE
   const libelle = g.tiktokHorsEcart ? 'Sur le mois, hors TikTok (suivi depuis peu)' : 'Sur le mois'
   t.push(`- ${libelle} : ${g.ecart === null ? NON_MESURE : `${signe(g.ecart)} (${av} : ${avant})`}`)
