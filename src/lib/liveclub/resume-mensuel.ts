@@ -1,0 +1,255 @@
+// (30/11/2026, Brice) Le RESUME DU MOIS : « au 1er du mois, on a ce qu'il
+// s'est passe le mois precedent ». Regles et texte dans resume-mensuel-pur.ts.
+//
+// QUAND : le 1er de chaque mois (jour de Paris), lance par le cron du passage
+// du matin (/api/cron/liveclub, 7 h UTC), AVANT le passage : il ne prend que
+// quelques secondes et ne depend pas du budget du passage. Aucun cron de plus.
+//
+// A QUI : les memes destinataires que le resume du matin
+// (cockpit_telegram_comptes, diffusion 'equipe'), par Agent AOK, en un message
+// a part (le resume du jour part ensuite, inchange). Le resume du matin ne
+// filtre pas l'argent selon le destinataire : celui-ci non plus.
+//
+// UNE FOIS PAR MOIS : table cockpit_resumes_mensuels (migration
+// 20261130200000), une ligne par mois resume (cle primaire), reservee AVANT
+// l'envoi. Un cron rejoue ou lance a la main ne renvoie rien. Table absente =
+// aucun envoi (jamais deux plutot qu'un de trop).
+//
+// INTERRUPTEURS : LIVECLUB_DIGEST=0 (coupe aussi le resume du matin) ou
+// RESUME_MENSUEL=0 (celui-ci seul).
+//
+// SOURCES (lecture seule, chaque bloc a part : illisible = « non mesuré »)
+// - Membres : cockpit_telegram_membres (registre du groupe : entre_le,
+//   sorti_le, present), hors comptes de l'equipe (cockpit_telegram_comptes).
+// - Argent : cockpit_paiements (comme la tete du resume du matin, memes
+//   allers-retours PayPal retires), cockpit_offres pour le nom.
+// - Portes d'entree : cockpit_liveclub_filleuls (code de parrainage, commission
+//   due au parrain), cockpit_liveclub_acces motif 'broker', cockpit_commissions
+//   nature 'depot' (dues hors 'perdue', et perdues).
+// - Academie : academie_progression (terminee_le), academie_acces (debut).
+// - Audience : cockpit_kpis audience_cumul (abonnements cumules tous reseaux,
+//   releve hebdomadaire) : dernier releve du mois contre celui du mois d'avant.
+// - Support : "SupportThread" (createdAt). Fils passes a l'equipe ou sans
+//   reponse : non mesures (escalatedAt n'est pas rempli en base).
+//
+// Jamais de nom ni d'email : des comptes et des montants seulement.
+
+import { prisma } from '@/lib/db'
+import { ajouterAHistoriqueAgent, tgCockpit } from '@/lib/agent-cockpit-telegram'
+import { messageErreur, relationAbsente } from './pur'
+import { decouperResume } from './resume-pur'
+import { ventesSansAllerRetour } from './resume-entete-pur'
+import {
+  CHIFFRES_VIDES, composerResumeMensuel, entreesHistoriqueMensuel, estPremierDuMoisParis, moisAResumer,
+  type BornesMois, type ChiffresMois, type Montant,
+} from './resume-mensuel-pur'
+
+export type EtatResumeMensuel =
+  | 'coupe' | 'pas_le_1er' | 'deja_fait' | 'table_absente' | 'envoye' | 'echec' | 'sans_destinataire' | 'panne' | 'apercu'
+
+export type BilanResumeMensuel = {
+  etat: EtatResumeMensuel; mois: string | null; destinataires: number; livres: number; messages: number
+  erreurs: string[]
+  /** Le texte compose, en apercu seulement. */
+  texte?: string | null
+}
+
+/** LIVECLUB_DIGEST=0 ou RESUME_MENSUEL=0 coupent le resume du mois. */
+export function resumeMensuelActif(): boolean {
+  return process.env.LIVECLUB_DIGEST?.trim() !== '0' && process.env.RESUME_MENSUEL?.trim() !== '0'
+}
+
+const centimes = (n: number | string | null | undefined) => Math.round(Number(n ?? 0) * 100)
+
+/** Une lecture de bloc : panne ou table absente = null (« non mesuré »), et un code dans les erreurs. */
+async function bloc<T>(code: string, erreurs: string[], f: () => Promise<T>): Promise<T | null> {
+  try {
+    return await f()
+  } catch (err) {
+    if (!relationAbsente(err)) console.warn(`[liveclub/resume-mensuel] ${code} illisible : ${messageErreur(err).slice(0, 160)}`)
+    erreurs.push(code)
+    return null
+  }
+}
+
+type LigneMontant = { devise: string | null; montant: number | null }
+const versMontants = (l: readonly LigneMontant[]): Montant[] =>
+  l.map(x => ({ centimes: centimes(x.montant), devise: (x.devise || 'EUR').toUpperCase() }))
+
+/** Les chiffres d'un mois. Bornes en jours de Paris : [debut 00 h, fin 00 h[. */
+export async function lireChiffresMois(b: BornesMois, erreurs: string[]): Promise<ChiffresMois> {
+  const { debut, fin } = b
+  const [membres, argent, portes, academie, audience, support] = await Promise.all([
+    bloc(`membres_${b.mois}`, erreurs, async () => {
+      const r = await prisma.$queryRaw<{ entres: number; sortis: number; fin: number }[]>`
+        with d as (select (${debut}::date::timestamp at time zone 'Europe/Paris') as d, (${fin}::date::timestamp at time zone 'Europe/Paris') as f),
+        t as (select m.* from public.cockpit_telegram_membres m
+              where not exists (select 1 from public.cockpit_telegram_comptes c where c.telegram_id = m.telegram_id))
+        select
+          (select count(*)::int from t, d where t.entre_le >= d.d and t.entre_le < d.f) as entres,
+          (select count(*)::int from t, d where t.sorti_le >= d.d and t.sorti_le < d.f) as sortis,
+          (select count(*)::int from t, d where (t.entre_le is null or t.entre_le < d.f)
+             and (t.sorti_le is null or t.sorti_le >= d.f) and (t.present or t.sorti_le is not null)) as fin`
+      return r[0] ?? null
+    }),
+    bloc(`argent_${b.mois}`, erreurs, async () => {
+      const lues = await prisma.$queryRaw<{ source: string | null; offre: string | null; montant: number; devise: string; jour: string }[]>`
+        select p.source, o.nom as offre, p.montant::float8 as montant, upper(coalesce(p.devise, 'EUR')) as devise,
+          coalesce((p.horodatage at time zone 'Europe/Paris')::date, p.date_paiement)::text as jour
+        from public.cockpit_paiements p
+        left join public.cockpit_offres o on o.offre_id = p.offre_id
+        where p.montant <> 0 and p.date_paiement between (${debut}::date - 1) and ${fin}::date`
+      const ventes = ventesSansAllerRetour(lues.map(v => ({ ...v, centimes: centimes(v.montant) })))
+        .filter(v => v.jour >= debut && v.jour < fin)
+        .map(v => ({ offre: v.offre?.trim() || 'Sans offre reconnue', centimes: v.centimes, devise: v.devise }))
+      const rembourses = await prisma.$queryRaw<LigneMontant[]>`
+        select upper(coalesce(devise, 'EUR')) as devise, coalesce(nullif(montant_rembourse, 0), montant)::float8 as montant
+        from public.cockpit_paiements
+        where rembourse_le >= (${debut}::date::timestamp at time zone 'Europe/Paris')
+          and rembourse_le < (${fin}::date::timestamp at time zone 'Europe/Paris')`
+      const paypal = await prisma.$queryRaw<{ jour: string | null }[]>`
+        select max(date_paiement)::text as jour from public.cockpit_paiements where source = 'paypal'`
+      return { ventes, rembourses: versMontants(rembourses), paypalJusquau: paypal[0]?.jour ?? null }
+    }),
+    bloc(`portes_${b.mois}`, erreurs, async () => {
+      const filleuls = await prisma.$queryRaw<LigneMontant[]>`
+        select devise, commission::float8 as montant from public.cockpit_liveclub_filleuls
+        where annulee_le is null
+          and paye_le >= (${debut}::date::timestamp at time zone 'Europe/Paris')
+          and paye_le < (${fin}::date::timestamp at time zone 'Europe/Paris')`
+      const broker = await prisma.$queryRaw<{ n: number }[]>`
+        select count(*)::int as n from public.cockpit_liveclub_acces
+        where motif = 'broker'
+          and pose_le >= (${debut}::date::timestamp at time zone 'Europe/Paris')
+          and pose_le < (${fin}::date::timestamp at time zone 'Europe/Paris')`
+      const commissions = await prisma.$queryRaw<(LigneMontant & { statut: string })[]>`
+        select statut, devise, commission_attendue::float8 as montant from public.cockpit_commissions
+        where nature = 'depot' and le >= ${debut}::date and le < ${fin}::date`
+      const perdues = commissions.filter(c => c.statut === 'perdue')
+      return {
+        parrainages: filleuls.length,
+        commissionsParrains: versMontants(filleuls),
+        accesBroker: Number(broker[0]?.n ?? 0),
+        commissionsBroker: versMontants(commissions.filter(c => c.statut !== 'perdue')),
+        depotsPerdus: perdues.length,
+        montantPerdu: versMontants(perdues),
+      }
+    }),
+    bloc(`academie_${b.mois}`, erreurs, async () => {
+      const r = await prisma.$queryRaw<{ lecons: number; eleves: number; acces: number; skool: number }[]>`
+        with d as (select (${debut}::date::timestamp at time zone 'Europe/Paris') as d, (${fin}::date::timestamp at time zone 'Europe/Paris') as f)
+        select
+          (select count(*)::int from public.academie_progression p, d where p.terminee_le >= d.d and p.terminee_le < d.f) as lecons,
+          (select count(distinct p.user_id)::int from public.academie_progression p, d where p.terminee_le >= d.d and p.terminee_le < d.f) as eleves,
+          (select count(*)::int from public.academie_acces a, d where a.retire_le is null and a.debut >= d.d and a.debut < d.f) as acces,
+          (select count(*)::int from public.academie_acces a, d where a.retire_le is null and a.source = 'migration_skool'
+             and a.debut >= d.d and a.debut < d.f) as skool`
+      const l = r[0]
+      return l ? { leconsTerminees: l.lecons, eleves: l.eleves, acces: l.acces, accesSkool: l.skool } : null
+    }),
+    bloc(`audience_${b.mois}`, erreurs, async () => {
+      const r = await prisma.$queryRaw<{ releve: string | null; total: number | null; avant: number | null }[]>`
+        select
+          (select snapshot_date::text from public.cockpit_kpis where key = 'audience_cumul' and snapshot_date < ${fin}::date
+             order by snapshot_date desc limit 1) as releve,
+          (select value_num::float8 from public.cockpit_kpis where key = 'audience_cumul' and snapshot_date < ${fin}::date
+             order by snapshot_date desc limit 1) as total,
+          (select value_num::float8 from public.cockpit_kpis where key = 'audience_cumul' and snapshot_date < ${debut}::date
+             order by snapshot_date desc limit 1) as avant`
+      const l = r[0]
+      // Pas de releve dans le mois, ou pas de point de depart : non mesure.
+      if (!l?.releve || l.total === null || l.avant === null || l.releve < debut) return null
+      return { total: Math.round(l.total), ecart: Math.round(l.total - l.avant), releve: l.releve }
+    }),
+    bloc(`support_${b.mois}`, erreurs, async () => {
+      const r = await prisma.$queryRaw<{ n: number }[]>`
+        select count(*)::int as n from public."SupportThread"
+        where ("createdAt" at time zone 'UTC') >= (${debut}::date::timestamp at time zone 'Europe/Paris')
+          and ("createdAt" at time zone 'UTC') < (${fin}::date::timestamp at time zone 'Europe/Paris')`
+      return { fils: Number(r[0]?.n ?? 0) }
+    }),
+  ])
+  return { ...CHIFFRES_VIDES, membres, argent, portes, academie, audience, support }
+}
+
+const bilan = (etat: EtatResumeMensuel, extra: Partial<BilanResumeMensuel> = {}): BilanResumeMensuel =>
+  ({ etat, mois: null, destinataires: 0, livres: 0, messages: 0, erreurs: [], ...extra })
+
+/**
+ * Le resume du mois qui vient de finir. Ne part que le 1er (jour de Paris), une fois par mois.
+ * `apercu` : compose le texte avec les vraies donnees, sans rien ecrire ni envoyer (n'importe quel jour).
+ */
+export async function resumeMensuel(o: { maintenant?: Date; apercu?: boolean } = {}): Promise<BilanResumeMensuel> {
+  const apercu = o.apercu === true
+  const maintenant = o.maintenant ?? new Date()
+  if (!apercu && !resumeMensuelActif()) return bilan('coupe')
+  if (!apercu && !estPremierDuMoisParis(maintenant.toISOString())) return bilan('pas_le_1er')
+  const bornes = moisAResumer(maintenant.toISOString())
+  const mois = bornes.courant.mois
+  const erreurs: string[] = []
+
+  try {
+    if (!apercu) {
+      try {
+        const deja = await prisma.$queryRaw<{ n: number }[]>`
+          select 1 as n from public.cockpit_resumes_mensuels where mois = ${bornes.courant.debut}::date limit 1`
+        if (deja.length > 0) return bilan('deja_fait', { mois })
+      } catch (err) {
+        if (!relationAbsente(err)) throw err
+        console.warn('[liveclub/resume-mensuel] table cockpit_resumes_mensuels absente (migration 20261130200000) : aucun envoi')
+        return bilan('table_absente', { mois })
+      }
+    }
+
+    const [courant, precedent] = await Promise.all([
+      lireChiffresMois(bornes.courant, erreurs),
+      lireChiffresMois(bornes.precedent, erreurs),
+    ])
+    const texte = composerResumeMensuel({ courant, precedent, bornes })
+    const messages = decouperResume(texte)
+    if (apercu) return bilan('apercu', { mois, texte, messages: messages.length, erreurs })
+
+    // La ligne du mois, AVANT l'envoi : un rejeu ne renverra rien.
+    const n = await prisma.$executeRaw`
+      insert into public.cockpit_resumes_mensuels (mois, statut) values (${bornes.courant.debut}::date, 'en_cours')
+      on conflict (mois) do nothing`
+    if (n === 0) return bilan('deja_fait', { mois })
+
+    const destinataires = await prisma.$queryRaw<{ telegram_id: bigint }[]>`
+      select telegram_id from public.cockpit_telegram_comptes where diffusion = 'equipe' order by cree_le`
+    let livres = 0
+    for (const d of destinataires) {
+      const chat = Number(d.telegram_id)
+      if (!Number.isSafeInteger(chat) || chat <= 0) continue
+      let tout = true
+      for (const m of messages) {
+        const ok = await tgCockpit('sendMessage', { chat_id: chat, text: m, link_preview_options: { is_disabled: true } })
+        if (!ok) { tout = false; break }
+      }
+      if (!tout) continue
+      livres++
+      try {
+        await ajouterAHistoriqueAgent(chat, chat, entreesHistoriqueMensuel(texte, mois))
+      } catch (err) {
+        console.warn(`[liveclub/resume-mensuel] historique de l'agent non complete : ${messageErreur(err).slice(0, 160)}`)
+      }
+    }
+
+    const etat: EtatResumeMensuel = destinataires.length === 0 ? 'sans_destinataire' : livres > 0 ? 'envoye' : 'echec'
+    try {
+      await prisma.$executeRaw`
+        update public.cockpit_resumes_mensuels
+        set statut = ${etat === 'envoye' ? 'envoye' : 'echec'}, destinataires = ${destinataires.length}, livres = ${livres},
+            messages = ${messages.length}, erreurs = ${erreurs.slice(0, 20)}::text[], maj_le = now()
+        where mois = ${bornes.courant.debut}::date`
+    } catch (err) {
+      console.warn(`[liveclub/resume-mensuel] ligne du mois non close : ${messageErreur(err).slice(0, 160)}`)
+    }
+    console.log(`[liveclub/resume-mensuel] ${etat} (${mois}) : ${messages.length} message(s), ${livres}/${destinataires.length} destinataire(s)`
+      + `${erreurs.length ? `, lectures manquantes : ${erreurs.join(',')}` : ''}`)
+    return bilan(etat, { mois, destinataires: destinataires.length, livres, messages: messages.length, erreurs })
+  } catch (err) {
+    console.warn(`[liveclub/resume-mensuel] resume impossible : ${messageErreur(err).slice(0, 200)}`)
+    return bilan('panne', { mois, erreurs })
+  }
+}

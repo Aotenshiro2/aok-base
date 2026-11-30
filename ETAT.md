@@ -1,5 +1,18 @@
 # ETAT du journal d etudes
 
+## RESUME DU MOIS, LE 1ER (30/11/2026, demande de Brice ; branche resume-mensuel depuis origin/master f27b3a3, commitee NON poussee ; migration ECRITE NON appliquee)
+
+- Le 1er (jour de Paris), le cron /api/cron/liveclub (7 h UTC) lance resumeMensuel() AVANT le passage (au plus 20 s
+  d'attente) : un message a part, Agent AOK, memes destinataires que le resume du matin (diffusion 'equipe'), meme
+  texte pour tous (le resume du matin ne filtre pas l'argent). Les autres jours : etat 'pas_le_1er', rien n'est lu.
+- Trace : cockpit_resumes_mensuels (mois = 1er jour du mois resume, cle primaire), reservee avant l'envoi. Table
+  absente = aucun envoi. Migration workspace sites/Aoknowledgecom/supabase/migrations/20261130200000_cockpit_resumes_mensuels.sql.
+- Regles et texte : liveclub/resume-mensuel-pur.ts ; lectures et envoi : liveclub/resume-mensuel.ts (sources en tete).
+  Interrupteurs LIVECLUB_DIGEST=0 ou RESUME_MENSUEL=0.
+- Non mesure : fils passes a l'equipe et sans reponse (escalatedAt vide en base), faits marquants (pas ecrits).
+  Limite : PayPal synchronise une fois par semaine (ligne « PayPal lu jusqu'au ... » quand il manque la fin du mois).
+- Verifs : scripts/verifier-resume-mensuel.mjs (6 blocs) ; apercu lecture seule scripts/apercu-resume-mensuel.mjs.
+
 ## AOKA, ETAPE 1 : ROUTE DES TRADES DE L'APP DE BUREAU (29/11/2026, branche aoka-etape-1, commitee NON poussee ; aucune migration, aucune cle)
 
 - POST /api/aoka/evenements (Bearer Supabase, getUserId comme le Carnet) : lot d'evenements au format commun du
