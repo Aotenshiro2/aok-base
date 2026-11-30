@@ -66,3 +66,38 @@ export function libelleCours(c: CoursNote): string {
 export function lireCours(v: unknown): CoursNote | null {
   return nettoyerCours(v)
 }
+
+// ─── Base des cours (étape 1, 30/11/2026) ────────────────────────────────────
+// Le catalogue vient de la base de l'Académie (academie_modules, _sections,
+// _lecons), la même pour ses deux portes. Le Journal ne copie rien.
+
+export const PORTE_AOK = 'https://aoknowledge.com'
+
+/** Le site qui ouvre les leçons pour ce membre : celui de sa dernière note de
+ *  cours prise sur l'Académie (urls de la plus récente à la plus ancienne),
+ *  sinon aoknowledge.com (choix de Brice, 30/11). */
+export function porteDuMembre(urls: string[]): string {
+  for (const url of urls) {
+    if (!slugsAcademie(url)) continue
+    try { return new URL(url).origin } catch { /* suivante */ }
+  }
+  return PORTE_AOK
+}
+
+/** Adresse d'une leçon sur la porte donnée. */
+export function urlLecon(porte: string, moduleSlug: string, leconSlug: string): string {
+  return `${porte}/academie/${encodeURIComponent(moduleSlug)}/${encodeURIComponent(leconSlug)}`
+}
+
+/** Leçon précédente et suivante dans l'ordre de la formation (déjà triée). */
+export function voisines<T extends { id: string }>(lecons: T[], id: string):
+  { precedente: T | null; suivante: T | null; rang: number; total: number } | null {
+  const i = lecons.findIndex(l => l.id === id)
+  if (i < 0) return null
+  return {
+    precedente: i > 0 ? lecons[i - 1] : null,
+    suivante: i < lecons.length - 1 ? lecons[i + 1] : null,
+    rang: i + 1,
+    total: lecons.length,
+  }
+}

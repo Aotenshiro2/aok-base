@@ -1,12 +1,16 @@
 # ✅ TODO — Journal d'Études
 <!-- ontologie: id=ch-todo-journal; statut=actif; concerne=journal,support-ia -->
 
-## Le Journal, maison des cours (demande de Brice, 30/11/2026 au soir, à cadrer)
+## Le Journal, maison des cours (demande de Brice, 30/11/2026 au soir, cadrage validé le 30/11)
+
+Cadrage : https://claude.ai/artifact/VobY9acuyQ2ysS2CD1zErH, les 6 propositions validées par Brice (« base des cours c'est bon »). Ses deux notes : au clic sur un concept, SES NOTES D'ABORD, puis les leçons ; le référencement concept ↔ leçon lit aussi le texte écrit des cours (academie_lecons.contenu), pas seulement les transcriptions, et chaque cours détaillé servira de base au futur bot Aoka.
 
 Fait le 30/11 : une note prise sur une leçon de l'Académie (aoknowledge.com OU academie.melaniechart.com) porte un liseré violet, un badge « Cours » et la ligne « Formation · Leçon » sur la carte et le panneau ; repli serveur quand le Carnet n'envoie pas le cours.
-- [ ] Catalogue des cours en base (formations, leçons, liens vers les deux sites) consultable dans le Journal.
-- [ ] Aller facilement d'un cours à l'autre (leçon précédente / suivante, la formation entière).
-- [ ] Au clic sur un concept : la liste des cours et contenus qui l'enseignent. Il faut une table concept ↔ leçon/contenu, à créer (additive, go de Brice avant migration).
+- [x] Étape 1 (30/11) : écran /cours « Mes cours » (formations publiées, sections, leçons, tes notes sous chaque leçon, repère « Tu y as accès », recherche), lu dans la base de l'Académie sans table nouvelle ; leçons ouvertes sur la porte de ta dernière note de cours, sinon aoknowledge.com.
+- [x] Étape 1 (30/11) : sur une note de cours (panneau de l'accueil) : leçon précédente, suivante, rang, « Toute la formation ».
+- [ ] Étape 1 bis : même navigation sur l'écran d'étude d'une note (/notes/[id], StudyLayout).
+- [ ] Étape 2 : table concept ↔ leçon (additive, go de Brice avant migration, liste des migrations et conseils Supabase d'abord), pré-remplie par la recherche (transcription ET contenu écrit), validée d'un clic par l'équipe.
+- [ ] Étape 3 : au clic sur un concept : tes notes de cours dessus d'abord, puis les leçons qui l'enseignent (ordre demandé par Brice).
 
 ## Retours de Brice sur la page de validation (30/11/2026, à traiter)
 

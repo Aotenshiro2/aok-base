@@ -242,4 +242,22 @@ bloc('cours : les deux portes de l Académie, repli serveur, badge sur la carte,
   }
 })
 
+bloc('base des cours, étape 1 : Mes cours, porte du membre, précédente et suivante', () => {
+  assert.equal(C.porteDuMembre([]), 'https://aoknowledge.com')
+  assert.equal(C.porteDuMembre(['https://youtube.com/watch?v=1', 'https://academie.melaniechart.com/academie/m1/l1', 'https://aoknowledge.com/academie/m1/l2']), 'https://academie.melaniechart.com')
+  assert.equal(C.porteDuMembre(['https://melaniechart.com.evil.com/academie/m1/l1']), 'https://aoknowledge.com')
+  assert.equal(C.urlLecon('https://aoknowledge.com', 'm1', 'l1'), 'https://aoknowledge.com/academie/m1/l1')
+  const L = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+  assert.deepEqual(C.voisines(L, 'a'), { precedente: null, suivante: { id: 'b' }, rang: 1, total: 3 })
+  assert.deepEqual(C.voisines(L, 'c'), { precedente: { id: 'b' }, suivante: null, rang: 3, total: 3 })
+  assert.equal(C.voisines(L, 'z'), null)
+  const cat = lire('src/lib/cours-catalogue.ts')
+  assert.match(cat, /l\.statut = 'publie'/)
+  assert.match(cat, /m\.statut = 'publie'/)
+  assert.doesNotMatch(cat, /\b(insert|update|delete)\s+(into|public|from)/i)
+  assert.match(lire('src/app/api/cours/voisines/route.ts'), /getUserId/)
+  assert.match(lire('src/components/NoteMapCanvas.tsx'), /<CoursVoisines leconId=\{cours\.leconId\} \/>/)
+  for (const f of ['src/components/NoteMapCanvas.tsx', 'src/components/CanvasShell.tsx']) assert.match(lire(f), /href: '\/cours'/)
+})
+
 console.log(`\n${n} blocs verts`)

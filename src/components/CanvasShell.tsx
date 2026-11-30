@@ -21,7 +21,7 @@ import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
 import {
   BookOpen, Lightbulb, BarChart2, Compass, Layers, Sunrise, BookMarked,
-  ChevronDown, Sun, Moon, History, HelpCircle, MoreHorizontal, Milestone,
+  ChevronDown, Sun, Moon, History, HelpCircle, MoreHorizontal, Milestone, GraduationCap,
 } from 'lucide-react'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
@@ -38,6 +38,7 @@ type Espace = { label: string; titre?: string; href: string; Icon: React.Element
 const MODES: Espace[] = [
   { label: 'Étudier mes notes',     href: '/',          Icon: BookOpen,   match: (p: string) => p === '/' || p.startsWith('/study') || p.startsWith('/notes') },
   { label: 'Observer les concepts', href: '/concepts',  Icon: Lightbulb,  match: (p: string) => p === '/concepts' },
+  { label: 'Mes cours',             href: '/cours',     Icon: GraduationCap, match: (p: string) => p.startsWith('/cours') },
   { label: 'Analyser mes données',  href: '/analytics', Icon: BarChart2,  match: (p: string) => p === '/analytics' || p === '/imports' },
   { label: 'Pattern Maps',          href: '/patterns',  Icon: Compass,    match: (p: string) => p === '/patterns' },
   { label: 'Carte A/B/C-game',      href: '/game',      Icon: Layers,     match: (p: string) => p === '/game' },

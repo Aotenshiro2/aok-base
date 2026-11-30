@@ -45,6 +45,7 @@ import { SyntheseNode, type DonneesSyntheseNode } from './canvas/SyntheseNode'
 import { SyntheseEditeur, InvitationSynthese, type SyntheseOuverte, type ResultatCreation } from './canvas/SyntheseEditeur'
 import { KIND_SYNTHESE, positionSynthese } from '@/lib/concepts/synthese-pur'
 import SupportBubble from './SupportBubble'
+import CoursVoisines from './CoursVoisines'
 import UserMenu from './UserMenu'
 import CaptureBar from '@/components/CaptureBar'
 import ImageLightbox from '@/components/ImageLightbox'
@@ -78,6 +79,7 @@ type Tool = 'select' | 'connect' | 'pan'
 const MODES = [
   { label: 'Étudier mes notes',     href: '/',          Icon: BookOpen,   match: (p: string) => p === '/' || p.startsWith('/study') || p.startsWith('/notes') },
   { label: 'Observer les concepts', href: '/concepts',  Icon: Lightbulb,  match: (p: string) => p === '/concepts' },
+  { label: 'Mes cours',             href: '/cours',     Icon: GraduationCap, match: (p: string) => p.startsWith('/cours') },
   { label: 'Analyser mes données',  href: '/analytics', Icon: BarChart2,  match: (p: string) => p === '/analytics' || p === '/imports' },
   { label: 'Pattern Maps',          href: '/patterns',  Icon: Compass,    match: (p: string) => p === '/patterns' },
   { label: 'Carte A/B/C-game',      href: '/game',      Icon: Layers,     match: (p: string) => p === '/game' },
@@ -104,9 +106,9 @@ function getSourceBadge(sourceUrl?: string | null): { label: string; color: stri
 
 const COULEUR_COURS = '#8B5CF6'
 
-function coursDeNote(note: NoteData): { libelle: string | null } | null {
+function coursDeNote(note: NoteData): { libelle: string | null; leconId?: string } | null {
   const c = lireCours(note.cours)
-  if (c) return { libelle: libelleCours(c) }
+  if (c) return { libelle: libelleCours(c), leconId: c.leconId }
   if (note.sourceUrl && slugsAcademie(note.sourceUrl)) return { libelle: null }
   return null
 }
@@ -512,6 +514,7 @@ function NotePreviewPanel({ note, refreshTrigger }: NotePreviewPanelProps) {
             <span><strong style={{ fontWeight: 600 }}>Note de cours</strong>{cours.libelle ? ` · ${cours.libelle}` : ''}</span>
           </div>
         )}
+        {cours?.leconId && <CoursVoisines leconId={cours.leconId} />}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
           {!cours && badge && (
             <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 6px', borderRadius: 100, background: `${badge.color}20`, color: badge.color }}>

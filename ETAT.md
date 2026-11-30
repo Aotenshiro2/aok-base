@@ -27,8 +27,9 @@ est le PRODUIT, le Journal d'etudes. Feuille de route : ROADMAP.md, chantier : t
 - Direction (ROADMAP.md, 30/11) : cahier de cours, notes reliees selon le cerveau de l'eleve, modele 1 + 1 = 3 (proposer, jamais le resultat fini), entree par le canvas, Journal ouvert a toute formation.
 - Brique A « Ca te rappelle peut-etre » (tiroir du canvas, notes a concept commun). Brique B : sens du lien en un clic (m'explique, je l'ai applique, je ne l'ai pas applique, me contredit, mot libre). Brique C : le 1 + 1 = 3 = CanvasNode kind 'synthese' range dans un concept, « Mes 1 + 1 = 3 » en tete de la fiche du concept.
 - Cours de chaque note : colonne Note.cours (jsonb, migration 20261130160000 appliquee), envoyee par le Carnet >= 1.12.0 (fa91192, branche carnet-sac-1128, NON publie), lecon de l'Academie rapprochee par ses slugs.
+- Base des cours, etape 1 (30/11 au soir, cadrage valide par Brice) : ecran /cours « Mes cours » (src/lib/cours-catalogue.ts, lecture seule de academie_modules/_sections/_lecons publies, acces par academie_acces + offres + offre_contenus, admin = profiles.role) et precedente/suivante sur une note de cours (GET /api/cours/voisines). Aucune table nouvelle. Etape 2 (table concept <-> lecon) attend le go de Brice pour la migration.
 - Faille corrigee (ad6d9e3) : noeuds, liens et notes poses sur un canvas sont bornes au canvas et aux notes du membre (avant : le seul id suffisait).
-- Verif : verifier-table-etude 20 blocs, verifier-friction 12, next build, tsc. Non teste a l'ecran avec une session membre.
+- Verif : verifier-table-etude 22 blocs, verifier-friction 12, next build, tsc. Non teste a l'ecran avec une session membre.
 - Restes : traits du 1 + 1 = 3 sans accroche fixe ; un « 3 » reste si une note source quitte le canvas ; un concept venu de la capture cree un Tag automatiquement.
 
 ## JOURNAL 0.2 FRICTION ET 0.3 A 0.9 : EN LIGNE LE 30/11/2026 (go de Brice « Oui, en ligne » ; fusion 0043c2c poussee sur master, migration versee au master du workspace bc6126e)
