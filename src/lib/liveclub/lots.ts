@@ -198,7 +198,7 @@ async function envoyerCarteLots(
       lotsLe: o.lotsLe,
     })
     const equipe = await prisma.$queryRaw<{ telegram_id: bigint }[]>`
-      select telegram_id from public.cockpit_telegram_comptes where diffusion = 'equipe' order by cree_le`
+      select telegram_id from public.cockpit_telegram_comptes where diffusion = 'equipe' and user_id in (select a.user_id from public.cockpit_allowlist a) order by cree_le`
     let livres = 0
     const cartes: CarteEquipe[] = []
     for (const dest of equipe) {
@@ -563,7 +563,7 @@ export async function fermerRetourLots(
 export async function alerterEquipeDepotPerdu(texte: string, id: string, marqueur: string = MARQUEUR_ALERTE_DEPOT): Promise<number> {
   try {
     const equipe = await prisma.$queryRaw<{ telegram_id: bigint }[]>`
-      select telegram_id from public.cockpit_telegram_comptes where diffusion = 'equipe' order by cree_le`
+      select telegram_id from public.cockpit_telegram_comptes where diffusion = 'equipe' and user_id in (select a.user_id from public.cockpit_allowlist a) order by cree_le`
     let livres = 0
     for (const dest of equipe) {
       const chat = Number(dest.telegram_id)

@@ -55,7 +55,7 @@ export async function lireComptesEquipe(): Promise<CompteEquipe[]> {
   const lignes = await prisma.$queryRaw<{ telegram_id: bigint; user_id: string; libelle: string | null; label: string | null }[]>`
     select c.telegram_id, c.user_id::text as user_id, c.libelle, a.label
     from public.cockpit_telegram_comptes c
-    left join public.cockpit_allowlist a on a.user_id = c.user_id
+    join public.cockpit_allowlist a on a.user_id = c.user_id
     order by c.cree_le`
   return lignes.map(l => ({ telegram_id: Number(l.telegram_id), user_id: l.user_id, libelle: l.libelle, label: l.label }))
 }

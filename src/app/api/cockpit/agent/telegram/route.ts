@@ -8,6 +8,7 @@ import {
   type ImageDuTour,
 } from '@/lib/agent-cockpit-telegram-pur'
 import { MAX_FICHIER_AGENT, lireFichierSortant, lirePieceMessage, tracePieceAgent } from '@/lib/liveclub/support-pont-pur'
+import { TEXTE_NON_TEXTE_ANIMATEUR } from '@/lib/agent-telegram-niveau-pur'
 
 // Le canal TELEGRAM de l'agent cockpit (go Brice 04/09) : meme cerveau que la
 // fenetre ✦ du cockpit (src/lib/agent-cockpit.ts), autre porte d'entree.
@@ -81,6 +82,19 @@ export async function POST(req: NextRequest) {
       chat_id: chatId,
       text: `Accès réservé à l'équipe AOK. Ton identifiant Telegram : ${telegramId} — donne-le à Brice pour être ajouté.`,
     })
+    return NextResponse.json({ ok: true })
+  }
+
+  // (30/11) L'ESPACE ANIMATEUR (cockpit_niveaux, hors allowlist) : le texte
+  // seul part a l'agent animateur (tourAnimateur). Vocal, image, piece, rien
+  // n'est telecharge ni transcrit : refuse en clair. Jamais le cerveau complet.
+  if (compte.niveau !== 'complet') {
+    const texteSeul = lecture.genre !== 'trop_gros' && lecture.genre !== 'non_lu' && !lecture.image && !lireVocalTelegram(message)
+    if (!texteSeul) {
+      await tgCockpit('sendMessage', { chat_id: chatId, text: TEXTE_NON_TEXTE_ANIMATEUR })
+      return NextResponse.json({ ok: true })
+    }
+    await traiterTexteAgentTelegram({ chatId, telegramId, texte: texteDuTour(lecture), image: null, piece: null, compte, updateId, limite })
     return NextResponse.json({ ok: true })
   }
 

@@ -61,7 +61,7 @@ export async function alerterEquipeTelegram(d: DemandeHumain, o: OptionsAlerte =
   try {
     const { tgCockpit, ajouterAHistoriqueAgent } = await import('@/lib/agent-cockpit-telegram')
     const destinataires = await prisma.$queryRaw<{ telegram_id: bigint }[]>`
-      select telegram_id from public.cockpit_telegram_comptes order by cree_le`
+      select telegram_id from public.cockpit_telegram_comptes where user_id in (select a.user_id from public.cockpit_allowlist a) order by cree_le`
 
     // L'image, une seule fois pour tous les destinataires, jamais sur disque.
     let image: { octets: Uint8Array; mime: string } | null = null
@@ -141,7 +141,7 @@ export async function alerterEquipeTexte(texte: string, o: OptionsTexteEquipe = 
     const { tgCockpit, ajouterAHistoriqueAgent } = await import('@/lib/agent-cockpit-telegram')
     const destinataires = await prisma.$queryRaw<{ telegram_id: bigint; user_id: string }[]>`
       select telegram_id, user_id::text as user_id from public.cockpit_telegram_comptes
-      where diffusion = 'equipe' or ${o.support === true}::boolean order by cree_le`
+      where (diffusion = 'equipe' or ${o.support === true}::boolean) and user_id in (select a.user_id from public.cockpit_allowlist a) order by cree_le`
     const id = `info-${Date.now().toString(36)}`
     let livres = 0
     let vises = 0
