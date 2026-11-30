@@ -8,13 +8,18 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { SENS_DU_LIEN, LONGUEUR_MAX_AUTRE, estSensPropose, libelleAutre } from './sensDuLien'
 
-export type SensOuvert = { edgeId: string; x: number; y: number; label: string | null; existant: boolean }
+export type SensOuvert = {
+  edgeId: string; x: number; y: number; label: string | null; existant: boolean
+  /** Brique C : le lien relie deux notes, on peut écrire leur « 1 + 1 = 3 ». */
+  entreNotes?: boolean
+}
 
-export function SensDuLienChoix({ ouvert, onChoisir, onSupprimer, onFermer }: {
+export function SensDuLienChoix({ ouvert, onChoisir, onSupprimer, onFermer, onEcrire }: {
   ouvert: SensOuvert
   onChoisir: (label: string | null) => void
   onSupprimer: () => void
   onFermer: () => void
+  onEcrire?: () => void
 }) {
   const [autre, setAutre] = useState(ouvert.label && !estSensPropose(ouvert.label) ? ouvert.label : '')
   const [autreOuvert, setAutreOuvert] = useState(!!autre)
@@ -69,6 +74,14 @@ export function SensDuLienChoix({ ouvert, onChoisir, onSupprimer, onFermer }: {
           />
           <button type="submit" style={{ ...puce(true), borderRadius: 6 }}>OK</button>
         </form>
+      )}
+      {ouvert.existant && ouvert.entreNotes && onEcrire && (
+        <button
+          onClick={onEcrire}
+          style={{ fontSize: 11.5, background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#d97706', textAlign: 'left' }}
+        >
+          1 + 1 = 3 : écrire ce que ça donne ensemble
+        </button>
       )}
       {ouvert.existant && (
         <div style={{ display: 'flex', gap: 10, borderTop: '1px solid var(--float-border)', paddingTop: 6 }}>

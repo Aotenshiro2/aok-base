@@ -147,4 +147,62 @@ bloc('cours : posé à la première capture seulement, rapproché par les slugs'
   assert.doesNotMatch(serveur, /queryRawUnsafe/)
 })
 
+// ── Brique C : « ton 1 + 1 = 3 » (synthese-pur.ts) ────────────────────────
+const Y = await import("../src/lib/concepts/synthese-pur.ts")
+
+bloc('1+1=3 : phrase obligatoire, 10 caractères au moins, nettoyée et bornée', () => {
+  assert.equal(Y.nettoyerSynthese('  court  '), null)
+  assert.equal(Y.nettoyerSynthese(''), null)
+  assert.equal(Y.nettoyerSynthese(42), null)
+  assert.equal(Y.nettoyerSynthese('Quand   le FVG\r\n\n\n\ntient,  je  rentre'), 'Quand le FVG\n\ntient, je rentre')
+  assert.equal(Y.nettoyerSynthese('x'.repeat(900)).length, Y.LONGUEUR_MAX_SYNTHESE)
+  assert.equal(Y.nettoyerSynthese('0123456789'), '0123456789')
+})
+
+bloc('1+1=3 : concepts proposés, communs d abord, puis la première note, puis la seconde', () => {
+  const a = R.conceptsDeNote([{ name: 'OTE' }, { name: 'FVG' }, { name: 'London', category: 'moment' }], ['amd'])
+  const b = R.conceptsDeNote([{ name: 'fvg' }, { name: 'Killzone' }], ['AMD'])
+  const tags = new Map([['fvg', { id: 't-fvg', name: 'FVG' }], ['killzone', { id: 't-kz', name: 'Killzone' }]])
+  const p = Y.conceptsProposes(a, b, tags)
+  assert.deepEqual(p.map(c => c.cle), ['fvg', 'amd', 'ote', 'killzone'])
+  assert.deepEqual(p.filter(c => c.commun).map(c => c.cle), ['fvg', 'amd'])
+  assert.equal(p[0].tagId, 't-fvg')
+  assert.equal(p[1].tagId, null) // concept de la capture sans tag : créé à l enregistrement
+  assert.equal(p[1].nom, 'amd')
+  assert.deepEqual(Y.conceptsProposes(new Map(), new Map(), tags), [])
+})
+
+bloc('1+1=3 : l ordre de l élève, monter et descendre, places à écrire', () => {
+  const items = [{ id: 'c', orderInParent: 2 }, { id: 'x', orderInParent: null }, { id: 'a', orderInParent: 0 }, { id: 'b', orderInParent: 1 }]
+  const tri = Y.trierSyntheses(items).map(i => i.id)
+  assert.deepEqual(tri, ['a', 'b', 'c', 'x'])
+  assert.deepEqual(Y.deplacer(tri, 'c', -1), ['a', 'c', 'b', 'x'])
+  assert.deepEqual(Y.deplacer(tri, 'a', -1), tri) // déjà en tête
+  assert.deepEqual(Y.deplacer(tri, 'x', 1), tri)  // déjà en bas
+  assert.deepEqual(Y.deplacer(tri, 'inconnu', 1), tri)
+  assert.deepEqual(Y.ordresAEcrire(items, ['a', 'c', 'b', 'x']), [{ id: 'c', orderInParent: 1 }, { id: 'b', orderInParent: 2 }, { id: 'x', orderInParent: 3 }])
+  assert.equal(Y.placeSuivante(items), 3)
+  assert.equal(Y.placeSuivante([]), 0)
+  const p = Y.positionSynthese({ x: 0, y: 100 }, { x: 400, y: 0 })
+  assert.deepEqual(p, { x: 200, y: 100 + 152 + 60 })
+})
+
+bloc('1+1=3 : câblage sans IA, borné au membre, sans groupe vivant ni confirm()', () => {
+  const route = lire('src/app/api/canvas/[id]/synthese/route.ts')
+  const parNoeud = lire('src/app/api/syntheses/[nodeId]/route.ts')
+  const serveur = lire('src/lib/concepts/synthese-serveur.ts')
+  for (const src of [route, parNoeud, serveur]) assert.doesNotMatch(src, /anthropic|openai|genererAvec|claude/i)
+  assert.match(route, /where: \{ id, userId: user\.id \}/)
+  assert.match(serveur, /kind: KIND_SYNTHESE, canvas: \{ userId \}/)
+  // Le groupe vivant ne regarde que le PARENT, le nœud-concept que kind 'concept'
+  const noeuds = lire('src/app/api/canvas/[id]/nodes/[nodeId]/route.ts')
+  assert.match(noeuds, /target\?\.kind === 'concept'/)
+  const liens = lire('src/app/api/canvas/[id]/edges/route.ts')
+  assert.match(liens, /a\?\.kind === 'concept'/)
+  for (const f of ['src/components/canvas/SyntheseEditeur.tsx', 'src/components/MesSyntheses.tsx']) {
+    assert.doesNotMatch(lire(f), /confirm\(/)
+  }
+  assert.match(lire('src/components/NoteMapCanvas.tsx'), /synthese: SyntheseNode/)
+})
+
 console.log(`\n${n} blocs verts`)

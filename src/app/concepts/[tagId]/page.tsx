@@ -6,6 +6,7 @@ import ConceptStudy, { type DonneesConcept } from '@/components/ConceptStudy'
 import { parseBlockContent } from '@/lib/utils'
 import { compterLettres, frictionCollective, frictionsDuMembre, type FrictionCollective } from '@/lib/concepts/friction-pur'
 import { LONGUEUR_MIN_TEXTE, suggererNotes } from '@/lib/concepts/suggestions-pur'
+import { KIND_SYNTHESE, trierSyntheses } from '@/lib/concepts/synthese-pur'
 
 // Toujours frais : un tag posé il y a dix secondes doit apparaître ici.
 export const dynamic = 'force-dynamic'
@@ -281,7 +282,32 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     }
   }
 
+  // ── Ses « 1 + 1 = 3 » (table d'étude, brique C) ─────────────────────────
+  // Les phrases qu'il a écrites en reliant deux notes, rangées dans CE concept,
+  // dans SON ordre. Nœuds kind 'synthese' de ses canvas, bornés à son userId.
+  const synthesesBrutes = trierSyntheses(await prisma.canvasNode.findMany({
+    where: { kind: KIND_SYNTHESE, tagId: tag.id, canvas: { userId } },
+    select: { id: true, content: true, orderInParent: true, toEdges: { select: { from: { select: { noteId: true } } } } },
+  }))
+  const idsOrigine = [...new Set(synthesesBrutes.flatMap(s => s.toEdges.map(e => e.from.noteId).filter((x): x is string => !!x)))]
+  const notesOrigine = idsOrigine.length
+    ? await prisma.note.findMany({
+        where: { id: { in: idsOrigine }, userId, deletedAt: null },
+        select: { id: true, title: true, createdAt: true, firstSyncAt: true },
+      })
+    : []
+  const noteOrigine = new Map(notesOrigine.map(n => [n.id, { id: n.id, titre: n.title, date: jour(n.createdAt ?? n.firstSyncAt) }]))
+  const syntheses: DonneesConcept['syntheses'] = synthesesBrutes.map(s => ({
+    id: s.id,
+    texte: s.content ?? '',
+    notes: s.toEdges.flatMap(e => {
+      const n = e.from.noteId ? noteOrigine.get(e.from.noteId) : undefined
+      return n ? [n] : []
+    }),
+  }))
+
   const donnees: DonneesConcept = {
+    syntheses,
     fiche,
     friction,
     suggestions,

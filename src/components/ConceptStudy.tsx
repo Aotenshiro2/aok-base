@@ -31,9 +31,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Images, FileText, TrendingUp, Maximize2, AlertTriangle, Link2, Check } from 'lucide-react'
 import ImageLightbox from './ImageLightbox'
+import MesSyntheses, { type SyntheseFiche } from './MesSyntheses'
 
 export type DonneesConcept = {
   tag: { id: string; name: string; color: string; category: string | null }
+  /** Table d'étude, brique C : ses « 1 + 1 = 3 » rangés ici, dans son ordre. */
+  syntheses: SyntheseFiche[]
   seances: {
     id: string
     titre: string
@@ -248,6 +251,9 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
         <p className="text-[13px] mb-6" style={{ color: 'var(--node-meta)' }}>
           {stats.seances} séance{stats.seances > 1 ? 's' : ''} · {stats.captures} capture{stats.captures > 1 ? 's' : ''} · {stats.blocs} bloc{stats.blocs > 1 ? 's' : ''} de note
         </p>
+
+        {/* ── Ses « 1 + 1 = 3 » (brique C) : en tête, c'est SON travail ───── */}
+        <MesSyntheses initiales={donnees.syntheses} />
 
         {/* ── Les chiffres ────────────────────────────────────────────────── */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-8">

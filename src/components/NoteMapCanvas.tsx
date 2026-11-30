@@ -40,6 +40,9 @@ import { ConceptPicker } from './canvas/ConceptPicker'
 import { RappelsTiroir } from './canvas/RappelsTiroir'
 import { SensDuLienChoix, type SensOuvert } from './canvas/SensDuLienChoix'
 import { demanderSensALaCreation, habillageLibelle } from './canvas/sensDuLien'
+import { SyntheseNode, type DonneesSyntheseNode } from './canvas/SyntheseNode'
+import { SyntheseEditeur, InvitationSynthese, type SyntheseOuverte, type ResultatCreation } from './canvas/SyntheseEditeur'
+import { KIND_SYNTHESE, positionSynthese } from '@/lib/concepts/synthese-pur'
 import SupportBubble from './SupportBubble'
 import CaptureBar from '@/components/CaptureBar'
 import ImageLightbox from '@/components/ImageLightbox'
@@ -229,7 +232,7 @@ const NoteMapNode = React.memo(function NoteMapNode({ id, data }: NodeProps) {
 // C'est la multi-appartenance : une note peut tirer des liens vers N concepts.
 // 0.1.6 — Nœud-CONCEPT : un tag incarné sur le canvas. Extrait au 0.1.7 dans
 // `canvas/ConceptNode.tsx` pour servir aussi au canvas d'une note.
-const nodeTypes = { noteMap: NoteMapNode, group: GroupNode, concept: ConceptNode }
+const nodeTypes = { noteMap: NoteMapNode, group: GroupNode, concept: ConceptNode, synthese: SyntheseNode }
 const GROUP_COLOR_KEYS = Object.keys(GROUP_COLORS)
 
 // Ce que la carte d'une note affiche (titre, aperçu, date, favicon, badge de
@@ -967,7 +970,15 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
           data: { note, dbNodeId: n.id, canvasId: canvas.id },
         }]
       })
-    return sortParentsFirst([...groupNodes, ...conceptNodes, ...noteNodes])
+    // Brique C : les « 1 + 1 = 3 » de l'élève : id RF = id DB, comme le concept
+    const syntheseNodes: Node[] = canvas.nodes
+      .filter(n => n.kind === KIND_SYNTHESE)
+      .map(s => ({
+        id: s.id, type: 'synthese',
+        position: { x: s.x, y: s.y },
+        data: { texte: s.content ?? '', concept: s.label ?? null, tagId: s.tagId ?? null } satisfies DonneesSyntheseNode,
+      }))
+    return sortParentsFirst([...groupNodes, ...conceptNodes, ...syntheseNodes, ...noteNodes])
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
@@ -1110,8 +1121,8 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
   }, [router])
 
   const handleNodeDragStop: OnNodeDrag = useCallback(async (_, node) => {
-    // Nœud-concept déplacé : position seulement (id RF = id DB)
-    if (node.type === 'concept') {
+    // Nœud-concept ou « 1 + 1 = 3 » déplacé : position seulement (id RF = id DB)
+    if (node.type === 'concept' || node.type === 'synthese') {
       await fetch(`/api/canvas/${canvas.id}/nodes/${node.id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ x: node.position.x, y: node.position.y }),
@@ -1215,6 +1226,57 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
     }
   }, [setEdges, canvas.id, getNode, getInternalNode, flowToScreenPosition, ensureDbNodeId])
 
+  // ── Table d'étude, brique C : « ton 1 + 1 = 3 » ──────────────────────────
+  // Deux notes reliées, l'élève écrit ce qu'elles donnent ENSEMBLE. Le panneau
+  // (SyntheseEditeur) crée, modifie et supprime ; ici on tient l'écran à jour.
+  const [syntheseOuverte, setSyntheseOuverte] = useState<SyntheseOuverte | null>(null)
+  const [invitation, setInvitation] = useState<{ a: string; b: string; sens: string | null; x: number; y: number } | null>(null)
+  const fermerSynthese = useCallback(() => setSyntheseOuverte(null), [])
+  const fermerInvitation = useCallback(() => setInvitation(null), [])
+  const lienEntreNotes = useCallback((edge: Edge) =>
+    getNode(edge.source)?.type === 'noteMap' && getNode(edge.target)?.type === 'noteMap', [getNode])
+
+  const ecrireSynthese = useCallback((a: string, b: string, sens: string | null) => {
+    const ia = getInternalNode(a)
+    const ib = getInternalNode(b)
+    const position = ia && ib ? positionSynthese(ia.internals.positionAbsolute, ib.internals.positionAbsolute) : undefined
+    setInvitation(null)
+    setSensOuvert(null)
+    setSyntheseOuverte({ nodeId: null, a, b, sens, texte: '', tagId: null, concept: null, position })
+  }, [getInternalNode])
+
+  const ouvrirSynthese = useCallback((nodeId: string) => {
+    const node = getNode(nodeId)
+    if (!node) return
+    const d = node.data as DonneesSyntheseNode
+    const [a, b] = edges.filter(e => e.target === nodeId && getNode(e.source)?.type === 'noteMap').map(e => e.source)
+    const lien = a && b ? edges.find(e => (e.source === a && e.target === b) || (e.source === b && e.target === a)) : undefined
+    setSyntheseOuverte({
+      nodeId, a: a ?? null, b: b ?? null,
+      sens: typeof lien?.label === 'string' ? lien.label : null,
+      texte: d.texte, tagId: d.tagId, concept: d.concept,
+    })
+  }, [getNode, edges])
+
+  const syntheseCree = useCallback((r: ResultatCreation) => {
+    setSyntheseOuverte(null)
+    const data: DonneesSyntheseNode = { texte: r.node.content ?? '', concept: r.concept.name, tagId: r.concept.id }
+    setNodes(nds => [...nds, { id: r.node.id, type: 'synthese', position: { x: r.node.x, y: r.node.y }, data }])
+    setEdges(eds => [...eds, ...r.edges.map(e => ({
+      id: e.id, source: e.noteId, target: r.node.id, type: 'trait', ...habillageLibelle(null),
+    }))])
+  }, [setNodes, setEdges])
+  const syntheseModifiee = useCallback((nodeId: string, v: { texte: string; tagId: string; concept: string }) => {
+    setSyntheseOuverte(null)
+    const data: DonneesSyntheseNode = { texte: v.texte, concept: v.concept, tagId: v.tagId }
+    setNodes(nds => nds.map(n => n.id === nodeId ? { ...n, data } : n))
+  }, [setNodes])
+  const syntheseSupprimee = useCallback((nodeId: string) => {
+    setSyntheseOuverte(null)
+    setNodes(nds => nds.filter(n => n.id !== nodeId))
+    setEdges(eds => eds.filter(e => e.source !== nodeId && e.target !== nodeId))
+  }, [setNodes, setEdges])
+
   // Défini APRÈS onConnect : la liste de dépendances est évaluée au rendu, une
   // référence plus haut lèverait une TDZ.
   const handleNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
@@ -1243,6 +1305,8 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
     // Ni timer de 220 ms (le double-tap est pénible au doigt), ni aperçu latéral
     // de 300 px — c'est 80 % d'un écran de 375, illisible en dessous d'un grand
     // iPhone (retour Brice, 25/07/2026).
+    // Brique C : un « 1 + 1 = 3 » s'ouvre pour être relu ou modifié.
+    if (node.type === 'synthese') { ouvrirSynthese(node.id); return }
     if (isMobile) {
       if (node.type !== 'noteMap') return
       router.push(`/notes/${node.id}/lecture`)
@@ -1252,7 +1316,7 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
     singleClickTimerRef.current = setTimeout(() => {
       openPreview(node.id)
     }, 220)
-  }, [activeTool, linkSourceId, armLink, onConnect, isMobile, router, openPreview, getInternalNode, edges])
+  }, [activeTool, linkSourceId, armLink, onConnect, isMobile, router, openPreview, getInternalNode, edges, ouvrirSynthese])
 
   // Taper le vide annule le lien en cours (et referme l'aperçu au bureau).
   const handlePaneClick = useCallback(() => {
@@ -1266,12 +1330,13 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
     setSensOuvert({
       edgeId: edge.id, x: e.clientX, y: e.clientY,
       label: typeof edge.label === 'string' ? edge.label : null, existant: true,
+      entreNotes: lienEntreNotes(edge),
     })
-  }, [])
+  }, [lienEntreNotes])
   const fermerSens = useCallback(() => setSensOuvert(null), [])
   const choisirSens = useCallback(async (label: string | null) => {
     if (!sensOuvert) return
-    const { edgeId } = sensOuvert
+    const { edgeId, x, y } = sensOuvert
     setSensOuvert(null)
     // Rien posé, rien à écrire : ignorer le choix laisse le lien comme avant.
     if (!label && !sensOuvert.label) return
@@ -1279,8 +1344,18 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ label }),
     })
-    if (res.ok) setEdges(eds => eds.map(e => e.id === edgeId ? { ...e, ...habillageLibelle(label) } : e))
-  }, [sensOuvert, canvas.id, setEdges])
+    if (!res.ok) return
+    setEdges(eds => eds.map(e => e.id === edgeId ? { ...e, ...habillageLibelle(label) } : e))
+    // Brique C : le lien entre deux notes a un sens, on propose (sans
+    // insister) d'écrire ce qu'elles donnent ensemble.
+    const lien = edges.find(e => e.id === edgeId)
+    if (label && lien && lienEntreNotes(lien)) setInvitation({ a: lien.source, b: lien.target, sens: label, x, y })
+  }, [sensOuvert, canvas.id, setEdges, edges, lienEntreNotes])
+  const ecrireDepuisSens = useCallback(() => {
+    if (!sensOuvert) return
+    const lien = edges.find(e => e.id === sensOuvert.edgeId)
+    if (lien) ecrireSynthese(lien.source, lien.target, sensOuvert.label)
+  }, [sensOuvert, edges, ecrireSynthese])
   const supprimerLien = useCallback(async () => {
     if (!sensOuvert) return
     const { edgeId } = sensOuvert
@@ -1861,6 +1936,25 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
             onChoisir={choisirSens}
             onSupprimer={supprimerLien}
             onFermer={fermerSens}
+            onEcrire={ecrireDepuisSens}
+          />
+        )}
+        {invitation && !sensOuvert && !syntheseOuverte && (
+          <InvitationSynthese
+            x={invitation.x} y={invitation.y}
+            onEcrire={() => ecrireSynthese(invitation.a, invitation.b, invitation.sens)}
+            onFermer={fermerInvitation}
+          />
+        )}
+        {syntheseOuverte && (
+          <SyntheseEditeur
+            key={syntheseOuverte.nodeId ?? `nouveau-${syntheseOuverte.a}-${syntheseOuverte.b}`}
+            canvasId={canvas.id}
+            ouverte={syntheseOuverte}
+            onCree={syntheseCree}
+            onModifie={syntheseModifiee}
+            onSupprime={syntheseSupprimee}
+            onFermer={fermerSynthese}
           />
         )}
 

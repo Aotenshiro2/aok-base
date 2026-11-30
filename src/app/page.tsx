@@ -70,7 +70,7 @@ export default async function HomePage({
     nodes: canvas.nodes.map(n => ({
       id: n.id, canvasId: n.canvasId, messageId: n.messageId, noteId: n.noteId,
       kind: n.kind, content: n.content, label: n.label, color: n.color,
-      parentId: n.parentId, orderInParent: n.orderInParent,
+      parentId: n.parentId, orderInParent: n.orderInParent, tagId: n.tagId,
       x: n.x, y: n.y, width: n.width, height: n.height,
     })),
     edges: canvas.edges.map(e => ({

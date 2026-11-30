@@ -165,6 +165,14 @@ tip par tip — c'est ce que veut dire « sans mentir ».
       c'est quoi ? » (libellés dans `canvas/sensDuLien.ts`) ; clic sur un lien
       pour changer, retirer le libellé ou supprimer le lien. Tests :
       `node scripts/verifier-table-etude.mjs`.
+- [x] **Table d'étude, brique C « ton 1 + 1 = 3 » (30/11/2026, même branche).**
+      Pour le voir : sur le canvas d'accueil, relier deux notes et choisir un sens,
+      cliquer « Écrire ce que ça donne ensemble » (ou clic sur un lien entre deux
+      notes), écrire la phrase, choisir le concept, Enregistrer : une carte ambre
+      « 1 + 1 = 3 » apparaît sous les deux notes (clic = modifier ou supprimer).
+      Puis ouvrir `/concepts/<ce concept>` : section « Mes 1 + 1 = 3 » en tête
+      (flèches pour l'ordre, Modifier, Supprimer). Sans table : `CanvasNode`
+      kind 'synthese'. Aucune IA.
 
 **Reste :**
 - [x] Migration `20261128200000_journal_notetag_origine` appliquée (28/11).
