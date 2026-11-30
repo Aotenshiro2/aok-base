@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, GraduationCap } from 'lucide-react'
+import { lireCours, libelleCours } from '@/lib/cours-pur'
 import { NoteData, MessageData, AnnotationData, TradeSegmentData } from '@/types'
 import { extractImageSrc } from '@/lib/utils'
 import ImageLightbox from './ImageLightbox'
@@ -45,6 +46,7 @@ export default function NoteReader({ note }: NoteReaderProps) {
   const noteAnnotation = latestBy(annotations, a => !a.messageRef && !a.tradeRef)
   const tags = (note.tags ?? []).map(t => t.tag)
   const trades: TradeSegmentData[] = [...(note.trades ?? [])].sort((a, b) => a.startedAt - b.startedAt)
+  const cours = lireCours(note.cours)
 
   return (
     <div className="p-4">
@@ -123,6 +125,19 @@ export default function NoteReader({ note }: NoteReaderProps) {
             )
           })}
         </div>
+      )}
+      {cours && (
+        <a
+          href={cours.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={cours.plateforme === 'academie' ? 'Leçon de l’Académie où tu as pris cette note' : 'Cours où tu as pris cette note'}
+          className="flex items-center gap-1.5 text-xs mb-2 transition-colors"
+          style={{ color: 'var(--node-title)' }}
+        >
+          <GraduationCap size={13} className="flex-shrink-0" style={{ color: '#3b82f6' }} />
+          <span className="truncate">{libelleCours(cours)}</span>
+        </a>
       )}
       {note.sourceUrl && (
         <a

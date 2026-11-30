@@ -4,6 +4,8 @@ import { prisma } from '@/lib/db'
 import { getUserId } from '@/lib/api-auth'
 import { extractWikilinks } from '@/lib/wikilinks'
 import { nettoyerTradesCarnet } from '@/lib/prix-carnet'
+import { nettoyerCours } from '@/lib/cours-pur'
+import { avecLeconAcademie } from '@/lib/cours-serveur'
 import crypto from 'crypto'
 
 export async function GET(req: NextRequest) {
@@ -124,6 +126,10 @@ export async function POST(req: NextRequest) {
   // Niveaux DOL (Draw on Liquidity) — JSON, source de vérité extension, comme trades
   const cleanDols = Array.isArray(dols) ? dols.filter((d: unknown) => d != null && typeof d === 'object') : null
 
+  // Cours de la note (Carnet >= 1.12.0) : posé à la première capture, jamais
+  // réécrit ensuite. Leçon de l'Académie : leconId rapproché par les slugs.
+  const cleanCours = await avecLeconAcademie(nettoyerCours(body.cours))
+
   const contentHash = content ? crypto.createHash('sha256').update(content).digest('hex') : null
 
   let note
@@ -168,6 +174,7 @@ export async function POST(req: NextRequest) {
         ...(cleanWarmups !== null ? { warmups: cleanWarmups } : {}),
         ...(cleanDols !== null ? { dols: cleanDols } : {}),
         ...(folderId !== undefined ? { folderId: folderId ?? null } : {}),
+        ...(cleanCours && existing.cours == null ? { cours: cleanCours } : {}),
         lastModifiedAt: new Date(),
       },
     })
@@ -189,6 +196,7 @@ export async function POST(req: NextRequest) {
         ...(cleanTrades !== null ? { trades: cleanTrades } : {}),
         ...(cleanWarmups !== null ? { warmups: cleanWarmups } : {}),
         ...(cleanDols !== null ? { dols: cleanDols } : {}),
+        ...(cleanCours ? { cours: cleanCours } : {}),
         folderId: folderId ?? null,
       },
     })

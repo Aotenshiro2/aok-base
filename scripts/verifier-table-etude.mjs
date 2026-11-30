@@ -111,4 +111,40 @@ bloc('câblage : le canvas d accueil ouvre le choix au tracé et au clic, enregi
   assert.ok(!/[—]/.test(choix + lire('src/components/canvas/sensDuLien.ts') + lire('src/components/canvas/RappelsTiroir.tsx')), 'pas de tiret long')
 })
 
+// --- Cours d'une note (champ `cours` du Carnet >= 1.12.0) ---
+const C = await import('../src/lib/cours-pur.ts')
+
+bloc('cours : champ absent ou incomplet = null (corps identique à avant)', () => {
+  assert.equal(C.nettoyerCours(undefined), null)
+  assert.equal(C.nettoyerCours({ plateforme: 'youtube', url: 'https://youtube.com/watch?v=x' }), null)
+  assert.equal(C.nettoyerCours({ plateforme: 'youtube', lecon: 'x', url: 'javascript:alert(1)' }), null)
+  assert.equal(C.nettoyerCours(['x']), null)
+})
+
+bloc('cours : bornes, plateforme inconnue en autre, uuid et position contrôlés', () => {
+  const c = C.nettoyerCours({ plateforme: 'udemy', formation: '  ICT  2022 ', lecon: 'Les macros', url: 'https://x.com/l', leconId: 'pas-un-uuid', positionSec: 92.7 })
+  assert.deepEqual(c, { plateforme: 'autre', formation: 'ICT 2022', lecon: 'Les macros', url: 'https://x.com/l', positionSec: 92 })
+  const a = C.nettoyerCours({ plateforme: 'academie', lecon: 'L', url: 'https://aoknowledge.com/academie/m/l', leconId: 'A1B2C3D4-0000-4000-8000-000000000000' })
+  assert.equal(a.leconId, 'a1b2c3d4-0000-4000-8000-000000000000')
+  assert.equal(C.libelleCours(c), 'ICT 2022 · Les macros')
+  assert.equal(C.libelleCours(a), 'L')
+})
+
+bloc('cours : slugs d une leçon de l Académie, rien ailleurs', () => {
+  assert.deepEqual(C.slugsAcademie('https://aoknowledge.com/academie/les-macros/exo-4?x=1'), { module: 'les-macros', lecon: 'exo-4' })
+  assert.deepEqual(C.slugsAcademie('https://www.aoknowledge.com/academie/m1/l1/'), { module: 'm1', lecon: 'l1' })
+  assert.equal(C.slugsAcademie('https://aoknowledge.com/academie/m1'), null)
+  assert.equal(C.slugsAcademie('https://evil.com/academie/m1/l1'), null)
+  assert.equal(C.slugsAcademie('https://aoknowledge.com.evil.com/academie/m1/l1'), null)
+  assert.equal(C.slugsAcademie('pas une url'), null)
+})
+
+bloc('cours : posé à la première capture seulement, rapproché par les slugs', () => {
+  const route = lire('src/app/api/notes/route.ts')
+  assert.match(route, /cleanCours && existing\.cours == null/)
+  const serveur = lire('src/lib/cours-serveur.ts')
+  assert.match(serveur, /m\.slug = \$\{slugs\.module\} and l\.slug = \$\{slugs\.lecon\}/)
+  assert.doesNotMatch(serveur, /queryRawUnsafe/)
+})
+
 console.log(`\n${n} blocs verts`)

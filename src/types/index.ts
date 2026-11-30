@@ -6,6 +6,8 @@ export interface NoteData {
   userId: string
   source?: string | null
   sourceUrl?: string | null
+  /** Leçon ou vidéo où la note a été prise (jsonb, lu par lireCours) */
+  cours?: unknown
   favicon?: string | null
   lastSyncAt?: Date | string | null
   createdAt?: Date | string | null

@@ -29,6 +29,7 @@ model Note {
   warmups     Json?     // warmups de séance [{id, startedAt, physical?, ...}] — source de vérité extension
   dols        Json?     // niveaux DOL (Draw on Liquidity) [{id, price, bias, status, ...}] — source de vérité extension
   folderId    String?   // dossier extension (couplage lâche, cf. model Folder)
+  cours       Json?     // leçon ou vidéo où la note a été prise, posé à la 1re capture (Carnet >= 1.12.0), cf. src/lib/cours-pur.ts
   messages    Message[]
   canvas      Canvas?
   tags        NoteTag[]

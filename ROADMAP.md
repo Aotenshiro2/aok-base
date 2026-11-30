@@ -100,6 +100,16 @@ cet autre cours aussi, j'ai utilisé ce concept telle journée de trading.
   s'accumule dans la fiche du concept, nourrie par les concepts que le Carnet fait
   ressortir.
 
+**Décision de Brice après la maquette (30/11)** :
+- **On entre par le canvas.** C'est le plus intéressant visuellement, il donne envie
+  de chercher. Entrer par une note laisse croire qu'il faut d'abord écrire une note.
+- **Le Journal n'est pas réservé à l'Académie.** Entrer par un cours de l'Académie
+  brimerait la première impression d'un non-membre. Le Journal sert avec n'importe
+  quelle formation ; un élève de l'Académie a simplement des fonctions décuplées
+  (liste des leçons, vu / pas vu, note rattachée à sa leçon). Le rattachement
+  d'une note à son cours doit donc marcher pour toute plateforme (Skool, YouTube,
+  autre), l'Académie en étant le cas le plus riche.
+
 **Ce qui existe déjà pour cette boucle (vérifié le 30/11)** :
 - Concepts : le Carnet remplit `Note.concepts` à la capture (heuristique DOM ou
   capture IA) ; le Journal en tire des suggestions note → concept que l'élève
