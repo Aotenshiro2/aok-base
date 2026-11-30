@@ -20,6 +20,8 @@
 //   formation en un seul module : { "live-club": ["partie-1"] } (le Live Club n'ouvre que la Partie 1).
 //   Un lien par section de CE module qui n'est plus liste est retire (champ absent = aucun lien par
 //   section). Les autres modules ne sont jamais touches.
+// - offres FIGEES (30/11/2026, OFFRES_FIGEES ci-dessous) : un lien d'une offre figee n'est JAMAIS retire, meme
+//   absent du fichier (module entier comme section). L'import le garde et le dit (« garde : offre figee »).
 //
 // Pieces jointes (« ressources » d'une lecon) : { "titre", "url" } publique (http(s) ou chemin du site),
 // ou { "titre", "fichier" } protegee (chemin dans le bucket prive academie-ressources, envoye par
@@ -89,6 +91,14 @@ const SELECT_LECON = `select id::text as id, module_id::text as module_id, secti
 // Modules renommes par une migration (ancien slug -> nouveau) : l'ancien fichier ne s'importe plus.
 export const SLUGS_REMPLACES = { 'replays-live-club': 'rediffusion-des-lives' }
 
+// Offres figees (30/11/2026) : l'import ne retire jamais un de leurs liens d'acces, meme absent du fichier.
+// academie_offres n'a pas de colonne pour le dire (le titre porte « (figee) », la note la consigne) : liste en dur.
+// - promo-ete-2025 : Promo Summer Break ete 2025, contenu fige par Brice le 29/11/2026, liee au module entier dans
+//   des modules dont aucun fichier du catalogue ne la declare (note de l'offre : « ne jamais ajouter de module a
+//   ce pack, ne jamais retirer ces acces »).
+// Une nouvelle offre figee s'ajoute ICI.
+export const OFFRES_FIGEES = ['promo-ete-2025']
+
 const COLONNES_LIVE = ['live_le', 'live_type', 'live_organisations', 'live_intervenants']
 
 /** Le champ « live » d'une lecon du fichier, verifie (null s'il est absent). Jette sur une valeur invalide. */
@@ -145,6 +155,8 @@ export async function importerModule(tx, donnees, dossier, { ecraserEditions = f
   const m = donnees.module
   const bilan = {
     module: m.slug, sections: 0, lecons: 0, offres: [], offres_retirees: 0, offres_sections: [], offres_sections_retirees: 0,
+    // Les liens d'une offre figee absents du fichier : gardes, jamais retires (OFFRES_FIGEES).
+    offres_figees_gardees: [],
     gardees: [], editions_ecrasees: [],
     // Le rangement du cockpit (arbre) : garde, defait par --ecraser-editions, ou abandonne (avertissement).
     places_gardees: [], statuts_gardes: [], rangements_ecrases: [], avertissements: [],
@@ -363,10 +375,19 @@ export async function importerModule(tx, donnees, dossier, { ecraserEditions = f
        on conflict do nothing`, slug, moduleId)
     bilan.offres.push(n ? `${slug} (ajoutee)` : `${slug} (deja la)`)
   }
+  // Une offre figee absente du fichier garde son lien : on le note, puis le delete l'exclut.
+  const figeesModule = await tx.$queryRawUnsafe(
+    `select o.slug from public.academie_offre_contenus c join public.academie_offres o on o.id = c.offre_id
+     where c.module_id = $1::uuid and c.section_id is null and not (o.slug = any($2::text[]))
+       and o.slug = any($3::text[])
+     order by o.slug`,
+    moduleId, voulues, OFFRES_FIGEES)
+  for (const { slug } of figeesModule) bilan.offres_figees_gardees.push(`${slug} (module entier)`)
   bilan.offres_retirees = await tx.$executeRawUnsafe(
     `delete from public.academie_offre_contenus c using public.academie_offres o
-     where c.offre_id = o.id and c.module_id = $1::uuid and c.section_id is null and not (o.slug = any($2::text[]))`,
-    moduleId, voulues)
+     where c.offre_id = o.id and c.module_id = $1::uuid and c.section_id is null and not (o.slug = any($2::text[]))
+       and not (o.slug = any($3::text[]))`,
+    moduleId, voulues, OFFRES_FIGEES)
 
   // Des sections seulement (offres_sections).
   const liens = lireOffresSections(donnees.offres_sections, new Set(sectionParCle.keys()))
@@ -378,13 +399,28 @@ export async function importerModule(tx, donnees, dossier, { ecraserEditions = f
        on conflict do nothing`, offre, moduleId, sectionParCle.get(cle))
     bilan.offres_sections.push(`${offre}:${cle} (${n ? 'ajoutee' : 'deja la'})`)
   }
+  const slugsLiens = liens.map(l => l.offre)
+  const sectionsLiens = liens.map(l => sectionParCle.get(l.cle))
+  const nonDeclare = `not exists (
+         select 1 from unnest($2::text[], $3::uuid[]) as v(slug, section_id)
+          where v.slug = o.slug and v.section_id = c.section_id)`
+  const cleParSection = new Map([...sectionParCle].map(([cle, id]) => [id, cle]))
+  const figeesSections = await tx.$queryRawUnsafe(
+    `select o.slug, c.section_id::text as section_id
+       from public.academie_offre_contenus c join public.academie_offres o on o.id = c.offre_id
+      where c.module_id = $1::uuid and c.section_id is not null and ${nonDeclare}
+        and o.slug = any($4::text[])
+      order by o.slug, c.section_id`,
+    moduleId, slugsLiens, sectionsLiens, OFFRES_FIGEES)
+  for (const { slug, section_id } of figeesSections) {
+    bilan.offres_figees_gardees.push(`${slug}:${cleParSection.get(section_id) ?? `section ${section_id}`}`)
+  }
   bilan.offres_sections_retirees = await tx.$executeRawUnsafe(
     `delete from public.academie_offre_contenus c using public.academie_offres o
      where c.offre_id = o.id and c.module_id = $1::uuid and c.section_id is not null
-       and not exists (
-         select 1 from unnest($2::text[], $3::uuid[]) as v(slug, section_id)
-          where v.slug = o.slug and v.section_id = c.section_id)`,
-    moduleId, liens.map(l => l.offre), liens.map(l => sectionParCle.get(l.cle)))
+       and ${nonDeclare}
+       and not (o.slug = any($4::text[]))`,
+    moduleId, slugsLiens, sectionsLiens, OFFRES_FIGEES)
 
   return bilan
 }
@@ -415,6 +451,7 @@ if (estLanceDirectement) {
   // Ce que l'import a garde (modifie dans l'app) ou ecrase (--ecraser-editions), ligne par ligne.
   const dire = () => {
     if (bilan.prix) console.log(`prix du module : ${bilan.prix}`)
+    for (const g of bilan.offres_figees_gardees ?? []) console.log(`garde : offre figee : ${g}`)
     for (const g of bilan.gardees ?? []) console.log(`garde : modifie dans l'app : ${g}`)
     for (const e of bilan.editions_ecrasees ?? []) console.log(`ecrase (--ecraser-editions) : ${e}, l'ancienne version est dans academie_editions`)
     for (const g of bilan.places_gardees ?? []) console.log(`garde : deplace dans le cockpit : ${g}`)
