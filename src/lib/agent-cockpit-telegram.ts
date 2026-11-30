@@ -27,6 +27,12 @@ import { lireBoutonCorrection } from '@/lib/liveclub/relais-pur'
 import { lireBoutonLots } from '@/lib/liveclub/lots-pur'
 import { lireBoutonProposition } from '@/lib/tab/repondre-pur'
 import { lireBoutonReplayZoom } from '@/lib/academie/replays-zoom-pur'
+import {
+  TEXTE_ACCUEIL_ANIMATEUR, TEXTE_CLIC_ANIMATEUR, TEXTE_NON_TEXTE_ANIMATEUR, historiqueAnimateur, niveauAgentTelegram,
+  type NiveauAgentTelegram,
+} from '@/lib/agent-telegram-niveau-pur'
+import { boucleEspace } from '@/lib/agent-espace'
+import { executeurServeur } from '@/lib/agent-espace-serveur'
 
 // Le TRAITEMENT du canal Telegram de l'agent cockpit (« Agent AOK »), sorti de
 // la route /api/cockpit/agent/telegram le 08/10 pour servir a deux portes :
@@ -333,17 +339,37 @@ export async function proposerCarteEquipe(
   return 'refusee'
 }
 
-export type CompteCockpitTelegram = { user_id: string; libelle: string | null }
+/**
+ * (30/11) `niveau` : 'complet' = cockpit_allowlist (le cerveau complet),
+ * 'animateur' = cockpit_niveaux hors allowlist (l'agent animateur seul).
+ */
+export type CompteCockpitTelegram = { user_id: string; libelle: string | null; niveau: NiveauAgentTelegram }
 
 /**
  * Le compte du cockpit derriere un identifiant Telegram (verrou 2), ou null.
+ * (30/11) FERME PAR DEFAUT : un compte de cockpit_telegram_comptes qui n'est
+ * ni dans l'allowlist ni animateur rend null, comme un inconnu.
  * Jette si la base ne repond pas.
  */
 export async function compteCockpitTelegram(telegramId: number): Promise<CompteCockpitTelegram | null> {
-  const lignes = await prisma.$queryRaw<CompteCockpitTelegram[]>`
-    select user_id::text as user_id, libelle from public.cockpit_telegram_comptes
-    where telegram_id = ${telegramId}`
-  return lignes[0] ?? null
+  const lignes = await prisma.$queryRaw<{ user_id: string; libelle: string | null; allowlist: boolean; animateur: boolean }[]>`
+    select c.user_id::text as user_id, c.libelle,
+      exists (select 1 from public.cockpit_allowlist a where a.user_id = c.user_id) as allowlist,
+      exists (select 1 from public.cockpit_niveaux n where n.user_id = c.user_id and n.niveau = 'animateur') as animateur
+    from public.cockpit_telegram_comptes c
+    where c.telegram_id = ${telegramId}`
+  const l = lignes[0]
+  const niveau = l ? niveauAgentTelegram(l) : null
+  return l && niveau ? { user_id: l.user_id, libelle: l.libelle, niveau } : null
+}
+
+/** (30/11) Le niveau d'un compte AOK par son user_id (meme regle que le verrou 2), ou null. Jette si la base ne repond pas. */
+export async function niveauAgentDuCompte(userId: string): Promise<NiveauAgentTelegram | null> {
+  const lignes = await prisma.$queryRaw<{ allowlist: boolean; animateur: boolean }[]>`
+    select
+      exists (select 1 from public.cockpit_allowlist a where a.user_id = ${userId}::uuid) as allowlist,
+      exists (select 1 from public.cockpit_niveaux n where n.user_id = ${userId}::uuid and n.niveau = 'animateur') as animateur`
+  return lignes[0] ? niveauAgentTelegram(lignes[0]) : null
 }
 
 /** Formes minimales d'un clic sur un bouton inline d'Agent AOK. */
@@ -430,6 +456,11 @@ export async function traiterClicAgentTelegram(cq: ClicAgentTelegram): Promise<v
   const compte = Number.isSafeInteger(telegramId) ? await compteCockpitTelegram(telegramId) : null
   if (!compte || !chatId) {
     await acquitter('Accès réservé.')
+    return
+  }
+  // (30/11) L'espace animateur n'a aucune action : aucun bouton de l'agent complet ne s'ouvre a lui.
+  if (compte.niveau !== 'complet') {
+    await acquitter(TEXTE_CLIC_ANIMATEUR)
     return
   }
 
@@ -698,7 +729,113 @@ async function ajouterReponseSeule(chatId: number, contenu: string, o: { echec?:
   }
 }
 
+/**
+ * (30/11, go de Brice) LE TOUR DE L'AGENT ANIMATEUR, pour un compte du niveau
+ * animateur (cockpit_niveaux, hors allowlist). Jamais boucleAgent : la boucle
+ * de la route agent-espace (boucleEspace : memes 6 outils, meme invite), les
+ * fonctions espace_* appelees EN SON NOM (executeurServeur). Texte seulement :
+ * vocal, image, piece, reprise demandee par un autre = refuse en clair, sans
+ * appeler le modele. Meme conversation persistee (cockpit_agent_conversations),
+ * meme dedoublonnage par update_id.
+ */
+async function tourAnimateur(e: EntreeAgentTelegram): Promise<IssueAgentTelegram> {
+  const { chatId, telegramId, compte, updateId } = e
+  if (compte.niveau !== 'animateur') return 'traite'
+  if (e.reprise) return 'traite'
+  if (e.image || e.piece) {
+    await tgCockpit('sendMessage', { chat_id: chatId, text: TEXTE_NON_TEXTE_ANIMATEUR })
+    return 'traite'
+  }
+  const texte = e.texte.slice(0, e.vocal ? MAX_TEXTE_TOUR_VOCAL : MAX_MESSAGE_LEN).trim()
+  if (!texte) return 'traite'
+
+  const conv = await chargerConversation(chatId)
+  if (updateId !== null && conv?.dernier_update_id && updateId <= Number(conv.dernier_update_id)) return 'doublon'
+  const majUpdate = updateId === null
+    ? Prisma.sql`c.dernier_update_id`
+    : Prisma.sql`greatest(c.dernier_update_id, excluded.dernier_update_id)`
+
+  if (texte === '/start' || texte === '/reset') {
+    await prisma.$executeRaw`
+      insert into public.cockpit_agent_conversations as c (chat_id, telegram_id, messages, dernier_update_id)
+      values (${chatId}, ${telegramId}, '[]'::jsonb, ${updateId})
+      on conflict (chat_id) do update
+      set messages = '[]'::jsonb, action_en_attente = null, nonce = null,
+          dernier_update_id = ${majUpdate}, maj_le = now()`
+    await tgCockpit('sendMessage', { chat_id: chatId, text: TEXTE_ACCUEIL_ANIMATEUR })
+    return 'traite'
+  }
+
+  // Securite des bots (29/10) : comme la route agent-espace. Suspect = rendu visible, Brice prevenu.
+  const analyse = analyserTexte(texte, { niveau: 'cache' })
+  const texteGarde = analyse.suspect ? rendreVisible(texte) : texte
+
+  const idTour = updateId !== null ? `u${updateId}` : `t${randomUUID()}`
+  const question = JSON.stringify([{ role: 'user', content: texteGarde, id: idTour, le: new Date().toISOString() }] satisfies MessageStocke[])
+  const ecrite = await prisma.$queryRaw<{ messages: unknown }[]>`
+    insert into public.cockpit_agent_conversations as c (chat_id, telegram_id, messages)
+    values (${chatId}, ${telegramId}, ${question}::jsonb)
+    on conflict (chat_id) do update
+    set messages = ${HISTORIQUE_UPSERT}, maj_le = now()
+    where not exists (
+      select 1
+      from jsonb_array_elements(case when jsonb_typeof(c.messages) = 'array' then c.messages else '[]'::jsonb end) as d(e)
+      where d.e->>'id' = ${idTour})
+    returning messages`
+  if (ecrite.length === 0) return 'doublon'
+
+  if (analyse.suspect) {
+    await alerterBriceSecurite({
+      source: `Agent AOK, espace animateur (fil de ${compte.libelle?.trim() || `u${telegramId}`})`,
+      analyse, suite: 'Mode bridé : aucun outil d’écriture ; le texte suspect a été rendu visible au modèle.',
+    })
+  }
+
+  await tgCockpit('sendMessage', { chat_id: chatId, text: 'Je vérifie…' })
+  await tgCockpit('sendChatAction', { chat_id: chatId, action: 'typing' })
+  const battement = setInterval(() => { void tgCockpit('sendChatAction', { chat_id: chatId, action: 'typing' }) }, 4000)
+
+  const limite = e.limite ?? Date.now() + DUREE_TOUR_DEFAUT_MS
+  let reponse: string
+  let echec = false
+  try {
+    const historique = historiqueAnimateur(ecrite[0].messages) as Anthropic.MessageParam[]
+    const r = await boucleEspace(historique, {
+      userId: compte.user_id, apercu: null, executer: executeurServeur(compte.user_id),
+      signal: AbortSignal.timeout(Math.max(5_000, limite - Date.now())),
+    })
+    reponse = r.reply
+  } catch (err) {
+    console.error('[cockpit/telegram] agent animateur', err instanceof Error ? err.message.split('\n')[0].slice(0, 160) : '?')
+    reponse = TEXTE_ERREUR_AGENT
+    echec = true
+  } finally {
+    clearInterval(battement)
+  }
+
+  // (30/11) Un vocal : la reponse envoyee commence par « J'ai entendu », l'historique garde la reponse seule.
+  const entendu = e.vocal
+    ? ligneEntendu(analyse.suspect ? rendreVisible(e.vocal.transcription) : e.vocal.transcription, e.vocal.transfert)
+    : null
+  const envoye = entendu ? `${entendu}\n\n${reponse}` : reponse
+  if (!await envoyerMessages(chatId, decouperMessage(envoye))) await signalerNonPartie(chatId)
+  const ligne = JSON.stringify([{ role: 'assistant', content: reponse, ...(echec ? { echec: true as const } : {}) }] satisfies MessageStocke[])
+  try {
+    await prisma.$executeRaw`
+      update public.cockpit_agent_conversations as c
+      set messages = ${historiqueAvecAjout(Prisma.raw('c.messages'), Prisma.sql`${ligne}::jsonb`)},
+          dernier_update_id = ${updateId === null ? Prisma.sql`c.dernier_update_id` : Prisma.sql`greatest(c.dernier_update_id, ${updateId}::bigint)`},
+          maj_le = now()
+      where c.chat_id = ${chatId}`
+  } catch (err) {
+    console.error('[cockpit/telegram] agent animateur, reponse non enregistree', err instanceof Error ? err.message.split('\n')[0].slice(0, 160) : '?')
+  }
+  return 'traite'
+}
+
 async function tourAgent(e: EntreeAgentTelegram): Promise<IssueAgentTelegram> {
+  // (30/11) FERME PAR DEFAUT : seul un compte de l'allowlist atteint le cerveau complet.
+  if (e.compte.niveau !== 'complet') return tourAnimateur(e)
   const { chatId, telegramId, compte, updateId } = e
   const debut = Date.now()
   const limite = e.limite ?? debut + DUREE_TOUR_DEFAUT_MS

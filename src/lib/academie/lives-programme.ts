@@ -841,7 +841,7 @@ select l.slug, m.slug as module, l.live_le::text as live_le, coalesce(l.live_int
 export const SQL_REPLAYS_PRIS = `select replay from public.academie_lives where replay is not null`
 
 /** L'equipe a prevenir (comme les autres alertes du cockpit). */
-export const SQL_EQUIPE = `select telegram_id::text as telegram_id from public.cockpit_telegram_comptes where diffusion = 'equipe' order by cree_le`
+export const SQL_EQUIPE = `select telegram_id::text as telegram_id from public.cockpit_telegram_comptes where diffusion = 'equipe' and user_id in (select a.user_id from public.cockpit_allowlist a) order by cree_le`
 
 // ---------------------------------------------------------------------------
 // Les textes des alertes (texte brut, jamais un lien de live ni un texte de message)

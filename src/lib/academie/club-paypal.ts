@@ -309,7 +309,7 @@ export async function alerterEquipeClub(texte: string): Promise<number> {
   try {
     const { tgCockpit } = await import('@/lib/agent-cockpit-telegram')
     const destinataires = await prisma.$queryRaw<{ telegram_id: bigint }[]>`
-      select telegram_id from public.cockpit_telegram_comptes where diffusion = 'equipe' order by cree_le`
+      select telegram_id from public.cockpit_telegram_comptes where diffusion = 'equipe' and user_id in (select a.user_id from public.cockpit_allowlist a) order by cree_le`
     let livres = 0
     for (const d of destinataires) {
       const chat = Number(d.telegram_id)

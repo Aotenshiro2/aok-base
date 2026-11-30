@@ -205,7 +205,7 @@ export async function signalerBot(telegramId: number, cle: CleSignal, contexte: 
 async function estAdminTelegram(telegramId: number): Promise<boolean> {
   try {
     const l = await prisma.$queryRaw<{ ok: number }[]>`
-      select 1 as ok from public.cockpit_telegram_comptes where telegram_id = ${telegramId}::bigint limit 1`
+      select 1 as ok from public.cockpit_telegram_comptes where telegram_id = ${telegramId}::bigint and user_id in (select a.user_id from public.cockpit_allowlist a) limit 1`
     return l.length > 0
   } catch {
     return false
@@ -216,7 +216,7 @@ async function estAdminTelegram(telegramId: number): Promise<boolean> {
 async function estAdminCompte(userId: string): Promise<boolean> {
   try {
     const l = await prisma.$queryRaw<{ ok: number }[]>`
-      select 1 as ok from public.cockpit_telegram_comptes where user_id::text = ${userId} limit 1`
+      select 1 as ok from public.cockpit_telegram_comptes where user_id::text = ${userId} and user_id in (select a.user_id from public.cockpit_allowlist a) limit 1`
     return l.length > 0
   } catch {
     return false

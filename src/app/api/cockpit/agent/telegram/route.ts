@@ -8,6 +8,7 @@ import {
   type ImageDuTour,
 } from '@/lib/agent-cockpit-telegram-pur'
 import { MAX_FICHIER_AGENT, lireFichierSortant, lirePieceMessage, tracePieceAgent } from '@/lib/liveclub/support-pont-pur'
+import { TEXTE_NON_TEXTE_ANIMATEUR } from '@/lib/agent-telegram-niveau-pur'
 
 // Le canal TELEGRAM de l'agent cockpit (go Brice 04/09) : meme cerveau que la
 // fenetre ✦ du cockpit (src/lib/agent-cockpit.ts), autre porte d'entree.
@@ -81,6 +82,33 @@ export async function POST(req: NextRequest) {
       chat_id: chatId,
       text: `Accès réservé à l'équipe AOK. Ton identifiant Telegram : ${telegramId} — donne-le à Brice pour être ajouté.`,
     })
+    return NextResponse.json({ ok: true })
+  }
+
+  // (30/11) L'ESPACE ANIMATEUR (cockpit_niveaux, hors allowlist) : le texte
+  // et le vocal transcrit partent a l'agent animateur (tourAnimateur). Image,
+  // piece, video : rien n'est telecharge, refuse en clair. Jamais le cerveau complet.
+  if (compte.niveau !== 'complet') {
+    const vocalAnimateur = lireVocalTelegram(message)
+    if (vocalAnimateur) {
+      if (vocalAnimateur.genre === 'vocal') await tgCockpit('sendChatAction', { chat_id: chatId, action: 'typing' })
+      const issue = await transcrireVocalTelegram('cockpit', vocalAnimateur, { userId: compte.user_id, limite, echange: `vocal-u${updateId}` })
+      if (!issue.ok) {
+        await tgCockpit('sendMessage', { chat_id: chatId, text: issue.texte })
+        return NextResponse.json({ ok: true })
+      }
+      await traiterTexteAgentTelegram({
+        chatId, telegramId, texte: issue.texte, image: null, piece: null, compte, updateId,
+        vocal: { transcription: issue.transcription, transfert: issue.transfert }, limite,
+      })
+      return NextResponse.json({ ok: true })
+    }
+    const texteSeul = lecture.genre !== 'trop_gros' && lecture.genre !== 'non_lu' && !lecture.image
+    if (!texteSeul) {
+      await tgCockpit('sendMessage', { chat_id: chatId, text: TEXTE_NON_TEXTE_ANIMATEUR })
+      return NextResponse.json({ ok: true })
+    }
+    await traiterTexteAgentTelegram({ chatId, telegramId, texte: texteDuTour(lecture), image: null, piece: null, compte, updateId, limite })
     return NextResponse.json({ ok: true })
   }
 

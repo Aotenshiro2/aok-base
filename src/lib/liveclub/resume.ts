@@ -844,7 +844,7 @@ export async function resumeDuMatin(o: { maintenant?: Date; apercu?: boolean; de
     if (!await reserverJour({ jour, depuis, jusqua, statut: 'en_cours', etat: instantane, annonces })) return bilan('deja_fait')
 
     const destinataires = await prisma.$queryRaw<{ telegram_id: bigint; libelle: string | null }[]>`
-      select telegram_id, libelle from public.cockpit_telegram_comptes where diffusion = 'equipe' order by cree_le`
+      select telegram_id, libelle from public.cockpit_telegram_comptes where diffusion = 'equipe' and user_id in (select a.user_id from public.cockpit_allowlist a) order by cree_le`
     const messages = decouperResume(texte)
     // (20/11) Interrupteur RESUME_COURT_MELANIE (en tete du fichier) : Melanie
     // recoit la version courte (ce qui demande une action d'elle) ; rien a

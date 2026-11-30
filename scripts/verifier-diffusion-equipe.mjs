@@ -53,8 +53,9 @@ const SANS_FILTRE = {
   'src/lib/liveclub/reconnaissance.ts': 2,       // reconnaitre l'equipe (exclue des membres)
   'src/lib/liveclub/resume.ts': 1,               // exclure l'equipe des faits du resume (l'ENVOI, lui, filtre)
   'src/lib/liveclub/relais.ts': 1,               // exclure l'equipe des silences du groupe
+  'src/lib/liveclub/resume-mensuel.ts': 1,       // (30/11, deja sur master) exclure l'equipe du resume mensuel (l'ENVOI, lui, filtre)
   'src/lib/tab/notes.ts': 1,                     // le compte de Brice seul
-  'src/lib/securite/alerte.ts': 1,               // le compte de Brice seul
+  'src/lib/securite/alerte.ts': 1,             // le compte de Brice seul
   'src/lib/besoins/signaux.ts': 2,               // (06/11) reconnaitre un admin (Brice, Melanie, Adil) pour le tri des limites : aucune diffusion
 }
 
@@ -84,7 +85,7 @@ bloc('les diffusions a l equipe filtrees : resume, cartes, alertes hors support'
 bloc('alerterEquipeTexte : l equipe seule, le support avec support: true', () => {
   const a = lire('src/lib/alerte-equipe-telegram.ts')
   assert.match(a, /support\?: boolean/)
-  assert.match(a, /where diffusion = 'equipe' or \$\{o\.support === true\}::boolean/)
+  assert.match(a, /where \(diffusion = 'equipe' or \$\{o\.support === true\}::boolean\) and user_id in \(select a\.user_id from public\.cockpit_allowlist a\)/)
   const r = lire('src/lib/support-reponse.ts')
   assert.match(r, /reponse partagee avec l'equipe`, support: true \}/, 'la reponse de l equipe a un fil Support part aussi a Adil')
   for (const f of ['src/lib/liveclub/parrainage.ts', 'src/lib/cockpit-lien-magique.ts', 'src/app/api/cockpit/liveclub/telegram/route.ts']) {
@@ -92,12 +93,35 @@ bloc('alerterEquipeTexte : l equipe seule, le support avec support: true', () =>
   }
 })
 
-bloc('l alerte du support (demande d humain) part a tous les comptes', () => {
+bloc('l alerte du support (demande d humain) part a tous les comptes de l allowlist', () => {
   const a = lire('src/lib/alerte-equipe-telegram.ts')
   const debut = a.indexOf('export async function alerterEquipeTelegram')
   const corps = a.slice(debut, a.indexOf('export type OptionsTexteEquipe'))
-  assert.match(corps, /select telegram_id from public\.cockpit_telegram_comptes order by cree_le/)
+  assert.match(corps, /select telegram_id from public\.cockpit_telegram_comptes where user_id in \(select a\.user_id from public\.cockpit_allowlist a\) order by cree_le/)
   assert.doesNotMatch(corps, /diffusion/)
+})
+
+// (30/11, go de Brice) Un compte du niveau animateur (cockpit_niveaux, hors allowlist) ne recoit AUCUNE
+// diffusion et n'est reconnu admin nulle part : toute lecture de la table exige l'allowlist dans la requete,
+// sauf celles qui EXCLUENT l'equipe des membres (les garder toutes est plus prudent) et le verrou 2.
+const SANS_ALLOWLIST = {
+  'src/lib/agent-cockpit-telegram.ts': 1,        // verrou 2 : niveau calcule par niveauAgentTelegram (allowlist, sinon animateur, sinon refuse)
+  'src/lib/liveclub/reconnaissance.ts': 2,       // exclure l'equipe des membres
+  'src/lib/liveclub/resume.ts': 1,               // exclure l'equipe des faits du resume
+  'src/lib/liveclub/relais.ts': 1,               // exclure l'equipe des silences du groupe
+  'src/lib/liveclub/resume-mensuel.ts': 1,       // exclure l'equipe du resume mensuel
+  'src/lib/tab/notes.ts': 1,                     // le compte de Brice seul
+}
+bloc('aucune diffusion ni reconnaissance d admin hors cockpit_allowlist (animateurs exclus)', () => {
+  const sans = {}
+  for (const l of toutes) if (!l.requete.includes('cockpit_allowlist')) sans[l.fichier] = (sans[l.fichier] ?? 0) + 1
+  for (const [f, k] of Object.entries(sans)) {
+    assert.ok(f in SANS_ALLOWLIST, `${f} lit cockpit_telegram_comptes sans exiger cockpit_allowlist (un animateur recevrait la diffusion)`)
+    assert.equal(k, SANS_ALLOWLIST[f], `${f} : ${k} lecture(s) sans allowlist, ${SANS_ALLOWLIST[f]} attendue(s)`)
+  }
+  const c = lire('src/lib/agent-cockpit-telegram.ts')
+  assert.match(c, /if \(e\.compte\.niveau !== 'complet'\) return tourAnimateur\(e\)/, 'tourAgent : seul un compte complet atteint boucleAgent')
+  assert.match(c, /if \(compte\.niveau !== 'complet'\) \{\s*await acquitter\(TEXTE_CLIC_ANIMATEUR\)/, 'clic : refuse hors compte complet')
 })
 
 bloc('migrations : la colonne d abord, le compte d Adil (support) ensuite', () => {
