@@ -1262,7 +1262,12 @@ export function repartitionDuMois(e: EntreeRepartition): Repartition {
 export const TYPES_REPARTITION = [
   'depot_broker', 'commission_affiliation', 'marquer_commission',
   'taux_partenaire', 'intervenant', 'lives_du_mois', 'depense', 'reglement',
+  // (30/11) Qui a amene le membre d'un depot broker (cockpit_commissions.amene_par).
+  'amene_par',
 ] as const
+
+/** (30/11) Longueur maximale de « amene par » (contrainte cockpit_commissions_amene_par_court). */
+export const AMENE_PAR_MAX = 80
 export type TypeRepartition = (typeof TYPES_REPARTITION)[number]
 
 export function estTypeRepartition(t: unknown): t is TypeRepartition {
@@ -1369,6 +1374,19 @@ export function lireParamsRepartition(
   type: TypeRepartition, p: Record<string, unknown>, ctx: ContexteParams,
 ): Record<string, unknown> | string {
   const note = texteCourt(p.note, 300)
+
+  // (30/11) « Amene par » : la PERSONNE qui a amene le membre d'un depot broker. Le texte
+  // vient de Brice ou de Melanie, jamais d'une deduction (la carte le redit). Vide = effacer.
+  if (type === 'amene_par') {
+    const id = String(p.commission_id ?? '').trim().toLowerCase()
+    if (!UUID.test(id)) return 'commission_id : l\'identifiant exact de la commission de dépôt, depuis cockpit_commissions (ou cockpit_entrees).'
+    const brut = typeof p.amene_par === 'string' ? p.amene_par.replace(/\s+/g, ' ').trim() : ''
+    const effacer = p.effacer === true
+    if (!effacer && brut === '') return 'amene_par : qui a amené ce membre, tel que ton interlocuteur l\'a dit. Jamais deviné.'
+    if (brut.length > AMENE_PAR_MAX) return `amene_par : ${AMENE_PAR_MAX} caractères au plus.`
+    const qui = texteCourt(p.qui, 80)
+    return { commission_id: id, amene_par: effacer ? null : brut, ...(effacer ? { effacer } : {}), qui }
+  }
 
   if (type === 'depot_broker' || type === 'commission_affiliation') {
     const partenaire = slugPartenaire(p.partenaire)
@@ -1619,6 +1637,10 @@ const tauxDeCarte = (p: Record<string, unknown>) => ({
 export function resumeRepartition(type: TypeRepartition, p: Record<string, unknown>): string {
   const note = p.note ? ` Note : ${p.note}` : ''
   switch (type) {
+    case 'amene_par':
+      return p.effacer === true
+        ? `Effacer « amené par » sur le dépôt${p.qui ? ` de ${p.qui}` : ''} : il redevient à renseigner.`
+        : `Noter que ${p.qui ? `${p.qui}` : 'ce membre'} a été amené par ${p.amene_par} (dépôt broker). Rien d'autre ne change : ni la commission, ni son statut.`
     case 'depot_broker':
       return `Inscrire un dépôt de ${enDevise(p.montant, p)} chez ${p.partenaire_nom}, le ${libelleJour(String(p.le))}, `
         + `pour ${p.client ? `${p.client} (${p.email})` : p.email}`
@@ -1719,6 +1741,10 @@ export function resumeRepartition(type: TypeRepartition, p: Record<string, unkno
 export function resumeCourtRepartition(type: TypeRepartition, p: Record<string, unknown>): string | null {
   const jour = (v: unknown) => jourCourt(String(v))
   switch (type) {
+    case 'amene_par':
+      return p.effacer === true
+        ? `« Amené par » effacé${p.qui ? ` : ${p.qui}` : ''}.`
+        : `${p.qui ? `${p.qui} : ` : ''}amené par ${p.amene_par}.`
     case 'depot_broker':
       return `Dépôt ${p.partenaire_nom} de ${enDevise(p.montant, p)} le ${jour(p.le)} pour ${p.email}`
         + `${p.commission !== null && p.commission !== undefined ? `, commission ${enDevise(p.commission, p)}` : ''}. `

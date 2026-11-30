@@ -729,6 +729,21 @@ async function accesParEmail(email: string): Promise<AccesExistant | null> {
   return lignes[0] ?? null
 }
 
+/** (30/11) La migration qui pose cockpit_commissions.amene_par et les vues « qui entre ». */
+const MIGRATION_QUI_ENTRE = '20261130130000_cockpit_qui_entre.sql'
+
+/** (30/11) « Amene par » d'une commission : null = vide, undefined = colonne pas encore en base. */
+async function amenePar(id: string): Promise<string | null | undefined> {
+  try {
+    const l = await prisma.$queryRaw<{ amene_par: string | null }[]>`
+      select amene_par from public.cockpit_commissions where commission_id = ${id}::uuid`
+    return l[0]?.amene_par ?? null
+  } catch (err) {
+    if (colonneAbsente(err)) return undefined
+    throw err
+  }
+}
+
 async function commissionParId(id: string): Promise<LigneCommission | null> {
   const lignes = await prisma.$queryRaw<LigneCommission[]>`
     select c.commission_id::text as commission_id, c.partenaire_id, p.nom as partenaire, c.nature,
@@ -973,6 +988,18 @@ export async function controlerActionRepartition(a: ActionAgent): Promise<Contro
   const type = a.type as TypeRepartition
   const { moisCourant } = contexteParis()
   try {
+    // (30/11) « Amene par » sur un depot broker : la carte dit le depot et ce qui est deja note.
+    if (type === 'amene_par') {
+      const c = await commissionParId(String(p.commission_id))
+      if (!c) return { erreur: 'commission_id introuvable dans cockpit_commissions : relis cockpit_entrees (porte_type partenaire) et donne l\'identifiant exact.' }
+      if (c.nature !== 'depot') return { erreur: `Cette commission est une affiliation ${c.partenaire}, pas un dépôt broker : « amené par » ne se note que sur un dépôt.` }
+      const avant = await amenePar(c.commission_id)
+      if (avant === undefined) return { erreur: `La colonne « amené par » n'est pas encore en base (migration ${MIGRATION_QUI_ENTRE} à appliquer) : rien ne peut être noté pour l'instant. Dis-le simplement.` }
+      const complement = `Dépôt ${c.partenaire} du ${libelleJour(c.le)} (${qui(c)}). `
+        + (avant ? `Aujourd'hui : amené par ${avant}.` : "Aujourd'hui : à renseigner.")
+      return { action: a, complement, manque: null }
+    }
+
     if (type === 'depot_broker' || type === 'commission_affiliation') {
       const nom = String(p.partenaire_nom)
       const partenaire = await partenaireParId(String(p.partenaire))
@@ -1297,6 +1324,30 @@ async function executer(a: ActionAgent, posePar: string, acteur: string): Promis
   const type = a.type as TypeRepartition
   const { moisCourant } = contexteParis()
   const note = typeof p.note === 'string' ? p.note : null
+
+  // (30/11) « Amene par » : la seule colonne touchee. Ni la commission, ni son statut.
+  if (type === 'amene_par') {
+    const id = String(p.commission_id)
+    const c = await commissionParId(id)
+    if (!c) throw new RefusAction('Commission introuvable : rien n\'a été fait.')
+    if (c.nature !== 'depot') throw new RefusAction(`Cette commission est une affiliation ${c.partenaire}, pas un dépôt : rien n'a été fait.`)
+    const valeur = p.effacer === true ? null : String(p.amene_par ?? '').trim() || null
+    if (valeur === null && p.effacer !== true) throw new RefusAction('« Amené par » vide : rien n\'a été fait.')
+    let n: number
+    try {
+      n = await prisma.$executeRaw`
+        update public.cockpit_commissions
+        set amene_par = ${valeur}, maj_par = ${posePar}::uuid
+        where commission_id = ${id}::uuid and nature = 'depot'`
+    } catch (err) {
+      if (colonneAbsente(err)) throw new RefusAction(`La colonne « amené par » n'est pas encore en base (migration ${MIGRATION_QUI_ENTRE} à appliquer) : rien n'a été écrit.`)
+      throw err
+    }
+    if (n === 0) throw new RefusAction(`Le dépôt de ${qui(c)} n'a pas été trouvé : rien n'a été changé.`)
+    return valeur
+      ? `Noté : ${qui(c)} (dépôt ${c.partenaire} du ${libelleJour(c.le)}) a été amené par ${valeur}. La commission et son statut ne changent pas.`
+      : `« Amené par » effacé pour ${qui(c)} (dépôt ${c.partenaire} du ${libelleJour(c.le)}) : de nouveau à renseigner.`
+  }
 
   if (type === 'depot_broker' || type === 'commission_affiliation') {
     const partenaire = await partenaireParId(String(p.partenaire))
