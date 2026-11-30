@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { clientIdPayPal, configPayPal, ventePublique } from '@/lib/academie/club-paypal'
+import { aAchatClub, clientIdPayPal, configPayPal, ventePublique } from '@/lib/academie/club-paypal'
 import { offrePayPal } from '@/lib/academie/club-paypal-pur'
-import { corsAcademie, entetesAcademie, refusAcademie } from '@/lib/academie/http'
+import { compteDuJeton, corsAcademie, entetesAcademie, refusAcademie } from '@/lib/academie/http'
+import { messageErreur } from '@/lib/liveclub/pur'
 
 /**
  * GET /api/club/paypal : ce que la page /club demande avant de charger le JS
@@ -21,6 +22,9 @@ import { corsAcademie, entetesAcademie, refusAcademie } from '@/lib/academie/htt
  *     pages du coaching et du module exigent leur offre en retour : un journal
  *     plus ancien, qui ne la connait pas, ne leur fait jamais vendre le Club a
  *     sa place.
+ *     ?offre=formation-coaching avec Authorization: Bearer (30/11/2026) : en
+ *     plus, deja_formation (le compte a deja la formation, aAchatClub) quand on
+ *     le sait.
  * 400 'offre' : offre inconnue. 503 'config' : PAYPAL_CLIENT_ID ou PAYPAL_CLIENT_SECRET absent.
  */
 
@@ -32,7 +36,7 @@ export function OPTIONS(req: NextRequest) {
   return new NextResponse(null, { status: 204, headers: corsAcademie(req, METHODES) })
 }
 
-export function GET(req: NextRequest) {
+export async function GET(req: NextRequest) {
   const headers = entetesAcademie(req, METHODES)
   const offre = offrePayPal(req.nextUrl.searchParams.get('offre') ?? undefined)
   if (!offre) return refusAcademie('offre', 400, headers)
@@ -41,5 +45,24 @@ export function GET(req: NextRequest) {
     console.warn('[club/paypal] config absente (PAYPAL_CLIENT_ID ou PAYPAL_CLIENT_SECRET)')
     return refusAcademie('config', 503, headers)
   }
-  return NextResponse.json({ ok: true, client_id: clientId, ouvert: ventePublique(offre.cle), offre: offre.cle }, { headers })
+  const corps = { ok: true, client_id: clientId, ouvert: ventePublique(offre.cle), offre: offre.cle }
+  // (30/11/2026) formation-coaching avec le jeton d'un compte : deja_formation dit a la carte a 2 999 EUR de
+  // proposer le pack de 8 h seul (la commande le refuserait, 'deja_formation'). Sans jeton, jeton refuse ou
+  // base illisible : la reponse d'avant, sans le champ.
+  if (offre.cle === 'formation-coaching' && req.headers.get('authorization')) {
+    const deja = await dejaFormationDuJeton(req)
+    if (deja !== null) return NextResponse.json({ ...corps, deja_formation: deja }, { headers })
+  }
+  return NextResponse.json(corps, { headers })
+}
+
+/** Le compte du jeton a-t-il deja la formation (aAchatClub) ? null si on ne sait pas. */
+async function dejaFormationDuJeton(req: NextRequest): Promise<boolean | null> {
+  try {
+    const userId = await compteDuJeton(req)
+    return userId ? await aAchatClub({ userId, email: null }) : null
+  } catch (err) {
+    console.warn(`[club/paypal] formation deja achetee ? illisible : ${messageErreur(err)}`)
+    return null
+  }
 }

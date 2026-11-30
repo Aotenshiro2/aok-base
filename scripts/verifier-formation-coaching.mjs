@@ -172,7 +172,27 @@ bloc('alertes non note et en attente : couvrent l offre regroupee', () => {
   for (const x of [nn, at]) assert.ok(!TYPO.test(x))
 })
 
-const dir = process.env.MIGRATIONS_DIR || new URL('../../../sites/Aoknowledgecom/supabase/migrations/', import.meta.url).pathname
+bloc('deja la formation (30/11, Orchestre Prix) : commande refusee, GET le dit au compte, essai admin a part', () => {
+  const lire = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
+  const cmd = lire('../src/app/api/club/paypal/commande/route.ts')
+  const i = cmd.indexOf("if (offre.cle === 'formation-coaching' && !essai) {")
+  assert.ok(i > cmd.indexOf('const titulaire = titulaireDe('), 'apres le titulaire')
+  assert.ok(i < cmd.indexOf('creerCommande(config'), 'avant toute commande PayPal')
+  const b = cmd.slice(i, cmd.indexOf('\n  }\n', i))
+  assert.match(b, /await aAchatClub\(\{ userId: titulaire\.userId \?\? null, email: titulaire\.email \?\? null \}\)/)
+  assert.match(b, /return refus\('indisponible', 503\)/, 'base illisible : pas de commande')
+  assert.match(b, /if \(deja\) \{[\s\S]*return refus\('deja_formation', 403\)/)
+  const get = lire('../src/app/api/club/paypal/route.ts')
+  assert.match(get, /if \(offre\.cle === 'formation-coaching' && req\.headers\.get\('authorization'\)\)/)
+  assert.match(get, /return userId \? await aAchatClub\(\{ userId, email: null \}\) : null/)
+  assert.match(get, /if \(deja !== null\) return NextResponse\.json\(\{ \.\.\.corps, deja_formation: deja \}, \{ headers \}\)/)
+  assert.match(get, /return NextResponse\.json\(corps, \{ headers \}\)/, 'sans jeton : la reponse d avant')
+  // aAchatClub lit l'offre formation-complete active (SQL_MEMBRE_OFFRE), par le compte et l'email.
+  const cp = lire('../src/lib/academie/club-paypal.ts')
+  assert.match(cp, /SQL_MEMBRE_OFFRE, p\.userId, p\.email, OFFRE_CLUB\)/)
+})
+
+const dir = process.env.MIGRATIONS_DIR ||new URL('../../../sites/Aoknowledgecom/supabase/migrations/', import.meta.url).pathname
 const fichier = `${dir.replace(/\/$/, '')}/20261130200000_academie_offre_formation_coaching.sql`
 if (existsSync(fichier)) {
   bloc('migration : l offre en base, 2 999, pack, paypal, rejouable, rien d autre', () => {
