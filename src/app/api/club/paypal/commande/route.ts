@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { configPayPal, creerCommande, ErreurPayPal, offreEnBase, ventePublique } from '@/lib/academie/club-paypal'
+import { aAchatClub, configPayPal, creerCommande, ErreurPayPal, offreEnBase, ventePublique } from '@/lib/academie/club-paypal'
 import { decisionCommande, offrePayPal, prixCommande, titulaireDe } from '@/lib/academie/club-paypal-pur'
 import { roleAcademie } from '@/lib/academie/droits'
 import { compteDuJeton, corsAcademie, entetesAcademie, refusAcademie, tronquer } from '@/lib/academie/http'
@@ -41,6 +41,12 @@ import { messageErreur } from '@/lib/liveclub/pur'
  * 'partie_reservee_membres' { message }. Le module entier ('smt') : a tous.
  * Aucun code promo (BF26) sur PayPal.
  *
+ * 30/11/2026 (go de Brice) : la formation complete avec le pack coaching de
+ * 8 h, { offre: 'formation-coaching' } (offre formation-complete-coaching,
+ * 2 999 EUR en base, aucun defaut). Case de renonciation exigee. Vente
+ * publique : FORMATION_COACHING_PAYPAL_PUBLIC=1 ET pas avant le 01/12/2026 a
+ * 0 h, heure de Paris (ventePublique) ; l'essai admin a 1 EUR passe avant.
+ *
  * Corps : { offre?, email?, renonciation: true (Club et module), essai?: true }.
  * Bearer facultatif : connecte, le compte part en custom_id (u:<uuid>, lu dans
  * le jeton, jamais dans le corps) et l'email du corps est ignore ; sinon
@@ -54,7 +60,7 @@ import { messageErreur } from '@/lib/liveclub/pur'
  *
  * 200 { ok, order_id, offre }
  * 400 'corps' | 'offre' | 'renonciation' | 'email' | 401 'jeton' (essai sans compte)
- * 403 'ferme' | 'droit' | 503 'config' | 'indisponible' | 502 'paypal'
+ * 403 'ferme' | 'droit' | 'deja_formation' (formation-coaching, formation deja achetee) | 503 'config' | 'indisponible' | 502 'paypal'
  */
 
 export const dynamic = 'force-dynamic'
@@ -116,6 +122,24 @@ export async function POST(req: NextRequest) {
 
   const titulaire = titulaireDe({ userId, email: corps.email })
   if (!titulaire) return refus('email', 400)
+
+  // (30/11/2026, arbitrage de l'Orchestre Prix) La formation avec 8 h de coaching ne se vend pas a qui a deja la
+  // formation : achat actif de formation-complete, par le compte et ses emails verifies, ou par l'email tape et les
+  // comptes qui le portent (aAchatClub). 403 'deja_formation' ; la page propose alors le pack de 8 h seul (offre
+  // coaching, 1 000 EUR). Base illisible : 503, jamais une commande au hasard. L'essai admin passe.
+  if (offre.cle === 'formation-coaching' && !essai) {
+    let deja: boolean
+    try {
+      deja = await aAchatClub({ userId: titulaire.userId ?? null, email: titulaire.email ?? null })
+    } catch (err) {
+      console.warn(`[club/paypal/commande] formation deja achetee ? illisible offre=${offre.cle} : ${messageErreur(err)}`)
+      return refus('indisponible', 503)
+    }
+    if (deja) {
+      console.info(`[club/paypal/commande] formation deja achetee, commande refusee offre=${offre.cle} compte=${userId ? tronquer(userId) : 'email'}`)
+      return refus('deja_formation', 403)
+    }
+  }
 
   // (28/11/2026, Brice) Une PARTIE de Smart Money Technique ne se vend qu'a un compte connecte membre du Live Club
   // (ventePartie) : sinon 403 'partie_reservee_membres'. Live Club illisible : 503 'membre_inconnu'. Jamais de code promo

@@ -1103,6 +1103,25 @@ export function etatImpaye(a: AbonnementResume, maintenantMs: number = Date.now(
   return 'fenetre_depassee'
 }
 
+/**
+ * Jours avant la sortie ou le membre est prevenu : un passage par jour, donc
+ * un jour avant la fin de la grace, le passage suivant le sortira.
+ */
+export const JOURS_AVANT_SORTIE_VEILLE = 1
+
+/**
+ * La veille de la sortie pour impaye (regle 'veille_impaye', 28/11) : l'etat
+ * est 'grace' ET plus de JOURS_IMPAYE_SORTIE - JOURS_AVANT_SORTIE_VEILLE jours
+ * se sont ecoules depuis le premier echec. Le passage suivant (environ 24 h
+ * plus tard) sortira le membre s'il n'a pas regle.
+ */
+export function veilleSortieImpaye(a: AbonnementResume, maintenantMs: number = Date.now()): boolean {
+  if (etatImpaye(a, maintenantMs) !== 'grace') return false
+  const t = depuisImpaye(a)
+  if (t === null) return false
+  return maintenantMs - t > (JOURS_IMPAYE_SORTIE - JOURS_AVANT_SORTIE_VEILLE) * JOUR_MS
+}
+
 function depuisImpaye(a: AbonnementResume): number | null {
   if (!enRetardDePaiement(a.statut) || !a.impaye || a.impaye === 'illisible' || !a.impaye.depuis) return null
   const t = Date.parse(a.impaye.depuis)
@@ -1469,6 +1488,8 @@ export function phraseGeste(g: GesteLu): string | null {
       if (regle === 'impaye_5j') return 'Sortie du groupe (paiement en retard depuis plus de 5 jours).'
       if (regle === 'lots_non_faits') return 'Sortie du groupe, sans blocage : accès broker en pause, premiers lots pas tradés dans le délai.'
       if (regle === 'depot_perdu') return 'Sortie du groupe, sans blocage : accès broker fermé, dépôt pas activé chez le broker (commission perdue).'
+      // (29/11) Le bot des membres bloque (bot-bloque-pur.ts).
+      if (regle === 'bot_bloque') return 'Sortie du groupe, sans blocage : bot des membres bloqué, accès gratuit par le broker.'
       if (regle === 'changement_compte') return "Sortie du groupe, sans blocage : l'abonnement est passé sur un autre compte Telegram de son titulaire."
       return "Sorti du groupe par l'équipe."
     case 'fin_acces':
@@ -1528,6 +1549,15 @@ export function phraseGeste(g: GesteLu): string | null {
           ? `Conseil d'accueil envoyé${nom ? ` (${nom})` : ''}.`
           : `Conseil d'accueil sauté${nom ? ` (${nom})` : ''} : sujet déjà abordé avec le bot.`
       }
+      // (29/11) L'alerte du bot bloque a l'equipe (la note du blocage, 'echec', n'a pas de phrase).
+      if (regle === 'bot_bloque_alerte') {
+        if (!fait) return null
+        return d.issue === 'sorti'
+          ? "Bot des membres bloqué : sorti du groupe sans blocage, l'équipe est prévenue."
+          : d.issue === 'simule'
+            ? "Bot des membres bloqué : sortie simulée, l'équipe est prévenue."
+            : `Bot des membres bloqué : il garde le groupe (${d.issue === 'acces_manuel' ? 'accès posé à la main' : 'abonné'}), l'équipe est prévenue.`
+      }
       if (!fait) return 'Rappel non envoyé.'
       const canal = d.canal === 'email' ? ' par email' : ''
       if (regle === 'prelevement_j3') {
@@ -1538,6 +1568,7 @@ export function phraseGeste(g: GesteLu): string | null {
       if (regle === 'pause_debut') return `Message de début de pause envoyé${canal}.`
       if (regle === 'sortie_desabonne') return `Message de fin d'abonnement envoyé${canal}.`
       if (regle === 'sortie_impaye') return `Message de sortie pour paiement en retard envoyé${canal} (montant et lien de la facture).`
+      if (regle === 'veille_impaye') return `Prévenu la veille de sa sortie (paiement en retard)${canal}, montant et lien de la facture.`
       if (regle === 'fin_fenetre_30j') return `Message de fin d'abonnement (paiement en retard de plus de 30 jours) envoyé${canal}.`
       if (regle === 'broker_j7') return `Rappel de fin d'accès broker envoyé${canal} (J-7).`
       if (regle === 'broker_fin_message') return `Message de fin d'accès broker envoyé${canal}.`

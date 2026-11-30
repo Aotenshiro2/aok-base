@@ -5,6 +5,12 @@
 // bouge depuis le dernier resume envoye : des NOMS, pas des nombres. Rien ne
 // part s'il ne s'est rien passe.
 //
+// (28/11, Brice) Titre « Ce qui a bougé depuis hier », puis trois blocs de
+// tete AVANT les rubriques du Live Club (resume-entete.ts) : Argent (ventes
+// toutes offres, remboursements, litiges), Dû ce mois (intervenants et
+// parrains), Audience (abonnes par canal et leur ecart). Chaque bloc echoue
+// seul. Melanie recoit la meme chose (RESUME_COURT_MELANIE inchange).
+//
 // SOURCES
 // - le journal du bot (cockpit_liveclub_gestes), en premier : entrees,
 //   sorties, pauses, arrets, impayes, adresses rattachees, et (15/10) les
@@ -65,6 +71,11 @@ import { estRegleRebond, phraseRebondResume } from './rebonds-pur'
 import { lireFilleulsFenetre } from './parrainage'
 import { detailResumeParrainage } from './parrainage-pur'
 import { joursLivesReperes } from '@/lib/cartes-fin-de-mois'
+import { filSuspect, phraseAttenteIA } from './phrase-attente'
+import { complementAttente, politesseSeule } from './phrase-attente-pur'
+
+/** (29/11) Au plus tant de phrases « ce qu'il attend » par resume (un appel Haiku chacune). */
+const MAX_PHRASES_ATTENTE = 12
 import { estDimanche, ligneLivesSemaine, lundiDe } from '@/lib/repartition/lives-reperes-pur'
 
 /** Une liste d'identifiants (texte) d'un champ de details, ou rien. */
@@ -80,6 +91,7 @@ import {
   type Arrivee, type EvenementResume, type GesteResume, type MembreAContacter, type MotifContact, type Personne,
 } from './resume-pur'
 import { repriseAutomatique } from './support-pont-pur'
+import { enregistrerReleves, lireEntete } from './resume-entete'
 
 /**
  * (20/11) L'INTERRUPTEUR de la version courte du resume pour Melanie
@@ -432,7 +444,7 @@ async function ajouterArrivees(o: {
  * envoyer, sans la garde du jour ni l'interrupteur (verification avant mise
  * en service, en lecture seule : SELECT et lectures Stripe).
  */
-export async function resumeDuMatin(o: { maintenant?: Date; apercu?: boolean } = {}): Promise<BilanResume> {
+export async function resumeDuMatin(o: { maintenant?: Date; apercu?: boolean; depuis?: Date } = {}): Promise<BilanResume> {
   const apercu = o.apercu === true
   if (!apercu && !resumeActif()) return bilan('coupe')
   const jusqua = o.maintenant ?? new Date()
@@ -455,7 +467,9 @@ export async function resumeDuMatin(o: { maintenant?: Date; apercu?: boolean } =
       }
     }
     const plancher = new Date(jusqua.getTime() - FENETRE_MAX_MS)
-    const depuis = repere ? (repere.jusqua > plancher ? repere.jusqua : plancher) : new Date(jusqua.getTime() - 86_400_000)
+    // (28/11) En apercu seulement, `depuis` rejoue une fenetre passee (le resume de ce matin).
+    const depuis = apercu && o.depuis ? o.depuis
+      : repere ? (repere.jusqua > plancher ? repere.jusqua : plancher) : new Date(jusqua.getTime() - 86_400_000)
 
     // 2. Stripe : une lecture fraiche (le passage vient peut-etre de resilier).
     let abonnements: AbonnementResume[] | null = null
@@ -655,19 +669,30 @@ export async function resumeDuMatin(o: { maintenant?: Date; apercu?: boolean } =
     const equipe = await facultatif('equipe', erreurs, () => prisma.$queryRaw<{ telegram_id: bigint }[]>`
       select telegram_id from public.cockpit_telegram_comptes`)
     const idsEquipe = equipe.map(e => Number(e.telegram_id))
-    const attentesBrutes = await facultatif('support', erreurs, () => prisma.$queryRaw<{ id: string; app: string | null; telegram_id: bigint | null; user_id: string; email: string | null; escalade: Date }[]>`
-      select id, app, "telegramId" as telegram_id, "userId" as user_id, "contactEmail" as email, "escalatedAt" as escalade
+    const attentesBrutes = await facultatif('support', erreurs, () => prisma.$queryRaw<{ id: string; app: string | null; telegram_id: bigint | null; user_id: string; email: string | null; escalade: Date; messages: unknown }[]>`
+      select id, app, "telegramId" as telegram_id, "userId" as user_id, "contactEmail" as email, "escalatedAt" as escalade, messages
       from public."SupportThread" where "escalatedAt" is not null
       order by "escalatedAt" limit 50`)
-    const attentes = attentesHorsEquipe(attentesBrutes, idsEquipe)
-    for (const s of attentes) {
+    // (29/11, Brice) Un fil ou l'equipe a repondu et ou le membre n'a ecrit
+    // depuis qu'un « Merci » n'attend plus personne (fil 4e1678f7 du 28/11).
+    const attentes = attentesHorsEquipe(attentesBrutes, idsEquipe).filter(s => !politesseSeule(s.messages))
+    // (29/11, Brice) Sous chaque personne, UNE phrase : ce qu'elle attend ou ce
+    // qui la bloque (Haiku, phrase-attente.ts ; panne : l'extrait cite de son
+    // dernier message). Au plus MAX_PHRASES_ATTENTE appels, en parallele. La
+    // version courte (Melanie) garde la ligne sans la phrase.
+    const phrases = await Promise.all(attentes.map((s, i) =>
+      i >= MAX_PHRASES_ATTENTE ? Promise.resolve(null) : phraseAttenteIA(s.id, s.messages)))
+    attentes.forEach((s, i) => {
       const tid = s.telegram_id === null ? null : Number(s.telegram_id)
       const qui = tid ? `t${tid}` : /^[0-9a-f-]{36}$/i.test(s.user_id) ? `p${s.user_id}` : `h${s.id}`
+      const escalade = s.escalade.toISOString()
+      const complement = complementAttente(phrases[i], s.messages, filSuspect(s.messages))
       ajouter({
-        rubrique: 'humains', qui, quand: s.escalade.toISOString(), ancien: s.escalade <= depuis,
-        detail: detailAttenteHumain(s.escalade.toISOString(), s.app),
+        rubrique: 'humains', qui, quand: escalade, ancien: s.escalade <= depuis,
+        detail: detailAttenteHumain(escalade, s.app, complement),
+        detailCourt: detailAttenteHumain(escalade, s.app),
       }, { email: s.email, telegramId: tid })
-    }
+    })
 
     // (16/10) Les fils ou le bot a repris SEUL la main (filet de securite : 24 h
     // sans message de l'equipe, support-pont-pur.ts). Lus dans les messages des
@@ -779,18 +804,29 @@ export async function resumeDuMatin(o: { maintenant?: Date; apercu?: boolean } =
       select count(*)::int as n from public.cockpit_membres_a_venir${Prisma.raw(source.aVenir)} where entree <= current_date + 7`)
     const bientot = Number(aVenir[0]?.n ?? 0)
 
+    // (28/11, Brice) La tete du resume : Argent, Dû ce mois, Audience
+    // (resume-entete.ts). Chaque bloc est lu a part : illisible, il saute seul.
+    // Les releves Kit et TikTok sont lus ici, gardes plus bas (jamais en apercu).
+    const entete = await lireEntete({ depuis, jusqua, jour, erreurs })
+
     // 4. Les noms, emails et pseudos.
     await resoudre(annuaire, new Set(evenements.map(e => e.qui)), parId, erreurs)
     // (03/11, retouche) L'equipe hors de toutes les rubriques de membres (horsEquipe), les cles relues.
     // Les comptes d'Agent AOK lus plus haut (cockpit_telegram_comptes) comptent meme si lireEquipe a echoue.
     for (const id of idsEquipe) (equipeOnto.telegrams as Set<number>).add(id)
     const sansEquipe = horsEquipe(evenements, annuaire.personnes, equipeOnto, sub => parId.get(sub)?.clientStripe ?? null)
-    const texte = composerResume(sansEquipe, annuaire.personnes, { depuis: depuis.toISOString(), jusqua: jusqua.toISOString(), bientot })
+    const texte = composerResume(sansEquipe, annuaire.personnes, {
+      depuis: depuis.toISOString(), jusqua: jusqua.toISOString(), bientot,
+      entete: { blocs: entete.blocs, mouvement: entete.mouvement },
+    })
     const lignes = texte ? texte.split('\n').filter(l => l.startsWith('- ')).length : 0
 
     if (apercu) {
       return bilan('apercu', { lignes, texte, messages: texte ? decouperResume(texte).length : 0 })
     }
+
+    // (28/11) Les releves du matin (Kit, TikTok), gardes pour l'ecart du lendemain, envoi ou non.
+    if (entete.releves.length > 0) await enregistrerReleves(entete.releves, jour)
 
     if (!texte) {
       // Rien a dire. Le tout premier resume pose quand meme un repere (son

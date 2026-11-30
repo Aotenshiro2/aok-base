@@ -57,6 +57,18 @@ export const OFFRE_SMT = 'module-la-formation-complete'
 export const OFFRE_SMT_PARTIE_1 = 'module-la-formation-complete-partie-1'
 export const OFFRE_SMT_PARTIE_2 = 'module-la-formation-complete-partie-2'
 
+/**
+ * (30/11/2026, go de Brice) La formation complete AVEC le pack coaching de 8 h
+ * (2 999 EUR en base, migration 20261130200000 du workspace). Une offre qui
+ * en regroupe deux : la capture pose l'acces sur formation-complete (tout ce
+ * qu'ouvre un achat du Club, a l'identique) et le pack sur coaching-8h (une
+ * ligne de plus, comme un achat du pack), dans la meme ecriture.
+ */
+export const OFFRE_FORMATION_COACHING = 'formation-complete-coaching'
+
+/** L'ouverture de sa vente publique : le 01/12/2026 a 0 h, heure de Paris. Avant, seul l'essai admin passe. */
+export const OUVERTURE_FORMATION_COACHING = '2026-11-30T23:00:00.000Z'
+
 /** Le prix public si la base n'en donne pas (academie_offres.prix_eur). */
 export const PRIX_CLUB_DEFAUT_EUR = 1999
 
@@ -73,7 +85,7 @@ export const DESCRIPTION_COMMANDE = '10% Club - formation complète AO Knowledge
 // Les offres vendues par ce tunnel PayPal
 // ---------------------------------------------------------------------------
 
-export type CleOffre = 'club' | 'coaching' | 'smt' | 'smt-partie-1' | 'smt-partie-2'
+export type CleOffre = 'club' | 'coaching' | 'smt' | 'smt-partie-1' | 'smt-partie-2' | 'formation-coaching'
 
 /** Le module qu'ouvre une offre de module : son slug (l'adresse) et son nom public (l'email). */
 export type ModulePayPal = { slug: string; titre: string }
@@ -113,6 +125,19 @@ export type OffrePayPal = {
    * tarif membre pour cette offre.
    */
   referenceMembre?: string
+  /**
+   * (30/11/2026) Une offre qui en regroupe deux. `slug` reste l'offre vendue
+   * (son prix en base, verifie avant la capture) ; la capture pose l'acces sur
+   * `acces` (le meme qu'un achat de cette offre-la) et le pack sur `pack` (la
+   * ligne d'un achat du pack : Mon coaching, le suivi des heures), en une
+   * seule ecriture. Le montant paye n'est porte qu'une fois, sur `acces`.
+   */
+  regroupe?: { acces: string; pack: string }
+  /**
+   * (30/11/2026) La vente publique ne s'ouvre pas avant cette date (ISO),
+   * variable de vente posee ou non (venteOuverteA). L'essai admin passe avant.
+   */
+  ouvertureLe?: string
 }
 
 export const OFFRES_PAYPAL: Record<CleOffre, OffrePayPal> = {
@@ -181,7 +206,47 @@ export const OFFRES_PAYPAL: Record<CleOffre, OffrePayPal> = {
     // Black Friday 2026 : la partie 2 au tarif membre du Live Club (offre ...-partie-2-membres-bf en base).
     referenceMembre: 'module-smt-partie-2-membre',
   },
+  // La formation complete avec le pack coaching de 8 h (30/11/2026). Prix lu
+  // en base SEULEMENT (2 999) ; case de renonciation exigee (la formation
+  // s'ouvre tout de suite, le coaching se livre ensuite en seances) ; vente
+  // publique pas avant le 01/12/2026 a 0 h (Paris).
+  'formation-coaching': {
+    cle: 'formation-coaching',
+    slug: OFFRE_FORMATION_COACHING,
+    nom: 'Formation complete + coaching 8 h',
+    prixDefautEur: null,
+    reference: 'formation-coaching-8h',
+    referenceEssai: 'formation-coaching-8h-essai',
+    description: '10% Club - formation complète et 8 h de coaching avec Brice - AO Knowledge',
+    prefixeCapture: 'formcoach-capture-',
+    renonciation: true,
+    regroupe: { acces: OFFRE_CLUB, pack: OFFRE_COACHING },
+    ouvertureLe: OUVERTURE_FORMATION_COACHING,
+  },
 }
+
+/**
+ * La date d'ouverture de l'offre est-elle passee a `quand` ? Toujours vrai
+ * pour une offre sans date. Une date illisible ferme (jamais d'ouverture par
+ * erreur).
+ */
+export function venteOuverteA(offre: OffrePayPal, quand: Date): boolean {
+  if (!offre.ouvertureLe) return true
+  const t = Date.parse(offre.ouvertureLe)
+  return Number.isFinite(t) && Number.isFinite(quand.getTime()) && quand.getTime() >= t
+}
+
+/**
+ * La vente publique d'une offre : sa variable (« 1 ») ET sa date d'ouverture
+ * passee. La variable peut donc se poser a l'avance : la vente s'ouvre seule
+ * a l'heure dite, sans redeploiement. L'essai admin ne passe pas par ici.
+ */
+export function ventePubliqueDe(offre: OffrePayPal, variable: string | undefined, maintenant: Date): boolean {
+  return variable?.trim() === '1' && venteOuverteA(offre, maintenant)
+}
+
+/** La reference de la ligne du pack d'une offre regroupee : celle de la commande, suffixee (l'index unique la veut distincte). */
+export const referencePack = (orderId: string) => `${orderId.toUpperCase()}-COACHING`
 
 /**
  * L'offre demandee par la page : absente = le 10% Club (les pages d'avant le
@@ -493,6 +558,21 @@ export function noteAcces(p: {
   return bouts.filter(Boolean).join(' | ').slice(0, 1000)
 }
 
+/**
+ * (30/11/2026) La note de la ligne du pack d'une offre regroupee : de quoi
+ * retrouver la commande, et pourquoi la ligne ne porte aucun montant (il est
+ * sur la ligne de l'acces, une seule fois).
+ */
+export function notePackRegroupe(p: { orderId: string; captureId: string; centimes: number; essai: boolean; offre: CleOffre }): string {
+  const offre = OFFRES_PAYPAL[p.offre]
+  return [
+    `PayPal ${offre.nom} : commande ${p.orderId}, capture ${p.captureId}`,
+    p.essai ? 'ACHAT TEST (essai a 1 EUR, a rembourser)' : null,
+    `pack inclus, montant (${(p.centimes / 100).toFixed(2)} EUR) porte une seule fois par la ligne ${offre.regroupe?.acces ?? '?'} de la meme commande (reference ${p.orderId})`,
+    'seances a fixer avec Brice',
+  ].filter(Boolean).join(' | ').slice(0, 1000)
+}
+
 // ---------------------------------------------------------------------------
 // L'email d'acces (Resend, depuis support@ ; replyTo support@)
 // ---------------------------------------------------------------------------
@@ -684,7 +764,22 @@ export function texteAlerteCoaching(p: {
   orderId: string; captureId: string; centimes: number; essai: boolean
   email: string | null; payeurEmail: string | null; membreClub: boolean | null
   emailEnvoye: boolean; reservation: string | null
+  /** (30/11/2026) Le coaching vendu avec la formation (offre formation-coaching, la version a 2 999 EUR). */
+  avecFormation?: boolean
 }): string {
+  if (p.avecFormation) {
+    const mail = !p.emailEnvoye
+      ? "Emails de confirmation NON envoyes (ou pas tous) : prevenir l'acheteur a la main."
+      : p.reservation ? 'Emails envoyes (formation, puis coaching avec le lien de reservation).' : 'Emails envoyes (formation, puis coaching : il dit que Brice le contacte sous 48 h).'
+    return [
+      `Formation complete + coaching 8 h PAYE (version 2 999 EUR avec la formation)${p.essai ? ' (essai a 1 EUR, a rembourser)' : ''} : ${(p.centimes / 100).toFixed(2)} EUR par PayPal.`,
+      `Acheteur : ${p.email ?? 'email inconnu'}${p.payeurEmail && p.payeurEmail !== p.email ? ` (payeur PayPal : ${p.payeurEmail})` : ''}.`,
+      'La formation complete est ouverte et le pack coaching 8 h note, par la meme commande.',
+      mail,
+      p.reservation ? null : 'A FAIRE : le contacter sous 48 h pour fixer la premiere seance.',
+      `Commande ${p.orderId}, capture ${p.captureId}.`,
+    ].filter(Boolean).join('\n')
+  }
   const club = p.membreClub === true
     ? 'Rattache a un achat du 10% Club (meme compte ou meme email).'
     : p.membreClub === false
@@ -709,8 +804,9 @@ export function texteAlerteNonNote(p: { orderId: string; captureId: string; cent
   return [
     `${offre.nom} : paiement PayPal ENCAISSE mais NON NOTE en base${p.essai ? ' (essai)' : ''}.`,
     `Commande ${p.orderId}, capture ${p.captureId}, ${(p.centimes / 100).toFixed(2)} EUR${p.email ? `, pour ${p.email}` : ''}.`,
+    offre.regroupe ? "Ni la formation ni le pack coaching 8 h ne sont notes : aucun acces ouvert, aucun email parti." : null,
     `Relancer la capture une fois la base revenue (elle est idempotente) : POST https://journal.aoknowledge.com/api/club/paypal/capturer {"order_id":"${p.orderId}"}`,
-  ].join('\n')
+  ].filter(Boolean).join('\n')
 }
 
 /** L'alerte de l'equipe pour une capture en attente (Telegram, Agent AOK). Pas de secret, rien que PayPal ne sache deja. */
@@ -722,7 +818,9 @@ export function texteAlerteEnAttente(p: {
   return [
     `${offre.nom} : paiement PayPal EN ATTENTE${p.essai ? ' (essai)' : ''}.`,
     `Commande ${p.orderId}, capture ${p.captureId}, ${(p.centimes / 100).toFixed(2)} EUR${p.email ? `, ${coaching ? 'achat' : 'acces'} prevu pour ${p.email}` : ''}.`,
-    coaching
+    offre.regroupe
+      ? "La formation n'est PAS ouverte et le coaching n'est PAS note. Pas de webhook PayPal pour l'instant : une fois le paiement confirme chez PayPal, relancer la capture (elle ouvre la formation, note le coaching, envoie les deux emails et l'alerte) :"
+      : coaching
       ? "Le coaching n'est PAS encore note. Pas de webhook PayPal pour l'instant : une fois le paiement confirme chez PayPal, relancer la capture (elle note l'achat, envoie l'email et l'alerte) :"
       : "L'acces n'est PAS ouvert. Pas de webhook PayPal pour l'instant : une fois le paiement confirme chez PayPal, relancer la capture (elle ouvre l'acces et envoie l'email) :",
     `POST https://journal.aoknowledge.com/api/club/paypal/capturer {"order_id":"${p.orderId}"}`,

@@ -32,8 +32,9 @@ export const RUBRIQUES_RESUME: readonly { cle: RubriqueResume; titre: string }[]
   { cle: 'nouveaux', titre: 'Arrivées (nouveaux et retours)' },
   // (05/11) Une ligne par nouveau filleul (parrainage-pur.ts, detailResumeParrainage).
   { cle: 'parrainages', titre: 'Parrainages (nouveaux filleuls)' },
-  // (05/11) Le dimanche : les lives reperes des intervenants (liens Zoom dans Annonce, lives-reperes-pur.ts).
-  { cle: 'lives', titre: 'Lives des intervenants (repérés dans Annonce)' },
+  // (05/11) Le dimanche : les lives des intervenants (lives-reperes-pur.ts).
+  // (29/11) Les lives deja faits, lus a la meme source que le montant du.
+  { cle: 'lives', titre: 'Lives des intervenants (déjà faits)' },
   { cle: 'arrets', titre: 'Arrêts demandés ou annulés' },
   { cle: 'pauses', titre: 'Pauses et reprises' },
   { cle: 'impayes', titre: 'Impayés' },
@@ -65,9 +66,17 @@ export type EvenementResume = {
   ancien?: boolean
   /** (20/11) « À contacter » : les relais d'accueil qui s'en occupent (version courte : regroupes en une ligne). */
   relais?: readonly string[]
+  /**
+   * (29/11) Le detail de la version courte (Melanie), quand il differe : la
+   * ligne d'attente d'un humain y reste sans la phrase « ce qu'il attend »
+   * (sa version doit rester la plus courte).
+   */
+  detailCourt?: string
 }
 
-export const TITRE_RESUME = 'Live Club, ce qui a bougé depuis hier'
+// (28/11, Brice) « Je n'aurais pas écrit ni AOK ni Live Club. J'aurais juste
+// dit ce qui a bougé depuis hier. »
+export const TITRE_RESUME = 'Ce qui a bougé depuis hier'
 /** Limite d'un message Telegram (sendMessage), en caracteres. */
 export const MAX_MESSAGE_TELEGRAM = 4096
 /** Au-dela, le titre donne la date de depart au lieu de « depuis hier ». */
@@ -204,6 +213,8 @@ export function evenementDeGeste(
       if (regle === 'lots_non_faits') return { rubrique: 'sorties', detail: 'accès broker en pause : premiers lots pas tradés dans le délai, sorti du groupe sans blocage' }
       // (31/10) « Pas de commission, pas d'accès » (lots-pur.ts) : fermé, pas un bannissement.
       if (regle === 'depot_perdu') return { rubrique: 'sorties', detail: 'accès broker fermé : dépôt pas activé (commission perdue), sorti du groupe sans blocage' }
+      // (29/11) Le bot des membres bloque (bot-bloque-pur.ts) : acces gratuit, pas un bannissement.
+      if (regle === 'bot_bloque') return { rubrique: 'sorties', detail: 'a bloqué le bot des membres (accès gratuit par le broker) : sorti du groupe sans blocage' }
       return { rubrique: 'sorties', detail: "sorti du groupe par l'équipe" }
     case 'fin_acces':
       return regle === 'fin_exemption' || d.motif === 'fin_exemption'
@@ -243,6 +254,13 @@ export function evenementDeGeste(
     }
     case 'arret_annule':
       return { rubrique: 'arrets', detail: "arrêt annulé, l'abonnement continue" }
+    // (28/11) Seul rappel du resume : la veille d'une sortie pour impaye, que
+    // l'equipe voit arriver (les autres rappels restent hors du resume).
+    case 'rappel':
+      if (regle === 'veille_impaye') {
+        return { rubrique: 'impayes', detail: `prévenu la veille de sa sortie (paiement en retard)${d.canal === 'email' ? ' par email' : ''}` }
+      }
+      return null
     case 'invitation':
       if (regle === 'reouverture_impaye') {
         return { rubrique: 'impayes', detail: `paiement passé : accès rouvert, lien envoyé${d.canal === 'email' ? ' par email' : ''}` }
@@ -556,8 +574,15 @@ export function detailTarifReserve(o: { tarif: string; paye: boolean }): string 
   return o.paye ? `tarif réservé payé (${o.tarif})` : `tarif réservé ouvert (${o.tarif}), en attente de paiement`
 }
 
-export function detailAttenteHumain(escaladeIso: string, app: string | null): string {
-  return `attend une réponse de l'équipe depuis le ${dateHeureParis(escaladeIso)}${app && app !== 'telegram' ? ` (support du site, ${app})` : ''}`
+/**
+ * « attend une réponse de l'équipe depuis le 28 novembre à 23 h 04 ». (29/11,
+ * Brice) `complement` : la phrase qui dit ce qu'il attend ou ce qui le bloque
+ * (phrase-attente-pur.ts, complementAttente), apres un point.
+ */
+export function detailAttenteHumain(escaladeIso: string, app: string | null, complement?: string | null): string {
+  const base = `attend une réponse de l'équipe depuis le ${dateHeureParis(escaladeIso)}${app && app !== 'telegram' ? ` (support du site, ${app})` : ''}`
+  const c = typeof complement === 'string' ? complement.trim().replace(/[.\s]+$/, '') : ''
+  return c ? `${base}. ${c}` : base
 }
 
 /**
@@ -814,7 +839,7 @@ export function titreResume(depuisIso: string, jusquaIso: string): string {
   const ecart = Date.parse(jusquaIso) - Date.parse(depuisIso)
   if (!Number.isFinite(ecart) || ecart <= FENETRE_HIER_MS) return TITRE_RESUME
   const jour = dateFr(depuisIso)
-  return jour ? `Live Club, ce qui a bougé depuis le ${jour}` : TITRE_RESUME
+  return jour ? `Ce qui a bougé depuis le ${jour}` : TITRE_RESUME
 }
 
 /**
@@ -824,15 +849,21 @@ export function titreResume(depuisIso: string, jusquaIso: string): string {
  * la meme personne) n'est dit qu'une fois. `bientot` (18/10) : le nombre de
  * membres qui entrent dans une fenetre de contact dans les 7 jours, dit en
  * pied ; il ne suffit jamais a envoyer.
+ *
+ * (28/11) `entete` : les blocs de tete deja composes (Argent, Dû ce mois,
+ * Audience, resume-entete-pur.ts), places juste sous le titre, avant les
+ * rubriques du Live Club. Ils ne font partir le resume que s'ils portent un
+ * mouvement (une vente, un remboursement, un litige, un du qui monte, un
+ * nombre d'abonnes qui change) : la ligne de total a 0 ne suffit pas.
  */
 export function composerResume(
   evenements: readonly EvenementResume[],
   personnes: ReadonlyMap<string, Personne>,
-  o: { depuis: string; jusqua: string; bientot?: number },
+  o: { depuis: string; jusqua: string; bientot?: number; entete?: { blocs: readonly string[]; mouvement: boolean } },
 ): string | null {
-  if (!ilYAMouvement(evenements)) return null
+  if (!ilYAMouvement(evenements) && !o.entete?.mouvement) return null
   const tries = [...evenements].sort((a, b) => Date.parse(a.quand) - Date.parse(b.quand))
-  const blocs: string[] = [titreResume(o.depuis, o.jusqua)]
+  const blocs: string[] = [titreResume(o.depuis, o.jusqua), ...(o.entete?.blocs ?? []).filter(Boolean)]
   for (const { cle, titre } of RUBRIQUES_RESUME) {
     const parQui = new Map<string, string[]>()
     for (const e of tries) {
@@ -907,7 +938,8 @@ export function composerResumeCourt(
         continue
       }
       const details = parQui.get(e.qui) ?? []
-      if (!details.includes(e.detail)) details.push(e.detail)
+      const detail = e.detailCourt ?? e.detail
+      if (!details.includes(detail)) details.push(detail)
       parQui.set(e.qui, details)
     }
     for (const qui of relayes) parQui.delete(qui)

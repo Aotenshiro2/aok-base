@@ -24,6 +24,7 @@ import { createHash } from 'node:crypto'
 import type Anthropic from '@anthropic-ai/sdk'
 import { TEXTE_RETIRE, filtrerSortie } from '../politique-information'
 import { analyserTexte, rendreVisible, resumeAnalyse } from '../securite/injection-pur'
+import { extraitCite } from '../liveclub/phrase-attente-pur'
 
 // ---------------------------------------------------------------------------
 // Le vocabulaire (le meme que les contraintes de la migration 20261106120000)
@@ -108,6 +109,29 @@ export type BesoinPropose = {
   titre: string
   cle: string
   resume: string
+  /**
+   * (29/11, fil 7f66eeb0) Carte FILET du serveur (« Question sans réponse du
+   * bot », « Donnée refusée par le bot ») : une boite de reception, jamais une
+   * fonction livree. Une nouvelle demande la remet en a_trier, et le resume de
+   * la demande porte le debut du message du membre.
+   */
+  filet?: true
+}
+
+/** Au plus tant de caracteres du message du membre dans le resume d'une demande filet. */
+export const MAX_EXTRAIT_FILET = 140
+
+/**
+ * Le resume d'une demande sur une carte filet : « <resume> : « debut du
+ * message » ». Un texte suspect garde le resume seul (ses mots restent dans
+ * texte_membre et texte_visible, sous l'alerte du cockpit).
+ */
+export function resumeAvecMots(resume: string, texte: string, suspect: boolean): string {
+  if (suspect) return resume
+  // (29/11) Le meme extrait que la ligne d'attente du resume du matin (extraitCite).
+  const place = Math.min(MAX_EXTRAIT_FILET, MAX_RESUME - resume.length - ' : « '.length - ' »'.length)
+  const cite = extraitCite(texte, place)
+  return cite ? `${resume} : ${cite}` : resume
 }
 
 function ascii(s: string): string {

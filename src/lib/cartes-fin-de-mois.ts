@@ -42,20 +42,22 @@ type Destinataire = { chat: number; court: boolean }
 export type LivesReperes = { intervenant: string; offreId: string; jours: string[] }
 
 /**
- * Les jours (heure de Paris) ou chaque intervenant qui a un compte Telegram a
- * poste un lien Zoom dans le sujet Annonce, entre deux jours inclus. Jette
- * (le resume en fait une lecture facultative).
+ * Les jours (heure de Paris) des lives faits par chaque intervenant, entre
+ * deux jours inclus. Jette (le resume en fait une lecture facultative).
+ * (29/11, Brice) Lus dans la vue cockpit_lives_detectes, la MEME source que
+ * le montant du (repartition/serveur.ts) : ses liens Zoom dans Annonce PLUS
+ * les lives ajoutes avec preuve (cockpit_lives_ajoutes, flyer ou
+ * transcription). Avant, seuls les liens Zoom bruts : le resume du 29/11
+ * disait « 0 cette semaine ; 3 ce mois-ci » sous « Adrien : 9 lives, 675 € ».
  */
 export async function joursLivesReperes(du: string, au: string): Promise<LivesReperes[]> {
   const lignes = await prisma.$queryRaw<{ intervenant: string; offre_id: string; jours: string[] }[]>`
-    select i.intervenant, i.offre_id,
-      array_agg(distinct to_char((m.dit_le at time zone 'Europe/Paris')::date, 'YYYY-MM-DD')) as jours
-    from (select distinct intervenant, offre_id, telegram_id from public.cockpit_intervenants where telegram_id is not null) i
-    join public.cockpit_telegram_messages m on m.telegram_id = i.telegram_id
-    where m.texte ilike '%zoom.us%' and m.sujet ilike 'annonce%'
-      and (m.dit_le at time zone 'Europe/Paris')::date between ${du}::date and ${au}::date
-    group by i.intervenant, i.offre_id
-    order by i.intervenant`
+    select v.intervenant, v.offre_id, array_agg(distinct j order by j) as jours
+    from public.cockpit_lives_detectes v, unnest(v.jours) as j
+    where v.mois between left(${du}, 7) and left(${au}, 7)
+      and j::date between ${du}::date and ${au}::date
+    group by v.intervenant, v.offre_id
+    order by v.intervenant`
   return lignes.map(l => ({ intervenant: l.intervenant, offreId: l.offre_id, jours: [...(l.jours ?? [])].sort() }))
 }
 

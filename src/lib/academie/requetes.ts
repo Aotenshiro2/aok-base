@@ -707,6 +707,51 @@ ins as (
 select (select count(*)::int from o) as offre_connue, (select count(*)::int from ins) as cree
 `
 
+/**
+ * (30/11/2026) L'achat d'une offre regroupee (la formation complete avec le
+ * pack coaching de 8 h), en UNE ecriture : les deux lignes ou aucune.
+ * - l'acces sur $3 (formation-complete) : reference = la commande, montant
+ *   paye, renonciation, paiement_id, exactement comme un achat du Club ;
+ * - le pack sur $9 (coaching-8h) : reference = la commande suffixee ($10),
+ *   montant et paiement_id VIDES (le montant n'est compte qu'une fois, sur
+ *   la premiere ligne ; Mon espace et le cockpit ne le voient qu'une fois),
+ *   sans renonciation (le coaching se livre en seances).
+ * Idempotent par l'index academie_acces_paypal_reference_idx : rejouee, rien
+ * n'est cree. offre_connue = 1 seulement si les deux offres sont en base.
+ * $1 = user_id, $2 = email, $3 = slug de l'acces, $4 = reference, $5 = montant,
+ * $6 = renonciation, $7 = note de l'acces, $8 = paiement_id, $9 = slug du pack,
+ * $10 = reference du pack, $11 = note du pack.
+ */
+export const SQL_POSER_ACHAT_PAYPAL_REGROUPE = `
+with o as (
+  select id from public.academie_offres where slug = $3::text
+),
+p as (
+  select id from public.academie_offres where slug = $9::text
+),
+ins as (
+  insert into public.academie_acces (user_id, email, offre_id, source, reference, montant_eur, debut, fin,
+                                     renonciation_retractation_le, pose_par, note, paiement_id, cote)
+  select $1::uuid, $2::text, o.id, 'paypal', $4::text, $5::numeric, now(), null, $6::timestamptz, 'paypal', $7::text, $8::text, 'brice'
+    from o
+   where exists (select 1 from p)
+  on conflict (reference) where source = 'paypal' and reference is not null do nothing
+  returning id
+),
+ins_pack as (
+  insert into public.academie_acces (user_id, email, offre_id, source, reference, montant_eur, debut, fin,
+                                     renonciation_retractation_le, pose_par, note, paiement_id, cote)
+  select $1::uuid, $2::text, p.id, 'paypal', $10::text, null, now(), null, null, 'paypal', $11::text, null, 'brice'
+    from p
+   where exists (select 1 from o)
+  on conflict (reference) where source = 'paypal' and reference is not null do nothing
+  returning id
+)
+select ((select count(*)::int from o) * (select count(*)::int from p)) as offre_connue,
+       (select count(*)::int from ins) as cree,
+       (select count(*)::int from ins_pack) as cree_pack
+`
+
 // ---------------------------------------------------------------------------
 // Edition dans l'app par l'admin (edition.ts, route /api/academie/edition ;
 // migration 20261023120000_academie_editions.sql, 23/10/2026)

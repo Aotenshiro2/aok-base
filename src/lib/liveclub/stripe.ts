@@ -22,6 +22,7 @@ import {
   corpsCalendrierChangement, decisionAnnulationChangement, decisionChangement, effacementMetadonneesChangement,
   metadonneesChangement, phaseCouranteConforme, refusPendantChangement,
 } from './changement-formule-pur'
+import { lireCodePromo, type CodeLu } from './code-promo-cite-pur'
 
 export type { AbonnementResume }
 
@@ -684,4 +685,28 @@ export async function lireSessionCheckout(sessionId: string): Promise<SessionChe
     montantTotal: typeof s.amount_total === 'number' ? s.amount_total / 100 : null,
     devise: typeof s.currency === 'string' && s.currency ? s.currency.toUpperCase() : null,
   }
+}
+
+/**
+ * (29/11, regle de Brice) Les codes promotionnels ACTIFS du compte melanie
+ * qui portent exactement ce nom, chacun avec son coupon (applies_to lu), pour
+ * code-promo-cite-pur.ts. Lecture seule. Le nom vient d'un message du membre,
+ * deja normalise et verifie par l'appelant ; rien de ce qui est lu ne part
+ * tel quel au membre. Jette sur une panne Stripe (cle sans ce droit comprise).
+ */
+export async function codesPromoActifs(code: string): Promise<CodeLu[]> {
+  if (!/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(code)) return []
+  const cle = cleLecture()
+  const q = new URLSearchParams({ code, active: 'true', limit: '10' })
+  const liste = await stripeGet(cle, `/v1/promotion_codes?${q}`)
+  const lus: CodeLu[] = []
+  for (const p of (liste.data as Record<string, unknown>[] | undefined) ?? []) {
+    const brut = p.coupon ?? (p.promotion as { coupon?: unknown } | null | undefined)?.coupon
+    const id = typeof brut === 'string' ? brut : (brut as { id?: unknown } | null | undefined)?.id
+    const coupon = typeof id === 'string' && /^[A-Za-z0-9_-]+$/.test(id)
+      ? await stripeGet(cle, `/v1/coupons/${id}?${new URLSearchParams({ 'expand[]': 'applies_to' })}`)
+      : null
+    lus.push(lireCodePromo(p, coupon))
+  }
+  return lus
 }

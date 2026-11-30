@@ -62,6 +62,68 @@ est le PRODUIT, le Journal d'etudes. Feuille de route : ROADMAP.md, chantier : t
   OK (/concepts 4.7 kB, /concepts/[tagId] 6.92 kB). Pas fait : essai en navigateur connecte (il faut une session de
   membre, et la colonne en base pour « Relier »).
 - Mise en ligne : feature nouvelle, reste sur sa branche ; push de master au go de Brice, APRES la migration.
+## AOKA, ETAPE 1 : ROUTE DES TRADES DE L'APP DE BUREAU (29/11/2026, branche aoka-etape-1, commitee NON poussee ; aucune migration, aucune cle)
+
+- POST /api/aoka/evenements (Bearer Supabase, getUserId comme le Carnet) : lot d'evenements au format commun du
+  coupe-circuit (aoka-pur.ts). trade_clos -> TradeImport, source aoka-mt5 | aoka-ninjatrader, idExterne = cle courte
+  du compte (empreinte calculee sur la machine) + numero du deal MT5 ou de l'execution NinjaTrader ; dedoublonnage
+  par la cle seule, puis confirmerImport (positions + Carnet), compteId null. position_vue, solde... comptes, pas gardes.
+- GET /api/aoka/evenements?decalage=+01:00 : les trades aoka-* ecrits aujourd'hui (ecran « ce qu'Aoka a envoye »).
+- L'objectif (TP) est lu et envoye mais TradeImport n'a pas de colonne : pas garde (migration a demander si utile).
+- App et modules : D:\8_Developpement\aoka\app (depot local). scripts/verifier-aoka.mjs (8 blocs).
+
+## RESUME DU MATIN : « CE QUI A BOUGE DEPUIS HIER », ARGENT, DU CE MOIS, AUDIENCE (28/11/2026, demande de Brice ; branche resume-ce-qui-a-bouge depuis la branche locale rappel-veille-impaye 8485a4b, commitee NON poussee ; aucune migration)
+
+- Titre exact « Ce qui a bougé depuis hier » (ou « Ce qui a bougé depuis le 25 novembre 2026 » apres une coupure),
+  ni AOK ni Live Club (resume-pur.ts, TITRE_RESUME, titreResume).
+- Trois blocs de tete AVANT les rubriques du Live Club (inchangees, dans leur ordre) : regles et texte dans
+  resume-entete-pur.ts (pur, sans import), lectures dans resume-entete.ts. Chaque bloc lu a part (code d'erreur
+  argent, dus, dus_lives, dus_parrains, audience, audience_social, audience_youtube, audience_kit, audience_tiktok) :
+  illisible = le bloc saute, jamais le resume.
+  - Argent : « Ventes : 3 hier, 577 € ; 6 490,38 € depuis le 1er » (jours de Paris couverts par la fenetre, cumul du
+    mois du dernier jour couvert), puis une ligne par vente HORS offre live-club (offre, payeur, montant), par
+    remboursement (rembourse_le dans la fenetre) et par litige ouvert ou clos dans la fenetre. Les allers-retours
+    PayPal du meme jour (+25 USD / -25 USD, essai a 1 €) ne sont pas des ventes (ventesSansAllerRetour).
+  - Du ce mois : lives de la vue cockpit_lives_detectes (Zoom dans Annonce + cockpit_lives_ajoutes) au tarif de
+    tarifDuMois (nouvelle lecture livesDuMoisParIntervenant dans repartition/serveur.ts) ; commissions de parrainage
+    par lireEtatDeclaration (nouveau 3e parametre payeJusquau pour l'ajout depuis le repere). Personne a 0 omise.
+  - Audience, une ligne : Instagram et Facebook (cockpit_social_jour, dernier releve vs precedent ; 0 = pas de
+    releve, Facebook est a 0 en base donc omis), YouTube (cockpit_kpis yt_abonnes_total, « sur la semaine »),
+    TikTok (page publique @bricedlb, followerCount de userInfo.stats, timeout 6 s) et Newsletter (Kit v4,
+    subscribers?status=active&include_total_count=true&per_page=1). Kit et TikTok sont gardes chaque matin dans
+    cockpit_releves_audience (plateforme kit / tiktok, compte aoknowledge / bricedlb, upsert sur la cle primaire
+    releve_date, plateforme, compte), APRES le retour de l'apercu : jamais en apercu.
+- Mouvement : une vente, un remboursement, un litige, un du qui monte ou un nombre d'abonnes qui change fait partir
+  le resume ; la ligne « Ventes : 0 » seule, non ; un ecart YouTube sans releve neuf, non.
+- Melanie : meme texte (RESUME_COURT_MELANIE inchange ; la version courte ne porte pas la tete).
+- Apercu : scripts/apercu-resume-matin.mjs (lecture seule, cles d'ecriture retirees, fetch hors GET et Telegram
+  refuses ; rejoue la fenetre du resume du jour grace a resumeDuMatin({ apercu, depuis })). Essai du 28/11 :
+  rien d'ecrit (cockpit_liveclub_resumes 44/44, cockpit_releves_audience 0/0) ; TikTok repond (366) ; Kit 401 avec
+  la cle du coffre local (cle v3), a revoir en prod avec CONVERTKIT_API_KEY (v4).
+- Verifs : verifier-liveclub (70 blocs) et verifier-reouverture-impaye (10 blocs) ok ; tsc et eslint propres.
+  verifier-parrainage echoue deja sur la base (chemin de migration relatif au workspace, hors worktree).
+- Limites : PayPal n'est synchronise qu'une fois par semaine, ses ventes entrent dans le cumul du mois a la synchro,
+  pas forcement dans « hier ». Le du des lives compte les jours de la vue jusqu'au dernier jour couvert.
+
+## BOT LIVE CLUB : MESSAGE LA VEILLE DE LA SORTIE POUR IMPAYE (28/11/2026, demande d'un membre, go de Brice ; branche rappel-veille-impaye depuis origin/master 6ca2701, commitee NON poussee ; aucune migration)
+
+- Regle pure : veilleSortieImpaye (pur.ts) = etat 'grace' ET plus de JOURS_IMPAYE_SORTIE - JOURS_AVANT_SORTIE_VEILLE
+  (5 - 1 = 4) jours depuis le premier echec : le passage suivant sortira le membre.
+- Passage : tacheVeillesImpayes (passage.ts, etape 'veilles_impayes'), APRES impayes, reouvertures, fenetre_30j,
+  desabonnes et exemptions (un compte sorti ce passage-ci, ctx.sortis, n'est pas prevenu). Memes garde-fous que la
+  sortie : present, pas intouchable, droitAvantSortie 'non' seulement, impaye lu et date, compte rattache. Geste
+  'rappel', regle 'veille_impaye', une fois par abonnement, compte et facture (reserverGeste, cle
+  liveclub:veille_impaye:abo:tg:facture), details facture_id, impaye_depuis, sortie_prevue. SIMULE (ligne 'simule',
+  rien ne part) sans sortiesImpayesActives(). Compteurs s.impayes.veilles, veilles_simulees, veilles_deja,
+  veilles_tues, veilles_echecs.
+- Modele : modeleVeilleImpaye / emailVeilleImpaye (emails.ts), tutoiement en prive, vouvoiement par email, bouton
+  « Régler ma facture » s'il n'y a qu'une facture avec lien, aucun boutonBot.
+- Libelles : phraseGeste (pur.ts), evenementDeGeste (resume-pur.ts, rubrique impayes : seul rappel du resume), prompt
+  de l'agent du cockpit (agent-cockpit.ts).
+- Verifs : verifier-liveclub (67 blocs) et verifier-reouverture-impaye (10 blocs) ok ; tsc et eslint propres.
+  verifier-accueil-groupe et verifier-mails-achat echouent sans lien avec ce lot (fichiers non touches).
+- Limite connue : un passage manque ou decale de plus de quelques minutes autour de J+4 / J+5 peut sauter la veille
+  (la sortie part quand meme au passage suivant).
 
 ## BLACK FRIDAY : BF26 AU PAIEMENT, PRIX MEMBRE ELARGI, PARTIES RESERVEES (27-28/11/2026 ; branche bf-paiements depuis origin/master 770aa89, poussee sur la branche SEULEMENT, PAS sur master : paiements, validation de Brice ; aucune migration)
 

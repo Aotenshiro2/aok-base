@@ -54,7 +54,7 @@
 // acces appartient a ce parcours (droits, lots, passage, resume, vue).
 //
 // LES LOTS : le suivi des lots s'applique (paragraphe des lots dans le message
-// du clic, relances J+14 et J+18 avec le texte de ce parcours, carte « lots
+// du clic, relances J+3 et J+18 avec le texte de ce parcours, carte « lots
 // tradés oui / non »). Lots pas faits a la fin du delai : la pause de l'ACCES
 // (sortie du groupe) ne s'applique PAS ici, son abonnement etant en pause.
 // PROPOSITION a faire valider par Brice (SUITE_LOTS_PAUSE_DEPOT) : la pause
@@ -296,7 +296,7 @@ export function modeleRappelPauseDepot(repriseLe: string, canal: Canal): ModeleP
 }
 
 /**
- * Les relances des lots (J+14 et J+18) pour ce parcours : memes faits que
+ * Les relances des lots (J+3 et J+18) pour ce parcours : memes faits que
  * celles d'un acces broker (lots-pur.ts), mais la suite n'est pas une sortie
  * du groupe : l'equipe revient vers lui (SUITE_LOTS_PAUSE_DEPOT).
  */
@@ -308,7 +308,7 @@ export function modeleRelanceLotsPauseDepot(n: 1 | 2, limite: string, canal: Can
       sujet: n === 1 ? 'Tes premiers lots chez le broker' : 'Quelques jours pour tes premiers lots',
       paragraphes: n === 1
         ? [
-          `Salut ! Petit rappel pour ta pause d'abonnement par le dépôt chez le broker : tes premiers lots ne sont pas encore tradés chez lui, et tant qu'ils ne le sont pas, l'affiliation ne nous paie pas.`,
+          `Salut ! Petit rappel pour ta pause d'abonnement par le dépôt chez le broker : il te reste juste à trader tes premiers lots chez lui. Tant que ce n'est pas fait, l'affiliation ne nous paie pas.`,
           OFFRE_PAUSE_DEPOT.lots.trim()
             ? `Ce qu'il faut : ${lotsPauseDepot()}.`
             : `Le plus simple, en trois étapes :\n${ETAPES_LOTS.map((e, i) => `${i + 1}. ${e}`).join('\n')}`,
@@ -329,7 +329,7 @@ export function modeleRelanceLotsPauseDepot(n: 1 | 2, limite: string, canal: Can
       sujet: 'Vos premiers lots chez le broker',
       paragraphes: [
         'Bonjour,',
-        "Petit rappel pour votre pause d'abonnement par le dépôt chez le broker : vos premiers lots ne sont pas encore tradés chez lui, et tant qu'ils ne le sont pas, l'affiliation ne nous paie pas.",
+        "Petit rappel pour votre pause d'abonnement par le dépôt chez le broker : il vous reste juste à trader vos premiers lots chez lui. Tant que ce n'est pas fait, l'affiliation ne nous paie pas.",
         OFFRE_PAUSE_DEPOT.lots.trim()
           ? `Ce qu'il faut : ${lotsPauseDepot()}.`
           : `Le plus simple : ouvrez votre plateforme chez le broker, prenez une position de ${EXEMPLE_LOTS}, gardez-la ${TENUE_LOTS}, puis fermez-la.`,

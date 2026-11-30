@@ -430,6 +430,29 @@ function tarifsDuMois(
   return lignes.sort((a, b) => a.intervenant.localeCompare(b.intervenant) || a.offre.localeCompare(b.offre))
 }
 
+/**
+ * (28/11) Les lives d'un mois de chaque intervenant (vue cockpit_lives_detectes :
+ * liens Zoom dans Annonce et ajouts du cockpit) et le prix d'un live qui vaut
+ * ce mois-la (tarifDuMois, la regle de la repartition). prixUnitaire null :
+ * pas de tarif unique connu. Le resume du matin en fait son « Dû ce mois ».
+ * Jette (le resume en fait une lecture facultative).
+ */
+export async function livesDuMoisParIntervenant(mois: string): Promise<{ intervenant: string; offreId: string; jours: string[]; prixUnitaire: number | null }[]> {
+  const [intervenants, lignes] = await Promise.all([
+    lireIntervenants(),
+    prisma.$queryRaw<{ intervenant: string; offre_id: string; jours: string[] | null }[]>`
+      select intervenant, offre_id, jours from public.cockpit_lives_detectes where mois = ${mois}`,
+  ])
+  const tarifs = intervenants.map(versTarif)
+  return lignes.map(l => {
+    const r = tarifDuMois(tarifs, l.intervenant, mois, l.offre_id)
+    return {
+      intervenant: l.intervenant.trim(), offreId: l.offre_id, jours: [...(l.jours ?? [])].map(String).sort(),
+      prixUnitaire: r.ok ? r.tarif.montantParUnite : null,
+    }
+  })
+}
+
 /** Tout ce qu'il faut pour un mois, et le calcul. */
 async function chargerMois(mois: string, moisCourant: string) {
   const absentes = new Set<string>()

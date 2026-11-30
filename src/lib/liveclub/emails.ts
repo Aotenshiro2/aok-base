@@ -377,6 +377,32 @@ export function modeleSortieImpaye(aRegler: readonly FactureARegler[], limite: s
 }
 
 /**
+ * La veille de la sortie pour impaye (regle 'veille_impaye', Brice 28/11, a
+ * la demande d'un membre que sa banque ne previent pas) : il PREVIENT, rien
+ * d'autre. Le montant et le lien de la facture comme dans modeleSortieImpaye
+ * (le bouton quand il n'y en a qu'une), aucun boutonBot : il est encore dans
+ * le groupe, il n'a rien a demander au bot.
+ */
+export function modeleVeilleImpaye(aRegler: readonly FactureARegler[], canal: Canal = 'telegram'): ModeleMessage {
+  const une = aRegler.length === 1 && aRegler[0].lien ? aRegler[0] : null
+  return {
+    sujet: ton(canal, "Ton paiement Live Club n'est pas passé", "Votre paiement Live Club n'est pas passé"),
+    paragraphes: [
+      ton(canal, 'Salut !', 'Bonjour,'),
+      ton(canal,
+        "Ton dernier paiement pour le Live Club n'est pas passé. S'il n'est pas réglé d'ici demain matin, ton accès au groupe Telegram sera suspendu.",
+        "Votre dernier paiement pour le Live Club n'est pas passé. S'il n'est pas réglé d'ici demain matin, votre accès au groupe Telegram sera suspendu."),
+      ...(aRegler.length ? [phraseARegler(aRegler, { lienDansLeTexte: !une, vous: canal === 'email' })] : []),
+      ton(canal,
+        "Une fois réglé, tu restes dans le groupe, rien d'autre à faire.",
+        "Une fois réglé, vous restez dans le groupe, rien d'autre à faire."),
+      phraseQuestion(canal),
+    ],
+    ...(une?.lien ? { bouton: { texte: 'Régler ma facture', url: une.lien } } : {}),
+  }
+}
+
+/**
  * Reouverture apres une sortie pour impaye (notre bot ou Metricgram) : la
  * phrase de Brice, puis le lien. 'prive' : un lien de DEMANDE d'adhesion
  * (jamais par email). 'email' : le lien personnel vers le bot, qui donne le
@@ -449,7 +475,7 @@ export function modeleRelanceLots(n: 1 | 2, limite: string, canal: Canal = 'tele
       sujet: 'Vos premiers lots chez le broker',
       paragraphes: [
         'Bonjour,',
-        "Petit rappel pour votre accès au Live Club par le broker : vos premiers lots ne sont pas encore tradés chez lui, et tant qu'ils ne le sont pas, l'affiliation ne nous paie pas.",
+        "Petit rappel pour votre accès au Live Club par le broker : il vous reste juste à trader vos premiers lots chez lui. Tant que ce n'est pas fait, l'affiliation ne nous paie pas.",
         `Le plus simple : ouvrez votre plateforme chez le broker, prenez une position de ${EXEMPLE_LOTS}, gardez-la ${TENUE_LOTS}, puis fermez-la.`,
         `C'est tout, et vous avez jusqu'au ${formaterDateFr(limite)}. ${dire}`,
       ],
@@ -656,6 +682,10 @@ export function emailSortieDesabonne(email: string): Promise<ResultatEmail> {
 
 export function emailSortieImpaye(email: string, aRegler: readonly FactureARegler[], limite: string): Promise<ResultatEmail> {
   return envoyerModele(email, modeleSortieImpaye(aRegler, limite, 'email'))
+}
+
+export function emailVeilleImpaye(email: string, aRegler: readonly FactureARegler[]): Promise<ResultatEmail> {
+  return envoyerModele(email, modeleVeilleImpaye(aRegler, 'email'))
 }
 
 /** lienBot : le lien PERSONNEL vers le bot (jamais un lien d'invitation du groupe). */

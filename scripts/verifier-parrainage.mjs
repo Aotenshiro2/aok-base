@@ -708,10 +708,13 @@ await bloc('lives : ligne du dimanche, carte de fin de mois, memoire', () => {
   assert.equal(L.moisPrecedent('2026-11'), '2026-10')
   assert.equal(L.moisPrecedent('2027-01'), '2026-12')
   assert.equal(L.ligneLivesSemaine(['2026-10-28', '2026-11-01', '2026-11-03', '2026-11-05', '2026-11-03'], '2026-11-08'),
-    '2 lives repérés cette semaine (mardi 3, jeudi 5) ; 3 ce mois-ci')
+    '2 lives faits cette semaine (mardi 3, jeudi 5) ; 3 ce mois-ci')
   // Semaine a cheval sur deux mois.
-  assert.equal(L.ligneLivesSemaine(['2026-10-28', '2026-11-01'], '2026-11-01'), '2 lives repérés cette semaine (mercredi 28, dimanche 1er) ; 1 ce mois-ci')
-  assert.equal(L.ligneLivesSemaine(['2026-11-03'], '2026-11-15'), '0 live repéré cette semaine ; 1 ce mois-ci')
+  assert.equal(L.ligneLivesSemaine(['2026-10-28', '2026-11-01'], '2026-11-01'), '2 lives faits cette semaine (mercredi 28, dimanche 1er) ; 1 ce mois-ci')
+  assert.equal(L.ligneLivesSemaine(['2026-11-03'], '2026-11-15'), '0 live fait cette semaine ; 1 ce mois-ci')
+  // (29/11) Jamais un live a venir : un jour apres aujourd'hui ne compte pas.
+  assert.equal(L.ligneLivesSemaine(['2026-11-24', '2026-11-26', '2026-11-27', '2026-12-01'], '2026-11-29'),
+    '3 lives faits cette semaine (mardi 24, jeudi 26, vendredi 27) ; 3 ce mois-ci')
   const c = L.carteLives({ intervenant: 'Adrien', mois: '2026-10', jours: ['2026-10-22', '2026-10-14', '2026-10-21'], prixUnitaire: 7500, produit: 'Live Club', complement: 'Live Club est côté Mel.' })
   assert.equal(c.court, "Lives d'Adrien en octobre : 3 repérés (14, 21, 22/10), 3 x 75 € = 225 €. Déclarer en dépense du Live Club ?")
   assert.match(c.carte, /^Lives d'Adrien en octobre .* Live Club est côté Mel\.$/)
@@ -730,10 +733,11 @@ await bloc('cartes de fin de mois : proposees par le passage, jamais ecrites san
   assert.match(src, /const texte = dest\.court \? t\.court : t\.carte/, 'carte courte pour Mel')
   assert.match(src, /insert into public\.cockpit_cartes_auto \(cle\) values \(\$\{cle\}\) on conflict \(cle\) do nothing/)
   assert.match(src, /if \(r\.livres === 0\) \{ await liberer\(cle\)/)
-  // Les lives : la carte des lives du mois (meme clic), deja declares = pas de carte, tout intervenant avec un compte Telegram.
+  // Les lives : la carte des lives du mois (meme clic), deja declares = pas de carte.
+  // (29/11) Lus dans la vue cockpit_lives_detectes, la meme source que le montant du.
   assert.match(src, /type: 'lives_du_mois', compte: 'cockpit'/)
   assert.match(src, /await livesDejaDeclares\(l\.intervenant, l\.offreId, mois\)\) continue/)
-  assert.match(src, /from public\.cockpit_intervenants where telegram_id is not null/)
+  assert.match(src, /from public\.cockpit_lives_detectes v, unnest\(v\.jours\) as j/)
   assert.match(src, /controlerActionRepartition\(action\)/)
   assert.match(src, /sansNomsOutils\(controle\.erreur\)/, 'aucun nom d outil dans le texte a l equipe')
   // Aucune ecriture de depense ici : seulement la memoire des cartes.
@@ -904,7 +908,7 @@ await bloc('dates : « le 1er novembre », jamais « le 1 novembre », partout d
   })
   assert.match(a, /abonnement payé le 1er novembre/)
   assert.equal(L.numeroDuJour('2026-11-01'), '1er')
-  assert.equal(L.ligneLivesSemaine(['2026-10-28', '2026-11-01'], '2026-11-01'), '2 lives repérés cette semaine (mercredi 28, dimanche 1er) ; 1 ce mois-ci')
+  assert.equal(L.ligneLivesSemaine(['2026-10-28', '2026-11-01'], '2026-11-01'), '2 lives faits cette semaine (mercredi 28, dimanche 1er) ; 1 ce mois-ci')
   assert.match(L.carteLives({ intervenant: 'Adrien', mois: '2026-11', jours: ['2026-11-01', '2026-11-03'], prixUnitaire: 7500, produit: 'Live Club' }).court,
     /^Lives d'Adrien en novembre : 2 repérés \(1er, 3\/11\), 2 x 75 € = 150 €\./)
   // Plus aucun numero de jour forme a la main dans ces modules.

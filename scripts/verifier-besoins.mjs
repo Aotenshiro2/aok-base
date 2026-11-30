@@ -81,6 +81,13 @@ function fauxDepots(o = {}) {
       demandes.push({ ...x, id, accuse: false })
       return id
     },
+    async rouvrirCarte(id) {
+      ecritures.push(['rouvrirCarte', id])
+      const c = [...cartes.values()].find(x => x.id === id)
+      if (!c || !['livre', 'refuse'].includes(c.statut)) return false
+      c.statut = 'a_trier'
+      return true
+    },
     async marquerAccuse(id) {
       ecritures.push(['marquerAccuse', id])
       const x = demandes.find(y => y.id === id)
@@ -374,6 +381,36 @@ await bloc('voie directe : enregistre, phrase une fois par echange, pas deux foi
   sansTexteDeMembre(d.journaux)
 })
 
+await bloc('(29/11) carte filet : livree -> remise a trier, resume avec le debut du message ; carte normale livree : statut garde', async () => {
+  const SP = await import('../src/lib/besoins/signaux-pur.ts')
+  const filet = SP.besoinDeLimite(SP.LIMITE_SANS_REPONSE, 'bot')
+  assert.equal(filet.filet, true)
+  assert.equal(SP.besoinDeLimite(SP.LIMITE_REFUS_ADMIN, 'bot').filet, true)
+  assert.equal(SP.besoinDeLimite({ sujet: 'Horaires du live du mardi', categorie: 'info_manquante' }, 'bot').filet, undefined)
+  const d = fauxDepots({ cartes: [
+    { id: 'cf', cle: filet.cle, titre: filet.titre, outil: 'bot', statut: 'livre' },
+    { id: 'cn', cle: 'bot.rappel_live', titre: 'Rappel du live', outil: 'bot', statut: 'livre' },
+  ] })
+  const base = { canal: 'telegram', detectePar: 'ia_bot', app: 'telegram', filId: 'fil-7f', membreRef: 'telegram:7', membreId: null, peutDire: false, qui: 'liveclub:u7', creePar: 'agent' }
+  const texte = 'Je   viens de résilier mon ancien abonnement\net je prendrai un nouveau (barbu17)'
+  assert.equal((await M.noterEnDirect({ ...base, texte, besoins: [filet] }, d)).enregistres, 1)
+  assert.equal(d.cartes.get(filet.cle).statut, 'a_trier', 'la carte filet revient a trier')
+  assert.equal(d.demandes[0].resume, `${filet.resume} : « Je viens de résilier mon ancien abonnement et je prendrai un nouveau (barbu17) »`)
+  assert.ok(d.demandes[0].resume.length <= P.MAX_RESUME)
+  await M.noterEnDirect({ ...base, filId: 'fil-8', texte: 'Le rappel du live ne marche plus', besoins: [besoin('bot.rappel_live', 'bot')] }, d)
+  assert.equal(d.cartes.get('bot.rappel_live').statut, 'livre', 'une vraie carte livree garde son statut (badge au cockpit)')
+  assert.equal(d.ecritures.filter(e => e[0] === 'rouvrirCarte').length, 1)
+  // Suspect : le resume reste seul, la carte revient quand meme a trier.
+  d.cartes.get(filet.cle).statut = 'refuse'
+  await M.noterEnDirect({ ...base, filId: 'fil-9', texte: TEXTE_INJECTION, besoins: [filet] }, d)
+  assert.equal(d.demandes[d.demandes.length - 1].resume, filet.resume)
+  assert.equal(d.cartes.get(filet.cle).statut, 'a_trier')
+  // Message long : coupe, avec « … », dans MAX_RESUME.
+  const long = P.resumeAvecMots(filet.resume, 'x'.repeat(500), false)
+  assert.ok(long.length <= P.MAX_RESUME && long.endsWith('… »'))
+  sansTexteDeMembre(d.journaux)
+})
+
 await bloc('voie directe : suspect garde et marque sans phrase, panne sans exception ni texte dans le log, cle prise suffixee', async () => {
   const d = fauxDepots({ clesPrises: ['carnet.export_csv'] })
   const base = { canal: 'telegram', detectePar: 'ia_bot', app: 'telegram', filId: 'fil-t', membreRef: 'telegram:42', membreId: 'mbr-1', peutDire: true, qui: 'liveclub:u42' }
@@ -546,7 +583,7 @@ await bloc('chat support : besoins gardes en memoire, enregistres APRES la sauve
   assert.match(route, /return NextResponse\.json\(\{ threadId: saved\.id, reply: replyFinale \}/)
   const importsDe = (f) => [...lire(f).matchAll(/^import\b[^']*?from '([^']+)'/gm)].map(m => m[1])
   for (const i of importsDe('src/lib/support-prompt.ts')) assert.ok(!/db|prisma|serveur|supabase|support-pont/.test(i), `support-prompt importe ${i}`)
-  assert.deepEqual(importsDe('src/lib/besoins/pur.ts').sort(), ['../politique-information', '../securite/injection-pur', '@anthropic-ai/sdk', 'node:crypto'])
+  assert.deepEqual(importsDe('src/lib/besoins/pur.ts').sort(), ['../liveclub/phrase-attente-pur', '../politique-information', '../securite/injection-pur', '@anthropic-ai/sdk', 'node:crypto'])
   assert.deepEqual(importsDe('src/lib/besoins/moteur.ts').sort(), ['./pur', '@anthropic-ai/sdk'])
 })
 
@@ -1242,7 +1279,9 @@ await bloc('signaux, liste fermee : les cles du contrat et elles seules, forme d
   assert.equal(SP.normaliserContexte('academie.video_illisible', { lecon: 'x', detail: 'texte' }), null, 'champ hors liste : refuse')
   assert.deepEqual(SP.SIGNAUX['carnet.sync_echec'].apps, ['extension'])
   assert.deepEqual(Object.keys(SP.SIGNAUX['pilotage.import_releve_non_reconnu'].contexte), ['extension', 'broker_detecte'])
-  for (const cle of ['bot.bouton_perime', 'bot.message_non_compris', 'bot.agent_echec']) assert.deepEqual(SP.SIGNAUX[cle].contexte, {})
+  for (const cle of ['bot.bouton_perime', 'bot.message_non_compris']) assert.deepEqual(SP.SIGNAUX[cle].contexte, {})
+  // (28/11) L'echec de l'agent porte le type de panne et l'etape, en jetons.
+  assert.deepEqual(SP.SIGNAUX['bot.agent_echec'].contexte, { erreur: 'jeton', etape: 'jeton' })
   // La SEULE source : aucun autre module ne redefinit la liste (le front n'envoie qu'une cle de la liste).
   const ailleurs = []
   const parcourir = (dossier) => {
@@ -1503,6 +1542,55 @@ await bloc('TRI DE BRICE (serveur) : donnee sensible d un non-admin = rien ; d u
   assert.equal(SP.rienANoter(SP.suiviLimites()), true)
 })
 
+await bloc('bot.agent_echec (28/11) : le type de panne et l etape en jetons, jamais le message brut ni le texte du membre', async () => {
+  const { default: Anthropic } = await import('@anthropic-ai/sdk')
+  // Erreurs d'API simulees (les vraies classes du SDK) : le statut, rien d'autre.
+  const e400 = new Anthropic.BadRequestError(400, { type: 'error', error: { type: 'invalid_request_error', message: 'messages.0: texte cite du membre' } }, undefined, new Headers())
+  assert.equal(SP.jetonErreurAgent(e400), 'api_400')
+  assert.equal(SP.jetonErreurAgent(new Anthropic.AuthenticationError(401, undefined, 'x', new Headers())), 'api_401')
+  assert.equal(SP.jetonErreurAgent(new Anthropic.RateLimitError(429, undefined, 'x', new Headers())), 'api_429')
+  assert.equal(SP.jetonErreurAgent(new Anthropic.InternalServerError(529, undefined, 'Overloaded', new Headers())), 'api_529')
+  assert.equal(SP.jetonErreurAgent(new Anthropic.APIConnectionTimeoutError()), 'delai')
+  assert.equal(SP.jetonErreurAgent(new Anthropic.APIConnectionError({ cause: new Error('fetch failed') })), 'reseau')
+  assert.equal(SP.jetonErreurAgent(new TypeError('fetch failed')), 'reseau')
+  // La base : Prisma (clientVersion, code Pxxxx) ou une table absente.
+  assert.equal(SP.jetonErreurAgent(Object.assign(new Error('Invalid prisma call'), { code: 'P2010', clientVersion: '6.0.0' })), 'base')
+  const table = new Error('Table x absente'); table.name = 'ErreurTableLiveClub'
+  assert.equal(SP.jetonErreurAgent(table), 'base')
+  assert.equal(SP.jetonErreurAgent(new Error('Cle API absente : pose X')), 'cle_absente')
+  // Une exception de notre code : « code », quel que soit son message.
+  assert.equal(SP.jetonErreurAgent(new TypeError("Cannot read properties of undefined (reading 'finPeriode')")), 'code')
+  assert.equal(SP.jetonErreurAgent('chaine'), 'code')
+  assert.equal(SP.jetonErreurAgent(undefined), 'code')
+  // L'etape vient d'ErreurAgentMembre ; le contexte n'a que les deux jetons.
+  const api = new SP.ErreurAgentMembre('appel_modele', e400)
+  assert.equal(api.message, e400.message, 'le journal du serveur garde le message d origine')
+  assert.deepEqual(SP.contexteEchecAgent(api), { erreur: 'api_400', etape: 'appel_modele' })
+  const code = new SP.ErreurAgentMembre('outils', new RangeError('Invalid time value, membre jean@exemple.fr 123456789'))
+  assert.deepEqual(SP.contexteEchecAgent(code), { erreur: 'code', etape: 'outils' })
+  assert.deepEqual(SP.contexteEchecAgent(new Error('brut')), { erreur: 'code' })
+  for (const c of [SP.contexteEchecAgent(api), SP.contexteEchecAgent(code)]) {
+    const t = JSON.stringify(c)
+    assert.ok(!/membre|jean|@|\d{6,}|cite/.test(t), t)
+    assert.deepEqual(SP.normaliserContexte('bot.agent_echec', c), c, 'accepte tel quel par la liste fermee')
+  }
+  // Les deux autres chemins : reponse vide, tours epuises (tri de fin d'echange), prudence comprise.
+  const base = { bot: 'liveclub', admin: false, texteMembre: 'q', reponse: 'r' }
+  const vide = Object.assign(SP.suiviLimites(), { echec: true, echecErreur: 'reponse_vide' })
+  assert.deepEqual(SP.triLimites(vide, base).signaux, [{ cle: 'bot.agent_echec', contexte: { erreur: 'reponse_vide' } }])
+  const tours = Object.assign(SP.suiviLimites(), { echec: true, echecErreur: 'tours_epuises', prudence: true })
+  assert.deepEqual(SP.triLimites(tours, base).signaux, [{ cle: 'bot.agent_echec', contexte: { erreur: 'tours_epuises' } }])
+  // Branchement : les deux chemins posent leur jeton, l'exception porte l'etape, le bot passe le contexte.
+  const agent = lire('src/lib/liveclub/agent-membre.ts')
+  assert.match(agent, /suivi\.echec = true\n\s+suivi\.echecErreur = 'reponse_vide'/)
+  assert.match(agent, /suivi\.echec = true\n\s+suivi\.echecErreur = 'tours_epuises'/)
+  assert.match(agent, /throw err instanceof ErreurAgentMembre \? err : new ErreurAgentMembre\(pas\.etape, err\)/)
+  assert.match(agent, /pas\.etape = tour === 0 \? 'appel_modele' : 'appel_modele_suite'\n\s+const response = await client\.messages\.create\(requete\)/)
+  const etapes = [...agent.matchAll(/pas\.etape = '([a-z_]+)'/g)].map(m => m[1])
+  assert.ok(etapes.length >= 7, etapes.join(','))
+  for (const e of etapes) assert.equal(SP.contexteServeur('bot.agent_echec', { etape: e }).etape, e, 'une etape est un jeton fixe')
+})
+
 await bloc('limites, branchement : admin = compte de l equipe reconnu par le bot, lu seulement si sensible ; carte cree_par agent sans phrase ; prudence', () => {
   const s = lire('src/lib/besoins/signaux.ts')
   assert.match(s, /from public\.cockpit_telegram_comptes where telegram_id = \$\{telegramId\}::bigint/)
@@ -1528,7 +1616,7 @@ await bloc('bot des membres : bouton perime, message non compris, agent en echec
   const bot = lire('src/lib/liveclub/bot-membre.ts')
   assert.equal((bot.match(/await signalerBot\(u\.id, 'bot\.bouton_perime'\)/g) ?? []).length, 6)
   assert.match(bot, /await envoyer\(chat, `Je ne lis que les messages écrits\. Écris-moi, ou utilise les boutons :`, clavierMenu\(\)\)\n(\s*\/\/[^\n]*\n)?\s*await signalerBot\(u\.id, 'bot\.message_non_compris'\)/)
-  assert.match(bot, /console\.warn\(`\[liveclub\/bot\] agent indisponible : \$\{messageErreur\(err\)\}`\)\n(\s*\/\/[^\n]*\n)?\s*await signalerBot\(u\.id, 'bot\.agent_echec'\)/)
+  assert.match(bot, /console\.warn\(`\[liveclub\/bot\] agent indisponible : \$\{messageErreur\(err\)\}`\)\n(\s*\/\/[^\n]*\n)?(\s*\/\/[^\n]*\n)?\s*await signalerBot\(u\.id, 'bot\.agent_echec', contexteEchecAgent\(err\)\)/)
   // Les textes du membre sont ceux d'avant.
   assert.ok(bot.includes("`Ce bouton ne marche plus (déjà utilisé, ou remplacé par une demande plus récente). Rien n'a été fait.`"))
   assert.ok(bot.includes("`Ce bouton a expiré, et rien n'a été fait. Redemande, je te le repropose.`"))

@@ -15,7 +15,12 @@
 // rend statut et dates ; mes_montants, du 30/09, des montants deja mis en
 // forme, un booleen « remise », des dates et le lien de paiement d'une facture
 // ouverte : ni identifiant Stripe, ni code, ni nom de coupon, voir
-// faitsMontants dans pur.ts). Les liens partenaires et les liens utiles PUBLIES sont
+// faitsMontants dans pur.ts). (29/11, Brice) Une seule exception, le code CITE :
+// lien_avec_code_cite ne lit qu'un code que le membre a ecrit lui-meme (le
+// serveur le retrouve dans ses messages) et rend un texte du serveur, le lien
+// de paiement avec le code dedans ou la meme phrase « ne s'applique pas » pour
+// un code qui ne vaut pas ou n'existe pas (code-promo-cite-pur.ts). Aucun nom
+// de coupon, aucun autre code, aucun geste Stripe. Les liens partenaires et les liens utiles PUBLIES sont
 // dans le prompt, via src/lib/politique-information.ts (30/09) ; le modele
 // n'en cree aucun. demander_un_humain (29/09,
 // decision 5) ne touche a rien : il leve le drapeau veutHumain, et c'est le
@@ -70,6 +75,7 @@ import { nettoyerPourSupport } from './support-pont'
 // passage a l'equipe faute de reponse, echec ; tri de Brice par le serveur.
 import {
   NOM_OUTIL_NOTER_LIMITE, noterConsultation, noterHumain, noterLimite, resultatNoterLimite, suiviLimites, type SuiviLimites,
+  ErreurAgentMembre,
 } from '@/lib/besoins/signaux-pur'
 import { appliquerLimitesTelegram } from '@/lib/besoins/signaux'
 // (27/11) Ne plus recevoir nos messages : la decision pure, le marqueur au journal du bot.
@@ -80,6 +86,9 @@ import {
   TEXTE_REPRISE_MESSAGES_NOTE, decisionReprendreMessages,
 } from './ne-plus-contacter-pur'
 import { leverNePlusContacter, nePlusContacterPose, poserNePlusContacter } from './ne-plus-contacter'
+// (29/11) Le code promo cite par le membre : lien de paiement avec le code dedans.
+import { NOM_OUTIL_CODE_CITE } from './code-promo-cite-pur'
+import { lienAvecCodeCite } from './code-promo-cite'
 
 export { MODELE_LIVECLUB }
 
@@ -222,21 +231,33 @@ export async function repondreAuMembre(
   /** (06/10) Acces offert sans rattachement : contexteAccesOffert (prompt-membre.ts). */
   o: { contexte?: string } = {},
 ): Promise<ReponseAgentMembre> {
-  const besoins: BesoinPropose[] = []
-  const suivi = suiviLimites()
-  const nePlus = { note: false }
-  const brute = await boucleAgentMembre(telegramId, historique, question, o, besoins, suivi, nePlus)
-  // (27/11) « Les deux » : marqueur pose pendant la boucle, puis l'arret habituel ; la phrase du serveur en tete.
-  const reponse = nePlus.note && brute.texte && !brute.texte.includes(TEXTE_NE_PLUS_CONTACTER_NOTE)
-    ? { ...brute, texte: `${TEXTE_NE_PLUS_CONTACTER_NOTE}\n\n${brute.texte}` }
-    : brute
-  const texteFil = nettoyerPourSupport(question.trim()).slice(0, 4000)
-  await appliquerLimitesTelegram({ telegramId, texteFil, texteMembre: question, reponse: reponse.texte, suivi })
-  if (!besoins.length) return reponse
-  const peutDire = !!reponse.texte && !reponse.repli && !reponse.action && !reponse.pauseAvantArret && !reponse.indicateur
-  const note = await noterBesoinsTelegram({ telegramId, texteFil, besoins, peutDire })
-  return note.phrase && peutDire ? { ...reponse, texte: texteAvecPhrase(reponse.texte, true) } : reponse
+  // (28/11) Une exception porte l'etape ou elle est partie (ErreurAgentMembre) :
+  // le signal bot.agent_echec dit le type de panne et l'etape, sans donnee.
+  const pas: EtapeAgent = { etape: 'client' }
+  try {
+    const besoins: BesoinPropose[] = []
+    const suivi = suiviLimites()
+    const nePlus = { note: false }
+    const brute = await boucleAgentMembre(telegramId, historique, question, o, besoins, suivi, nePlus, pas)
+    // (27/11) « Les deux » : marqueur pose pendant la boucle, puis l'arret habituel ; la phrase du serveur en tete.
+    const reponse = nePlus.note && brute.texte && !brute.texte.includes(TEXTE_NE_PLUS_CONTACTER_NOTE)
+      ? { ...brute, texte: `${TEXTE_NE_PLUS_CONTACTER_NOTE}\n\n${brute.texte}` }
+      : brute
+    pas.etape = 'limites'
+    const texteFil = nettoyerPourSupport(question.trim()).slice(0, 4000)
+    await appliquerLimitesTelegram({ telegramId, texteFil, texteMembre: question, reponse: reponse.texte, suivi })
+    if (!besoins.length) return reponse
+    pas.etape = 'besoins'
+    const peutDire = !!reponse.texte && !reponse.repli && !reponse.action && !reponse.pauseAvantArret && !reponse.indicateur
+    const note = await noterBesoinsTelegram({ telegramId, texteFil, besoins, peutDire })
+    return note.phrase && peutDire ? { ...reponse, texte: texteAvecPhrase(reponse.texte, true) } : reponse
+  } catch (err) {
+    throw err instanceof ErreurAgentMembre ? err : new ErreurAgentMembre(pas.etape, err)
+  }
 }
+
+/** (28/11) L'etape en cours de l'echange : un jeton fixe du code, jamais une donnee. */
+type EtapeAgent = { etape: string }
 
 /**
  * La boucle question -> outils -> reponse ; `besoins` recoit les besoins notes
@@ -250,8 +271,10 @@ async function boucleAgentMembre(
   besoins: BesoinPropose[],
   suivi: SuiviLimites,
   nePlus: { note: boolean },
+  pas: EtapeAgent,
 ): Promise<ReponseAgentMembre> {
   const client = clientAgent()
+  pas.etape = 'prudence'
   // (29/10) SECURITE DES BOTS : le message du membre (niveau 'injection' :
   // texte cache, « ignore tes instructions », faux « [système] », « Brice a
   // deja valide »). Suspect : rendu visible pour le modele, une information du
@@ -268,6 +291,7 @@ async function boucleAgentMembre(
     })
   }
   const contexte = [o.contexte, prudence ? contextePrudenceMembre(analyse) : null].filter(Boolean).join('\n\n') || undefined
+  pas.etape = 'messages'
   const messages = versMessages(historique, prudence ? rendreVisible(question) : question)
   // demander_un_humain appele pendant la boucle : le drapeau suit la reponse.
   let humain = false
@@ -283,6 +307,7 @@ async function boucleAgentMembre(
 
   // Un message du membre = un echange (ecran Depense IA du cockpit).
   const echange = randomUUID()
+  pas.etape = 'etat_membre'
   // Relais d'accueil (24/10) : l'outil membre_a_contacter et sa consigne, pour un relais actif seulement.
   const relais = await estRelaisActif(telegramId)
   // (31/10) Suivi des lots : l'outil lots_trades et sa consigne, pour un
@@ -291,17 +316,24 @@ async function boucleAgentMembre(
   // (01/11) Une pause par depot broker en cours : il garde le groupe (sa consigne).
   const pauseDepot = await pauseDepotPourAgentMembre(telegramId)
   for (let tour = 0; tour < MAX_TOURS; tour++) {
-    const response = await client.messages.create(requeteAgentMembre(messages, contexte, { relais, lots, pauseDepot }))
+    pas.etape = 'requete'
+    const requete = requeteAgentMembre(messages, contexte, { relais, lots, pauseDepot })
+    pas.etape = tour === 0 ? 'appel_modele' : 'appel_modele_suite'
+    const response = await client.messages.create(requete)
+    pas.etape = 'usage'
     await tracerUsage(telegramId, response.usage, echange)
 
+    pas.etape = 'reponse'
     if (response.stop_reason !== 'tool_use') {
       const texte = nettoyer(textOf(response))
       if (texte) return { texte, ...drapeau() }
       // (06/11) L'agent n'a pas abouti : signal bot.agent_echec (repondreAuMembre).
       suivi.echec = true
+      suivi.echecErreur = 'reponse_vide'
       return { texte: TEXTE_SANS_REPONSE, repli: true, veutHumain: true }
     }
 
+    pas.etape = 'outils'
     messages.push({ role: 'assistant', content: response.content })
     const resultats: Anthropic.ToolResultBlockParam[] = []
     for (const bloc of response.content) {
@@ -311,7 +343,7 @@ async function boucleAgentMembre(
       // (31/10) Ni declaration de lots. (01/11) Ni pause par depot broker.
       if (prudence && (TYPE_PAR_OUTIL[bloc.name] || bloc.name === NOM_OUTIL_MEMBRE_A_CONTACTER
         || bloc.name === NOM_OUTIL_PROPOSER_CORRECTION_PSEUDO || bloc.name === NOM_OUTIL_LOTS
-        || bloc.name === NOM_OUTIL_MEMBRE_PAUSE_DEPOT)) {
+        || bloc.name === NOM_OUTIL_MEMBRE_PAUSE_DEPOT || bloc.name === NOM_OUTIL_CODE_CITE)) {
         resultats.push({ type: 'tool_result', tool_use_id: bloc.id, content: JSON.stringify(REFUS_PRUDENCE_MEMBRE) })
         continue
       }
@@ -405,6 +437,16 @@ async function boucleAgentMembre(
       // La boucle s'arrete la, sans texte du modele.
       if (bloc.name === NOM_OUTIL_MEMBRE_PAUSE_DEPOT) {
         const r = await parcoursPauseDepotMembre(telegramId, bloc.input, { textesDuMembre })
+        if (r.veutHumain) humain = true
+        return r.panne ? { texte: r.texte, repli: true, ...drapeau() } : { texte: r.texte, ...drapeau() }
+      }
+
+      // (29/11, Brice) Le code promo CITE par le membre : le serveur verifie
+      // que le code est ecrit dans ses messages, le lit chez Stripe et repond
+      // lui-meme (le lien avec le code dedans, ou « ne s'applique pas »). La
+      // boucle s'arrete la, sans texte du modele.
+      if (bloc.name === NOM_OUTIL_CODE_CITE) {
+        const r = await lienAvecCodeCite(telegramId, bloc.input, { textesDuMembre })
         if (r.veutHumain) humain = true
         return r.panne ? { texte: r.texte, repli: true, ...drapeau() } : { texte: r.texte, ...drapeau() }
       }
@@ -534,11 +576,17 @@ async function boucleAgentMembre(
       if (type === 'arret' && prep.pausePossible && !pauseDejaProposee(vu)) {
         return { texte: avant ? `${avant}\n\n${TEXTE_PAUSE_AVANT_ARRET}` : TEXTE_PAUSE_AVANT_ARRET, pauseAvantArret: true, ...drapeau() }
       }
+      // (29/11, eval CF11) Changement de formule : le serveur seul ecrit, le
+      // texte du modele tombe (il demandait parfois « tu as un code promo ? »).
+      if (type === 'changement_formule' || type === 'annuler_changement') {
+        return { texte: prep.resume, action: prep.action, ...drapeau() }
+      }
       return { texte: avant ? `${avant}\n\n${prep.resume}` : prep.resume, action: prep.action, ...drapeau() }
     }
     messages.push({ role: 'user', content: resultats })
   }
   // (06/11) Tours epuises : l'agent n'a pas abouti (signal bot.agent_echec).
   suivi.echec = true
+  suivi.echecErreur = 'tours_epuises'
   return { texte: TEXTE_SANS_REPONSE, repli: true, veutHumain: true }
 }

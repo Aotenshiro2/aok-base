@@ -18,7 +18,11 @@
 //   (g) IMPAYES (Brice, 30/09) : sortie SANS ban 5 jours apres le premier
 //       echec de paiement (abonnement past_due ou unpaid), une fois par
 //       facture, avec le montant et le lien de la facture. SIMULEE sans
-//       sortiesImpayesActives() (LIVECLUB_SORTIES_IMPAYES, ou la bascule) ;
+//       sortiesImpayesActives() (LIVECLUB_SORTIES_IMPAYES, ou la bascule).
+//       (28/11, g bis) La VEILLE de cette sortie (plus de 4 jours, 5 au plus),
+//       le membre est prevenu une fois par facture (rappel 'veille_impaye',
+//       tacheVeillesImpayes, apres les sorties du passage), memes garde-fous
+//       que la sortie ; simule sans sortiesImpayesActives() ;
 //   (h) REOUVERTURE : la facture de la sortie (notre bot ou Metricgram) est
 //       reglee, le membre est absent : ban leve, lien de demande d'adhesion
 //       en prive, sinon lien personnel vers le bot par email. Une fois par
@@ -48,6 +52,12 @@
 //   (q) CONSEILS D'ACCUEIL (Brice, 31/10, tips-accueil-pur.ts) : un nouveau
 //       membre recoit un conseil par jour au plus (J+1, J+2, J+4, J+7), apres
 //       les relances des lots. LIVECLUB_TIPS_ACCUEIL=0 coupe la tache ;
+//   (x) BOT DES MEMBRES BLOQUE (Brice, 29/11, bot-bloque-pur.ts) : juste
+//       avant les conseils, un membre present qui a bloque le bot (vrai 403
+//       note a l'envoi, sonde le jour meme) : acces broker gratuit = sortie
+//       SANS ban, aucun message ; abonne = alerte seule ; exempte, admin =
+//       rien. Sortie SIMULEE sans LIVECLUB_BOT_BLOQUE_SORTIES=1 ET la
+//       bascule ; LIVECLUB_BOT_BLOQUE=0 coupe la tache ;
 //   (d) purge des conversations privees de plus de 7 jours ;
 //   (m) RESUME DU MATIN (Brice, 15/10, resume.ts) : en dernier, Agent AOK
 //       envoie en prive a l'equipe (cockpit_telegram_comptes) ce qui a bouge
@@ -95,8 +105,16 @@ import {
 } from '@/lib/stripe-actions'
 import {
   GRACE_JOURS, PLAFOND_RESILIATIONS_PASSAGE, PLAFOND_SORTIES_PASSAGE, chatId, cleStripeLecture, fermetureDepotPerduActive, lienBot,
-  sortiesActives, sortiesImpayesActives, suiviLotsActif, tipsAccueilActifs,
+  sortiesActives, sortiesImpayesActives, suiviLotsActif, tipsAccueilActifs, botBloqueActif, sortiesBotBloqueActives,
 } from './config'
+// (29/11) Le bot des membres bloque : l'etat (bot-bloque.ts) et la decision (bot-bloque-pur.ts).
+import { candidatsBotBloque, effacerBotBloque, type CandidatBotBloque } from './bot-bloque'
+import {
+  MARQUEUR_ALERTE_BOT_BLOQUE, classerReponseTelegram, decisionBotBloque, texteAlerteBotBloque,
+  type AccesBotBloque, type IssueBotBloque,
+} from './bot-bloque-pur'
+import { nomTelegram } from '@/lib/alerte-equipe-telegram'
+import { rendreVisible } from '@/lib/securite/injection-pur'
 import {
   accesFermeDeCommission, accesFermesParDepot, depotsPerdusDesAcces, suiviLotsDeCommission, suivisLotsATraiter,
   type LigneDepotPerdu, type LigneSuiviLots,
@@ -149,10 +167,12 @@ import {
   modeleRappelPause, modeleDebutPauseSansReprise, modeleRetour, modeleRappelFinBroker, modeleFinBroker,
   modeleSortieDesabonne, modeleRappelPrelevement, modeleRetourSortieAbusive, modeleSortieImpaye, modeleReouverture,
   modeleFinFenetre, modeleRappelFinExemption, modeleFinExemption, boutonsTelegram,
+  emailVeilleImpaye, modeleVeilleImpaye,
   type ModeleMessage, type ResultatEmail,
 } from './emails'
 import {
   abonnementOuvreLeGroupe, dateIso, enRetardDePaiement, etatImpaye, joursDepuisPremierEchec, limiteFenetreImpaye,
+  finGraceImpaye, veilleSortieImpaye,
   messageErreur, normaliserEmail, relationAbsente, statutDonneDroit, statutTermine,
   type Impaye,
 } from './pur'
@@ -221,8 +241,16 @@ export type SynthesePassage = {
    * plus (groupe garde) ; sans_compte : abonnements a sortir sans compte
    * Telegram rattache ; gardes : exempte, admin, ou autre droit ; deja_traites :
    * deja sortis (ou simules) pour cette facture.
+   * (28/11) Veille de la sortie (regle 'veille_impaye') : veilles = messages
+   * partis, veilles_simulees = tracees sans envoi (sorties pas actives),
+   * veilles_deja = deja prevenus pour cette facture, veilles_tues = le bot se
+   * tait (absent, garde, droit ou impaye illisible, sans compte, deja sorti),
+   * veilles_echecs = rien n'est parti (prive et email).
    */
-  impayes: { simules: number; sorties: number; messages: number; en_grace: number; deja_traites: number; gardes: number; absents: number; sans_compte: number; inconnus: number; echecs: number }
+  impayes: {
+    simules: number; sorties: number; messages: number; en_grace: number; deja_traites: number; gardes: number; absents: number; sans_compte: number; inconnus: number; echecs: number
+    veilles: number; veilles_simulees: number; veilles_deja: number; veilles_tues: number; veilles_echecs: number
+  }
   /** (h) Reouverture apres une sortie pour impaye (facture reglee). */
   reouvertures: { liens_prives: number; emails: number; deja_revenus: number; deja_faits: number; sans_droit: number; inconnus: number; echecs: number }
   /** (i) Fenetre de 30 jours. plus_a_resilier : paye ou termine entre la liste et la relecture. */
@@ -262,6 +290,19 @@ export type SynthesePassage = {
   depots_perdus: {
     sorties: number; simulees: number; messages: number; alertes: number; retours: number; deja_revenus: number
     absents: number; gardes: number; sans_compte: number; inconnus: number; echecs: number; coupe: boolean
+  }
+  /**
+   * (x) Bot des membres bloque (29/11, bot-bloque-pur.ts) : candidats (presents,
+   * blocage note) ; sondes (sendChatAction, une par candidat a traiter) ;
+   * debloques (sonde passee : etat efface) ; sorties reelles (acces broker
+   * gratuit, sans ban) ; simulees (sortie coupee) ; alertes a l'equipe ;
+   * proteges (exemption, admin, createur) ; deja_faits (alerte deja partie
+   * pour cet episode) ; sans_droit ; coupe : LIVECLUB_BOT_BLOQUE=0.
+   */
+  bot_bloque: {
+    candidats: number; sondes: number; debloques: number; sorties: number; simulees: number; alertes: number
+    proteges: number; deja_faits: number; absents: number; sans_droit: number; inconnus: number; echecs: number
+    coupe: boolean; sorties_actives: boolean
   }
   /**
    * (q) Conseils d'accueil (31/10, tips-accueil-pur.ts) : envoyes ; sautes
@@ -1861,7 +1902,8 @@ async function retenterLiensRetour(
 }
 
 // ---------------------------------------------------------------------------
-// (g) Impayes : sortie 5 jours apres le premier echec (Brice, 30/09)
+// (g) Impayes : sortie 5 jours apres le premier echec (Brice, 30/09), et
+// depuis le 28/11 le message de la veille (tacheVeillesImpayes, plus bas)
 // ---------------------------------------------------------------------------
 
 /** L'impaye lu d'un abonnement (null s'il n'est pas lu, illisible ou pas date). */
@@ -1999,6 +2041,88 @@ async function rattraperMessageSortieImpaye(ctx: Contexte, a: AbonnementResume, 
   if ((await presence(r.telegramId)).etat !== 'non') return
   if (await messageSortieImpaye(ctx, a, r, impaye)) ctx.s.impayes.messages++
   else ctx.s.impayes.echecs++
+}
+
+/**
+ * (g bis, Brice 28/11, a la demande d'un membre que sa banque ne previent pas)
+ * La veille de la sortie pour impaye (veilleSortieImpaye : en grace, plus de
+ * 4 jours depuis le premier echec), le membre est prevenu : montant et lien
+ * de la facture, « reglé d'ici demain matin, tu restes ». Memes garde-fous que
+ * la sortie, relus juste avant l'envoi : deja sorti ce passage-ci, absent du
+ * groupe, intouchable, droitAvantSortie 'oui' (il ne sera pas sorti) ou
+ * 'inconnu', impaye illisible ou pas date, sans compte rattache : le bot se
+ * tait. Une fois par abonnement, compte et facture (geste 'rappel', regle
+ * 'veille_impaye'), reserve avant l'envoi. SIMULE sans sortiesImpayesActives()
+ * (une ligne 'simule', rien ne part), comme la sortie qu'il annonce.
+ */
+async function tacheVeillesImpayes(ctx: Contexte, abonnements: AbonnementResume[], parClient: Map<string, Rattache[]>) {
+  const s = ctx.s.impayes
+  const reel = sortiesImpayesActives()
+  const maintenantMs = ctx.maintenant.getTime()
+  for (const a of abonnements) {
+    if (tempsEcoule(ctx)) return
+    if (!veilleSortieImpaye(a, maintenantMs)) continue
+    const impaye = impayeLu(a)
+    if (!impaye) { s.veilles_tues++; continue }
+    const rattaches = a.clientStripe ? parClient.get(a.clientStripe) ?? [] : []
+    if (rattaches.length === 0) { s.veilles_tues++; continue }
+    const facture = impaye.factureId
+    const sortiePrevue = finGraceImpaye(a)
+
+    for (const r of rattaches) {
+      if (tempsEcoule(ctx)) return
+      if (ctx.sortis.has(r.telegramId)) { s.veilles_tues++; continue }
+      let deja: boolean
+      try {
+        deja = await gesteExiste({
+          geste: 'rappel', regle: 'veille_impaye', resultats: reel ? ['fait'] : ['fait', 'simule'],
+          abonnementId: a.id, telegramId: r.telegramId, detail: facture ? { cle: 'facture_id', valeur: facture } : null,
+        })
+      } catch (err) {
+        erreur(ctx, 'journal_illisible', err)
+        s.veilles_tues++
+        continue
+      }
+      if (deja) { s.veilles_deja++; continue }
+      const p = await presence(r.telegramId)
+      if (p.etat !== 'oui' || estIntouchable(p)) { s.veilles_tues++; continue }
+      const emailPayeur = await emailClient(ctx, a.clientStripe)
+      const droit = await droitAvantSortie(r.telegramId, [r.email, emailPayeur])
+      if (droit !== 'non') { s.veilles_tues++; continue }
+
+      const details = { facture_id: facture, impaye_depuis: impaye.depuis.slice(0, 10), sortie_prevue: sortiePrevue }
+      if (!reel) {
+        await tracer(ctx, { geste: 'rappel', resultat: 'simule', regle: 'veille_impaye', details },
+          { telegramId: r.telegramId, membreId: r.membreId, abonnementId: a.id })
+        s.veilles_simulees++
+        continue
+      }
+      let reserve: bigint | null
+      try {
+        reserve = await reserverGeste({
+          cle: `liveclub:veille_impaye:${a.id}:${r.telegramId}:${facture ?? ''}`,
+          deja: Prisma.sql`
+            select 1 from public.cockpit_liveclub_gestes d
+            where d.geste = 'rappel' and d.regle = 'veille_impaye' and d.resultat = 'fait'
+              and d.abonnement_id = ${a.id} and d.telegram_id = ${r.telegramId}::bigint
+              and (${facture}::text is null or d.details->>'facture_id' = ${facture}::text)`,
+          geste: 'rappel', regle: 'veille_impaye', telegramId: r.telegramId, membreId: r.membreId,
+          abonnementId: a.id, details,
+        })
+      } catch (err) {
+        erreur(ctx, 'journal_reservation', err)
+        s.veilles_tues++
+        continue
+      }
+      if (reserve === null) { s.veilles_deja++; continue }
+      const email = r.email ?? emailPayeur
+      const envoi = await prevenir(ctx, [r.telegramId], email, modeleVeilleImpaye(impaye.aRegler),
+        e => emailVeilleImpaye(e, impaye.aRegler))
+      await cloreReservation(ctx, reserve, envoi)
+      if (envoi) s.veilles++
+      else s.veilles_echecs++
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -3475,6 +3599,181 @@ async function tipDuMembre(ctx: Contexte, tid: number, entreLe: string, aujourdh
 }
 
 // ---------------------------------------------------------------------------
+// (x) BOT DES MEMBRES BLOQUE (Brice, 29/11, bot-bloque-pur.ts)
+// ---------------------------------------------------------------------------
+
+/**
+ * Un membre PRESENT dont le bot est bloque (blocage note a l'envoi, plus
+ * recent que son dernier message au bot ; bot-bloque.ts) :
+ * - exemption, admin, createur : proteges, rien ;
+ * - abonne (ou acces manuel) : alerte a l'equipe une fois par episode, aucune sortie ;
+ * - acces broker gratuit (sans abonnement, meme par l'email de l'acces) :
+ *   sortie SANS ban par sortir() (plafond du passage), aucun message au membre,
+ *   puis l'alerte une fois. Sortie coupee (sortiesBotBloqueActives) : une
+ *   sortie 'simule' tracee une fois par episode et l'alerte.
+ * Avant toute action, la SONDE sur ce seul compte (sendChatAction 'typing') :
+ * elle passe = il n'est plus bloque, son etat est efface, rien d'autre.
+ * LIVECLUB_BOT_BLOQUE=0 coupe la tache.
+ */
+async function tacheBotBloque(ctx: Contexte) {
+  const s = ctx.s.bot_bloque
+  if (!botBloqueActif()) {
+    s.coupe = true
+    return
+  }
+  let candidats: CandidatBotBloque[]
+  try {
+    candidats = await candidatsBotBloque()
+  } catch (err) {
+    erreur(ctx, relationAbsente(err) ? 'bot_bloque_table_absente' : 'bot_bloque_illisible', err)
+    return
+  }
+  s.candidats = candidats.length
+  for (const c of candidats) {
+    if (tempsEcoule(ctx)) return
+    if (ctx.sortis.has(c.telegramId)) continue
+    await traiterBotBloque(ctx, c)
+  }
+}
+
+/** La sonde du jour : 'debloque' (etat efface), 'bloque' (confirme) ou 'inconnu' (panne, autre refus : rien aujourd'hui). */
+async function sonderBotBloque(ctx: Contexte, tid: number): Promise<'debloque' | 'bloque' | 'inconnu'> {
+  ctx.s.bot_bloque.sondes++
+  const r = await appelTelegram('sendChatAction', { chat_id: tid, action: 'typing' })
+  const classe = classerReponseTelegram(r)
+  if (classe === 'ok') {
+    if (await effacerBotBloque(tid)) ctx.s.bot_bloque.debloques++
+    else ctx.s.bot_bloque.echecs++
+    return 'debloque'
+  }
+  return classe === 'bloque' ? 'bloque' : 'inconnu'
+}
+
+/** L'alerte de cet episode et de cette issue est-elle deja partie ? Jette si le journal ne repond pas. */
+async function alerteBotBloqueFaite(tid: number, depuis: string, issue: IssueBotBloque): Promise<boolean> {
+  const lignes = await prisma.$queryRaw<{ ok: number }[]>`
+    select 1 as ok from public.cockpit_liveclub_gestes d
+    where d.geste = 'rappel' and d.regle = 'bot_bloque_alerte' and d.resultat = 'fait'
+      and d.telegram_id = ${tid}::bigint and d.details->>'episode' = ${depuis} and d.details->>'issue' = ${issue}
+    limit 1`
+  return lignes.length > 0
+}
+
+async function traiterBotBloque(ctx: Contexte, c: CandidatBotBloque) {
+  const s = ctx.s.bot_bloque
+  const tid = c.telegramId
+  const p = await presence(tid)
+  let droit: Droit | null = null
+  if (p.etat === 'oui' && !estIntouchable(p)) droit = await droitLiveClub(tid)
+  // Un acces broker : un abonnement Live Club pris sous l'email de l'acces compte aussi (abonne).
+  let abonnementParEmail: boolean | null = null
+  if (droit?.statut === 'oui' && droit.raison === 'acces_broker') {
+    try {
+      const lignes = droit.accesId
+        ? await prisma.$queryRaw<{ email: string | null }[]>`
+            select email from public.cockpit_liveclub_acces where acces_id::text = ${droit.accesId}`
+        : []
+      const email = normaliserEmail(lignes[0]?.email ?? null)
+      abonnementParEmail = email ? (await abonnementsLiveClubParEmail(email)).some(abonnementOuvreLeGroupe) : false
+    } catch (err) {
+      erreur(ctx, 'bot_bloque_abonnement_illisible', err)
+      abonnementParEmail = null
+    }
+  }
+  const d = decisionBotBloque({
+    presence: p.etat, intouchable: p.etat === 'oui' && estIntouchable(p),
+    droit: droit?.statut ?? 'inconnu', raison: droit?.raison ?? null, abonnementParEmail,
+  })
+  if (d.action === 'inconnu') { s.inconnus++; return }
+  if (d.action === 'absent') { s.absents++; return }
+  if (d.action === 'proteger') { s.proteges++; return }
+  if (d.action === 'sans_droit') { s.sans_droit++; return }
+
+  const details = { episode: c.depuis, statut_tg: p.statut }
+  if (d.action === 'alerter') {
+    const issue: IssueBotBloque = d.acces === 'abonnement' ? 'abonne' : 'acces_manuel'
+    try {
+      if (await alerteBotBloqueFaite(tid, c.depuis, issue)) { s.deja_faits++; return }
+    } catch (err) {
+      erreur(ctx, 'journal_illisible', err)
+      s.inconnus++
+      return
+    }
+    const sonde = await sonderBotBloque(ctx, tid)
+    if (sonde === 'debloque') return
+    if (sonde === 'inconnu') { s.inconnus++; return }
+    await alerteBotBloque(ctx, tid, c.depuis, d.acces, issue)
+    return
+  }
+
+  // Acces broker gratuit.
+  if (!sortiesBotBloqueActives()) {
+    let simuleDeja: boolean
+    let alerteDeja: boolean
+    try {
+      simuleDeja = await gesteExiste({
+        geste: 'retrait', regle: 'bot_bloque', resultats: ['simule'], telegramId: tid,
+        detail: { cle: 'episode', valeur: c.depuis },
+      })
+      alerteDeja = await alerteBotBloqueFaite(tid, c.depuis, 'simule')
+    } catch (err) {
+      erreur(ctx, 'journal_illisible', err)
+      s.inconnus++
+      return
+    }
+    if (simuleDeja && alerteDeja) { s.deja_faits++; return }
+    const sonde = await sonderBotBloque(ctx, tid)
+    if (sonde === 'debloque') return
+    if (sonde === 'inconnu') { s.inconnus++; return }
+    if (!simuleDeja) {
+      await tracer(ctx, { geste: 'retrait', resultat: 'simule', regle: 'bot_bloque', details }, { telegramId: tid })
+      s.simulees++
+    }
+    if (!alerteDeja) await alerteBotBloque(ctx, tid, c.depuis, 'acces_broker', 'simule')
+    return
+  }
+  const sonde = await sonderBotBloque(ctx, tid)
+  if (sonde === 'debloque') return
+  if (sonde === 'inconnu') { s.inconnus++; return }
+  // Aucun message au membre : il a bloque le bot.
+  const r = await sortir(ctx, tid, { geste: 'retrait', regle: 'bot_bloque', details })
+  if (r === 'plafond') return
+  if (r !== 'fait') { s.echecs++; return }
+  s.sorties++
+  await alerteBotBloque(ctx, tid, c.depuis, 'acces_broker', 'sorti')
+}
+
+/** L'alerte a Brice et Melanie (Agent AOK), une fois par episode et par issue. Rien n'est livre = reservation rendue (demain). */
+async function alerteBotBloque(ctx: Contexte, tid: number, depuis: string, acces: AccesBotBloque, issue: IssueBotBloque) {
+  let reserve: bigint | null
+  try {
+    reserve = await reserverGeste({
+      cle: `liveclub:bot_bloque_alerte:${tid}:${depuis}:${issue}`,
+      deja: Prisma.sql`
+        select 1 from public.cockpit_liveclub_gestes d
+        where d.geste = 'rappel' and d.regle = 'bot_bloque_alerte' and d.resultat = 'fait'
+          and d.telegram_id = ${tid}::bigint and d.details->>'episode' = ${depuis} and d.details->>'issue' = ${issue}`,
+      geste: 'rappel', regle: 'bot_bloque_alerte', telegramId: tid, abonnementId: null,
+      details: { episode: depuis, issue, acces },
+    })
+  } catch (err) {
+    erreur(ctx, 'journal_reservation', err)
+    return
+  }
+  if (reserve === null) return
+  const nom = await nomTelegram(tid).catch(() => null)
+  const texte = texteAlerteBotBloque({ qui: nom ? rendreVisible(nom) : null, telegramId: tid, acces, issue })
+  const livres = await alerterEquipeDepotPerdu(texte, `bot-bloque-${tid}-${issue}`, MARQUEUR_ALERTE_BOT_BLOQUE)
+  if (livres === 0) {
+    await noterGeste(ctx, reserve, { resultat: 'echec', details: { livres: 0 }, fil: false })
+    ctx.s.bot_bloque.echecs++
+    return
+  }
+  await noterGeste(ctx, reserve, { resultat: 'fait', details: { livres }, fil: false })
+  ctx.s.bot_bloque.alertes++
+}
+
+// ---------------------------------------------------------------------------
 // (w) Pseudos du registre (17/11)
 // ---------------------------------------------------------------------------
 
@@ -3598,7 +3897,10 @@ function nouveauContexte(maintenant: Date): Contexte {
       desabonnes: { simules: 0, sorties: 0, messages: 0, deja_traites: 0, gardes: 0, absents: 0, inconnus: 0, echecs: 0 },
       prelevements: { rappels_j3: 0, montants_inconnus: 0, apercus_illisibles: 0, deja_faits: 0, ignores: 0, inconnus: 0, echecs: 0 },
       metricgram: { signalees: 0, liens_envoyes: 0, sans_lien: 0, rebannis: 0, retours_retentes: 0, deja_signalees: 0, revenus: 0, sans_droit: 0, droit_posterieur: 0, pour_impaye: 0, inconnus: 0, echecs: 0 },
-      impayes: { simules: 0, sorties: 0, messages: 0, en_grace: 0, deja_traites: 0, gardes: 0, absents: 0, sans_compte: 0, inconnus: 0, echecs: 0 },
+      impayes: {
+        simules: 0, sorties: 0, messages: 0, en_grace: 0, deja_traites: 0, gardes: 0, absents: 0, sans_compte: 0, inconnus: 0, echecs: 0,
+        veilles: 0, veilles_simulees: 0, veilles_deja: 0, veilles_tues: 0, veilles_echecs: 0,
+      },
       reouvertures: { liens_prives: 0, emails: 0, deja_revenus: 0, deja_faits: 0, sans_droit: 0, inconnus: 0, echecs: 0 },
       fenetre_30j: { simulees: 0, resiliations: 0, factures_annulees: 0, factures_en_echec: 0, messages: 0, plus_a_resilier: 0, reportees: 0, deja_faits: 0, inconnus: 0, echecs: 0 },
       bienvenue: { simules: 0, envoyes: 0, deja_envoyes: 0, deja_traites: 0, rattaches: 0, sans_email: 0, inconnus: 0, echecs: 0 },
@@ -3610,6 +3912,11 @@ function nouveauContexte(maintenant: Date): Contexte {
       depots_perdus: {
         sorties: 0, simulees: 0, messages: 0, alertes: 0, retours: 0, deja_revenus: 0,
         absents: 0, gardes: 0, sans_compte: 0, inconnus: 0, echecs: 0, coupe: false,
+      },
+      bot_bloque: {
+        candidats: 0, sondes: 0, debloques: 0, sorties: 0, simulees: 0, alertes: 0,
+        proteges: 0, deja_faits: 0, absents: 0, sans_droit: 0, inconnus: 0, echecs: 0,
+        coupe: false, sorties_actives: sortiesBotBloqueActives(),
       },
       tips: { envoyes: 0, sautes: 0, decales: 0, absents: 0, sans_droit: 0, equipe: 0, deja_faits: 0, inconnus: 0, echecs: 0, coupe: false, ne_plus_contacter: 0 },
       purge: { conversations: 0 },
@@ -3744,6 +4051,10 @@ export async function passageQuotidien(maintenant: Date = new Date()): Promise<S
     // abonnement termine) ; l'exemption est close au passage suivant (absent).
     // Le droit s'y relit en direct, sans la liste Stripe.
     await etape('exemptions', () => tacheExemptions(ctx, rattaches))
+    // (g bis, 28/11) La veille de la sortie pour impaye, APRES toutes les
+    // sorties de la liste Stripe (impayes, fenetre, desabonnes, exemptions) :
+    // un compte sorti ce passage-ci (ctx.sortis) n'est pas prevenu.
+    await etape('veilles_impayes', () => tacheVeillesImpayes(ctx, liste, parClient))
     await etape('prelevements', () => tachePrelevements(ctx, liste, parClient))
     await etape('bienvenue', () => tacheBienvenue(ctx, liste, parClient))
   } else {
@@ -3760,6 +4071,12 @@ export async function passageQuotidien(maintenant: Date = new Date()): Promise<S
   // (p) Depot perdu (31/10), juste apres les lots : un acces ferme sort sans
   // ban, recoit son message, et l'equipe est prevenue. Droit relu en direct.
   await etape('depots_perdus', () => tacheDepotsPerdus(ctx))
+  // (x) Bot des membres bloque (29/11), APRES les autres sorties (une seule
+  // sortie par compte, ctx.sortis) et AVANT les conseils d'accueil : un
+  // blocage revele par un conseil du jour se traite au passage suivant (par
+  // une relance des lots, plus haut, des ce passage). Sonde d'abord, droit
+  // relu en direct.
+  await etape('bot_bloque', () => tacheBotBloque(ctx))
   // (q) L'accueil etale en conseils (31/10), APRES les relances des lots (une
   // relance partie aujourd'hui decale le conseil a demain).
   await etape('tips', () => tacheTipsAccueil(ctx))

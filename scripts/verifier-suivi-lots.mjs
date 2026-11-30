@@ -44,7 +44,8 @@ const plus = L.jourPlus
 
 bloc('constantes du delai (Brice, 31/10 : 3 semaines) et dates', () => {
   assert.equal(L.DELAI_LOTS_JOURS, 21)
-  assert.equal(L.RELANCE_LOTS_1_JOURS, 14)
+  // Brice, 29/11 : la premiere relance plus tot (14 -> 3) ; la seconde et le delai ne bougent pas.
+  assert.equal(L.RELANCE_LOTS_1_JOURS, 3)
   assert.equal(L.RELANCE_LOTS_2_AVANT_FIN_JOURS, 3)
   assert.match(D, /^2026-\d{2}-\d{2}$/)
   assert.equal(plus('2026-11-30', 2), '2026-12-02')
@@ -70,7 +71,8 @@ bloc('phases : attente, relance 1, relance 2 (une fois), pause apres la relance 
   const s = { debut, entreeLe: null, relance2Le: null, declarationEnCours: false }
   const ph = (jour, x = s) => L.phaseLots(x, jour)
   assert.equal(ph(debut), 'attente')
-  assert.equal(ph(plus(debut, 13)), 'attente')
+  assert.equal(ph(plus(debut, 2)), 'attente')
+  assert.equal(ph(plus(debut, 3)), 'relance_1')
   assert.equal(ph(plus(debut, 14)), 'relance_1')
   assert.equal(ph(plus(debut, 17)), 'relance_1')
   assert.equal(ph(plus(debut, 18)), 'relance_2')
@@ -99,8 +101,8 @@ bloc('phases : attente, relance 1, relance 2 (une fois), pause apres la relance 
 bloc('membres deja entres : aucune pause retroactive, leurs relances partent du deploiement', () => {
   const victor = { debut: '2026-10-29', entreeLe: null, relance2Le: null, declarationEnCours: false }
   assert.equal(L.phaseLots(victor, D), 'attente')
-  assert.equal(L.phaseLots(victor, plus(D, 13)), 'attente')
-  assert.equal(L.phaseLots(victor, plus(D, 14)), 'relance_1')
+  assert.equal(L.phaseLots(victor, plus(D, 2)), 'attente')
+  assert.equal(L.phaseLots(victor, plus(D, 3)), 'relance_1')
   assert.equal(L.phaseLots(victor, plus(D, 29)), 'relance_2')
   for (let j = 0; j <= 60; j++) assert.equal(L.lotsEnRetard(victor, plus(D, j)), false, `pas de pause sans relance 2 (J+${j})`)
   // Avec sa relance 2 au jour prevu (D + 18), la pause ne vient pas avant D + 22.
@@ -128,6 +130,9 @@ bloc('textes aux membres : simples, sans forcer, sans « jamais », la date et l
   const r1 = L.texteRelanceLots1(lim)
   assert.match(r1, /\n1\. Ouvre ta plateforme chez le broker\.\n2\. Prends une position de 2 lots sur le NAS\.\n3\. Garde-la 30 secondes, puis ferme-la\./)
   assert.match(r1, /jusqu'au 2 décembre 2026/)
+  // Partie a J+3 : un simple rappel, rien qui sonne comme un retard.
+  assert.match(r1, /il te reste juste à trader tes premiers lots chez lui/)
+  assert.doesNotMatch(r1, /pas encore|retard|toujours pas/)
   const r2 = L.texteRelanceLots2(lim)
   assert.match(r2, /se met en pause tant que les lots ne sont pas faits\. Rien de définitif/)
   const sus = L.texteSuspensionLots()

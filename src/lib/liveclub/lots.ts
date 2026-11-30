@@ -560,7 +560,7 @@ export async function fermerRetourLots(
  * avec l'agent (« il a regularise » juste en dessous s'y rapporte). Le nombre
  * de comptes qui l'ont recue. Ne jette pas.
  */
-export async function alerterEquipeDepotPerdu(texte: string, id: string): Promise<number> {
+export async function alerterEquipeDepotPerdu(texte: string, id: string, marqueur: string = MARQUEUR_ALERTE_DEPOT): Promise<number> {
   try {
     const equipe = await prisma.$queryRaw<{ telegram_id: bigint }[]>`
       select telegram_id from public.cockpit_telegram_comptes where diffusion = 'equipe' order by cree_le`
@@ -571,7 +571,7 @@ export async function alerterEquipeDepotPerdu(texte: string, id: string): Promis
       if (!await tgCockpit('sendMessage', { chat_id: chat, text: texte.slice(0, 4000), link_preview_options: { is_disabled: true } })) continue
       livres++
       await ajouterAHistoriqueAgent(chat, chat, [
-        { role: 'user', content: MARQUEUR_ALERTE_DEPOT, id },
+        { role: 'user', content: marqueur, id },
         { role: 'assistant', content: texte, id: `${id}-texte` },
       ]).catch(() => false)
     }
