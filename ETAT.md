@@ -43,7 +43,7 @@ est le PRODUIT, le Journal d'etudes. Feuille de route : ROADMAP.md, chantier : t
   - 0.7 : notes du meme jour sous chaque seance du Rituel.
   - 0.9 : dernier ecran de l'accueil aligne sur les trois temps du guide.
 - Commits 6331687 (28/11, 0.6 et 0.7) puis celui du 30/11. Verif 30/11 : tsc, eslint, verifier-friction (12 blocs), next build OK.
-- Non teste avec une session membre. En attente de Brice : mise en ligne de la branche, suppression de /market, checklist de secrets (Railway).
+- Non teste avec une session membre. Branche en ligne le 30/11, /market supprimee (404 en prod), Railway supprime : plus rien en attente ici.
 - Suite : relectures orphelines (0.3), section R / jours / heures dans /analytics (0.4), cooldown qui reprend les C/D du jour (0.7).
 
 ## JOURNAL 0.2 : COUCHE FRICTION ET LOT 3 (28/11/2026, Yume Orchestre, « Le journal. Pareil, il a la roadmap, on peut avancer dessus » ; branche journal-friction depuis origin/master 6ca2701, + branche journal-friction du workspace pour la migration ; NON en ligne)
