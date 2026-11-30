@@ -37,6 +37,7 @@ import { ASSISTANCE_CONNEXION, connexionValide, lienDejaPresent } from './canvas
 import { CanvasToolbar, type ActionBarre } from './canvas/CanvasToolbar'
 import { ConceptNode } from './canvas/ConceptNode'
 import { ConceptPicker } from './canvas/ConceptPicker'
+import { RappelsTiroir } from './canvas/RappelsTiroir'
 import SupportBubble from './SupportBubble'
 import CaptureBar from '@/components/CaptureBar'
 import ImageLightbox from '@/components/ImageLightbox'
@@ -812,10 +813,14 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
   const [refreshTrigger, setRefreshTrigger] = useState(0)
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
 
+  // Table d'étude, brique A : la note ouverte ou posée en dernier, celle à
+  // laquelle « Ça te rappelle peut-être… » cherche des voisines.
+  const [ancreRappel, setAncreRappel] = useState<string | null>(null)
   const openPreview = useCallback((id: string) => {
     setPreviewNoteId(id)
     setLastPreviewNoteId(id)
-  }, [])
+    if (notes.some(n => n.id === id)) setAncreRappel(id)
+  }, [notes])
   const closePreview = useCallback(() => {
     if (previewNoteId) setLastPreviewNoteId(previewNoteId)
     setPreviewNoteId(null)
@@ -1368,7 +1373,41 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
       data: { note, dbNodeId: dbNode.id, canvasId: canvas.id },
     }])
     setDropCounter(c => c + 1)
+    setAncreRappel(noteId)
   }, [nodes, notes, canvas.id, screenToFlowPosition, setNodes, router])
+
+  // Table d'étude, brique A : « Poser à côté ». La note proposée se pose à
+  // droite de la note ouverte, en escalier si on en pose plusieurs ; si la note
+  // ouverte n'est pas sur le canvas (ouverte depuis le bac), au centre de la vue.
+  const posesACote = useRef(0)
+  useEffect(() => { posesACote.current = 0 }, [ancreRappel])
+  const poserACote = useCallback(async (noteId: string): Promise<boolean> => {
+    const note = notes.find(n => n.id === noteId)
+    if (!note || getNode(noteId)) return false
+    const k = posesACote.current
+    const ancre = ancreRappel ? getInternalNode(ancreRappel) : undefined
+    const position = ancre
+      ? { x: ancre.internals.positionAbsolute.x + 300, y: ancre.internals.positionAbsolute.y + k * 175 }
+      : (() => {
+          const c = screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
+          return { x: c.x - 130 + k * 30, y: c.y - 76 + k * 30 }
+        })()
+    const res = await fetch(`/api/canvas/${canvas.id}/nodes`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ noteId, x: position.x, y: position.y }),
+    })
+    if (!res.ok) return false
+    const dbNode = await res.json()
+    posesACote.current = k + 1
+    savedNodeRef.current.set(noteId, dbNode.id)
+    setNodes(prev => [...prev, {
+      id: noteId, type: 'noteMap',
+      position,
+      style: { width: 260, height: 152 },
+      data: { note, dbNodeId: dbNode.id, canvasId: canvas.id },
+    }])
+    return true
+  }, [notes, getNode, getInternalNode, ancreRappel, screenToFlowPosition, canvas.id, setNodes])
 
   // ── Groupes de notes : renommer / recolorer / promouvoir / dissoudre / redimensionner ──
   const patchNode = useCallback((id: string, body: Record<string, unknown>) =>
@@ -1679,7 +1718,8 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
             droite, et deux accès au même endroit pour la même chose, c'est de
             la place perdue — tout est groupé d'un côté (retour Brice, 25/07). */}
         {!isMobile && (
-          <div style={{ position: 'absolute', bottom: 16, left: 14, zIndex: 20 }}>
+          <div style={{ position: 'absolute', bottom: 16, left: 14, zIndex: 20, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
+            <RappelsTiroir canvasId={canvas.id} ancreNoteId={ancreRappel} dejaPosees={pinnedNoteIds} onPoser={poserACote} />
             <NotesBubble notes={notes} pinnedNoteIds={pinnedNoteIds} onFocus={focusNote} onPreview={openPreview} dropCounter={dropCounter} />
           </div>
         )}

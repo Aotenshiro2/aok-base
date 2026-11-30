@@ -1,0 +1,74 @@
+// Tests de la table d'étude du 0.2 (30/11/2026) :
+// - rappels-pur.ts (brique A, « Ça te rappelle peut-être… ») : concepts d'une
+//   note = tags hors catégories non-concept + Note.concepts, comparés après
+//   normalisation ; au moins un concept en commun ; notes posées exclues ;
+//   3 au plus, plus de concepts communs puis plus récente ; extrait court ;
+// - le câblage : la route ne lit que les notes du membre, le tiroir se cache
+//   sans proposition, rien n'est posé sans clic.
+// Aucune base, aucun réseau, aucun appel au modèle.
+// node scripts/verifier-table-etude.mjs
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import './resoudre-ts.mjs'
+
+const R = await import('../src/lib/concepts/rappels-pur.ts')
+
+let n = 0
+const bloc = (nom, f) => { f(); n++; console.log(`ok  ${nom}`) }
+const lire = (chemin) => readFileSync(new URL(`../${chemin}`, import.meta.url), 'utf8')
+
+bloc('concepts d une note : tags et capture réunis, catégories hors concept écartées', () => {
+  const c = R.conceptsDeNote(
+    [{ name: 'FVG', category: 'concept' }, { name: 'London', category: 'moment' }, { name: 'Mss', category: null }, { name: 'NQ', category: 'instrument' }],
+    ['fvg', 'Order Block', 'x'],
+  )
+  assert.deepEqual([...c.keys()], ['fvg', 'mss', 'order block'])
+  assert.equal(c.get('fvg'), 'FVG') // le mot de l élève passe avant celui de la capture
+})
+
+const note = (id, jour, tags, concepts = []) => ({
+  id, titre: `Note ${id}`, horodatage: Date.UTC(2026, 10, jour), concepts: R.conceptsDeNote(tags.map(name => ({ name })), concepts),
+})
+
+bloc('rappels : au moins un concept partagé, ancre et notes posées exclues', () => {
+  const ancre = note('a', 25, ['fvg', 'amd'])
+  const notes = [ancre, note('b', 4, ['fvg']), note('c', 10, ['ote']), note('d', 12, [], ['AMD']), note('e', 20, ['fvg'])]
+  const r = R.suggererRappels(ancre, notes, new Set(['e']))
+  assert.deepEqual(r.map(x => x.id), ['d', 'b'])
+  assert.equal(r[0].concept, 'amd')
+  assert.equal(r[1].concept, 'fvg')
+})
+
+bloc('rappels : plus de concepts communs d abord, puis la plus récente, 3 au plus', () => {
+  const ancre = note('a', 25, ['fvg', 'amd', 'mss'])
+  const notes = [note('b', 1, ['fvg', 'amd']), note('c', 20, ['fvg']), note('d', 22, ['mss']), note('e', 23, ['amd']), note('f', 2, ['fvg', 'amd', 'mss'])]
+  const r = R.suggererRappels(ancre, notes, new Set())
+  assert.equal(r.length, R.MAX_RAPPELS)
+  assert.deepEqual(r.map(x => x.id), ['f', 'b', 'e'])
+  assert.equal(r[0].communs, 3)
+})
+
+bloc('rappels : aucune proposition sans concept sur la note ouverte', () => {
+  const ancre = note('a', 25, [])
+  assert.deepEqual(R.suggererRappels(ancre, [note('b', 1, ['fvg'])], new Set()), [])
+})
+
+bloc('extrait court : espaces resserrés, coupé au mot', () => {
+  assert.equal(R.extraitCourt('  un   texte\ncourt '), 'un texte court')
+  const long = 'mot '.repeat(60)
+  const e = R.extraitCourt(long, 30)
+  assert.ok(e.endsWith('…') && e.length <= 31 && !e.includes('  '))
+  assert.equal(R.extraitCourt(null), '')
+})
+
+bloc('câblage : la route ne lit que les notes du membre, le tiroir se cache vide', () => {
+  const route = lire('src/app/api/canvas/[id]/rappels/route.ts')
+  assert.ok(route.includes('where: { id, userId: user.id }'))
+  assert.ok(route.includes('where: { userId: user.id, deletedAt: null }'))
+  assert.ok(route.includes("userId: user.id }"))
+  const tiroir = lire('src/components/canvas/RappelsTiroir.tsx')
+  assert.ok(tiroir.includes('visibles.length === 0) return null'))
+  assert.ok(tiroir.includes('Poser à côté'))
+})
+
+console.log(`\n${n} blocs verts`)
