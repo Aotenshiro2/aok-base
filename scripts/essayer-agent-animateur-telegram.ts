@@ -39,6 +39,19 @@ async function main() {
   assert.equal(await niveauAgentDuCompte(INCONNU), null, 'un compte ni allowlist ni animateur est refuse')
   console.log('ok  inconnu -> refuse')
 
+  // L'executeur sans jeton : une fonction de l'espace repond au nom d'Adrien ; une fonction hors liste est refusee
+  // sans toucher la base ; un apercu passe par le modele est ignore (p_apercu toujours null). Rien n'est affiche des donnees.
+  const executer = executeurServeur(ADRIEN)
+  const gains = await executer('espace_mes_gains', { p_mois_nb: 2, p_apercu: 'Brice' })
+  assert.equal(gains.erreur, null, `espace_mes_gains au nom d'Adrien : ${gains.erreur}`)
+  console.log(`ok  espace_mes_gains au nom d'Adrien (sans jeton) : ${Array.isArray(gains.data) ? `${gains.data.length} ligne(s)` : typeof gains.data}`)
+  const hors = await executer('cockpit_niveau', {})
+  assert.ok(hors.erreur, 'une fonction hors des 6 doit etre refusee')
+  console.log('ok  fonction hors des 6 refusee')
+  const inconnu = await executeurServeur(INCONNU)('espace_mes_gains', { p_mois_nb: 1 })
+  assert.ok(inconnu.erreur, 'un compte sans niveau doit etre refuse par la base')
+  console.log(`ok  compte sans niveau refuse par la base (${inconnu.erreur})`)
+
   if (!process.argv.includes('--vrai')) return
   const permises = new Set(Object.values(FONCTION_PAR_OUTIL))
 
