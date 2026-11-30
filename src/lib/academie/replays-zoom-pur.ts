@@ -41,6 +41,10 @@ export type InfosDemande = {
   participants: number | null
   nature: Nature | null
   nature_raison: string | null
+  /** (30/11) aucun live de Mel ou d'Adrien au calendrier a cette heure. */
+  hors_calendrier?: boolean
+  /** (30/11) deja en ligne dans une lecon Masterclass (meme video Bunny) : son titre. */
+  masterclass?: string | null
 }
 
 // ---------------------------------------------------------------- signal rouge
@@ -104,14 +108,15 @@ export function texteDemande(i: InfosDemande): string {
   const rouges = signauxRouges(i)
   const lignes: string[] = []
   if (rouges.length > 0) lignes.push(`🔴 SIGNAL ROUGE : ${rouges.join(', ')}.`)
-  lignes.push(`Replay Zoom à valider : ${propre(i.titre, 120) || 'Live Club'}`)
+  lignes.push(`Replay prêt à poster : ${propre(i.titre, 160) || 'Live Club'}`)
   lignes.push(`${propre(i.animateur, 60) || '?'}, ${quandParis(i.debut)}, ${dureeTexte(i.duree_s)}, ${typeof i.participants === 'number' ? `${i.participants} participant${i.participants > 1 ? 's' : ''}` : 'participants inconnus'}.`)
+  if (i.hors_calendrier) lignes.push('Pas au calendrier.')
+  if (i.masterclass) lignes.push(`Déjà en ligne dans Masterclass (${propre(i.masterclass, 100)}) : à republier pour le Live Club ?`)
   if (i.nature) {
     const raison = propre(i.nature_raison, 220)
     lignes.push(`Nature estimée : ${LIBELLE_NATURE[i.nature]}.${raison ? ` ${raison}` : ''}`)
-  } else {
-    lignes.push('Nature estimée : non analysée.')
   }
+  lignes.push("Publier : la leçon passe en ligne à l'Académie et la vidéo part dans le sujet Replay du Live Club.")
   lignes.push('Sans réponse, rien ne part. Le premier qui répond tranche.')
   return lignes.join('\n')
 }
@@ -120,7 +125,7 @@ export function texteDemande(i: InfosDemande): string {
 export function texteRelance(i: InfosDemande): string {
   const rouges = signauxRouges(i)
   return [
-    `Relance : le replay Zoom du ${quandParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'}, ${propre(i.animateur, 60) || '?'}) attend toujours une réponse.`,
+    `Relance : le replay prêt du ${quandParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'}, ${propre(i.animateur, 60) || '?'}) attend toujours une réponse.`,
     ...(rouges.length > 0 ? [`🔴 SIGNAL ROUGE : ${rouges.join(', ')}.`] : []),
     'Sans réponse, il ne sera pas publié. Pas d\'autre relance.',
   ].join('\n')
@@ -131,16 +136,16 @@ export type Verbe = 'publier' | 'ne_pas_publier'
 /** Aux autres destinataires, une fois tranche. */
 export function texteDejaDecide(i: Pick<InfosDemande, 'titre' | 'debut'>, statut: StatutDemande, par: string | null): string {
   const qui = propre(par, 40) || "Quelqu'un de l'équipe"
-  const quoi = `le replay Zoom du ${dateParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'})`
+  const quoi = `le replay du ${dateParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'})`
   if (statut === 'refuse') return `Déjà refusé par ${qui} : ${quoi} ne sera pas publié.`
-  return `Déjà validé par ${qui} : ${quoi} part dans Replays du Live Club.`
+  return `Déjà validé par ${qui} : ${quoi} part dans Replays du Live Club et dans le sujet Replay. Rien d'autre à faire.`
 }
 
 /** A celui qui vient de trancher. */
 export function texteConfirmation(i: Pick<InfosDemande, 'titre' | 'debut'>, verbe: Verbe): string {
-  const quoi = `le replay Zoom du ${dateParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'})`
+  const quoi = `le replay du ${dateParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'})`
   return verbe === 'publier'
-    ? `C'est noté : ${quoi} part dans Replays du Live Club au prochain passage.`
+    ? `C'est noté : ${quoi} part dans Replays du Live Club et dans le sujet Replay dans la demi-heure.`
     : `C'est noté : ${quoi} ne sera pas publié. Le refus est définitif.`
 }
 

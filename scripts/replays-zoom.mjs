@@ -98,6 +98,8 @@ function infosDe(o) {
     participants: Number.isFinite(Number(i.participants)) && i.participants !== null ? Number(i.participants) : null,
     nature: R.NATURES.includes(i.nature) ? i.nature : null,
     nature_raison: typeof i.nature_raison === 'string' ? i.nature_raison : null,
+    hors_calendrier: i.hors_calendrier === true,
+    masterclass: typeof i.masterclass === 'string' && i.masterclass ? i.masterclass : null,
   }
 }
 

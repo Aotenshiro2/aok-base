@@ -23,14 +23,17 @@ ok('duree', () => { assert.equal(R.dureeTexte(3840), '1 h 04'); assert.equal(R.d
 
 ok('demande : lignes et pas de signal', () => {
   const t = R.texteDemande(infos)
-  assert.ok(t.startsWith('Replay Zoom à valider : Session Londres'))
+  assert.ok(t.startsWith('Replay prêt à poster : Session Londres'))
+  assert.ok(!t.includes('Pas au calendrier.') && !t.includes('Masterclass'))
   assert.ok(t.includes('Mélanie, mardi 17/11 à 09:00, 1 h 04, 14 participants.'))
   assert.ok(t.includes('Nature estimée : live de groupe du Live Club. Analyse'))
   assert.ok(t.endsWith('Sans réponse, rien ne part. Le premier qui répond tranche.'))
   assert.ok(!t.includes('SIGNAL ROUGE'))
 })
 ok('demande : signal rouge en tete', () => assert.ok(R.texteDemande({ ...infos, participants: 2, nature: 'coaching' }).startsWith('🔴 SIGNAL ROUGE : moins de 3 participants, la transcription ressemble à un coaching.')))
-ok('demande : nature non analysee', () => assert.ok(R.texteDemande({ ...infos, nature: null }).includes('Nature estimée : non analysée.')))
+ok('demande : nature non analysee = pas de ligne', () => assert.ok(!R.texteDemande({ ...infos, nature: null }).includes('Nature estimée')))
+ok('demande : hors calendrier', () => assert.ok(R.texteDemande({ ...infos, hors_calendrier: true }).includes('\nPas au calendrier.\n')))
+ok('demande : deja dans Masterclass', () => assert.ok(R.texteDemande({ ...infos, masterclass: 'A3 Black Friday' }).includes('Déjà en ligne dans Masterclass (A3 Black Friday) : à republier pour le Live Club ?')))
 ok('aucun tiret cadratin, meme venu du modele', () => {
   const t = [R.texteDemande({ ...infos, nature_raison: 'un live — de groupe', titre: 'A – B' }), R.texteRelance(infos),
     R.texteDejaDecide(infos, 'valide', 'Brice'), R.texteDejaDecide(infos, 'refuse', 'Adrien'),
@@ -38,8 +41,8 @@ ok('aucun tiret cadratin, meme venu du modele', () => {
   assert.ok(!/[—–]/.test(t))
 })
 ok('deja tranche', () => {
-  assert.equal(R.texteDejaDecide(infos, 'valide', 'Brice'), 'Déjà validé par Brice : le replay Zoom du 17/11 (Session Londres) part dans Replays du Live Club.')
-  assert.equal(R.texteDejaDecide(infos, 'refuse', 'Adrien'), 'Déjà refusé par Adrien : le replay Zoom du 17/11 (Session Londres) ne sera pas publié.')
+  assert.equal(R.texteDejaDecide(infos, 'valide', 'Brice'), 'Déjà validé par Brice : le replay du 17/11 (Session Londres) part dans Replays du Live Club et dans le sujet Replay. Rien d\'autre à faire.')
+  assert.equal(R.texteDejaDecide(infos, 'refuse', 'Adrien'), 'Déjà refusé par Adrien : le replay du 17/11 (Session Londres) ne sera pas publié.')
 })
 
 ok('boutons : aller et retour', () => {
