@@ -31,6 +31,8 @@
 //   (paiement_id) a part des acces rouverts ou repris sans vente du mois.
 // - Audience : cockpit_kpis audience_cumul (abonnements cumules tous reseaux,
 //   releve hebdomadaire) : dernier releve du mois contre celui du mois d'avant.
+//   Instagram (saisi a la main dans le CSV) remplace par cockpit_social_jour,
+//   TikTok ajoute depuis cockpit_releves_audience.
 // - Support : "SupportThread" (createdAt). Fils passes a l'equipe ou sans
 //   reponse : non mesures (escalatedAt n'est pas rempli en base).
 //
@@ -42,7 +44,7 @@ import { messageErreur, relationAbsente } from './pur'
 import { decouperResume } from './resume-pur'
 import { ventesSansAllerRetour } from './resume-entete-pur'
 import {
-  CHIFFRES_VIDES, SUIVI_LECONS_DEPUIS, composerResumeMensuel, entreesHistoriqueMensuel, estPremierDuMoisParis, moisAResumer,
+  CHIFFRES_VIDES, INSTAGRAM_SAISIE_CSV, SUIVI_LECONS_DEPUIS, composerResumeMensuel, entreesHistoriqueMensuel, estPremierDuMoisParis, moisAResumer,
   type BornesMois, type ChiffresMois, type Montant,
 } from './resume-mensuel-pur'
 
@@ -162,18 +164,44 @@ export async function lireChiffresMois(b: BornesMois, erreurs: string[]): Promis
       }
     }),
     bloc(`audience_${b.mois}`, erreurs, async () => {
-      const r = await prisma.$queryRaw<{ releve: string | null; total: number | null; avant: number | null }[]>`
+      // audience_cumul (somme de audience_history.csv) porte un Instagram saisi a la main le
+      // 10/07/2026 : on le remplace par le releve en base (cockpit_social_jour), et on ajoute
+      // TikTok (cockpit_releves_audience). Releves en base pris au plus 7 jours avant la date.
+      const r = await prisma.$queryRaw<{
+        releve: string | null; total: number | null; avant_date: string | null; avant: number | null
+        ig: number | null; ig_avant: number | null; tt: number | null; tt_avant: number | null
+      }[]>`
+        with c as (select snapshot_date, value_num::float8 as v from public.cockpit_kpis where key = 'audience_cumul'),
+        maintenant as (select snapshot_date, v from c where snapshot_date < ${fin}::date order by snapshot_date desc limit 1),
+        avant as (select snapshot_date, v from c where snapshot_date < ${debut}::date order by snapshot_date desc limit 1)
         select
-          (select snapshot_date::text from public.cockpit_kpis where key = 'audience_cumul' and snapshot_date < ${fin}::date
-             order by snapshot_date desc limit 1) as releve,
-          (select value_num::float8 from public.cockpit_kpis where key = 'audience_cumul' and snapshot_date < ${fin}::date
-             order by snapshot_date desc limit 1) as total,
-          (select value_num::float8 from public.cockpit_kpis where key = 'audience_cumul' and snapshot_date < ${debut}::date
-             order by snapshot_date desc limit 1) as avant`
+          (select snapshot_date::text from maintenant) as releve,
+          (select v from maintenant) as total,
+          (select snapshot_date::text from avant) as avant_date,
+          (select v from avant) as avant,
+          (select j.abonnes::float8 from public.cockpit_social_jour j, maintenant m where j.plateforme = 'instagram' and j.abonnes is not null
+             and j.jour <= m.snapshot_date and j.jour > m.snapshot_date - 7 order by j.jour desc limit 1) as ig,
+          (select j.abonnes::float8 from public.cockpit_social_jour j, avant m where j.plateforme = 'instagram' and j.abonnes is not null
+             and j.jour <= m.snapshot_date and j.jour > m.snapshot_date - 7 order by j.jour desc limit 1) as ig_avant,
+          (select t.abonnes::float8 from public.cockpit_releves_audience t, maintenant m where t.plateforme = 'tiktok'
+             and t.releve_date <= m.snapshot_date and t.releve_date > m.snapshot_date - 7 order by t.releve_date desc limit 1) as tt,
+          (select t.abonnes::float8 from public.cockpit_releves_audience t, avant m where t.plateforme = 'tiktok'
+             and t.releve_date <= m.snapshot_date and t.releve_date > m.snapshot_date - 7 order by t.releve_date desc limit 1) as tt_avant`
       const l = r[0]
-      // Pas de releve dans le mois, ou pas de point de depart : non mesure.
-      if (!l?.releve || l.total === null || l.avant === null || l.releve < debut) return null
-      return { total: Math.round(l.total), ecart: Math.round(l.total - l.avant), releve: l.releve }
+      // Pas de releve dans le mois : non mesure.
+      if (!l?.releve || l.total === null || l.releve < debut) return null
+      const corrige = (cumul: number, ig: number | null) => cumul - INSTAGRAM_SAISIE_CSV + (ig ?? INSTAGRAM_SAISIE_CSV)
+      const tiktok = l.tt !== null
+      const total = corrige(l.total, l.ig) + (l.tt ?? 0)
+      // Ecart sur les memes comptes aux deux bouts : sans Instagram en base au depart, non mesure ;
+      // TikTok seulement s'il etait deja releve au depart.
+      const ecart = l.avant === null || l.ig === null || l.ig_avant === null
+        ? null
+        : corrige(l.total, l.ig) - corrige(l.avant, l.ig_avant) + (tiktok && l.tt_avant !== null ? l.tt! - l.tt_avant : 0)
+      return {
+        total: Math.round(total), ecart: ecart === null ? null : Math.round(ecart), releve: l.releve,
+        tiktok, tiktokHorsEcart: tiktok && l.tt_avant === null && ecart !== null,
+      }
     }),
     bloc(`support_${b.mois}`, erreurs, async () => {
       const r = await prisma.$queryRaw<{ n: number }[]>`

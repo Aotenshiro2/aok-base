@@ -101,7 +101,10 @@ export type ChiffresMois = {
   // (un eleve repris de Skool a une ligne par cours). « vendus » = acces rattaches a un paiement ;
   // « rouverts » = acces poses sans paiement du mois (reprise Skool, promo d'ete 2025 payee en 2025...).
   academie: { leconsTerminees: number | null; eleves: number | null; vendus: number; rouverts: number } | null
-  audience: { total: number; ecart: number; releve: string } | null
+  // total : audience_cumul corrige (Instagram lu en base, TikTok ajoute). ecart : null si un
+  // compte du total n'a pas de point de depart comparable. tiktok : compte dans le total ;
+  // tiktokHorsEcart : present ce mois mais pas au releve d'avant, donc hors de l'ecart.
+  audience: { total: number; ecart: number | null; releve: string; tiktok: boolean; tiktokHorsEcart: boolean } | null
   support: { fils: number } | null
 }
 
@@ -111,6 +114,20 @@ export const NON_MESURE = 'non mesuré'
 
 /** Premier mois ou les lecons terminees sont suivies (Academie ouverte aux eleves le 08/11/2026). Avant : non mesure. */
 export const SUIVI_LECONS_DEPUIS = '2026-11'
+
+/**
+ * Instagram dans audience_cumul : chiffre saisi a la main le 10/07/2026 dans
+ * audience_history.csv (Pilotage), jamais remis a jour. Le resume le retire
+ * et prend a la place le releve en base (cockpit_social_jour). Si la ligne
+ * Instagram du CSV change un jour, cette constante doit suivre.
+ */
+export const INSTAGRAM_SAISIE_CSV = 1562
+
+/** De quoi est fait le total d'audience, en une ligne. */
+export function compositionAudience(tiktok: boolean): string {
+  const c = ['YouTube (Brice, Mélanie, Yes Indeed)', 'Instagram', ...(tiktok ? ['TikTok'] : []), 'Kit', 'Skool (fermé depuis le 08/11)']
+  return `${tiktok ? 7 : 6} comptes : ${c.join(', ')}`
+}
 
 /** '+5', '0', '-2'. */
 function signe(n: number): string {
@@ -241,7 +258,10 @@ function blocAudience(c: ChiffresMois, p: ChiffresMois, b: { precedent: BornesMo
   const a = p.audience
   const av = nomMois(b.precedent.mois)
   t.push(`- Abonnés au ${jourEnClair(g.releve)} : ${nombreResume(g.total)}`)
-  t.push(`- Sur le mois : ${signe(g.ecart)} (${av} : ${a ? signe(a.ecart) : NON_MESURE})`)
+  t.push(`- ${compositionAudience(g.tiktok)}`)
+  const avant = a && a.ecart !== null ? signe(a.ecart) : NON_MESURE
+  const libelle = g.tiktokHorsEcart ? 'Sur le mois, hors TikTok (suivi depuis peu)' : 'Sur le mois'
+  t.push(`- ${libelle} : ${g.ecart === null ? NON_MESURE : `${signe(g.ecart)} (${av} : ${avant})`}`)
   return t
 }
 

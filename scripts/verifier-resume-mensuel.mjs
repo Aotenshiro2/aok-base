@@ -100,7 +100,7 @@ const nov = {
     depotsPerdus: 1, montantPerdu: [{ centimes: 59100, devise: 'EUR' }],
   },
   academie: { leconsTerminees: 347, eleves: 38, vendus: 0, rouverts: 79 },
-  audience: { total: 4999, ecart: 54, releve: '2026-11-30' },
+  audience: { total: 5343, ecart: 54, releve: '2026-11-30', tiktok: true, tiktokHorsEcart: true },
   support: { fils: 47 },
 }
 const oct = {
@@ -108,7 +108,7 @@ const oct = {
   argent: { ventes: [{ offre: 'Live Club', centimes: 649768, devise: 'EUR' }], rembourses: [{ centimes: 599, devise: 'EUR' }], paypalJusquau: '2026-11-21' },
   portes: { parrainages: 2, commissionsParrains: [{ centimes: 3960, devise: 'EUR' }], accesBroker: 7, commissionsBroker: [{ centimes: 40000, devise: 'EUR' }], depotsPerdus: 0, montantPerdu: [] },
   academie: { leconsTerminees: null, eleves: null, vendus: 1, rouverts: 85 },
-  audience: { total: 4945, ecart: 27, releve: '2026-10-26' },
+  audience: { total: 4923, ecart: null, releve: '2026-10-26', tiktok: false, tiktokHorsEcart: false },
   support: { fils: 84 },
 }
 
@@ -127,7 +127,9 @@ bloc('4. texte : sans tiret long ni demi-cadratin, une idee par ligne, ce mois (
   assert.ok(l.includes("- PayPal lu jusqu'au 21 novembre seulement (synchro une fois par semaine)."))
   assert.ok(l.includes('- Commissions broker dues : 1 824 € et 1 235 USD (octobre : 400 €)'), 'deux devises : pas d ecart invente')
   assert.ok(l.includes('- Dépôts perdus : 1, 591 € (octobre : 0)'))
-  assert.ok(l.includes('- Sur le mois : +54 (octobre : +27)'))
+  assert.ok(l.includes('- Sur le mois, hors TikTok (suivi depuis peu) : +54 (octobre : non mesuré)'))
+  assert.ok(l.includes('- Abonnés au 30 novembre : 5 343'))
+  assert.ok(l.includes('- 7 comptes : YouTube (Brice, Mélanie, Yes Indeed), Instagram, TikTok, Kit, Skool (fermé depuis le 08/11)'))
   // Lecons non suivies en octobre : « non mesuré », jamais 0 ni un ecart.
   assert.ok(l.includes('- Leçons terminées : 347 (octobre : non mesuré)'))
   assert.ok(l.includes('- Élèves qui en ont terminé une : 38 (octobre : non mesuré)'))
