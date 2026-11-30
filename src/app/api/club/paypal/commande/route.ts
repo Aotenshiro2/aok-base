@@ -41,6 +41,12 @@ import { messageErreur } from '@/lib/liveclub/pur'
  * 'partie_reservee_membres' { message }. Le module entier ('smt') : a tous.
  * Aucun code promo (BF26) sur PayPal.
  *
+ * 30/11/2026 (go de Brice) : la formation complete avec le pack coaching de
+ * 8 h, { offre: 'formation-coaching' } (offre formation-complete-coaching,
+ * 2 999 EUR en base, aucun defaut). Case de renonciation exigee. Vente
+ * publique : FORMATION_COACHING_PAYPAL_PUBLIC=1 ET pas avant le 01/12/2026 a
+ * 0 h, heure de Paris (ventePublique) ; l'essai admin a 1 EUR passe avant.
+ *
  * Corps : { offre?, email?, renonciation: true (Club et module), essai?: true }.
  * Bearer facultatif : connecte, le compte part en custom_id (u:<uuid>, lu dans
  * le jeton, jamais dans le corps) et l'email du corps est ignore ; sinon

@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import {
   aAchatClub, alerterEquipeClub, capturerCommandePayPal, configPayPal, envoyerEmailClub, envoyerEmailModele, ErreurPayPal,
-  lireCommandePayPal, offreEnBase, poserAccesClub, reservationCoaching,
+  lireCommandePayPal, offreEnBase, poserAccesClub, poserAchatRegroupe, reservationCoaching,
 } from '@/lib/academie/club-paypal'
 import {
   OFFRES_PAYPAL, estIdPayPal, etatCapture, lienModulePayPal, lireCommande, modeleEmailCoaching, modeleEmailModule, montantConforme,
-  noteAcces, texteAlerteCoaching, texteAlerteEnAttente, texteAlerteNonNote, type CommandeLue,
+  noteAcces, notePackRegroupe, referencePack, texteAlerteCoaching, texteAlerteEnAttente, texteAlerteNonNote, venteOuverteA,
+  type CommandeLue,
 } from '@/lib/academie/club-paypal-pur'
 import { emailConfirme } from '@/lib/academie/achat'
 import { roleAcademie } from '@/lib/academie/droits'
@@ -48,6 +49,16 @@ import { formaterEuros, prenomDe } from '@/lib/mails-achat-pur'
  * 15/11/2026, une partie vendue seule (reference_id module-smt-partie-1 ou
  * module-smt-partie-2) : meme chemin, l'acces pose sur l'offre de la partie
  * (elle n'ouvre que sa section), l'email au nom de la partie.
+ *
+ * 30/11/2026, la formation complete avec le pack coaching de 8 h (reference_id
+ * formation-coaching-8h, offre formation-complete-coaching, 2 999 EUR en base) :
+ * une seule ecriture pose l'acces sur formation-complete (a l'identique d'un
+ * achat du Club : reference = commande, montant, renonciation, paiement) et le
+ * pack sur coaching-8h (reference <commande>-COACHING, sans montant ni
+ * paiement : le chiffre d'affaires n'est compte qu'une fois). Puis l'email du
+ * Club, l'email du coaching (variante sans montant) et l'alerte du coaching
+ * (avecFormation). Une commande publique creee avant l'ouverture
+ * (OUVERTURE_FORMATION_COACHING) n'est pas capturee : 403 'ferme'.
  *
  * Corps : { order_id }, Bearer facultatif (seulement pour compte_lie).
  * 200 { ok, etat: 'ouvert', email, compte_lie, offre } | { ok, etat: 'en_attente', offre }
@@ -150,6 +161,13 @@ export async function POST(req: NextRequest) {
   // 3. La capture, si elle n'est pas deja faite.
   let captureeIci = false
   const avant = etatCapture(lu.commande)
+  // (30/11/2026) Une offre datee (la formation avec le coaching, 01/12/2026 a 0 h) : une commande publique creee
+  // avant l'ouverture (dans le navigateur, avec le seul client id) n'est pas capturee, rien n'est encaisse. L'essai
+  // admin passe avant (verifie plus haut).
+  if (avant === 'a_capturer' && !lu.commande.essai && !venteOuverteA(offre, lu.commande.creeLe ?? new Date())) {
+    console.warn(`[club/paypal/capturer] commande ${lu.commande.orderId} offre=${offre.cle} creee avant l'ouverture de la vente, non capturee`)
+    return refus('ferme', 403)
+  }
   if (avant === 'a_capturer') {
     try {
       const apres = lireCommande(await capturerCommandePayPal(config, lu.commande.orderId, offre.cle))
@@ -204,17 +222,25 @@ export async function POST(req: NextRequest) {
       await alerterEquipeClub(texteAlerteNonNote({ orderId: c.orderId, captureId, centimes: centimesPayes, essai: c.essai, email, offre: offre.cle }))
     }
   }
-  let r: { offreConnue: boolean; cree: boolean }
+  let r: { offreConnue: boolean; cree: boolean; creePack?: boolean }
   try {
-    r = await poserAccesClub({
-      userId, email, orderId: c.orderId, montantEur, captureId, slug: offre.slug,
+    const commun = {
+      userId, email, orderId: c.orderId, montantEur, captureId,
       // La case cochee avant la commande (Club) ; le coaching n'en a pas.
       renonciationLe: offre.renonciation ? c.creeLe ?? new Date() : null,
       note: noteAcces({
         orderId: c.orderId, captureId, centimes: centimesPayes, essai: c.essai,
         renonciationLe: c.creeLe, payeurEmail: c.payeurEmail, email, offre: offre.cle, tarif,
       }),
-    })
+    }
+    // (30/11/2026) La formation avec le coaching : l'acces sur formation-complete (a l'identique d'un achat du Club,
+    // montant compris) et le pack sur coaching-8h (sans montant), en une ecriture. Sinon : une ligne sur l'offre.
+    r = offre.regroupe
+      ? await poserAchatRegroupe({
+        ...commun, acces: offre.regroupe.acces, pack: offre.regroupe.pack, referencePack: referencePack(c.orderId),
+        notePack: notePackRegroupe({ orderId: c.orderId, captureId, centimes: centimesPayes, essai: c.essai, offre: offre.cle }),
+      })
+      : await poserAccesClub({ ...commun, slug: offre.slug })
   } catch (err) {
     console.warn(`[club/paypal/capturer] PAYE mais achat NON note commande=${c.orderId} offre=${offre.cle} : ${messageErreur(err)}`)
     await nonNote()
@@ -226,13 +252,18 @@ export async function POST(req: NextRequest) {
     return refus('indisponible', 503)
   }
 
-  if (r.cree && offre.cle === 'club') {
-    console.info(`[club/paypal/capturer] acces pose commande=${c.orderId} compte=${userId ? tronquer(userId) : 'email'} ${montantEur} EUR${c.essai ? ' essai' : ''}`)
+  // Le Club, ou la formation de l'offre regroupee : l'email d'acces du Club, mot pour mot (montant paye compris).
+  // null : pas envoye ici (rien de cree, ou une autre offre) ; false : l'envoi a echoue ou pas d'email.
+  let emailClubEnvoye: boolean | null = null
+  if (r.cree && (offre.cle === 'club' || offre.regroupe)) {
+    emailClubEnvoye = false
+    console.info(`[club/paypal/capturer] acces pose offre=${offre.cle} commande=${c.orderId} compte=${userId ? tronquer(userId) : 'email'} ${montantEur} EUR${c.essai ? ' essai' : ''}`)
     if (email) {
       const envoi = await envoyerEmailClub(email, c.essai, {
         montant: formaterEuros(centimesPayes),
         prenom: prenomDe(c.payeurPrenom),
       })
+      emailClubEnvoye = envoi.ok
       if (!envoi.ok) console.warn(`[club/paypal/capturer] email d'acces NON envoye commande=${c.orderId} : ${envoi.erreur}`)
     } else {
       console.warn(`[club/paypal/capturer] acces pose sans email confirme (compte=${userId ? tronquer(userId) : '?'}) : pas d'email d'acces`)
@@ -253,26 +284,33 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if (r.cree && offre.cle === 'coaching') {
-    console.info(`[club/paypal/capturer] coaching note commande=${c.orderId} compte=${userId ? tronquer(userId) : 'email'} ${montantEur} EUR${c.essai ? ' essai' : ''}`)
+  // Le coaching seul (r.cree), ou le pack de l'offre regroupee (r.creePack) : l'email du coaching, puis l'alerte.
+  const coachingNote = offre.regroupe ? r.creePack === true : r.cree && offre.cle === 'coaching'
+  if (coachingNote) {
+    console.info(`[club/paypal/capturer] coaching note offre=${offre.cle} commande=${c.orderId} compte=${userId ? tronquer(userId) : 'email'} ${montantEur} EUR${c.essai ? ' essai' : ''}`)
     const reservation = reservationCoaching()
     let emailEnvoye = false
     if (email) {
+      // Regroupee : le montant est deja dit par l'email de la formation ; celui du coaching prend sa variante
+      // validee sans montant (« votre paiement est bien recu »), pour ne pas laisser croire a un second paiement.
       const envoi = await envoyerEmailModele(email, modeleEmailCoaching({
-        email, essai: c.essai, montant: formaterEuros(centimesPayes), prenom: prenomDe(c.payeurPrenom), reservation,
+        email, essai: c.essai, montant: offre.regroupe ? null : formaterEuros(centimesPayes), prenom: prenomDe(c.payeurPrenom), reservation,
       }))
       emailEnvoye = envoi.ok
       if (!envoi.ok) console.warn(`[club/paypal/capturer] email du coaching NON envoye commande=${c.orderId} : ${envoi.erreur}`)
     } else {
       console.warn(`[club/paypal/capturer] coaching note sans email confirme (compte=${userId ? tronquer(userId) : '?'}) : pas d'email`)
     }
-    let membreClub: boolean | null = null
-    try { membreClub = await aAchatClub({ userId, email }) } catch (err) {
-      console.warn(`[club/paypal/capturer] achat du Club non verifie : ${messageErreur(err)}`)
+    let membreClub: boolean | null = offre.regroupe ? true : null
+    if (!offre.regroupe) {
+      try { membreClub = await aAchatClub({ userId, email }) } catch (err) {
+        console.warn(`[club/paypal/capturer] achat du Club non verifie : ${messageErreur(err)}`)
+      }
     }
     await alerterEquipeClub(texteAlerteCoaching({
       orderId: c.orderId, captureId, centimes: centimesPayes, essai: c.essai, email, payeurEmail: c.payeurEmail,
-      membreClub, emailEnvoye, reservation,
+      membreClub, emailEnvoye: emailEnvoye && (!offre.regroupe || emailClubEnvoye !== false), reservation,
+      avecFormation: !!offre.regroupe,
     }))
   }
 

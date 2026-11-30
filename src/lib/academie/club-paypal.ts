@@ -21,6 +21,12 @@
 //   SMT_PARTIE_1_PAYPAL_PUBLIC=1, SMT_PARTIE_2_PAYPAL_PUBLIC=1  la meme chose
 //                          pour chaque partie de Smart Money Technique vendue
 //                          seule (15/11/2026), une variable par partie.
+//   FORMATION_COACHING_PAYPAL_PUBLIC=1  la meme chose pour la formation complete
+//                          avec le pack coaching de 8 h (30/11/2026, 2 999 EUR).
+//                          En plus de la variable, la vente publique ne s'ouvre
+//                          pas avant le 01/12/2026 a 0 h, heure de Paris
+//                          (OUVERTURE_FORMATION_COACHING) : la poser a l'avance
+//                          suffit. L'essai admin a 1 EUR passe avant.
 //   COACHING_RESERVATION_URL  lien https de reservation des seances, mis dans
 //                          l'email du coaching. Absente : « Brice vous contacte
 //                          sous 48 h » (aucun lien propre au coaching le 08/11).
@@ -36,11 +42,11 @@ import { Resend } from 'resend'
 import { prisma } from '@/lib/db'
 import { oublierDroitsDuCompte } from '@/lib/trouver-cours'
 import {
-  OFFRE_CLUB, URL_RESERVATION_COACHING, corpsCommande, htmlEmailClub, issuePayPal, lienReservation, modeleEmailClub,
-  requeteCapture, texteEmailClub,
+  OFFRES_PAYPAL, OFFRE_CLUB, URL_RESERVATION_COACHING, corpsCommande, htmlEmailClub, issuePayPal, lienReservation, modeleEmailClub,
+  requeteCapture, texteEmailClub, ventePubliqueDe,
   type CleOffre, type ModeleEmailClub, type OffrePayPal, type Titulaire,
 } from './club-paypal-pur'
-import { SQL_COMPTES_DE_EMAIL, SQL_MEMBRE_OFFRE, SQL_POSER_ACHAT_PAYPAL, SQL_PRIX_OFFRE } from './requetes'
+import { SQL_COMPTES_DE_EMAIL, SQL_MEMBRE_OFFRE, SQL_POSER_ACHAT_PAYPAL, SQL_POSER_ACHAT_PAYPAL_REGROUPE, SQL_PRIX_OFFRE } from './requetes'
 
 const DELAI_MS = 15_000
 
@@ -62,7 +68,12 @@ export const ventePubliqueClub = () => process.env.CLUB_PAYPAL_PUBLIC?.trim() ==
  * Technique, SMT_PARTIE_1_PAYPAL_PUBLIC et SMT_PARTIE_2_PAYPAL_PUBLIC pour
  * chacune de ses parties. Une variable par offre, fermee par defaut.
  */
-export function ventePublique(offre: CleOffre): boolean {
+export function ventePublique(offre: CleOffre, maintenant: Date = new Date()): boolean {
+  // (30/11/2026) La formation avec le coaching : sa variable ET sa date d'ouverture (01/12/2026 a 0 h, Paris).
+  // La variable se pose a l'avance : la vente s'ouvre seule a l'heure, sans redeploiement.
+  if (offre === 'formation-coaching') {
+    return ventePubliqueDe(OFFRES_PAYPAL[offre], process.env.FORMATION_COACHING_PAYPAL_PUBLIC, maintenant)
+  }
   if (offre === 'coaching') return process.env.COACHING_PAYPAL_PUBLIC?.trim() === '1'
   if (offre === 'smt') return process.env.SMT_PAYPAL_PUBLIC?.trim() === '1'
   if (offre === 'smt-partie-1') return process.env.SMT_PARTIE_1_PAYPAL_PUBLIC?.trim() === '1'
@@ -212,6 +223,29 @@ export async function poserAccesClub(p: {
   const cree = !!l && l.cree > 0
   if (cree) await oublierDroitsGardes(p.userId, p.email)
   return { offreConnue, cree }
+}
+
+/**
+ * (30/11/2026) L'achat d'une offre regroupee (formation complete + pack
+ * coaching de 8 h) : les deux lignes academie_acces en une ecriture
+ * (SQL_POSER_ACHAT_PAYPAL_REGROUPE). L'acces porte la reference de la
+ * commande, le montant et le paiement ; le pack porte la reference suffixee,
+ * sans montant. cree : la ligne de l'acces vient d'etre posee (email de la
+ * formation) ; creePack : celle du pack (email du coaching et alerte).
+ */
+export async function poserAchatRegroupe(p: {
+  userId: string | null; email: string | null; orderId: string; montantEur: number; renonciationLe: Date | null
+  note: string; captureId: string; acces: string; pack: string; referencePack: string; notePack: string
+}): Promise<{ offreConnue: boolean; cree: boolean; creePack: boolean }> {
+  const l = (await prisma.$queryRawUnsafe<{ offre_connue: number; cree: number; cree_pack: number }[]>(
+    SQL_POSER_ACHAT_PAYPAL_REGROUPE, p.userId, p.email, p.acces, p.orderId, p.montantEur, p.renonciationLe, p.note,
+    `paypal:${p.captureId}`, p.pack, p.referencePack, p.notePack,
+  ))[0]
+  const offreConnue = !!l && l.offre_connue > 0
+  const cree = !!l && l.cree > 0
+  const creePack = !!l && l.cree_pack > 0
+  if (cree || creePack) await oublierDroitsGardes(p.userId, p.email)
+  return { offreConnue, cree, creePack }
 }
 
 /** Vide le cache des droits des bots (trouver-cours.ts) pour le compte et les comptes de l'email. */

@@ -191,7 +191,9 @@ bloc('routes : la case exigee a la commande, l email du module a la capture, pas
   assert.match(commande, /if \(offre\.renonciation && corps\.renonciation !== true\) return refus\('renonciation', 400\)/)
   assert.match(commande, /if \(!essai \|\| offre\.prixDefautEur === null\)/, 'offre sans defaut : la base est lue, essai compris')
   const capture = lire('../src/app/api/club/paypal/capturer/route.ts')
-  assert.match(capture, /if \(r\.cree && offre\.cle === 'club'\) \{/, 'le mail du Club pour le Club seulement')
+  // (30/11/2026) Le Club, ou la formation de l'offre regroupee (formation + coaching) : jamais un module.
+  assert.match(capture, /if \(r\.cree && \(offre\.cle === 'club' \|\| offre\.regroupe\)\) \{/, 'le mail du Club pour le Club seulement')
+  assert.equal(Object.values(OFFRES_PAYPAL).some(o => o.module && o.regroupe), false, 'aucun module regroupe')
   assert.match(capture, /if \(r\.cree && offre\.module\) \{[\s\S]*?modeleEmailModule\(\{[\s\S]*?titre: offre\.module\.titre, lien: lienModulePayPal\(offre\.module\.slug\)/)
   assert.match(capture, /renonciationLe: offre\.renonciation \? c\.creeLe \?\? new Date\(\) : null/)
   assert.match(capture, /slug: offre\.slug/, 'l acces est pose sur l offre de la commande')
