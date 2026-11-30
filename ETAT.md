@@ -23,7 +23,10 @@ est le PRODUIT, le Journal d'etudes. Feuille de route : ROADMAP.md, chantier : t
 - Branche des worktrees : beaucoup de branches locales sans origin (journal-versions, journal-police : contenu
   deja sur master, a nettoyer sur accord). Checkout principal apps/journal-d-etude : master en retard de 205.
 
-## JOURNAL 0.3 A 0.9 : PREMIERS PAS (28-30/11/2026, Brice « Tu es libre d'avancer sur plusieurs versions de notre roadmap » ; branche journal-friction ; NON en ligne)
+## JOURNAL 0.2 FRICTION ET 0.3 A 0.9 : EN LIGNE LE 30/11/2026 (go de Brice « Oui, en ligne » ; fusion 0043c2c poussee sur master, migration versee au master du workspace bc6126e)
+- Page de validation pour Brice (sept points, verdict d'un clic, retours en base de l'artefact) : https://claude.ai/artifact/6gFnZujBMJVqAyJfCZLdez . Lire ses retours (collection « retours ») avant tout correctif.
+
+## JOURNAL 0.3 A 0.9 : PREMIERS PAS (28-30/11/2026, Brice « Tu es libre d'avancer sur plusieurs versions de notre roadmap » ; branche journal-friction)
 - Plan par version dans ROADMAP.md (« Plan des versions 0.3 a 0.9 »). Les ecrans existent tous : le travail est de les relier.
 - Fait, sans migration :
   - 0.3 : concepts de la note sur la carte de relecture (/review).
