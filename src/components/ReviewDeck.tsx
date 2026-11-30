@@ -20,6 +20,8 @@ export type ReviewNote = {
   verdicts: AnnotationData[]
   /** `fiche` : le lien vers la fiche du trade (brief J2), null sans prix ni trade du broker. */
   trades: { id: string; outcome: string | null; startedAt: number | null; fiche?: string | null }[]
+  /** 0.3 : les concepts reliés à la note, chacun ouvre sa page d'étude. */
+  concepts?: { id: string; name: string }[]
 }
 
 // Une note de cours pas encore triée : on rappelle à l'élève de faire ce travail.
@@ -209,6 +211,19 @@ function RelectureCard({ item, onRead, onRemind, onSkip, onJudged, onRework }: {
           <ExternalLink size={14} />
         </Link>
       </div>
+
+      {/* 0.3 : les concepts de la note, un clic ouvre l'étude du concept */}
+      {item.concepts && item.concepts.length > 0 && (
+        <div className="flex items-center gap-1.5 flex-wrap px-4 sm:px-5 py-2" style={{ borderBottom: '1px solid var(--float-border)' }}>
+          <span className="text-[11px]" style={{ color: 'var(--node-meta)' }}>Concepts :</span>
+          {item.concepts.map(c => (
+            <Link key={c.id} href={`/concepts/${c.id}`} className="text-[11px] px-2 py-0.5 rounded-full"
+              style={{ border: '1px solid var(--node-border)', color: 'var(--node-title)' }}>
+              {c.name}
+            </Link>
+          ))}
+        </div>
+      )}
 
       {/* 0.1.7 — variante C du labo `/labo-relecture`, choisie par Brice le
           31/08. Au bureau : le document à gauche, le re-jugement dans sa propre

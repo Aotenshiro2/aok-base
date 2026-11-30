@@ -26,6 +26,7 @@ type CanvasWithNote = {
   note: {
     id: string; title: string | null; favicon: string | null; trades: unknown
     messages: unknown[]; annotations: unknown[]
+    tags?: { tag: { id: string; name: string } }[]
   } | null
 }
 // Les ids des trades d'une note (Note.trades en JSON), pour savoir lesquels un trade du broker porte.
@@ -49,6 +50,7 @@ function buildItem(c: CanvasWithNote, lies: Set<string>): ReviewNote {
     messages: note.messages as unknown as MessageData[],
     verdicts: anns,
     trades: tradesRaw.map(t => ({ id: t.id, outcome: t.outcome ?? null, startedAt: t.startedAt ?? null, fiche: ficheDuBadge(t.id, t.prix, lies.has(t.id)) })),
+    concepts: (note.tags ?? []).map(nt => nt.tag).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
   }
 }
 
@@ -56,6 +58,8 @@ const noteSelect = {
   id: true, title: true, favicon: true, trades: true,
   messages: { orderBy: { order: 'asc' as const } },
   annotations: true, // toutes (relues incluses) — pour VOIR les trades notés en contexte
+  // 0.3 : les concepts de la note, pour passer de la relecture à l'étude du concept
+  tags: { select: { tag: { select: { id: true, name: true } } } },
 }
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ note?: string }> }) {

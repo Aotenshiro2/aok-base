@@ -84,6 +84,21 @@ une version mineure ; patch = une tâche finie et visible à l'écran).
 
 ---
 
+## 🧱 Premiers pas 0.3 à 0.9 (28-30/11/2026, branche journal-friction, non en ligne)
+Plan et état par version : `ROADMAP.md`, section « Plan des versions 0.3 à 0.9 ».
+- [x] 0.3 concepts de la note sur la carte de relecture
+- [x] 0.5 moments émotionnels C/D → fiche pattern en un clic
+- [x] 0.6 chantier A/B/C en tête du Rituel
+- [x] 0.7 notes du même jour sous chaque séance
+- [x] 0.9 accueil aligné sur les trois temps du guide
+- [ ] 0.3 retirer les relectures orphelines
+- [ ] 0.4 R, jours, heures dans /analytics (règle des 10 occurrences)
+- [ ] 0.7 cooldown qui reprend les C/D du jour
+- [ ] 0.8 supprimer /market (go de Brice)
+- [ ] 0.9 checklist de secrets (Brice)
+
+---
+
 ## 🔨 CHANTIER EN COURS — 0.2 « Observer les concepts » (ouvert le 31/08/2026)
 
 Plan complet et mesures : **`SPEC-second-cerveau.md` §7 à §11**. Le 0.1 est clos.

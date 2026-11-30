@@ -89,11 +89,12 @@ export default function OnboardingOverlay({ show }: OnboardingOverlayProps) {
     {
       Icon: Compass,
       tint: '#a78bfa',
-      title: 'Trois chemins, à ton rythme',
-      body: 'Apprendre (ancrer la connaissance), trouver ton edge (juger et analyser), et le mental game (ta psychologie). Rien à faire dans l’ordre — le parcours détaillé reste à un clic.',
+      // 0.9 : aligné sur les trois temps du guide (src/lib/guide-journal.ts), 30/11/2026
+      title: 'Trois temps : noter, étudier, vérifier',
+      body: 'Tu notes pendant la séance. Ici, tu réorganises ta note, tu juges tes trades A, B ou C, puis tu la relis. Enfin, tu importes l’export de ton broker pour comparer le prévu à l’effectif. Le guide te montre les neuf étapes, une par une.',
       action: (
         <button onClick={() => router.push('/guide')} style={pillButton('#a78bfa')}>
-          Voir le parcours complet
+          Voir le guide pas à pas
         </button>
       ),
     },

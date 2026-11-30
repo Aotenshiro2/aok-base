@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Trash2, Shield, ChevronDown, Compass } from 'lucide-react'
+import Link from 'next/link'
+import { Plus, Trash2, Shield, ChevronDown, Compass, AlertTriangle } from 'lucide-react'
 
 export type PatternData = {
   id: string
@@ -122,9 +123,79 @@ function PatternCard({ p, onDelete }: { p: PatternData; onDelete: () => void }) 
   )
 }
 
-export default function PatternBoard({ initial }: { initial: PatternData[] }) {
+export type MomentEmotionnel = {
+  id: string
+  grade: string
+  phrase: string
+  date: string
+  noteId: string | null
+  noteTitre: string | null
+}
+
+// 0.5 : ses trades jugés C/D pour une cause émotionnelle. C'est la matière d'une fiche :
+// un clic en fait une fiche dont le déclencheur est sa propre phrase.
+function MomentsACartographier({ moments, onCreer, creating }: { moments: MomentEmotionnel[]; onCreer: (m: MomentEmotionnel) => void; creating: boolean }) {
+  const [open, setOpen] = useState(true)
+  if (moments.length === 0) return null
+  return (
+    <div className="rounded-2xl mb-5" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
+      <button onClick={() => setOpen(o => !o)} className="w-full flex items-center gap-2 px-4 py-3 text-left">
+        <AlertTriangle size={14} style={{ color: '#f59e0b' }} />
+        <span className="text-sm font-semibold flex-1" style={{ color: 'var(--node-title)' }}>
+          Tes moments à cartographier ({moments.length})
+        </span>
+        <ChevronDown size={15} style={{ color: 'var(--node-meta)', transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 0.2s' }} />
+      </button>
+      {open && (
+        <div className="px-4 pb-3">
+          <p className="text-xs mb-2.5" style={{ color: 'var(--node-meta)' }}>
+            Tes trades notés C ou D pour une cause émotionnelle, avec ta phrase. Un moment qui revient mérite sa fiche.
+          </p>
+          <div className="space-y-2">
+            {moments.map(m => (
+              <div key={m.id} className="rounded-xl px-3 py-2" style={{ background: 'var(--canvas-bg)', border: '1px solid var(--node-border)' }}>
+                <div className="flex items-center gap-2 mb-0.5">
+                  <span className="text-[10px] font-bold px-1.5 rounded" style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444' }}>{m.grade}</span>
+                  <span className="text-[11px]" style={{ color: 'var(--node-meta)' }}>
+                    {new Date(m.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+                  </span>
+                  {m.noteId && (
+                    <Link href={`/notes/${m.noteId}`} className="text-[11px] underline truncate" style={{ color: 'var(--node-meta)' }}>
+                      {m.noteTitre?.trim() || 'Ouvrir la note'}
+                    </Link>
+                  )}
+                  <span className="flex-1" />
+                  <button onClick={() => onCreer(m)} disabled={creating}
+                    className="text-[11px] font-medium px-2 py-0.5 rounded-md shrink-0 disabled:opacity-50"
+                    style={{ color: '#3b82f6', border: '1px solid rgba(59,130,246,0.35)' }}>
+                    En faire une fiche
+                  </button>
+                </div>
+                <p className="text-[13px]" style={{ color: 'var(--node-title)' }}>{m.phrase}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function PatternBoard({ initial, moments = [] }: { initial: PatternData[]; moments?: MomentEmotionnel[] }) {
   const [patterns, setPatterns] = useState<PatternData[]>(initial)
   const [creating, setCreating] = useState(false)
+
+  const creerDepuis = async (m: MomentEmotionnel) => {
+    if (creating) return
+    setCreating(true)
+    try {
+      const res = await fetch('/api/patterns', { method: 'POST' })
+      if (!res.ok) return
+      const p: PatternData = await res.json()
+      await patch(p.id, 'trigger', m.phrase)
+      setPatterns(prev => [{ ...p, trigger: m.phrase }, ...prev])
+    } finally { setCreating(false) }
+  }
 
   const create = async () => {
     if (creating) return
@@ -154,6 +225,8 @@ export default function PatternBoard({ initial }: { initial: PatternData[] }) {
             Une fiche par problème récurrent (tilt, FOMO, revenge…). Cartographie l&apos;escalade — du <span style={{ color: '#3b82f6' }}>déclencheur</span> à <span style={{ color: '#dc2626' }}>l&apos;erreur</span>. Relis-les à ton warmup. <span className="italic">Le déclencheur est le détonateur ; la vraie faille est la bombe.</span>
           </p>
         </div>
+
+        <MomentsACartographier moments={moments} onCreer={creerDepuis} creating={creating} />
 
         <button
           onClick={create}

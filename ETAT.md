@@ -23,6 +23,18 @@ est le PRODUIT, le Journal d'etudes. Feuille de route : ROADMAP.md, chantier : t
 - Branche des worktrees : beaucoup de branches locales sans origin (journal-versions, journal-police : contenu
   deja sur master, a nettoyer sur accord). Checkout principal apps/journal-d-etude : master en retard de 205.
 
+## JOURNAL 0.3 A 0.9 : PREMIERS PAS (28-30/11/2026, Brice « Tu es libre d'avancer sur plusieurs versions de notre roadmap » ; branche journal-friction ; NON en ligne)
+- Plan par version dans ROADMAP.md (« Plan des versions 0.3 a 0.9 »). Les ecrans existent tous : le travail est de les relier.
+- Fait, sans migration :
+  - 0.3 : concepts de la note sur la carte de relecture (/review).
+  - 0.5 : « Tes moments a cartographier » sur /patterns, C/D de cause emotionnelle, un clic en fait une fiche.
+  - 0.6 : chantier du moment de la carte A/B/C en tete du Rituel.
+  - 0.7 : notes du meme jour sous chaque seance du Rituel.
+  - 0.9 : dernier ecran de l'accueil aligne sur les trois temps du guide.
+- Commits 6331687 (28/11, 0.6 et 0.7) puis celui du 30/11. Verif 30/11 : tsc, eslint, verifier-friction (12 blocs), next build OK.
+- Non teste avec une session membre. En attente de Brice : mise en ligne de la branche, suppression de /market, checklist de secrets (Railway).
+- Suite : relectures orphelines (0.3), section R / jours / heures dans /analytics (0.4), cooldown qui reprend les C/D du jour (0.7).
+
 ## JOURNAL 0.2 : COUCHE FRICTION ET LOT 3 (28/11/2026, Yume Orchestre, « Le journal. Pareil, il a la roadmap, on peut avancer dessus » ; branche journal-friction depuis origin/master 6ca2701, + branche journal-friction du workspace pour la migration ; NON en ligne)
 
 - Friction (SPEC §11.8, sans IA) : src/lib/concepts/friction-pur.ts. Page concept : « Ou tu butes » = SES notations
