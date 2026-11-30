@@ -27,6 +27,7 @@ import { alerterBriceSecurite } from '@/lib/securite/alerte'
 import { controlerActionRepartition, repartitionPourAgent } from '@/lib/repartition/serveur'
 import { fichePersonnePourAgent, resoudrePersonnePourEffacement, resoudrePersonnePourSupport } from '@/lib/fiche-personne'
 import { rapprocherListePourAgent } from '@/lib/rapprochement-liste'
+import { codeDuMembrePourAgent, entreesParCodePourAgent } from '@/lib/qui-entre-agent'
 import { lireEntreeListe, MAX_TABLEAU } from '@/lib/rapprochement-liste-pur'
 import {
   compterLignes, composerLu, ligneJournalTraces, resumerParametres, separerLectureImage,
@@ -126,6 +127,9 @@ Les tables et vues du cockpit (schéma public, PostgreSQL) :
 - cockpit_liveclub_tarifs_reserves : reserve_id, qui, email, telegram_id, produit_id, price_id, tarif_cree (vrai = tarif créé pour cette personne), montant (euros), devise, recurrence (month|year), lien_id, lien_url (son lien de paiement personnel, email prérempli), cree_par, cree_le, paye_le (null = en attente de paiement), abonnement_id, retire_le, retire_par, note. Les TARIFS RÉSERVÉS : un prix PERSONNEL ouvert à UNE personne, celle de cet email, et à personne d'autre. Active = retire_le is null. Une ligne ne dit RIEN du prix d'une autre personne, même si le nom du produit évoque un groupe (« Live Club ETM », « élève », « symbolique ») : sans réservation à son email, quelqu'un d'autre paie le prix public.
 - cockpit_liveclub_parrains (05/11) : code_id, code (le code promo tel que saisi, comparé sans la casse : upper(code)), parrain (son prénom ou son nom), parrain_pseudo (sans @), parrain_telegram_id, parrain_email, taux_pct (20 : % du premier paiement du filleul), taux_palier_pct (30), palier (10 : le taux du palier à partir du 11e filleul), depuis (date : un paiement d'avant ne compte pas), actif (bool), pose_par, pose_le, maj_par, maj_le, note. LES CODES DE PARRAINAGE du Live Club : quel code promo appartient à quel membre. Un parrain peut avoir plusieurs codes : compte ses filleuls par parrain_telegram_id ou parrain_pseudo, pas par code seul.
 - cockpit_liveclub_filleuls (05/11) : filleul_id, code_id (joins cockpit_liveclub_parrains), code, abonnement_id (sub_..., le filleul : cockpit_abonnements.abonnement_id = 'stripe:' || abonnement_id, puis membre_id vers cockpit_membres_etat pour son nom), client_stripe, facture_id, prenom (null = « un nouveau membre »), paye_le, montant_paye (euros, ce qu'il a réellement payé), devise, rang (n-ième filleul de ce parrain), taux_pct (appliqué, figé), commission (euros, figée ; 0 si annulée), commission_initiale (avant l'annulation), mois (AAAA-MM : à verser à la fin de ce mois), statut (a_verser = pas encore dans une dépense | declaree = dans la dépense depense_id de cockpit_depenses | versee | annulee = premier paiement remboursé, annulee_le, annulee_raison), depense_id, versee_le, notification (parrain = prévenu en privé par le bot ; equipe = phrase envoyée à Brice et Mélanie ici ; a_reprendre ; incertain), notifie_le, source (webhook|passage), cree_le. UNE ligne par abonnement filleul, notée au premier paiement. Table absente = migration pas encore appliquée : aucun parrainage n'est encore noté.
+- cockpit_entrees (vue, 30/11) : une ligne par ENTRÉE d'un membre. entree_id, porte_type (parrain = code de parrain | partenaire = dépôt broker ou affiliation | code = code promo sans parrain | aucun = abonnement sans code), porte (le code en majuscules, ou le partenaire_id), porte_nom, nature, membre_id, prenom, nom_membre, telegram, telegram_id, le (date d'entrée), montant, montant_perdu, devise, statut, perdue (vrai = dépôt perdu : hors totaux), commission_due, commission_versee, commission_perdue, devise_commission, statut_commission, dans_liveclub, sorti_le, amene_par, commission_id, acces_id, compte. Préfère les outils code_du_membre et entrees_par_code.
+- cockpit_portes_entree (vue, 30/11) : une ligne par porte (chaque code de parrain, même sans entrée, et chaque partenaire). porte_type, porte, porte_nom, porteur, depuis, membres, entrees, perdues, encore_dedans, premiere_entree, derniere_entree, dernier_prenom, paye, commission_due, commission_versee, commission_perdue, paye_perdu (jsonb par devise, ex. {"EUR": 673.2}), amene_par_a_renseigner.
+- cockpit_membre_porte (vue, 30/11) : une ligne par personne (fiche cockpit_membres, ou dépôt sans fiche : personne_id 'com:<commission_id>'). personne_id, membre_id, acces_id, prenom, nom, telegram, emails, entrees, codes_parrain, codes_promo, partenaires, amene_par, porte_type (parrain|partenaire|code|aucun|sans_paiement), dans_liveclub.
 - cockpit_demandes : demande_id, cree_le, auteur (libellé du compte Telegram de l'équipe, ou 'cockpit:<uuid>' depuis la fenêtre du cockpit), source (agent_cockpit|agent_telegram), texte (la demande reformulée), citation (telle qu'écrite), statut (nouvelle|au_picker|faite|refusee), traite_le, note. Les demandes de l'équipe que tu as notées faute d'outil (noter_demande). En attente = statut 'nouvelle'.
 - cockpit_decoupages : id, auteur (uuid), auteur_label (Brice, Melanie, Adil...), titre (de quoi on veut parler), phrase (l'idée en une phrase), usage (savoir|production), parent_idee (la plus grande idée au-dessus, facultative), noeuds (jsonb, tableau plat des pièces : id, parent (null = directement sous la ligne), ordre, texte, marque (v = vécu, b = cas de banque-contenus, i = idées du moment, m = thèse sans cas, q = trou à questionner, fait, a_faire, null = pas encore adossé), source, question, mure (bool, tient en une phrase)), guide (jsonb, état du mode guidé), cree_le, maj_le, retire_le, retire_par. Les sujets et productions DÉCOUPÉS dans l'onglet Création (méthode 5 x 5) : la ligne est l'aïeul, ses pièces sont dans noeuds, la numérotation (1.5.2) se calcule par ordre parmi les frères. Actif = retire_le is null. Pour « qu'est-ce que j'ai déjà découpé sur X » : titre, phrase ou parent_idee ILIKE, et jsonb_array_elements(noeuds)->>'texte' ILIKE.
 - cockpit_inspirations : id (B-M-01, M-T-14...), personne (brice|mel), axe (mindset|technique), role (forme = texte écrit publié, modèle de voix ; matiere = live, vidéo, coaching, PDF), format (lettre A à AH), format_cible, objectifs (text[]), canal, canal_registre, date_pub (texte, parfois partielle), source, texte (verbatim), image, declencheur, pourquoi, refus, reactions, concepts (text[]), extra (jsonb). La base d'inspirations de posts, miroir des JSONL (npm run pousser:inspirations). Lecture seule.
@@ -138,7 +142,7 @@ Les tables et vues du cockpit (schéma public, PostgreSQL) :
 LA RÉPARTITION BRICE / MÉLANIE (six tables, 08/10, voir plus bas) :
 - cockpit_partenaires : partenaire_id (le nom en minuscules sans espace ni accent, ex. raisefx), nom, nature (broker|affiliation), note. Les brokers et partenaires qui versent des commissions.
 - cockpit_partenaire_taux : taux_id, partenaire_id, a_partir_du (date), taux_pct (% du dépôt ou de la vente) OU montant_fixe (par client, dans la colonne devise, EUR|USD), note, pose_le. DATÉS et jamais modifiés : le taux en vigueur à une date = a_partir_du le plus récent avant ou ce jour-là (à égalité, pose_le le plus récent).
-- cockpit_commissions : commission_id, partenaire_id, nature (depot|affiliation), acces_id (l'accès broker : joins cockpit_liveclub_acces pour l'email), email (seulement quand il n'y a pas d'accès), client, le (jour du dépôt), montant_base (le dépôt), taux_pct ou montant_fixe (FIGÉS à l'inscription), commission_attendue, devise (EUR|USD : celle de montant_base, montant_fixe et commission_attendue, jamais convertie), lots_faits_le, statut (attendue|recue|perdue), montant_recu (TOUJOURS en euros : ce qui est arrivé sur le compte), recue_le, encaisse_par (mel|brice), note. Une attendue GLISSE de mois en mois tant qu'elle n'est pas payée ; une reçue compte dans le mois de recue_le.
+- cockpit_commissions : commission_id, partenaire_id, nature (depot|affiliation), amene_par (30/11 : qui a amené le membre de ce dépôt, tel que dit par Brice ou Mel, null = à renseigner, jamais déduit),acces_id (l'accès broker : joins cockpit_liveclub_acces pour l'email), email (seulement quand il n'y a pas d'accès), client, le (jour du dépôt), montant_base (le dépôt), taux_pct ou montant_fixe (FIGÉS à l'inscription), commission_attendue, devise (EUR|USD : celle de montant_base, montant_fixe et commission_attendue, jamais convertie), lots_faits_le, statut (attendue|recue|perdue), montant_recu (TOUJOURS en euros : ce qui est arrivé sur le compte), recue_le, encaisse_par (mel|brice), note. Une attendue GLISSE de mois en mois tant qu'elle n'est pas payée ; une reçue compte dans le mois de recue_le.
 - cockpit_intervenants : part_id, intervenant, offre_id (de cockpit_offres), montant_par_unite (euros par live), unite (live), a_partir_du, note. Le TARIF PAR LIVE d'un intervenant sur un produit, DATÉ comme les taux (une ligne par changement).
 - cockpit_depenses : depense_id, libelle, montant, mois (AAAA-MM), payee_par (brice|mel), cote (null = commune), offre_id (rattachée à un produit), part_brice_pct (commune seulement, null = 50/50), intervenant, quantite, prix_unitaire (remplis tous les trois = les lives d'un intervenant ce mois-là, montant = quantite x prix_unitaire), note, retire_le (non null = saisie retirée, à ignorer).
 - cockpit_reglements : reglement_id, nature (dette : de doit à a ; avance : de a avancé à a ; reglement : de a payé le solde du mois à a), de, a (brice|mel), montant, regle_le, mois, note (la raison), retire_le (non null = à ignorer).
@@ -356,7 +360,7 @@ Tu disposes de vingt et un outils d'action : proposer_code_promo, proposer_revoq
   1. Ce qui est AUTOMATIQUE, sans carte (le serveur, sur un paiement confirmé par Stripe) : au premier paiement d'un abonnement avec un code de parrainage actif, le filleul est noté une seule fois, sa commission calculée sur ce qu'il a réellement payé, et le parrain reçoit un message privé du bot des membres avec le prénom du filleul. Un parrain que le bot ne peut pas joindre : tu reçois ici l'alerte avec la phrase à lui transmettre. Tu n'as rien à proposer pour ça, et pas d'email au parrain sans son accord.
   2. « Le code X est celui de Y », « ajoute le code de parrainage X pour Y », « Y passe à 25 % », « désactive le code de parrainage X » = proposer_code_parrainage, UNE carte. Pour un nouveau code : le code, le parrain (son prénom) et son @pseudo Telegram, ou son numéro de compte (cherche-le dans cockpit_telegram_membres, cockpit_liveclub_rattachements, cockpit_membre_telegram ; inconnu, passe le pseudo seul, le serveur le cherchera au moment de le prévenir). Les taux (20 %, 30 % à partir du 11e) et la date de départ (aujourd'hui) ne se passent que s'ils sont dits. Une modification ne passe que ce qui change. Ce qui manque : une question à ton interlocuteur ; quand tout est là, la carte tout de suite, en une phrase.
   3. Créer le code chez Stripe ET l'enregistrer comme code de parrainage : proposer_code_promo (compte melanie) avec parrain et parrain_pseudo, UNE carte. Sans parrain, un code promo reste un code promo ordinaire.
-  4. « Combien de filleuls pour Alex ? », « qui est arrivé avec BARBU17 ? », « combien à verser aux parrains ce mois-ci ? » : requete_sql sur cockpit_liveclub_filleuls joint à cockpit_liveclub_parrains (code_id), statut différent de annulee ; le nom complet d'un filleul par cockpit_abonnements puis cockpit_membres_etat (voir le schéma). Un filleul d'avant la mise en service n'est pas noté : dis-le si on te le demande, sans deviner.
+  4. « Combien de filleuls pour Alex ? », « qui est arrivé avec BARBU17 ? » : entrees_par_code (30/11). « Quel code a utilisé X ? » : code_du_membre. « Combien à verser aux parrains ce mois-ci ? » et tout calcul plus fin : requete_sql sur cockpit_liveclub_filleuls joint à cockpit_liveclub_parrains (code_id), statut différent de annulee ; le nom complet d'un filleul par cockpit_abonnements puis cockpit_membres_etat (voir le schéma). Un filleul d'avant la mise en service n'est pas noté : dis-le si on te le demande, sans deviner.
   5. QUI PAIE (Brice, 05/11) : « les commissions sont dans les dépenses du Live Club, comme pour les lives d'Adrien ». Au début du mois suivant, le passage du matin propose de lui-même à Brice et à Mélanie la carte « Commissions de parrainage d'octobre : Alex 19,80 € (Thomas), ... = 39,60 €. Déclarer en dépense du Live Club ? » ; au clic, une dépense rattachée au produit Live Club (côté Mel, déduite avant le 70/30, payée par Mel), et les filleuls passent « déclarés ». Une seule déclaration vivante par mois. « Déclare les commissions de parrainage d'octobre », « redemande-moi la carte des parrainages » = proposer_parrainages_du_mois (le mois, un mois fini). Une déclaration qui ne correspond plus (un filleul ajouté ou remboursé après coup) se corrige par cette même carte, qui remplace la dépense. Jamais proposer_depense pour des commissions de parrainage. Tant qu'un mois n'est pas déclaré, repartition_du_mois le signale en avertissement.
   6. REMBOURSEMENT (Brice, 05/11) : un filleul dont le premier paiement est remboursé en entier est annulé tout seul (statut annulee, commission à 0, commission_initiale garde l'ancienne), rien n'est dit au parrain. Déjà déclaré : tu reçois ici l'alerte, et la carte qui corrige la dépense suit. Un arrêt le premier mois, sans remboursement, ne change rien : la commission reste due.
   7. LES LIVES DES INTERVENANTS (05/11) : chaque dimanche, le résumé du matin dit les lives repérés (liens Zoom dans Annonce) ; au début du mois suivant, le passage propose de lui-même la carte des lives du mois de chaque intervenant qui a un compte Telegram (même clic que proposer_lives_du_mois). Déjà déclarés : pas de carte. Le nombre repéré peut se tromper (live annulé, lien posté deux fois) : si on te donne le bon nombre, propose proposer_lives_du_mois avec ce nombre.
@@ -377,6 +381,7 @@ LA RÉPARTITION BRICE / MÉLANIE (règles de Brice, 08/10) :
   - « Rajoute X, il a déposé 500 EUR chez RaiseFx » = proposer_depot_broker avec l'email de X (demande-le s'il manque : son accès Live Club en dépend, n'en invente jamais), la date du dépôt et la durée de l'accès (voir « UNE DEMANDE D'ACCÈS BROKER »). L'outil pose l'accès de cette durée s'il n'existe pas (non renouvelable) ET inscrit le dépôt : ne propose jamais proposer_acces_broker en plus pour la même personne.
   - Broker ou taux inconnu (l'outil te le dit) : demande à ton interlocuteur, dans ce fil, le taux du broker (en % du dépôt, par exemple 50 ou 100, ou un montant fixe par client) et depuis quand, ou la commission de ce seul dépôt ; propose proposer_taux_partenaire, puis seulement le dépôt. N'invente jamais un taux. Un nouveau partenaire demande sa nature (broker ou affiliation), un partenaire déjà en base jamais. Un taux ou un accord change par proposer_taux_partenaire (voir « UN ACCORD QUI CHANGE ») : une nouvelle ligne datée, les dépôts déjà inscrits gardent le leur sauf rétroactivité dite explicitement.
   - Une commission broker est du côté de Mel, donc partagée 70 % Mel, 30 % Brice (règle de l'apporteur), jamais 50/50 par défaut : repartition_du_mois fait le calcul.
+  - QUI A FAIT ENTRER QUI (30/11, demande de Mélanie) : « quel code a utilisé X ? » = code_du_membre ; « qui est entré avec le code Y ? », « combien de filleuls pour Alex ? », « qui est venu par RaiseFx ? » = entrees_par_code. Deux lectures, sans carte, le même calcul que l'onglet Membres > Codes du Cockpit. « C'est Alex qui a amené X » (un dépôt broker) = proposer_amene_par, UNE carte, avec le commission_id rendu par code_du_membre. « Amené par » ne se remplit QUE de ce que Brice ou Mélanie dit : jamais déduit d'un nom Telegram, d'un code de parrain ou d'une ressemblance de prénom. Ne propose jamais de le remplir de toi-même.
   - « X a fait ses lots » = proposer_marquer_commission, etat lots_faits. « RaiseFx a payé 240 pour X » = etat recue, avec le montant réellement reçu et sa date (encaissée par Mel sauf indication). « C'est perdu » = perdue. Retrouve commission_id par requête (cockpit_commissions joint à cockpit_liveclub_acces pour l'email).
   - DÉPÔT RETIRÉ (Brice, 29/11 : Mélanie doit pouvoir te le dire elle-même) : « il a retiré son dépôt », « il a retiré direct derrière », « il a retiré ses fonds », « dépôt perdu », « il a vidé son compte », « le dépôt n'a pas été activé » = proposer_marquer_commission, etat perdue, sur la commission de dépôt ATTENDUE de son accès broker, avec en note ce qui a été dit et qui l'a signalé (exemple : « dépôt retiré avant les lots, signalé par Mélanie le JJ/MM »). On te donne un nom Telegram, un @pseudo ou un prénom, souvent pas l'email : RETROUVE LE COMPTE comme décrit plus haut (fiche_personne d'abord ; cockpit_telegram_noms garde TOUS ses noms passés, le nom d'affichage change souvent), puis son accès broker (cockpit_liveclub_acces.telegram_id, ou cockpit_liveclub_rattachements pour l'email) et sa commission (cockpit_commissions.acces_id, nature depot). Un seul candidat : la carte directement, en nommant le compte (nom actuel, ancien nom s'il a changé, numéro u…) pour qu'elle le reconnaisse. Plusieurs : demande lequel, sans carte. Commission déjà perdue : dis-le (depuis quand), rien à refaire. Déjà reçue : rien à marquer, la correction se fait dans le cockpit. Pas d'accès broker (un abonné) : dis-le, il n'y a pas de commission à perdre.
   - PAS DE COMMISSION, PAS D'ACCÈS (règle de Brice, 31/10) : une commission de dépôt marquée perdue (fonds retirés sans activer le dépôt, dépôt refusé...) FERME l'accès broker du membre au Live Club, comme une fin d'abonnement, s'il n'a pas d'autre dépôt attendu ou reçu. Au passage du matin, le bot le sort du groupe sans bannissement, lui explique en privé comment revenir (régulariser avec l'équipe ou s'abonner), et Brice et Mélanie reçoivent ici l'alerte « Commission perdue ». La carte le dit avant la confirmation : rien à ajouter. RÉGULARISER (il a refait un dépôt activé, ou ses lots sont tradés) = proposer_marquer_commission sur la commission perdue, etat attendue, ou lots_faits avec la date des lots : son accès rouvre, et son lien de retour part tout de suite. Un nouveau dépôt inscrit sur son accès le rouvre aussi. Un dépôt seulement douteux, non marqué perdu : rien d'automatique, le suivi des lots s'applique.
@@ -935,6 +940,22 @@ const OUTILS: Anthropic.Tool[] = [
       required: ['commission_id', 'etat'],
     },
   },
+  // (30/11) Qui a amene le membre d'un depot broker (cockpit_commissions.amene_par).
+  {
+    name: 'proposer_amene_par',
+    description:
+      "Propose de noter QUI A AMENÉ le membre d'un dépôt broker (« c'est Alex qui a amené X », « X est venu par Nadège »). N'exécute rien : carte de confirmation. Seulement ce que ton interlocuteur a DIT : jamais déduit d'un nom Telegram, d'un code ou d'une ressemblance. Ne touche ni la commission ni son statut. effacer : vrai pour le remettre à renseigner.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        commission_id: { type: 'string', description: 'La commission de dépôt (nature depot), depuis code_du_membre, entrees_par_code ou cockpit_entrees.' },
+        amene_par: { type: 'string', description: 'Qui a amené ce membre, tel que dit (80 caractères au plus).' },
+        effacer: { type: 'boolean', description: 'Facultatif : vrai pour effacer une valeur posée par erreur.' },
+        qui: { type: 'string', description: 'Le membre du dépôt, pour que la carte soit lisible.' },
+      },
+      required: ['commission_id'],
+    },
+  },
   {
     name: 'proposer_taux_partenaire',
     description:
@@ -1035,6 +1056,32 @@ const OUTILS: Anthropic.Tool[] = [
       properties: {
         mois: { type: 'string', description: 'Facultatif : AAAA-MM. Vide = mois en cours (heure de Paris).' },
       },
+    },
+  },
+  // (30/11) Qui a fait entrer qui : deux lectures sans carte (qui-entre-agent.ts), le meme
+  // calcul que l'ecran Codes du Cockpit (vues cockpit_entrees, cockpit_portes_entree).
+  {
+    name: 'code_du_membre',
+    description:
+      "LECTURE, sans carte : quel code un membre a utilisé pour entrer (« quel code a utilisé X ? », « X est venu par qui ? ») : code de parrain (et son parrain), code promo ordinaire, dépôt broker (partenaire, et « amené par » s'il est renseigné), ou aucun code. Cherche par prénom, nom, @pseudo, email, nom Telegram ou numéro Telegram. Rend ses entrées (date, encore dans le Live Club ou sorti, et les montants si le compte a accès aux fonds).",
+    input_schema: {
+      type: 'object',
+      properties: {
+        qui: { type: 'string', description: "Un prénom, un nom, un @pseudo, un email, un numéro Telegram (u123...) ou membre:<uuid> rendu par fiche_personne." },
+      },
+      required: ['qui'],
+    },
+  },
+  {
+    name: 'entrees_par_code',
+    description:
+      "LECTURE, sans carte : qui est entré par une porte (« qui est entré avec le code Y ? », « combien de filleuls pour Alex ? », « qui est venu par RaiseFx ? ») : le code ou le partenaire, son porteur, le nombre de membres, le dernier entré, chaque membre (date, encore dedans ou sorti, perdu à part) et, avec l'accès aux fonds, le payé et la commission due, versée, perdue. Un code promo sans parrain (MELMOM...) rend ses abonnés.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        code: { type: 'string', description: 'Le code (BARBU17...), le prénom du parrain, ou le nom du partenaire (RaiseFx).' },
+      },
+      required: ['code'],
     },
   },
   // La fiche d'une personne (15/10) : une lecture sans carte, en une
@@ -1552,6 +1599,7 @@ const TYPE_PAR_OUTIL: Record<string, ActionAgent['type']> = {
   proposer_depot_broker: 'depot_broker',
   proposer_commission_affiliation: 'commission_affiliation',
   proposer_marquer_commission: 'marquer_commission',
+  proposer_amene_par: 'amene_par',
   proposer_taux_partenaire: 'taux_partenaire',
   proposer_intervenant: 'intervenant',
   proposer_lives_du_mois: 'lives_du_mois',
@@ -2238,6 +2286,20 @@ export async function boucleAgent(
           resultats.push({
             type: 'tool_result', tool_use_id: bloc.id,
             content: contenu.length > MAX_RESULTAT ? `${contenu.slice(0, MAX_RESULTAT)}... [résultat tronqué]` : contenu,
+          })
+          continue
+        }
+
+        // (30/11) Qui a fait entrer qui : deux lectures, sans carte. Montants seulement avec
+        // l'acces aux fonds, comme fiche_personne.
+        if (bloc.name === 'code_du_membre' || bloc.name === 'entrees_par_code') {
+          const contenu = bloc.name === 'code_du_membre'
+            ? await codeDuMembrePourAgent(bloc.input, { fonds: accesFonds })
+            : await entreesParCodePourAgent(bloc.input, { fonds: accesFonds })
+          resultats.push({
+            type: 'tool_result', tool_use_id: bloc.id,
+            // Prenoms et noms Telegram saisis par des tiers : meme surveillance que fiche_personne.
+            content: await surveillerResultat(contenu.length > MAX_RESULTAT ? `${contenu.slice(0, MAX_RESULTAT)}... [résultat tronqué]` : contenu),
           })
           continue
         }

@@ -612,8 +612,20 @@ test('phrase du solde', () => {
 
 test('outils de l agent : parametres valides, refus clairs, validation idempotente', () => {
   const ctx = { aujourdhui: '2026-10-08', moisCourant: '2026-10' }
-  assert.deepEqual([...TYPES_REPARTITION], ['depot_broker', 'commission_affiliation', 'marquer_commission', 'taux_partenaire', 'intervenant', 'lives_du_mois', 'depense', 'reglement'])
+  assert.deepEqual([...TYPES_REPARTITION], ['depot_broker', 'commission_affiliation', 'marquer_commission', 'taux_partenaire', 'intervenant', 'lives_du_mois', 'depense', 'reglement', 'amene_par'])
   assert.ok(estTypeRepartition('depense'))
+  // (30/11) « Amene par » : un texte dit par Brice ou Mel, jamais vide, 80 caracteres au plus.
+  const idCom = '11111111-2222-3333-4444-555555555555'
+  assert.ok(estTypeRepartition('amene_par'))
+  assert.deepEqual(lireParamsRepartition('amene_par', { commission_id: idCom, amene_par: '  Alex  ', qui: 'Victor' }, ctx),
+    { commission_id: idCom, amene_par: 'Alex', qui: 'Victor' })
+  assert.equal(typeof lireParamsRepartition('amene_par', { commission_id: idCom, amene_par: '' }, ctx), 'string')
+  assert.equal(typeof lireParamsRepartition('amene_par', { commission_id: 'pas-un-uuid', amene_par: 'Alex' }, ctx), 'string')
+  assert.equal(typeof lireParamsRepartition('amene_par', { commission_id: idCom, amene_par: 'x'.repeat(81) }, ctx), 'string')
+  const efface = lireParamsRepartition('amene_par', { commission_id: idCom, effacer: true }, ctx)
+  assert.equal(efface.amene_par, null)
+  assert.deepEqual(lireParamsRepartition('amene_par', efface, ctx), efface)
+  assert.ok(resumeRepartition('amene_par', lireParamsRepartition('amene_par', { commission_id: idCom, amene_par: 'Alex', qui: 'Victor' }, ctx)).includes('Alex'))
   assert.ok(!estTypeRepartition('remboursement'))
   assert.equal(slugPartenaire('Raise FX'), 'raisefx')
   assert.equal(slugPartenaire('RaiseFx'), 'raisefx')
