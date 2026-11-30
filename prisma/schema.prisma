@@ -174,6 +174,24 @@ model ConceptFiche {
 // nom normalisé, comme ConceptFiche. Pré-rempli par la recherche ('propose'),
 // validé ou écarté par l'équipe ; seuls les liens 'valide' sont montrés aux membres.
 // Pas de relation Prisma vers academie_lecons (table de l'Académie, hors schéma).
+model ConceptFormation {
+  id           String    @id @default(uuid())
+  nomNormalise String
+  moduleId     String    @db.Uuid
+  origine      String    @default("recherche")
+  statut       String    @default("propose")
+  trouve       String?
+  part         Float?    @db.Real
+  validePar    String?
+  valideLe     DateTime? @db.Timestamptz(6)
+  creeLe       DateTime  @default(now()) @db.Timestamptz(6)
+  modifieLe    DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@unique([nomNormalise, moduleId])
+  @@index([nomNormalise, statut])
+  @@index([moduleId])
+}
+
 model ConceptLecon {
   id           String    @id @default(uuid())
   nomNormalise String

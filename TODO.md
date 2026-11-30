@@ -11,6 +11,7 @@ Fait le 30/11 : une note prise sur une leçon de l'Académie (aoknowledge.com OU
 - [x] Étape 1 bis (30/11) : même navigation sur l'écran d'étude d'une note (/notes/[id], StudyLayout).
 - [x] Étape 2 (30/11, go de Brice) : table ConceptLecon créée (migration 20261201090000_journal_concept_lecon), pré-remplie par la recherche (titre, texte écrit ET transcription) : 965 liens proposés, 124 concepts, 416 leçons. Écran de l'équipe /cours/liens (admin) : valider ou écarter d'un clic, ou tout un concept.
 - [ ] Reste : l'équipe valide les liens (rien n'est montré aux membres avant). Mots trop généraux proposés (analyse, lundi, image) : à écarter en bloc. Synonymes (fvg / fair value gap) pas encore regroupés.
+- [x] Formations entières (30/11, demande de Brice) : table ConceptFormation, 33 propositions (concept dans le titre ou le résumé de la formation ; la règle « part des leçons » ne remontait que des mots génériques, écartée). En tête de chaque concept sur /cours/liens, et avant les leçons sur la page du concept.
 - [x] Étape 3 (30/11) : au clic sur un concept : tes notes de cours dessus d'abord, puis les leçons qui l'enseignent (ordre demandé par Brice).
 
 ## Retours de Brice sur la page de validation (30/11/2026, à traiter)

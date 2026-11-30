@@ -275,6 +275,12 @@ bloc('base des cours, étapes 2 et 3 : liens concept vers leçon validés par l 
   const etude = lire('src/components/ConceptStudy.tsx')
   assert.ok(etude.indexOf('<CoursDuConcept') > etude.indexOf('Ce que tu as écrit'), 'les cours après ses notes')
   assert.match(lire('prisma/schema.prisma'), /model ConceptLecon \{/)
+  // Formations entières (30/11) : table, d'abord sur la page du concept, validables par l'équipe
+  assert.match(lire('prisma/schema.prisma'), /model ConceptFormation \{/)
+  assert.match(liens, /"ConceptFormation" cf[\s\S]*cf."statut" = 'valide'/)
+  assert.ok(liens.indexOf('...formations.map') > 0 && liens.indexOf('...formations.map') < liens.indexOf('...rows.map'), 'formations avant les leçons')
+  assert.match(liens, /conceptFormation\.updateMany/)
+  assert.match(lire('src/components/LiensEquipe.tsx'), /Formation entière/)
   // Étape 1 bis : la navigation aussi sur l'écran d'étude d'une note
   assert.match(lire('src/components/StudyLayout.tsx'), /<CoursVoisines leconId=\{leconId\} pilule \/>/)
 })

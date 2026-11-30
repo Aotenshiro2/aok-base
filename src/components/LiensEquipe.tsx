@@ -3,9 +3,10 @@
 // Écran de l'équipe : valider ou écarter les liens concept -> leçon proposés
 // par la recherche (base des cours, étape 2, 30/11/2026). Un concept = un
 // panneau ; au clic, ses leçons, chacune validable d'un clic, ou tout d'un coup.
+// Formations entières en tête de panneau (30/11/2026, demande de Brice).
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ChevronDown, Check, X, ExternalLink, ArrowLeft, Search } from 'lucide-react'
+import { ChevronDown, Check, X, ExternalLink, ArrowLeft, Search, GraduationCap } from 'lucide-react'
 import type { ConceptAValider } from '@/lib/cours-liens'
 
 const VIOLET = '#8B5CF6'
@@ -23,6 +24,8 @@ async function envoyer(ids: string[], statut: Statut): Promise<boolean> {
 function Concept({ c, majStatut }: { c: ConceptAValider; majStatut: (ids: string[], s: Statut) => Promise<void> }) {
   const [ouvert, setOuvert] = useState(false)
   const proposes = c.liens.filter(l => l.statut === 'propose')
+  const nbFormations = c.liens.filter(l => l.genre === 'formation').length
+  const nbLecons = c.liens.length - nbFormations
   return (
     <section className="rounded-2xl mb-2 overflow-hidden" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
       <button onClick={() => setOuvert(o => !o)} className="w-full flex items-center gap-3 px-4 py-3 text-left">
@@ -30,7 +33,7 @@ function Concept({ c, majStatut }: { c: ConceptAValider; majStatut: (ids: string
         <span className="flex-1 min-w-0">
           <span className="block text-sm font-semibold" style={{ color: 'var(--node-title)' }}>{c.nom}</span>
           <span className="block text-xs mt-0.5" style={{ color: 'var(--node-meta)' }}>
-            {c.membres} membre{c.membres > 1 ? 's' : ''} l&apos;emploie{c.membres > 1 ? 'nt' : ''} · {c.liens.length} leçon{c.liens.length > 1 ? 's' : ''}
+            {c.membres} membre{c.membres > 1 ? 's' : ''} l&apos;emploie{c.membres > 1 ? 'nt' : ''}{nbFormations > 0 && <> · {nbFormations} formation{nbFormations > 1 ? 's' : ''} entière{nbFormations > 1 ? 's' : ''}</>} · {nbLecons} leçon{nbLecons > 1 ? 's' : ''}
           </span>
         </span>
         {proposes.length > 0
@@ -52,6 +55,16 @@ function Concept({ c, majStatut }: { c: ConceptAValider; majStatut: (ids: string
           )}
           {c.liens.map(l => (
             <div key={l.id} className="flex items-center gap-2 px-4 py-2" style={{ opacity: l.statut === 'rejete' ? 0.5 : 1 }}>
+              {l.genre === 'formation' ? (
+                <Link href={l.url} className="flex-1 min-w-0 hover:underline">
+                  <span className="block text-[13px] font-semibold truncate" style={{ color: VIOLET }}>
+                    <GraduationCap size={12} className="inline" /> Formation entière : {l.titre}
+                  </span>
+                  <span className="block text-[11px] truncate" style={{ color: 'var(--node-meta)' }}>
+                    {l.formation}{l.score != null ? ` · ${Math.round(l.score * 100)} % en parlent` : ''} · le concept est dans son titre
+                  </span>
+                </Link>
+              ) : (
               <a href={l.url} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 hover:underline">
                 <span className="block text-[13px] truncate" style={{ color: 'var(--node-title)' }}>
                   {l.titre} <ExternalLink size={10} className="inline" style={{ color: 'var(--node-meta)' }} />
@@ -60,6 +73,7 @@ function Concept({ c, majStatut }: { c: ConceptAValider; majStatut: (ids: string
                   {l.formation} · trouvé dans {l.trouve === 'titre' ? 'le titre' : 'le texte'}
                 </span>
               </a>
+              )}
               <button onClick={() => majStatut([l.id], l.statut === 'valide' ? 'propose' : 'valide')} title={l.statut === 'valide' ? 'Annuler la validation' : 'Valider'}
                 className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0"
                 style={{ background: l.statut === 'valide' ? VERT : `${VERT}18`, color: l.statut === 'valide' ? '#fff' : VERT }}>
@@ -105,9 +119,9 @@ export default function LiensEquipe({ initial }: { initial: ConceptAValider[] })
         <Link href="/cours" className="text-xs flex items-center gap-1 mb-3" style={{ color: 'var(--node-meta)' }}>
           <ArrowLeft size={12} /> Mes cours
         </Link>
-        <h1 className="text-lg font-semibold mb-1" style={{ color: 'var(--node-title)' }}>Concepts et leçons</h1>
+        <h1 className="text-lg font-semibold mb-1" style={{ color: 'var(--node-title)' }}>Concepts, formations et leçons</h1>
         <p className="text-sm mb-1" style={{ color: 'var(--node-meta)' }}>
-          La recherche a proposé ces leçons pour chaque concept. Seuls les liens validés sont montrés aux membres, sur la page du concept, après leurs notes.
+          La recherche a proposé, pour chaque concept, des formations entières puis des leçons. Seuls les liens validés sont montrés aux membres, sur la page du concept, après leurs notes : les formations d&apos;abord, puis les leçons.
         </p>
         <p className="text-sm font-semibold mb-4" style={{ color: VIOLET }}>{restants} à voir · {valides} validés</p>
         {erreur && <p className="text-sm font-semibold mb-3" style={{ color: ROUGE }}>{erreur}</p>}
