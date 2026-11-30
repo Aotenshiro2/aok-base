@@ -14,7 +14,18 @@ export async function PATCH(
   const canvas = await prisma.canvas.findFirst({ where: { id, userId: user.id } })
   if (!canvas) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
+  // Le nœud doit appartenir à CE canvas (sinon un membre pourrait viser le nœud
+  // d'un autre membre par son id, 30/11/2026).
+  const owned = await prisma.canvasNode.findFirst({ where: { id: nodeId, canvasId: id }, select: { id: true } })
+  if (!owned) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+
   const body = await req.json()
+
+  // parentId : le groupe d'accueil doit être dans le même canvas
+  if (typeof body.parentId === 'string') {
+    const parent = await prisma.canvasNode.findFirst({ where: { id: body.parentId, canvasId: id }, select: { id: true } })
+    if (!parent) return NextResponse.json({ error: 'groupe inconnu' }, { status: 400 })
+  }
 
   // tagId : lier un groupe à un concept (groupe VIVANT, 0.1.3). Ceinture : le tag
   // doit appartenir à l'utilisateur. null explicite = délier le groupe.
@@ -55,7 +66,7 @@ export async function PATCH(
   if (before && body.parentId !== before.parentId) {
     const applyGroupTag = async (groupId: string | null, attach: boolean) => {
       if (!groupId) return
-      const group = await prisma.canvasNode.findUnique({ where: { id: groupId }, select: { tagId: true } })
+      const group = await prisma.canvasNode.findFirst({ where: { id: groupId, canvasId: id }, select: { tagId: true } })
       if (!group?.tagId) return
       if (before.noteId) {
         if (attach) await prisma.noteTag.createMany({ data: [{ noteId: before.noteId, tagId: group.tagId }], skipDuplicates: true })
@@ -86,15 +97,16 @@ export async function DELETE(
 
   // 0.1.6 — supprimer un nœud-CONCEPT : ses edges cascadent en base, mais les
   // tags posés par ces liens doivent partir avec (symétrie du geste)
-  const target = await prisma.canvasNode.findUnique({
-    where: { id: nodeId },
+  const target = await prisma.canvasNode.findFirst({
+    where: { id: nodeId, canvasId: id },
     select: {
       kind: true, tagId: true,
       fromEdges: { select: { to: { select: { noteId: true, messageId: true } } } },
       toEdges: { select: { from: { select: { noteId: true, messageId: true } } } },
     },
   })
-  if (target?.kind === 'concept' && target.tagId) {
+  if (!target) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (target.kind === 'concept' && target.tagId) {
     const linked = [...target.fromEdges.map(e => e.to), ...target.toEdges.map(e => e.from)]
     const noteIds = linked.filter(n => n.noteId).map(n => n.noteId as string)
     const messageIds = linked.filter(n => n.messageId).map(n => n.messageId as string)
@@ -104,7 +116,7 @@ export async function DELETE(
 
   // Filet de securite : detacher les enfants d un groupe supprime
   // (le client convertit leurs positions en absolu AVANT d appeler ce DELETE)
-  await prisma.canvasNode.updateMany({ where: { parentId: nodeId }, data: { parentId: null } })
+  await prisma.canvasNode.updateMany({ where: { parentId: nodeId, canvasId: id }, data: { parentId: null } })
   await prisma.canvasNode.delete({ where: { id: nodeId } })
   return NextResponse.json({ ok: true })
 }

@@ -30,6 +30,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       conceptTagId = tag.id
     }
 
+    // Ce qu'on pose doit être au membre (30/11/2026) : sa note, un bloc de sa
+    // note, un groupe de CE canvas. Sinon le canvas afficherait la note d'un autre.
+    if (typeof body.noteId === 'string') {
+      const note = await prisma.note.findFirst({ where: { id: body.noteId, userId: user.id }, select: { id: true } })
+      if (!note) return NextResponse.json({ error: 'note inconnue' }, { status: 400 })
+    }
+    if (typeof body.messageId === 'string') {
+      const msg = await prisma.message.findFirst({ where: { id: body.messageId, note: { userId: user.id } }, select: { id: true } })
+      if (!msg) return NextResponse.json({ error: 'bloc inconnu' }, { status: 400 })
+    }
+    if (typeof body.parentId === 'string') {
+      const parent = await prisma.canvasNode.findFirst({ where: { id: body.parentId, canvasId: id }, select: { id: true } })
+      if (!parent) return NextResponse.json({ error: 'groupe inconnu' }, { status: 400 })
+    }
+
     const node = await prisma.canvasNode.create({
       data: {
         canvasId: id,

@@ -196,13 +196,30 @@ bloc('1+1=3 : câblage sans IA, borné au membre, sans groupe vivant ni confirm(
   assert.match(serveur, /kind: KIND_SYNTHESE, canvas: \{ userId \}/)
   // Le groupe vivant ne regarde que le PARENT, le nœud-concept que kind 'concept'
   const noeuds = lire('src/app/api/canvas/[id]/nodes/[nodeId]/route.ts')
-  assert.match(noeuds, /target\?\.kind === 'concept'/)
+  assert.match(noeuds, /target\??\.kind === 'concept'/)
   const liens = lire('src/app/api/canvas/[id]/edges/route.ts')
   assert.match(liens, /a\?\.kind === 'concept'/)
   for (const f of ['src/components/canvas/SyntheseEditeur.tsx', 'src/components/MesSyntheses.tsx']) {
     assert.doesNotMatch(lire(f), /confirm\(/)
   }
   assert.match(lire('src/components/NoteMapCanvas.tsx'), /synthese: SyntheseNode/)
+})
+
+bloc('canvas : nœuds et liens bornés au canvas du membre, jamais visés par leur seul id', () => {
+  const noeud = lire('src/app/api/canvas/[id]/nodes/[nodeId]/route.ts')
+  // PATCH et DELETE vérifient que le nœud est dans CE canvas avant d'y toucher
+  assert.equal((noeud.match(/where: \{ id: nodeId, canvasId: id \}/g) ?? []).length, 2)
+  assert.match(noeud, /where: \{ id: body\.parentId, canvasId: id \}/)
+  assert.match(noeud, /where: \{ id: groupId, canvasId: id \}/)
+  assert.match(noeud, /where: \{ parentId: nodeId, canvasId: id \}/)
+  const pose = lire('src/app/api/canvas/[id]/nodes/route.ts')
+  assert.match(pose, /prisma\.note\.findFirst\(\{ where: \{ id: body\.noteId, userId: user\.id \}/)
+  assert.match(pose, /note: \{ userId: user\.id \}/)
+  assert.match(pose, /where: \{ id: body\.parentId, canvasId: id \}/)
+  const liens = lire('src/app/api/canvas/[id]/edges/route.ts')
+  assert.match(liens, /id: \{ in: \[body\.fromId, body\.toId\] \}, canvasId: id/)
+  const lien = lire('src/app/api/canvas/[id]/edges/[edgeId]/route.ts')
+  assert.equal((lien.match(/where: \{ id: edgeId, canvasId: id \}/g) ?? []).length, 2)
 })
 
 console.log(`\n${n} blocs verts`)

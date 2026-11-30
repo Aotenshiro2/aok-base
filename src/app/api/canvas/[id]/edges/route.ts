@@ -12,6 +12,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!canvas) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   const body = await req.json()
+  // Les deux bouts doivent être des nœuds de CE canvas (30/11/2026) : sinon un
+  // lien vers le nœud d'un autre membre lui poserait un tag.
+  if (typeof body.fromId !== 'string' || typeof body.toId !== 'string') {
+    return NextResponse.json({ error: 'fromId et toId requis' }, { status: 400 })
+  }
+  const bouts = await prisma.canvasNode.count({ where: { id: { in: [body.fromId, body.toId] }, canvasId: id } })
+  if (bouts !== (body.fromId === body.toId ? 1 : 2)) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   try {
     const edge = await prisma.canvasEdge.create({
       data: {

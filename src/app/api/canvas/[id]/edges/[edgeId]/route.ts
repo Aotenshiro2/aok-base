@@ -16,14 +16,15 @@ export async function DELETE(
 
   // 0.1.6 — symétrie : délier une note d'un nœud-concept retire LE tag posé
   // par ce lien (jamais les tags posés ailleurs). Lu AVANT suppression.
-  const edge = await prisma.canvasEdge.findUnique({
-    where: { id: edgeId },
+  const edge = await prisma.canvasEdge.findFirst({
+    where: { id: edgeId, canvasId: id },
     select: {
       from: { select: { kind: true, tagId: true, noteId: true, messageId: true } },
       to: { select: { kind: true, tagId: true, noteId: true, messageId: true } },
     },
   })
-  if (edge) {
+  if (!edge) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  {
     const concept = edge.from.kind === 'concept' && edge.from.tagId ? edge.from
       : edge.to.kind === 'concept' && edge.to.tagId ? edge.to : null
     const content = concept === edge.from ? edge.to : edge.from
@@ -70,6 +71,8 @@ export async function PATCH(
   // Les extrémités (fromId / toId) ne sont volontairement PAS modifiables ici :
   // les déplacer touche aux tags posés par un lien vers un concept et à la
   // contrainte d'unicité. Chantier à part.
+  const own = await prisma.canvasEdge.findFirst({ where: { id: edgeId, canvasId: id }, select: { id: true } })
+  if (!own) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const updated = await prisma.canvasEdge.update({ where: { id: edgeId }, data })
   return NextResponse.json(updated)
 }
