@@ -1,12 +1,25 @@
 'use client'
 
+// Menu du compte, en haut à droite, le même sur l'accueil et sur tous les écrans.
+// (30/11/2026, retour de Brice) Guide, Versions et Aide et idées y vivent : ce ne
+// sont pas des gestes de l'étude, ils n'ont rien à faire dans la barre du bas.
+
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { HelpCircle, LifeBuoy, LogOut, Milestone, RotateCcw } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
+import { LIBELLE_AIDE_IDEES, ouvrirAide } from '@/lib/besoins/decouverte'
 
 interface UserMenuProps {
-  user: { email: string; name: string }
+  user: { email: string; name: string; avatarUrl?: string }
 }
+
+const LIGNE: React.CSSProperties = {
+  width: '100%', display: 'flex', alignItems: 'center', gap: 9, textAlign: 'left',
+  padding: '9px 14px', fontSize: 13, color: 'var(--node-preview)',
+  background: 'none', border: 'none', cursor: 'pointer',
+}
+const ICONE: React.CSSProperties = { color: 'var(--node-meta)', flexShrink: 0 }
 
 export default function UserMenu({ user }: UserMenuProps) {
   const [open, setOpen] = useState(false)
@@ -15,44 +28,77 @@ export default function UserMenu({ user }: UserMenuProps) {
   const handleSignOut = async () => {
     const supabase = createClient()
     // scope 'local' : le defaut ('global') revoque les sessions de TOUS les
-    // appareils et de toutes les apps AOK — cockpit et extension compris.
+    // appareils et de toutes les apps AOK, cockpit et extension compris.
     await supabase.auth.signOut({ scope: 'local' })
     router.push('/auth')
     router.refresh()
   }
 
+  const aller = (href: string) => { setOpen(false); router.push(href) }
+  const survol = {
+    onMouseEnter: (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.background = 'var(--canvas-bg)' },
+    onMouseLeave: (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.background = 'none' },
+  }
+
   const initials = user.name
-    ? user.name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
+    ? user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
     : user.email?.[0]?.toUpperCase() ?? 'U'
 
   return (
-    <div className="relative">
+    <div style={{ position: 'relative' }}>
       <button
-        onClick={() => setOpen(!open)}
-        className="w-8 h-8 rounded-full bg-yellow-400/20 border border-yellow-400/30 text-yellow-300 text-xs font-semibold flex items-center justify-center hover:bg-yellow-400/30 transition-colors"
+        onClick={() => setOpen(o => !o)}
+        style={{
+          width: 34, height: 34, borderRadius: '50%',
+          overflow: 'hidden', border: '2px solid var(--float-border)',
+          boxShadow: 'var(--float-shadow)', cursor: 'pointer',
+          background: 'var(--float-bg)', padding: 0,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}
+        title={user.name || user.email}
       >
-        {initials}
+        {user.avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={user.avatarUrl} alt={user.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        ) : (
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--node-title)', letterSpacing: '-0.02em' }}>
+            {initials}
+          </span>
+        )}
       </button>
 
       {open && (
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-10 z-20 w-56 rounded-xl border border-white/10 bg-gray-900 shadow-2xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-white/10">
-              {user.name && <p className="text-sm font-medium text-white truncate">{user.name}</p>}
-              <p className="text-xs text-gray-400 truncate">{user.email}</p>
+          <div style={{ position: 'fixed', inset: 0, zIndex: 40 }} onClick={() => setOpen(false)} />
+          <div
+            className="canvas-float-pill"
+            style={{ position: 'absolute', right: 0, top: 42, zIndex: 50, minWidth: 220, overflow: 'hidden' }}
+          >
+            <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--float-border)' }}>
+              {user.name && <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--node-title)', marginBottom: 2 }}>{user.name}</p>}
+              <p style={{ fontSize: 11, color: 'var(--node-meta)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</p>
+            </div>
+            <div style={{ padding: '4px 0', borderBottom: '1px solid var(--float-border)' }}>
+              <button style={LIGNE} {...survol} onClick={() => aller('/guide')}>
+                <HelpCircle size={14} style={ICONE} /> Guide
+              </button>
+              <button style={LIGNE} {...survol} onClick={() => aller('/versions')}>
+                <Milestone size={14} style={ICONE} /> Versions
+              </button>
+              <button style={LIGNE} {...survol} onClick={() => { setOpen(false); ouvrirAide() }}>
+                <LifeBuoy size={14} style={ICONE} /> {LIBELLE_AIDE_IDEES}
+              </button>
+              <button style={LIGNE} {...survol} onClick={() => aller('/?welcome=1')}>
+                <RotateCcw size={14} style={ICONE} /> Revoir le parcours
+              </button>
             </div>
             <button
-              onClick={() => { setOpen(false); router.push('/?welcome=1') }}
-              className="w-full px-4 py-2.5 text-left text-sm text-gray-300 hover:bg-white/5 transition-colors border-b border-white/10"
-            >
-              Revoir le parcours
-            </button>
-            <button
               onClick={handleSignOut}
-              className="w-full px-4 py-2.5 text-left text-sm text-red-400 hover:bg-white/5 transition-colors"
+              style={{ ...LIGNE, color: '#ef4444' }}
+              onMouseEnter={e => (e.currentTarget.style.background = 'rgba(239,68,68,0.08)')}
+              onMouseLeave={e => (e.currentTarget.style.background = 'none')}
             >
-              Se déconnecter
+              <LogOut size={14} style={{ flexShrink: 0 }} /> Se déconnecter
             </button>
           </div>
         </>

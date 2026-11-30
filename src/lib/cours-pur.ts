@@ -43,11 +43,13 @@ export function nettoyerCours(brut: unknown): CoursNote | null {
   return cours
 }
 
-/** Slugs module et leçon d'une URL de leçon de l'Académie, sinon null. */
+/** Slugs module et leçon d'une URL de leçon de l'Académie, sinon null.
+ *  L'Académie a deux portes, même base : aoknowledge.com et melaniechart.com
+ *  (academie.melaniechart.com, le site de Mélanie). */
 export function slugsAcademie(url: string): { module: string; lecon: string } | null {
   let u: URL
   try { u = new URL(url) } catch { return null }
-  if (!/(^|\.)aoknowledge\.com$/i.test(u.hostname)) return null
+  if (!/(^|\.)(aoknowledge|melaniechart)\.com$/i.test(u.hostname)) return null
   const parts = u.pathname.split('/').filter(Boolean)
   if (parts.length !== 3 || parts[0] !== 'academie') return null
   const ok = (s: string) => /^[a-z0-9][a-z0-9-]*$/i.test(s)

@@ -8,7 +8,7 @@ import BesoinFormulaire, { EntreeBesoin } from './BesoinFormulaire'
 // « Aide et idées », la bulle de decouverte une seule fois, et le formulaire
 // pre-rempli ouvert par une ligne de friction (evenement EVENEMENT_OUVRIR_BESOIN).
 import {
-  EVENEMENT_OUVRIR_BESOIN, LIBELLE_AIDE_IDEES, TEXTE_BULLE_DECOUVERTE, bulleDejaVue, marquerBulleVue, type BesoinPrerempli,
+  EVENEMENT_OUVRIR_AIDE, EVENEMENT_OUVRIR_BESOIN, LIBELLE_AIDE_IDEES, TEXTE_BULLE_DECOUVERTE, bulleDejaVue, marquerBulleVue, type BesoinPrerempli,
 } from '@/lib/besoins/decouverte'
 
 // Support AOK — la même bouée que dans l'extension, côté journal web.
@@ -44,7 +44,10 @@ function Linkified({ text }: { text: string }) {
   )
 }
 
-export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pill-item' | 'round' }) {
+// - 'cache'     : (30/11/2026) aucun bouton : le panneau s'ouvre depuis le menu
+//   du compte en haut a droite (evenement EVENEMENT_OUVRIR_AIDE), et la bulle de
+//   decouverte n'a plus de bouton a montrer.
+export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pill-item' | 'round' | 'cache' }) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<Msg[]>([])
   const [input, setInput] = useState('')
@@ -63,10 +66,10 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
   // B : montree une fois = vue (fermee ou non, elle ne revient pas). Stockage
   // illisible : pas de bulle. L'apparition est en CSS, aucune minuterie.
   useEffect(() => {
-    if (bulleDejaVue()) return
+    if (variant === 'cache' || bulleDejaVue()) return
     marquerBulleVue()
     setBulle(true)
-  }, [])
+  }, [variant])
 
   // C : une ligne de friction ouvre « Il me manque quelque chose » pre-rempli.
   useEffect(() => {
@@ -78,8 +81,13 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
       setBulle(false)
       setOpen(true)
     }
+    const ouvrirAide = () => { setVue('chat'); setPrerempli(null); setBulle(false); setOpen(true) }
     window.addEventListener(EVENEMENT_OUVRIR_BESOIN, ouvrir)
-    return () => window.removeEventListener(EVENEMENT_OUVRIR_BESOIN, ouvrir)
+    window.addEventListener(EVENEMENT_OUVRIR_AIDE, ouvrirAide)
+    return () => {
+      window.removeEventListener(EVENEMENT_OUVRIR_BESOIN, ouvrir)
+      window.removeEventListener(EVENEMENT_OUVRIR_AIDE, ouvrirAide)
+    }
   }, [])
 
   useEffect(() => {
@@ -172,7 +180,7 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
   }
 
   const trigger =
-    variant === 'round' ? (
+    variant === 'cache' ? null : variant === 'round' ? (
       <button
         onClick={basculer}
         className="canvas-float-pill"

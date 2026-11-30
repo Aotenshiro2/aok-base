@@ -5,7 +5,7 @@ import { getUserId } from '@/lib/api-auth'
 import { extractWikilinks } from '@/lib/wikilinks'
 import { nettoyerTradesCarnet } from '@/lib/prix-carnet'
 import { nettoyerCours } from '@/lib/cours-pur'
-import { avecLeconAcademie } from '@/lib/cours-serveur'
+import { avecLeconAcademie, coursDepuisSource } from '@/lib/cours-serveur'
 import crypto from 'crypto'
 
 export async function GET(req: NextRequest) {
@@ -46,6 +46,7 @@ export async function GET(req: NextRequest) {
       warmups: true,
       dols: true,
       folderId: true,
+      cours: true,
       tags: { select: { tag: { select: { name: true } } } },
     },
   })
@@ -128,7 +129,8 @@ export async function POST(req: NextRequest) {
 
   // Cours de la note (Carnet >= 1.12.0) : posé à la première capture, jamais
   // réécrit ensuite. Leçon de l'Académie : leconId rapproché par les slugs.
-  const cleanCours = await avecLeconAcademie(nettoyerCours(body.cours))
+  // Repli : sans cours envoyé, une page de leçon de l'Académie (deux portes) suffit.
+  const cleanCours = (await avecLeconAcademie(nettoyerCours(body.cours))) ?? (await coursDepuisSource(sourceUrl))
 
   const contentHash = content ? crypto.createHash('sha256').update(content).digest('hex') : null
 

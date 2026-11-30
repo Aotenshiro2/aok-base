@@ -1,6 +1,27 @@
 # ✅ TODO — Journal d'Études
 <!-- ontologie: id=ch-todo-journal; statut=actif; concerne=journal,support-ia -->
 
+## Le Journal, maison des cours (demande de Brice, 30/11/2026 au soir, à cadrer)
+
+Fait le 30/11 : une note prise sur une leçon de l'Académie (aoknowledge.com OU academie.melaniechart.com) porte un liseré violet, un badge « Cours » et la ligne « Formation · Leçon » sur la carte et le panneau ; repli serveur quand le Carnet n'envoie pas le cours.
+- [ ] Catalogue des cours en base (formations, leçons, liens vers les deux sites) consultable dans le Journal.
+- [ ] Aller facilement d'un cours à l'autre (leçon précédente / suivante, la formation entière).
+- [ ] Au clic sur un concept : la liste des cours et contenus qui l'enseignent. Il faut une table concept ↔ leçon/contenu, à créer (additive, go de Brice avant migration).
+
+## Retours de Brice sur la page de validation (30/11/2026, à traiter)
+
+Page : https://claude.ai/artifact/6gFnZujBMJVqAyJfCZLdez (collection « retours »). 9 points OK, 2 « pas bon ».
+- [ ] PAS BON, sens du lien : aucun indicateur visuel pendant qu'on tire un trait entre deux notes.
+- [ ] PAS BON, notes d'un concept : « Relier » fait penser à relier à une autre note ; il propose « Mapper » (le clic ouvre le mapping). La section « Tes notes qui en parlent » est trop cachée ; latence nette au clic sur une carte concept.
+- [ ] « Où tu butes » : pouvoir cliquer une friction pour ouvrir la note, et juger sa pertinence (ex. « j'ai forcé le trade » sous TradingView n'a pas de rapport, sauf si le contexte (téléphone) était noté).
+- [ ] 1 + 1 = 3 : ne pas écrire « 1 + 1 = 3 » en orange (c'est une image) ; formuler « qu'est-ce que ces deux notes ensemble t'apportent de plus ? ». Ouvrir aussi note vers concept et concept vers autre chose.
+- [ ] Canvas : double-clic sur une note = autre écran ; faut-il un écran Notes séparé de l'accueil ? Au minimum une transition qui ne donne pas l'impression de quitter le canvas (lien avec le labo surfaces).
+- [ ] Rituel / carte A/B/C : aller chercher les trades (Pilotage, Carnet) et les trier A/B/C en liste rapide, « faire le travail qu'on n'a pas fait avant ».
+- [ ] Fiche pattern : pouvoir y mettre des captures d'écran (le déclencheur montré, pas seulement écrit).
+- [ ] Relecture : vérifier que les traits de prix et ajouts récents s'y affichent (106 notes à organiser chez lui).
+- [ ] Cours : le dist du Carnet 1.12 n'était pas à jour, non testé (transmis à carnet-roadmap).
+- [ ] Design (en cours) : cartes sans contraste avec le fond ; labo surfaces en ligne (?labo=surfaces, pistes 0 à 3), à supprimer après son choix.
+
 ## ✅ Brique IA de la capture — EN PRODUCTION (31/08/2026)
 
 Backend de la capture intelligente 1.8.1 de l'extension (détail complet dans

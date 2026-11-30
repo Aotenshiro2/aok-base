@@ -39,6 +39,7 @@ export default async function HomePage({
       lastModifiedAt: true,
       userId: true,
       extensionNoteId: true, // pour résoudre un drop venu de l'extension (pont capture → étude)
+      cours: true, // badge « Cours » sur la carte et le panneau (30/11/2026)
     },
   })
 

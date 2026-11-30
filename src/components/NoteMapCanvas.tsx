@@ -26,8 +26,9 @@ import {
   Sun, Moon, Map as MapIcon, Grid3x3, ChevronDown, ChevronLeft, ChevronRight,
   BookOpen, Lightbulb, BookMarked, BarChart2, FileText, RefreshCw,
   Pencil, Star, FolderPlus, Compass, Sunrise, Layers, Eye, EyeOff, Hash,
-  MoreHorizontal, History, HelpCircle, Milestone,
+  MoreHorizontal, History, GraduationCap,
 } from 'lucide-react'
+import { lireCours, libelleCours, slugsAcademie } from '@/lib/cours-pur'
 import { NoteData, CanvasData, MessageData } from '@/types'
 import { GroupNode, GROUP_COLORS, sortParentsFirst, type GroupHandlers } from './StudyCanvas'
 import { canvasEdgeTypes, avecSurvol } from './CanvasEdge'
@@ -44,6 +45,7 @@ import { SyntheseNode, type DonneesSyntheseNode } from './canvas/SyntheseNode'
 import { SyntheseEditeur, InvitationSynthese, type SyntheseOuverte, type ResultatCreation } from './canvas/SyntheseEditeur'
 import { KIND_SYNTHESE, positionSynthese } from '@/lib/concepts/synthese-pur'
 import SupportBubble from './SupportBubble'
+import UserMenu from './UserMenu'
 import CaptureBar from '@/components/CaptureBar'
 import ImageLightbox from '@/components/ImageLightbox'
 import { stripHtml, formatRelativeTime, extractImageSrc } from '@/lib/utils'
@@ -51,7 +53,6 @@ import { useTheme } from '@/contexts/ThemeContext'
 import { useShowMeta } from '@/hooks/useShowMeta'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { renderWikilinks } from '@/lib/wikilinks'
-import { createClient } from '@/lib/supabase/client'
 import {
   Tooltip,
   TooltipContent,
@@ -96,6 +97,28 @@ function getSourceBadge(sourceUrl?: string | null): { label: string; color: stri
   return null
 }
 
+// ─── Note de cours (30/11/2026) ───────────────────────────────────────────────
+// Une note prise sur une leçon (cours envoyé par le Carnet, ou page de leçon de
+// l'Académie par l'une de ses deux portes) se voit sur la carte et le panneau :
+// elle se lit avec une autre grille.
+
+const COULEUR_COURS = '#8B5CF6'
+
+function coursDeNote(note: NoteData): { libelle: string | null } | null {
+  const c = lireCours(note.cours)
+  if (c) return { libelle: libelleCours(c) }
+  if (note.sourceUrl && slugsAcademie(note.sourceUrl)) return { libelle: null }
+  return null
+}
+
+function BadgeCours() {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 600, padding: '2px 6px', borderRadius: 100, background: `${COULEUR_COURS}20`, color: COULEUR_COURS }}>
+      <GraduationCap size={10} /> Cours
+    </span>
+  )
+}
+
 // ─── Note card node ───────────────────────────────────────────────────────────
 
 const NoteMapNode = React.memo(function NoteMapNode({ id, data }: NodeProps) {
@@ -122,6 +145,7 @@ const NoteMapNode = React.memo(function NoteMapNode({ id, data }: NodeProps) {
   )
 
   const badge = useMemo(() => getSourceBadge(note.sourceUrl), [note.sourceUrl])
+  const cours = useMemo(() => coursDeNote(note), [note])
 
   return (
     <ContextMenu>
@@ -132,6 +156,10 @@ const NoteMapNode = React.memo(function NoteMapNode({ id, data }: NodeProps) {
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
         >
+          {/* Liseré violet : note de cours, repérable d'un coup d'œil sur le canvas */}
+          {cours && (
+            <span aria-hidden style={{ position: 'absolute', left: 0, top: 10, bottom: 10, width: 3, borderRadius: 3, background: COULEUR_COURS }} />
+          )}
           {/* Remove from canvas button */}
           {dbNodeId && hovered && (
             <button
@@ -176,6 +204,13 @@ const NoteMapNode = React.memo(function NoteMapNode({ id, data }: NodeProps) {
             </TooltipProvider>
           </div>
 
+          {cours?.libelle && (
+            <p style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '0 14px 6px', fontSize: 10, fontWeight: 500, color: COULEUR_COURS, minWidth: 0 }}>
+              <GraduationCap size={11} style={{ flexShrink: 0 }} />
+              <span style={{ overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{cours.libelle}</span>
+            </p>
+          )}
+
           {/* Body — aperçu compact (le double-clic OUVRE la note, il ne déplie plus) */}
           {preview && (
             <p style={{
@@ -188,7 +223,7 @@ const NoteMapNode = React.memo(function NoteMapNode({ id, data }: NodeProps) {
           {/* Footer */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', marginTop: 'auto', borderTop: '1px solid var(--node-border)', flexShrink: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              {badge && (
+              {cours ? <BadgeCours /> : badge && (
                 <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 6px', borderRadius: 100, background: `${badge.color}20`, color: badge.color }}>
                   {badge.label}
                 </span>
@@ -251,77 +286,10 @@ function autoPosition(index: number): { x: number; y: number } {
 
 // ─── Avatar bubble (Google-style) ────────────────────────────────────────────
 
+// Le menu du compte est partagé avec les autres écrans (UserMenu) : Guide,
+// Versions et Aide et idées y vivent depuis le 30/11/2026.
 function AvatarBubble({ user }: { user: { email: string; name: string; avatarUrl?: string } }) {
-  const [open, setOpen] = useState(false)
-  const router = useRouter()
-
-  const handleSignOut = async () => {
-    const supabase = createClient()
-    // scope 'local' : le defaut ('global') deconnecterait tous les appareils.
-    await supabase.auth.signOut({ scope: 'local' })
-    router.push('/auth')
-    router.refresh()
-  }
-
-  const initials = user.name
-    ? user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
-    : user.email?.[0]?.toUpperCase() ?? 'U'
-
-  return (
-    <div style={{ position: 'relative' }}>
-      <button
-        onClick={() => setOpen(o => !o)}
-        style={{
-          width: 34, height: 34, borderRadius: '50%',
-          overflow: 'hidden', border: '2px solid var(--float-border)',
-          boxShadow: 'var(--float-shadow)', cursor: 'pointer',
-          background: 'var(--float-bg)', padding: 0,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}
-        title={user.name || user.email}
-      >
-        {user.avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={user.avatarUrl} alt={user.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-        ) : (
-          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--node-title)', letterSpacing: '-0.02em' }}>
-            {initials}
-          </span>
-        )}
-      </button>
-
-      {open && (
-        <>
-          <div style={{ position: 'fixed', inset: 0, zIndex: 40 }} onClick={() => setOpen(false)} />
-          <div
-            className="canvas-float-pill"
-            style={{ position: 'absolute', right: 0, top: 42, zIndex: 50, minWidth: 200, overflow: 'hidden' }}
-          >
-            <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--float-border)' }}>
-              {user.name && <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--node-title)', marginBottom: 2 }}>{user.name}</p>}
-              <p style={{ fontSize: 11, color: 'var(--node-meta)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</p>
-            </div>
-            <button
-              onClick={() => { setOpen(false); router.push('/?welcome=1') }}
-              style={{ width: '100%', textAlign: 'left', padding: '9px 14px', fontSize: 13, color: 'var(--node-preview)', background: 'none', border: 'none', cursor: 'pointer', borderBottom: '1px solid var(--float-border)' }}
-              onMouseEnter={e => (e.currentTarget.style.background = 'var(--canvas-bg)')}
-              onMouseLeave={e => (e.currentTarget.style.background = 'none')}
-            >
-              Revoir le parcours
-            </button>
-            <button
-              onClick={handleSignOut}
-              style={{ width: '100%', textAlign: 'left', padding: '9px 14px', fontSize: 13, color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer' }}
-              onMouseEnter={e => (e.currentTarget.style.background = 'rgba(239,68,68,0.08)')}
-              onMouseLeave={e => (e.currentTarget.style.background = 'none')}
-            >
-              Se déconnecter
-            </button>
-          </div>
-        </>
-      )}
-    </div>
-  )
+  return <UserMenu user={user} />
 }
 
 // ─── Notes bubble (style Stitch "Agent log") ─────────────────────────────────
@@ -512,6 +480,7 @@ function NotePreviewPanel({ note, refreshTrigger }: NotePreviewPanelProps) {
   if (!note) return null
   const displayNote: NoteData = fetchedMessages ? { ...note, messages: fetchedMessages } : note
   const badge = getSourceBadge(note.sourceUrl)
+  const cours = coursDeNote(note)
 
   return (
     <div
@@ -537,8 +506,14 @@ function NotePreviewPanel({ note, refreshTrigger }: NotePreviewPanelProps) {
             {note.title}
           </span>
         </div>
+        {cours && (
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, marginTop: 8, padding: '6px 8px', borderRadius: 8, background: `${COULEUR_COURS}14`, color: COULEUR_COURS, fontSize: 11, lineHeight: 1.35 }}>
+            <GraduationCap size={13} style={{ flexShrink: 0, marginTop: 1 }} />
+            <span><strong style={{ fontWeight: 600 }}>Note de cours</strong>{cours.libelle ? ` · ${cours.libelle}` : ''}</span>
+          </div>
+        )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-          {badge && (
+          {!cours && badge && (
             <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 6px', borderRadius: 100, background: `${badge.color}20`, color: badge.color }}>
               {badge.label}
             </span>
@@ -1864,16 +1839,6 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
                       <span style={{ flex: 1 }}>Notes</span>
                       <span style={{ fontSize: 11, color: 'var(--node-meta)' }}>{notes.length}</span>
                     </Link>
-                    <Link href="/guide" onClick={() => setQuickOpen(false)}
-                      style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 14px', fontSize: 13, color: 'var(--node-preview)', textDecoration: 'none' }}
-                    >
-                      <HelpCircle size={14} style={{ color: 'var(--node-meta)', flexShrink: 0 }} /> Guide
-                    </Link>
-                    <Link href="/versions" onClick={() => setQuickOpen(false)}
-                      style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 14px', fontSize: 13, color: 'var(--node-preview)', textDecoration: 'none' }}
-                    >
-                      <Milestone size={14} style={{ color: 'var(--node-meta)', flexShrink: 0 }} /> Versions
-                    </Link>
                     <div style={{ height: 1, background: 'var(--float-border)', margin: '4px 0' }} />
                     <div style={{ display: 'flex', alignItems: 'center', padding: '4px 8px' }}>
                       <ThemeToggleInline />
@@ -1881,9 +1846,6 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
                   </div>
                 </>
               )}
-              {/* La bouée vit HORS du menu replié : son panneau doit survivre à
-                  la fermeture du menu (le déclencheur porte l'état du panneau). */}
-              <SupportBubble variant="round" />
               <button
                 onClick={() => setQuickOpen(o => !o)}
                 className="canvas-float-pill"
@@ -1911,10 +1873,9 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
                 <span style={{ fontSize: 10, fontWeight: 600, color: '#fff', background: '#ef4444', borderRadius: 999, padding: '0 6px', lineHeight: '15px' }}>{dueCount}</span>
               )}
             </Link>
+            {/* Guide, Versions et Aide et idées : dans le menu du compte (30/11/2026). */}
             {[
               { href: '/notes', label: 'Notes' },
-              { href: '/guide', label: 'Guide' },
-              { href: '/versions', label: 'Versions' },
             ].map(({ href, label }) => (
               <Link key={href} href={href}
                 style={{ fontSize: 12, color: 'var(--node-meta)', padding: '4px 8px', borderRadius: 6, textDecoration: 'none', display: 'block' }}
@@ -1924,10 +1885,11 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
                 {label}
               </Link>
             ))}
-            <SupportBubble />
           </div>
           )}
         </div>
+        {/* Le panneau « Aide et idées », sans bouton : le menu du compte l'ouvre. */}
+        <SupportBubble variant="cache" />
 
         {sensOuvert && (
           <SensDuLienChoix

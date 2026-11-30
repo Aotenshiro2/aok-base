@@ -32,7 +32,7 @@ export const FEUILLE_DE_ROUTE: EntreeFeuilleDeRoute[] = [
   },
   {
     titre: 'Tes retours font bouger l\'ordre',
-    detail: 'Ce qui te manque passe devant. Dis-le dans « Aide et idées », en bas à droite, puis « Il me manque quelque chose ».',
+    detail: 'Ce qui te manque passe devant. Dis-le dans « Aide et idées », dans le menu de ton compte en haut à droite, puis « Il me manque quelque chose ».',
   },
 ]
 

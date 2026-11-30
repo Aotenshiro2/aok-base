@@ -222,4 +222,24 @@ bloc('canvas : nœuds et liens bornés au canvas du membre, jamais visés par le
   assert.equal((lien.match(/where: \{ id: edgeId, canvasId: id \}/g) ?? []).length, 2)
 })
 
+bloc('cours : les deux portes de l Académie, repli serveur, badge sur la carte, menu du compte', () => {
+  assert.deepEqual(C.slugsAcademie('https://academie.melaniechart.com/academie/m1/l1'), { module: 'm1', lecon: 'l1' })
+  assert.equal(C.slugsAcademie('https://melaniechart.com.evil.com/academie/m1/l1'), null)
+  const notes = lire('src/app/api/notes/route.ts')
+  assert.match(notes, /\?\? \(await coursDepuisSource\(sourceUrl\)\)/)
+  assert.match(lire('src/lib/cours-serveur.ts'), /export async function coursDepuisSource/)
+  const carte = lire('src/components/NoteMapCanvas.tsx')
+  assert.match(carte, /function coursDeNote/)
+  assert.match(carte, /<BadgeCours \/>/)
+  assert.match(lire('src/app/page.tsx'), /cours: true/)
+  // Guide, Versions et Aide et idées : dans le menu du compte, plus en bas à droite
+  const menu = lire('src/components/UserMenu.tsx')
+  for (const m of ["aller('/guide')", "aller('/versions')", 'ouvrirAide()']) assert.ok(menu.includes(m), m)
+  for (const f of ['src/components/NoteMapCanvas.tsx', 'src/components/CanvasShell.tsx']) {
+    const src = lire(f)
+    assert.match(src, /<SupportBubble variant="cache" \/>/)
+    assert.doesNotMatch(src, /href: '\/guide', label/)
+  }
+})
+
 console.log(`\n${n} blocs verts`)

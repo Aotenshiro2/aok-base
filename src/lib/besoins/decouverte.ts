@@ -71,6 +71,18 @@ export function envoyerSignal(app: string, cle: string, contexte: Record<string,
   }
 }
 
+/** (30/11/2026) Ouvre le panneau « Aide et idées » depuis le menu du compte,
+ *  en haut a droite (SupportBubble l'ecoute, sans bouton a lui). */
+export const EVENEMENT_OUVRIR_AIDE = 'aok:ouvrir-aide'
+
+export function ouvrirAide(): void {
+  try {
+    window.dispatchEvent(new Event(EVENEMENT_OUVRIR_AIDE))
+  } catch {
+    /* rien */
+  }
+}
+
 /** Ouvre « Il me manque quelque chose » pre-rempli (SupportBubble l'ecoute). */
 export function ouvrirBesoin(d: BesoinPrerempli): void {
   try {

@@ -8,7 +8,7 @@
 //   • le canvas en toile de fond (dot grid + top gradient),
 //   • le dropdown des espaces en haut à gauche (mêmes MODES que l'accueil) — il
 //     suffit à dire où tu es : pas de titre à côté (le nom de l'app reste à l'accueil),
-//   • les actions rapides du flux en bas à droite (thème · Relire · Notes · Guide),
+//   • les actions rapides du flux en bas à droite (thème · Relire · Notes ; Guide, Versions et Aide et idées sont dans le menu du compte),
 //   • chaque page pose SON contenu au centre (slot children), avec ses besoins.
 //
 // NB : l'accueil (NoteMapCanvas) et StudyCanvas sont les références validées — ce
@@ -45,8 +45,8 @@ const MODES: Espace[] = [
   { label: 'Documenter mes trades', titre: 'Mes trades', href: '/journal', Icon: BookMarked, match: (p: string) => p === '/journal' },
 ]
 
-// Les écrans hors dropdown : Relecture et Guide vivent en bas à droite (choix de
-// Brice) ; /market (placeholder orphelin) est supprimé depuis le 30/11. Ils n'entrent PAS dans la liste
+// Les écrans hors dropdown : Relecture vit en bas à droite, Guide et Versions
+// dans le menu du compte (choix de Brice) ; /market (placeholder orphelin) est supprimé depuis le 30/11. Ils n'entrent PAS dans la liste
 // des modules, mais le bouton doit quand même dire où tu es : sans ça, /review
 // afficherait « Étudier mes notes » (le mode par défaut), ce qui est faux.
 const OFF_MENU_PAGES: Espace[] = [
@@ -154,11 +154,11 @@ interface CanvasShellProps {
 const DOT_BG = { backgroundSize: '24px 24px', backgroundPosition: '0px 0px' }
 
 // Les actions rapides du flux — mêmes cibles au bureau et au téléphone, seule la
-// présentation change (rangée dépliée vs menu « ⋯ »).
+// présentation change (rangée dépliée vs menu « ⋯ »). Guide, Versions et Aide et
+// idées sont partis dans le menu du compte en haut à droite (Brice, 30/11/2026 :
+// ce ne sont pas des gestes de l'étude).
 const QUICK_LINKS = [
   { href: '/notes', label: 'Notes' },
-  { href: '/guide', label: 'Guide' },
-  { href: '/versions', label: 'Versions' },
 ]
 
 export default function CanvasShell({ user, dueCount, extraActions, children }: CanvasShellProps) {
@@ -250,11 +250,7 @@ export default function CanvasShell({ user, dueCount, extraActions, children }: 
                     <Link key={href} href={href} onClick={() => setQuickOpen(false)}
                       style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 14px', fontSize: 13, color: 'var(--node-preview)', textDecoration: 'none' }}
                     >
-                      {label === 'Notes'
-                        ? <BookOpen size={14} style={{ color: 'var(--node-meta)', flexShrink: 0 }} />
-                        : label === 'Versions'
-                          ? <Milestone size={14} style={{ color: 'var(--node-meta)', flexShrink: 0 }} />
-                          : <HelpCircle size={14} style={{ color: 'var(--node-meta)', flexShrink: 0 }} />}
+                      <BookOpen size={14} style={{ color: 'var(--node-meta)', flexShrink: 0 }} />
                       {label}
                     </Link>
                   ))}
@@ -266,9 +262,6 @@ export default function CanvasShell({ user, dueCount, extraActions, children }: 
                 </div>
               </>
             )}
-            {/* La bouée vit HORS du menu replié : son panneau doit survivre à
-                la fermeture du menu (le déclencheur porte l'état du panneau). */}
-            <SupportBubble variant="round" />
             <button
               onClick={() => setQuickOpen(o => !o)}
               className="canvas-float-pill"
@@ -304,11 +297,12 @@ export default function CanvasShell({ user, dueCount, extraActions, children }: 
                 {label}
               </Link>
             ))}
-            <SupportBubble />
             {extraActions}
           </div>
         )}
       </div>
+      {/* Le panneau « Aide et idées », sans bouton : le menu du compte l'ouvre. */}
+      <SupportBubble variant="cache" />
     </div>
   )
 }
