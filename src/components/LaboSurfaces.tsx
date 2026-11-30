@@ -48,7 +48,7 @@ export default function LaboSurfaces() {
   return (
     <div
       className="canvas-float-pill"
-      style={{ position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 60, display: 'flex', alignItems: 'center', gap: 4, padding: 4, fontSize: 12, maxWidth: 'calc(100vw - 120px)', overflowX: 'auto' }}
+      style={{ position: 'fixed', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 1000, display: 'flex', alignItems: 'center', gap: 4, padding: 4, fontSize: 12, maxWidth: 'calc(100vw - 120px)', overflowX: 'auto' }}
     >
       <span style={{ padding: '0 6px', color: 'var(--node-meta)', whiteSpace: 'nowrap' }}>Labo</span>
       {PISTES.map(p => (
