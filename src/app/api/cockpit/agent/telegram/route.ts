@@ -86,10 +86,24 @@ export async function POST(req: NextRequest) {
   }
 
   // (30/11) L'ESPACE ANIMATEUR (cockpit_niveaux, hors allowlist) : le texte
-  // seul part a l'agent animateur (tourAnimateur). Vocal, image, piece, rien
-  // n'est telecharge ni transcrit : refuse en clair. Jamais le cerveau complet.
+  // et le vocal transcrit partent a l'agent animateur (tourAnimateur). Image,
+  // piece, video : rien n'est telecharge, refuse en clair. Jamais le cerveau complet.
   if (compte.niveau !== 'complet') {
-    const texteSeul = lecture.genre !== 'trop_gros' && lecture.genre !== 'non_lu' && !lecture.image && !lireVocalTelegram(message)
+    const vocalAnimateur = lireVocalTelegram(message)
+    if (vocalAnimateur) {
+      if (vocalAnimateur.genre === 'vocal') await tgCockpit('sendChatAction', { chat_id: chatId, action: 'typing' })
+      const issue = await transcrireVocalTelegram('cockpit', vocalAnimateur, { userId: compte.user_id, limite, echange: `vocal-u${updateId}` })
+      if (!issue.ok) {
+        await tgCockpit('sendMessage', { chat_id: chatId, text: issue.texte })
+        return NextResponse.json({ ok: true })
+      }
+      await traiterTexteAgentTelegram({
+        chatId, telegramId, texte: issue.texte, image: null, piece: null, compte, updateId,
+        vocal: { transcription: issue.transcription, transfert: issue.transfert }, limite,
+      })
+      return NextResponse.json({ ok: true })
+    }
+    const texteSeul = lecture.genre !== 'trop_gros' && lecture.genre !== 'non_lu' && !lecture.image
     if (!texteSeul) {
       await tgCockpit('sendMessage', { chat_id: chatId, text: TEXTE_NON_TEXTE_ANIMATEUR })
       return NextResponse.json({ ok: true })

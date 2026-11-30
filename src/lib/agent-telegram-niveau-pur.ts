@@ -20,9 +20,9 @@ export function niveauAgentTelegram(l: { allowlist: boolean; animateur: boolean 
 /** Un clic sur un bouton d'Agent AOK depuis l'espace animateur : aucune action dans cet espace. */
 export const TEXTE_CLIC_ANIMATEUR = 'Aucune action depuis ton espace.'
 
-/** Ce que l'agent animateur ne traite pas encore (vocal, image, fichier) : dit en clair, jamais le silence. */
+/** Ce que l'agent animateur ne traite pas (image, fichier, video) : dit en clair, jamais le silence. */
 export const TEXTE_NON_TEXTE_ANIMATEUR =
-  "Depuis ton espace, je ne lis que les messages écrits (pas les vocaux, images ni fichiers pour l'instant). Écris-moi ta question en texte."
+  'Depuis ton espace, je lis les messages écrits et les vocaux, pas les images ni les fichiers. Écris-moi ta question ou envoie un vocal.'
 
 /** /start ou /reset dans l'espace animateur. */
 export const TEXTE_ACCUEIL_ANIMATEUR =

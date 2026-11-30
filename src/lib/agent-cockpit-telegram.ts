@@ -742,11 +742,11 @@ async function tourAnimateur(e: EntreeAgentTelegram): Promise<IssueAgentTelegram
   const { chatId, telegramId, compte, updateId } = e
   if (compte.niveau !== 'animateur') return 'traite'
   if (e.reprise) return 'traite'
-  if (e.vocal || e.image || e.piece) {
+  if (e.image || e.piece) {
     await tgCockpit('sendMessage', { chat_id: chatId, text: TEXTE_NON_TEXTE_ANIMATEUR })
     return 'traite'
   }
-  const texte = e.texte.slice(0, MAX_MESSAGE_LEN).trim()
+  const texte = e.texte.slice(0, e.vocal ? MAX_TEXTE_TOUR_VOCAL : MAX_MESSAGE_LEN).trim()
   if (!texte) return 'traite'
 
   const conv = await chargerConversation(chatId)
@@ -813,7 +813,12 @@ async function tourAnimateur(e: EntreeAgentTelegram): Promise<IssueAgentTelegram
     clearInterval(battement)
   }
 
-  if (!await envoyerMessages(chatId, decouperMessage(reponse))) await signalerNonPartie(chatId)
+  // (30/11) Un vocal : la reponse envoyee commence par « J'ai entendu », l'historique garde la reponse seule.
+  const entendu = e.vocal
+    ? ligneEntendu(analyse.suspect ? rendreVisible(e.vocal.transcription) : e.vocal.transcription, e.vocal.transfert)
+    : null
+  const envoye = entendu ? `${entendu}\n\n${reponse}` : reponse
+  if (!await envoyerMessages(chatId, decouperMessage(envoye))) await signalerNonPartie(chatId)
   const ligne = JSON.stringify([{ role: 'assistant', content: reponse, ...(echec ? { echec: true as const } : {}) }] satisfies MessageStocke[])
   try {
     await prisma.$executeRaw`
