@@ -15,6 +15,13 @@
 // Rien ne part sur Bunny ni dans le module avant « valide ». Sans reponse, rien
 // ne part ; une seule relance le lendemain, puis plus rien.
 //
+// 30/11 (soir), Brice : « sur l'Academie, ca se publie direct. Et c'est plus
+// pour le Telegram, section replay, que l'on va valider. » La lecon passe en
+// ligne des que le replay est pret, sans clic ; la demande ne porte plus que sur
+// le post de la video dans le sujet Replay (topic 12). Ne pas publier = pas de
+// post, la lecon reste en ligne. Les statuts ne changent pas : 'publie' veut
+// dire maintenant « video postee dans le sujet Replay ».
+//
 // Ce fichier est PUR : aucun import a l'execution (scripts/verifier-replays-zoom.mjs
 // le teste sans base ni reseau ; scripts/replays-zoom.mjs l'importe tel quel).
 // Les textes partent en texte brut (pas de parse_mode), sans tiret cadratin.
@@ -45,6 +52,16 @@ export type InfosDemande = {
   hors_calendrier?: boolean
   /** (30/11) deja en ligne dans une lecon Masterclass (meme video Bunny) : son titre. */
   masterclass?: string | null
+  /** (30/11 soir) la lecon, deja en ligne a l'Academie : https://aoknowledge.com/academie/<module>/<lecon>. */
+  lien?: string | null
+  /** (30/11 soir) les constats du controle automatique, deja mis en forme : « mise en cause à 1:19:55, nom complet à 1:11:10 ». */
+  controle?: string | null
+}
+
+/** Un lien de lecon de l'Academie, sinon null (rien d'autre ne part dans la demande). */
+export function lienAcademie(v: unknown): string | null {
+  const t = typeof v === 'string' ? v.trim() : ''
+  return /^https:\/\/aoknowledge\.com\/academie\/[a-z0-9][a-z0-9-]{0,80}\/[a-z0-9][a-z0-9-]{0,120}$/.test(t) ? t : null
 }
 
 // ---------------------------------------------------------------- signal rouge
@@ -103,21 +120,26 @@ function propre(t: unknown, max: number): string {
 }
 
 // ---------------------------------------------------------------- les textes
-/** La demande : courte, une idee par ligne, le signal rouge en tete s'il y en a un. */
+/** La demande : courte, une idee par ligne, le signal rouge en tete s'il y en a un. Elle ne porte que sur le post. */
 export function texteDemande(i: InfosDemande): string {
   const rouges = signauxRouges(i)
   const lignes: string[] = []
   if (rouges.length > 0) lignes.push(`🔴 SIGNAL ROUGE : ${rouges.join(', ')}.`)
-  lignes.push(`Replay prêt à poster : ${propre(i.titre, 160) || 'Live Club'}`)
+  lignes.push(`Replay à poster dans le sujet Replay : ${propre(i.titre, 160) || 'Live Club'}`)
   lignes.push(`${propre(i.animateur, 60) || '?'}, ${quandParis(i.debut)}, ${dureeTexte(i.duree_s)}, ${typeof i.participants === 'number' ? `${i.participants} participant${i.participants > 1 ? 's' : ''}` : 'participants inconnus'}.`)
   if (i.hors_calendrier) lignes.push('Pas au calendrier.')
-  if (i.masterclass) lignes.push(`Déjà en ligne dans Masterclass (${propre(i.masterclass, 100)}) : à republier pour le Live Club ?`)
+  if (i.masterclass) lignes.push(`Déjà en ligne dans Masterclass (${propre(i.masterclass, 100)}) : à poster aussi dans le sujet Replay ?`)
   if (i.nature) {
     const raison = propre(i.nature_raison, 220)
     lignes.push(`Nature estimée : ${LIBELLE_NATURE[i.nature]}.${raison ? ` ${raison}` : ''}`)
   }
-  lignes.push("Publier : la leçon passe en ligne à l'Académie et la vidéo part dans le sujet Replay du Live Club.")
-  lignes.push('Sans réponse, rien ne part. Le premier qui répond tranche.')
+  const controle = propre(i.controle, 160).replace(/\.+$/, '')
+  if (controle) lignes.push(`Contrôle : ${controle}.`)
+  const lien = lienAcademie(i.lien)
+  lignes.push(lien ? `La leçon est déjà en ligne à l'Académie : ${lien}` : "La leçon est déjà en ligne à l'Académie.")
+  lignes.push('Publier : la vidéo part dans le sujet Replay du Live Club.')
+  lignes.push('Ne pas publier : pas de post, la leçon reste en ligne.')
+  lignes.push('Sans réponse, rien ne part dans le sujet Replay. Le premier qui répond tranche.')
   return lignes.join('\n')
 }
 
@@ -125,9 +147,9 @@ export function texteDemande(i: InfosDemande): string {
 export function texteRelance(i: InfosDemande): string {
   const rouges = signauxRouges(i)
   return [
-    `Relance : le replay prêt du ${quandParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'}, ${propre(i.animateur, 60) || '?'}) attend toujours une réponse.`,
+    `Relance : le post du replay du ${quandParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'}, ${propre(i.animateur, 60) || '?'}) dans le sujet Replay attend toujours une réponse.`,
     ...(rouges.length > 0 ? [`🔴 SIGNAL ROUGE : ${rouges.join(', ')}.`] : []),
-    'Sans réponse, il ne sera pas publié. Pas d\'autre relance.',
+    'Sans réponse, la vidéo ne part pas dans le sujet Replay (la leçon reste en ligne à l\'Académie). Pas d\'autre relance.',
   ].join('\n')
 }
 
@@ -137,16 +159,16 @@ export type Verbe = 'publier' | 'ne_pas_publier'
 export function texteDejaDecide(i: Pick<InfosDemande, 'titre' | 'debut'>, statut: StatutDemande, par: string | null): string {
   const qui = propre(par, 40) || "Quelqu'un de l'équipe"
   const quoi = `le replay du ${dateParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'})`
-  if (statut === 'refuse') return `Déjà refusé par ${qui} : ${quoi} ne sera pas publié.`
-  return `Déjà validé par ${qui} : ${quoi} part dans Replays du Live Club et dans le sujet Replay. Rien d'autre à faire.`
+  if (statut === 'refuse') return `Déjà refusé par ${qui} : ${quoi} ne part pas dans le sujet Replay. La leçon reste en ligne à l'Académie.`
+  return `Déjà validé par ${qui} : ${quoi} part dans le sujet Replay. Rien d'autre à faire.`
 }
 
 /** A celui qui vient de trancher. */
 export function texteConfirmation(i: Pick<InfosDemande, 'titre' | 'debut'>, verbe: Verbe): string {
   const quoi = `le replay du ${dateParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'})`
   return verbe === 'publier'
-    ? `C'est noté : ${quoi} part dans Replays du Live Club et dans le sujet Replay dans la demi-heure.`
-    : `C'est noté : ${quoi} ne sera pas publié. Le refus est définitif.`
+    ? `C'est noté : ${quoi} part dans le sujet Replay dans la demi-heure.`
+    : `C'est noté : ${quoi} ne part pas dans le sujet Replay. Le refus est définitif, la leçon reste en ligne à l'Académie.`
 }
 
 // ---------------------------------------------------------------- les boutons

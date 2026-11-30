@@ -5,8 +5,12 @@
 // SECURITE : la seule porte est la liste des destinataires gardee EN BASE
 // avec la demande (academie_replays_zoom.destinataires) : Brice et Mel
 // (cockpit_telegram_comptes), Adrien (identifiant des admins du Live Club,
-// lives-programme.ts). Un clic d'un autre compte ne fait rien. Ce bouton
-// n'ouvre rien d'autre de l'agent (Adrien n'a pas de compte du cockpit).
+// lives-programme.ts), filtres par DESTINATAIRES_ACTIFS de scripts/replays-zoom.mjs
+// (30/11 : Adrien hors boucle pour l'instant). Un clic d'un autre compte ne fait
+// rien. Ce bouton n'ouvre rien d'autre de l'agent.
+//
+// 30/11 (soir) : la lecon est deja en ligne a l'Academie, sans clic. Le clic ne
+// decide plus que du post de la video dans le sujet Replay (topic 12).
 //
 // LE PREMIER QUI REPOND TRANCHE : un UPDATE conditionne au statut
 // 'en_attente_validation' ; seul l'appel qui recupere la ligne a tranche. Les

@@ -23,26 +23,55 @@ ok('duree', () => { assert.equal(R.dureeTexte(3840), '1 h 04'); assert.equal(R.d
 
 ok('demande : lignes et pas de signal', () => {
   const t = R.texteDemande(infos)
-  assert.ok(t.startsWith('Replay prêt à poster : Session Londres'))
-  assert.ok(!t.includes('Pas au calendrier.') && !t.includes('Masterclass'))
+  assert.ok(t.startsWith('Replay à poster dans le sujet Replay : Session Londres'))
+  assert.ok(!t.includes('Pas au calendrier.') && !t.includes('Masterclass') && !t.includes('Contrôle'))
   assert.ok(t.includes('Mélanie, mardi 17/11 à 09:00, 1 h 04, 14 participants.'))
   assert.ok(t.includes('Nature estimée : live de groupe du Live Club. Analyse'))
-  assert.ok(t.endsWith('Sans réponse, rien ne part. Le premier qui répond tranche.'))
+  assert.ok(t.includes("\nLa leçon est déjà en ligne à l'Académie.\n"))
+  assert.ok(t.includes('\nPublier : la vidéo part dans le sujet Replay du Live Club.\n'))
+  assert.ok(t.includes('\nNe pas publier : pas de post, la leçon reste en ligne.\n'))
+  assert.ok(!/passe en ligne/.test(t), 'le clic ne decide plus de la lecon')
+  assert.ok(t.endsWith('Sans réponse, rien ne part dans le sujet Replay. Le premier qui répond tranche.'))
   assert.ok(!t.includes('SIGNAL ROUGE'))
+})
+ok('demande : lien de la lecon et constats du controle (30/11 soir)', () => {
+  const lien = 'https://aoknowledge.com/academie/rediffusion-des-lives/live-club-26-11-2026'
+  const t = R.texteDemande({ ...infos, lien, controle: 'mise en cause à 1:19:55, nom complet à 1:11:10' })
+  assert.ok(t.includes(`\nLa leçon est déjà en ligne à l'Académie : ${lien}\n`))
+  assert.ok(t.includes('\nContrôle : mise en cause à 1:19:55, nom complet à 1:11:10.\n'))
+  assert.ok(t.indexOf('Contrôle') < t.indexOf('Publier :'))
+  for (const mauvais of ['http://aoknowledge.com/academie/a/b', 'https://evil.com/academie/a/b', 'https://aoknowledge.com/academie/a', 'https://aoknowledge.com/academie/a/b?x=1', 42]) {
+    assert.equal(R.lienAcademie(mauvais), null)
+    assert.ok(R.texteDemande({ ...infos, lien: mauvais }).includes("\nLa leçon est déjà en ligne à l'Académie.\n"))
+  }
+})
+ok('relance : sur le post seulement', () => {
+  const t = R.texteRelance(infos)
+  assert.ok(t.includes('dans le sujet Replay attend toujours une réponse.'))
+  assert.ok(t.endsWith("Sans réponse, la vidéo ne part pas dans le sujet Replay (la leçon reste en ligne à l'Académie). Pas d'autre relance."))
 })
 ok('demande : signal rouge en tete', () => assert.ok(R.texteDemande({ ...infos, participants: 2, nature: 'coaching' }).startsWith('🔴 SIGNAL ROUGE : moins de 3 participants, la transcription ressemble à un coaching.')))
 ok('demande : nature non analysee = pas de ligne', () => assert.ok(!R.texteDemande({ ...infos, nature: null }).includes('Nature estimée')))
 ok('demande : hors calendrier', () => assert.ok(R.texteDemande({ ...infos, hors_calendrier: true }).includes('\nPas au calendrier.\n')))
-ok('demande : deja dans Masterclass', () => assert.ok(R.texteDemande({ ...infos, masterclass: 'A3 Black Friday' }).includes('Déjà en ligne dans Masterclass (A3 Black Friday) : à republier pour le Live Club ?')))
+ok('demande : deja dans Masterclass', () => assert.ok(R.texteDemande({ ...infos, masterclass: 'A3 Black Friday' }).includes('Déjà en ligne dans Masterclass (A3 Black Friday) : à poster aussi dans le sujet Replay ?')))
 ok('aucun tiret cadratin, meme venu du modele', () => {
-  const t = [R.texteDemande({ ...infos, nature_raison: 'un live — de groupe', titre: 'A – B' }), R.texteRelance(infos),
+  const t = [R.texteDemande({ ...infos, nature_raison: 'un live — de groupe', titre: 'A – B', controle: 'x — y' }), R.texteRelance(infos),
     R.texteDejaDecide(infos, 'valide', 'Brice'), R.texteDejaDecide(infos, 'refuse', 'Adrien'),
     R.texteConfirmation(infos, 'publier'), R.texteConfirmation(infos, 'ne_pas_publier')].join('\n')
   assert.ok(!/[—–]/.test(t))
 })
 ok('deja tranche', () => {
-  assert.equal(R.texteDejaDecide(infos, 'valide', 'Brice'), 'Déjà validé par Brice : le replay du 17/11 (Session Londres) part dans Replays du Live Club et dans le sujet Replay. Rien d\'autre à faire.')
-  assert.equal(R.texteDejaDecide(infos, 'refuse', 'Adrien'), 'Déjà refusé par Adrien : le replay du 17/11 (Session Londres) ne sera pas publié.')
+  assert.equal(R.texteDejaDecide(infos, 'valide', 'Brice'), 'Déjà validé par Brice : le replay du 17/11 (Session Londres) part dans le sujet Replay. Rien d\'autre à faire.')
+  assert.equal(R.texteDejaDecide(infos, 'refuse', 'Mélanie'), 'Déjà refusé par Mélanie : le replay du 17/11 (Session Londres) ne part pas dans le sujet Replay. La leçon reste en ligne à l\'Académie.')
+  assert.equal(R.texteConfirmation(infos, 'publier'), 'C\'est noté : le replay du 17/11 (Session Londres) part dans le sujet Replay dans la demi-heure.')
+  assert.ok(R.texteConfirmation(infos, 'ne_pas_publier').endsWith('la leçon reste en ligne à l\'Académie.'))
+})
+
+ok('Adrien hors boucle : la liste en tete de scripts/replays-zoom.mjs, appliquee aux demandes et a la relance', () => {
+  const src = readFileSync(new URL('./replays-zoom.mjs', import.meta.url), 'utf8')
+  assert.ok(src.includes("const DESTINATAIRES_ACTIFS = ['Brice', 'Mélanie']"))
+  assert.ok(src.includes('return actifs(out)'))
+  assert.ok(src.includes('destinataires: actifs(R.lireDestinataires(l.destinataires))'))
 })
 
 ok('boutons : aller et retour', () => {

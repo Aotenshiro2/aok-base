@@ -12,12 +12,15 @@
  *   calendrier --du ISO --au ISO      les lives de Mel et d'Adrien (aok_lives_entre + cockpit_lives_ajoutes)
  *   rapprocher                        stdin { lives, enregistrements } -> paires, sans live, sans enregistrement
  *   apercu                            stdin { infos } -> les textes, sans rien ecrire (simulation)
- *   destinataires                     Brice et Mel (cockpit_telegram_comptes), Adrien (admins du Live Club)
+ *   destinataires                     Brice et Mel (cockpit_telegram_comptes), Adrien (admins du Live Club), filtres
+ *                                     par DESTINATAIRES_ACTIFS (30/11 : Adrien hors boucle)
+ *   demande-destinataires --id N      applique DESTINATAIRES_ACTIFS a une demande en attente (rien n'est envoye)
  *   demande-creer                     stdin { cle, zoom_uuid, infos, signaux } -> la demande (une par cle)
  *   demande-messages                  stdin { id, messages: [{ telegram_id, message_id }] }
  *   demande-lire --cle CLE            statut, decide_par, decide_le, relance_le
  *   demande-relance --id N            la relance, UNE fois, si personne n'a tranche (statut relu ici)
- *   demande-publie                    stdin { id, slug } : 'valide' -> 'publie'
+ *   demande-publie                    stdin { id, slug } : 'valide' -> 'publie' (depuis le 30/11 au soir : la video
+ *                                     est postee dans le sujet Replay ; la lecon, elle, est en ligne sans clic)
  *
  * Aucune cle ni aucun identifiant Telegram n'est ecrit dans un journal ; ils ne sortent que sur stdout, vers
  * le passage qui envoie.
@@ -26,6 +29,14 @@ import { readFileSync } from 'node:fs'
 import { PrismaClient } from '@prisma/client'
 import * as R from '../src/lib/academie/replays-zoom-pur.ts'
 import { ADMINS } from '../src/lib/academie/lives-programme.ts'
+
+/**
+ * QUI RECOIT LES DEMANDES (et la relance). Brice, 30/11 : « Adrien ne peut pas encore recevoir les demandes
+ * puisqu'il n'a meme pas encore connaissance ni du bot, ni du cockpit. » Pour le remettre : ajouter 'Adrien'.
+ * La relance et la commande demande-destinataires appliquent aussi cette liste aux demandes deja en base.
+ */
+const DESTINATAIRES_ACTIFS = ['Brice', 'Mélanie']
+const actifs = (dest) => dest.filter(d => DESTINATAIRES_ACTIFS.includes(d.qui))
 
 const args = process.argv.slice(2)
 const cmd = args[0]
@@ -87,7 +98,7 @@ async function destinataires() {
   }
   const adrien = Object.entries(ADMINS).find(([, v]) => v === 'Adrien')
   if (adrien && !out.some(d => d.telegram_id === Number(adrien[0]))) out.push({ qui: 'Adrien', telegram_id: Number(adrien[0]) })
-  return out
+  return actifs(out)
 }
 
 function infosDe(o) {
@@ -100,6 +111,8 @@ function infosDe(o) {
     nature_raison: typeof i.nature_raison === 'string' ? i.nature_raison : null,
     hors_calendrier: i.hors_calendrier === true,
     masterclass: typeof i.masterclass === 'string' && i.masterclass ? i.masterclass : null,
+    lien: R.lienAcademie(i.lien),
+    controle: typeof i.controle === 'string' && i.controle ? i.controle.slice(0, 200) : null,
   }
 }
 
@@ -173,7 +186,20 @@ async function main() {
           where id = $1 and statut = 'en_attente_validation' and relance_le is null
           returning ${LIGNE}`, id))[0]
       if (!l) return sortir({ id, texte: null })
-      return sortir({ id, texte: R.texteRelance(infosLigne(l)), clavier: R.clavierDemande(id), destinataires: R.lireDestinataires(l.destinataires) })
+      return sortir({ id, texte: R.texteRelance(infosLigne(l)), clavier: R.clavierDemande(id), destinataires: actifs(R.lireDestinataires(l.destinataires)) })
+    }
+    case 'demande-destinataires': {
+      // Applique DESTINATAIRES_ACTIFS a une demande deja en base (encore en attente) : un retire ne recoit plus ni
+      // relance ni « Deja valide par X », et ne peut plus trancher. Idempotent. Rien n'est envoye.
+      const id = Number(opt('id'))
+      const l = (await lire(`select destinataires from public.academie_replays_zoom where id = $1 and statut = 'en_attente_validation'`, id))[0]
+      if (!l) return sortir({ id, retires: [] })
+      const avant = R.lireDestinataires(l.destinataires)
+      const apres = actifs(avant)
+      if (apres.length === avant.length) return sortir({ id, retires: [] })
+      if (apres.length === 0) throw new Error('plus aucun destinataire : rien change')
+      await lire(`update public.academie_replays_zoom set destinataires = $2::jsonb, maj_le = now() where id = $1 and statut = 'en_attente_validation'`, id, JSON.stringify(apres))
+      return sortir({ id, retires: avant.filter(d => !apres.includes(d)).map(d => d.qui) })
     }
     case 'demande-publie': {
       const e = entree()
