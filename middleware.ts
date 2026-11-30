@@ -54,7 +54,8 @@ export async function middleware(request: NextRequest) {
   // qu'avec un jeton valide, au compte qui y a droit, dans la fenetre (route) ; chemin EXACT (13/11/2026).
   // /api/academie/emails/desinscription : le lien de desinscription des emails aux membres envoyes depuis le cockpit, sans session ; le jeton signe est verifie dans la route ; chemin EXACT (13/11/2026).
   // /api/connexion/adresse et /api/connexion/envoi : la page de connexion du site reconnait l'adresse et envoie le code, sans session ; liste blanche des origines, limites et refus en base (aok_connexion_*) verifies dans la route ; chemins EXACTS (14/11/2026).
-  const isPublic = pathname === '/' || pathname === '/api/besoins/signal' || pathname === '/api/academie/invitation' || pathname === '/api/academie/lives' || pathname === '/api/academie/emails/desinscription' || pathname === '/api/connexion/adresse' || pathname === '/api/connexion/envoi' || publicPaths.some(p => pathname.startsWith(p))
+  // /api/cockpit/passkey/connexion/options et /api/cockpit/passkey/connexion : connexion au cockpit par passkey, sans session ; challenge a usage unique, signature, allowlist et cadence verifies dans la route ; chemins EXACTS, l'enregistrement et les appareils gardent la session (30/11/2026).
+  const isPublic = pathname === '/' || pathname === '/api/cockpit/passkey/connexion/options' || pathname === '/api/cockpit/passkey/connexion' || pathname === '/api/besoins/signal' || pathname === '/api/academie/invitation' || pathname === '/api/academie/lives' || pathname === '/api/academie/emails/desinscription' || pathname === '/api/connexion/adresse' || pathname === '/api/connexion/envoi' || publicPaths.some(p => pathname.startsWith(p))
   if (isPublic) return supabaseResponse
 
   // API routes — allow Bearer token through (handled in route handlers)

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { timingSafeEqual } from 'node:crypto'
 import { passageQuotidien } from '@/lib/liveclub/passage'
 import { veilleBunny } from '@/lib/veille-bunny'
+import { resumeMensuel } from '@/lib/liveclub/resume-mensuel'
 
 /**
  * GET /api/cron/liveclub : le passage quotidien du Live Club (29/09), lance
@@ -38,11 +39,19 @@ function autorise(req: NextRequest): boolean {
 export async function GET(req: NextRequest) {
   if (!autorise(req)) return NextResponse.json({ ok: false, erreur: 'Unauthorized' }, { status: 401 })
   try {
+    // (30/11) Le 1er du mois (jour de Paris), le resume du mois qui vient de finir, en un message a
+    // part, AVANT le passage : quelques secondes, hors du budget du passage. Les autres jours, il ne
+    // lit rien (etat 'pas_le_1er'). Une fois par mois (cockpit_resumes_mensuels), jamais bloquant.
+    // Au plus 20 s d'attente : au-dela le passage demarre (l'envoi en cours continue de son cote).
+    const mensuel = await Promise.race<{ etat: string }>([
+      resumeMensuel().catch(() => ({ etat: 'panne' })),
+      new Promise(r => setTimeout(() => r({ etat: 'delai' }), 20_000)),
+    ])
     const synthese = await passageQuotidien()
     // (21/11) La veille Bunny : solde prepaye sous le seuil, ou suivi qui ne lit plus le solde =
     // message a l'equipe par Agent AOK, au plus une fois par jour et par type.
     const bunny = await veilleBunny().catch(() => ({ lu: false, alerte: false, panne: false, livres: 0, deja: 0 }))
-    return NextResponse.json({ ...synthese, bunny })
+    return NextResponse.json({ ...synthese, bunny, mensuel: { etat: mensuel.etat } })
   } catch (err) {
     // Filet : passageQuotidien rend ses erreurs dans la synthese.
     console.error(`[cron/liveclub] passage interrompu : ${(err instanceof Error ? err.message : String(err)).split('\n')[0].slice(0, 200)}`)

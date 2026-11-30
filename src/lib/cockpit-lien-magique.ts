@@ -36,7 +36,7 @@ const PREFIXE = '[cockpit/lien-magique]'
 const coupe = () => /^(off|non|0|false)$/i.test(process.env.COCKPIT_LIEN_MAGIQUE?.trim() ?? '')
 
 /** Le secret des HMAC, ou null (la route rend 503 'config'). */
-function secretServeur(): string | null {
+export function secretServeur(): string | null {
   const s = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
   return s && s.length >= 32 ? s : null
 }
@@ -46,7 +46,7 @@ function cleResend(): string | null {
 }
 
 let admin: SupabaseClient | null = null
-function clientAdmin(): SupabaseClient | null {
+export function clientAdmin(): SupabaseClient | null {
   if (admin) return admin
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').trim()
   const cle = secretServeur()
@@ -244,6 +244,15 @@ export async function ouvrirLienCockpit(brut: unknown): Promise<Reponse> {
       return { autorise: l.autorise, emailConnexion: l.email, connexionConfirmee: l.confirme, verifiees: l.verifiees ?? [] }
     },
     async genererJeton(emailConnexion): Promise<JetonSupabase> {
+      return genererJetonConnexion(client, emailConnexion)
+    },
+    journal,
+    codeErreur,
+  })
+}
+
+/** (30/11) Partage avec la connexion par passkey (passkey.ts) : le meme jeton, le meme chemin. */
+export async function genererJetonConnexion(client: SupabaseClient, emailConnexion: string): Promise<JetonSupabase> {
       // 'recovery' et rien d'autre : sur une adresse inconnue, Supabase rend
       // une erreur au lieu de creer un compte (ce que ferait le type magiclink).
       // generateLink n'envoie aucun email.
@@ -252,8 +261,4 @@ export async function ouvrirLienCockpit(brut: unknown): Promise<Reponse> {
         return { ok: false, erreur: error ? `supabase ${error.status ?? ''} ${error.code ?? error.name}`.trim() : 'reponse vide' }
       }
       return { ok: true, userId: data.user.id, tokenHash: data.properties.hashed_token, type: data.properties.verification_type }
-    },
-    journal,
-    codeErreur,
-  })
 }
