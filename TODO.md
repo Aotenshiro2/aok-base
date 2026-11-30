@@ -410,10 +410,12 @@ pilotage.aoknowledge.com.** Vérifier aussi Supabase → Auth → URL Configurat
 
 ### 🔐 Checklist pré-bêta (à faire AVANT d'ouvrir au public, 0.9)
 
-- [ ] **Roter le mot de passe Railway** (exposé en clair dans l'historique git
+- [x] **Roter le mot de passe Railway** (exposé en clair dans l'historique git
       du repo GitHub — anciens TODO/NEXT_STEPS/RESUME) ou fermer le service
-      s'il ne sert plus. Décision Brice 17/07 : assumé d'ici là, rien à faire
-      avant.
+      s'il ne sert plus. **FAIT le 30/11/2026 : projet Railway
+      (truthful-determination) supprimé par Brice**, service déjà éteint (essai
+      expiré), aucune référence Railway dans le code ni la configuration. Le
+      mot de passe resté dans l'historique ne mène plus nulle part.
 - [ ] Purge/vérification générale des secrets dans l'historique avant toute
       distribution.
 

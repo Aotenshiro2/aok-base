@@ -69,6 +69,10 @@ cet autre cours aussi, j'ai utilisé ce concept telle journée de trading.
   comment aller plus loin, le rendre utile sans le rendre complexe ?
 - **La règle** : « Le meilleur service reste simple en apparence et complexe en
   arrière-boutique. »
+- **Ce que c'est** : un journal d'études, un cahier de cours qui vit avec son époque
+  et toute la puissance que les applications apportent à l'apprentissage. Notion,
+  pour lui, n'est qu'une bibliothèque de cahiers sur ordinateur, un cahier classique
+  numérisé. Le Journal doit aller plus loin que ça.
 
 ## L'état d'esprit de la phase actuelle
 
