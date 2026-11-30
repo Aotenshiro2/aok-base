@@ -444,7 +444,11 @@ update public.academie_questions_lecons
 returning id::text as id
 `
 
-export const SQL_LABEL_EQUIPE = `select label from public.cockpit_allowlist where user_id = $1::uuid`
+// (30/11/2026) Le niveau animateur repond aussi : sans libelle d'allowlist, il signe de son nom d'intervenant.
+export const SQL_LABEL_EQUIPE = `select coalesce(
+  (select a.label from public.cockpit_allowlist a where a.user_id = $1::uuid),
+  (select n.intervenant from public.cockpit_niveaux n where n.user_id = $1::uuid and n.niveau = 'animateur')
+) as label`
 
 export async function poseesSur24h(c: ClientSql, userId: string): Promise<number> {
   const l = await c.$queryRawUnsafe<{ n: number }[]>(SQL_POSEES_24H, userId)
