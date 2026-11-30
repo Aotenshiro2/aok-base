@@ -21,7 +21,7 @@ import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
 import {
   BookOpen, Lightbulb, BarChart2, Compass, Layers, Sunrise, BookMarked,
-  ChevronDown, Sun, Moon, History, HelpCircle, Search, MoreHorizontal, Milestone,
+  ChevronDown, Sun, Moon, History, HelpCircle, MoreHorizontal, Milestone,
 } from 'lucide-react'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
@@ -45,14 +45,13 @@ const MODES: Espace[] = [
 ]
 
 // Les écrans hors dropdown : Relecture et Guide vivent en bas à droite (choix de
-// Brice), /market est un placeholder orphelin. Ils n'entrent PAS dans la liste
+// Brice) ; /market (placeholder orphelin) est supprimé depuis le 30/11. Ils n'entrent PAS dans la liste
 // des modules, mais le bouton doit quand même dire où tu es : sans ça, /review
 // afficherait « Étudier mes notes » (le mode par défaut), ce qui est faux.
 const OFF_MENU_PAGES: Espace[] = [
   { label: 'Relecture',         href: '/review', Icon: History,     match: (p: string) => p.startsWith('/review') },
   { label: 'Guide',             href: '/guide',  Icon: HelpCircle,  match: (p: string) => p.startsWith('/guide') },
   { label: 'Versions',          href: '/versions', Icon: Milestone, match: (p: string) => p.startsWith('/versions') },
-  { label: 'Observer le marché', href: '/market', Icon: Search,     match: (p: string) => p === '/market' },
 ]
 
 function SpacesDropdown() {

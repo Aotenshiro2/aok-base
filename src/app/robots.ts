@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/auth',
-        disallow: ['/', '/study', '/concepts', '/journal', '/market', '/review', '/analytics', '/guide', '/api'],
+        disallow: ['/', '/study', '/concepts', '/journal', '/review', '/analytics', '/guide', '/api'],
       },
     ],
     sitemap: 'https://journal.aoknowledge.com/sitemap.xml',

@@ -94,7 +94,7 @@ Plan et état par version : `ROADMAP.md`, section « Plan des versions 0.3 à 0.
 - [ ] 0.3 retirer les relectures orphelines
 - [ ] 0.4 R, jours, heures dans /analytics (règle des 10 occurrences)
 - [ ] 0.7 cooldown qui reprend les C/D du jour
-- [ ] 0.8 supprimer /market (go de Brice)
+- [x] 0.8 /market supprime le 30/11 (go de Brice)
 - [ ] 0.9 checklist de secrets (Brice)
 
 ---

@@ -47,6 +47,29 @@ Réserve de Brice (28/11) : l'approche définitive pour « consolider un cours d
 esprit » (concepts, canvas) n'est pas tranchée, et le Carnet et Pilotage ajoutent des
 briques en parallèle. Ces pas restent donc petits, réversibles, sur branche.
 
+## La direction du Journal (Brice, 30/11/2026, à relire avant tout chantier 0.1 / 0.2)
+
+Le Journal est le lien entre la prise de notes, les cours suivis, et les concepts
+qu'on utilise en tradant et qu'on journalise. Contre la note classique, « plate »
+(du texte, des captures, puis une autre note, d'autres captures), il veut des notes
+de cours **multidimensionnelles qui s'augmentent** : ce cours parle de ce concept,
+cet autre cours aussi, j'ai utilisé ce concept telle journée de trading.
+
+- **Tout ne peut pas arriver sur une même page** : ça crée de la confusion. D'où
+  « Étudier mes notes » comme première page.
+- **L'image : un bureau, une grande table** avec tous ses cahiers et notes de cours.
+  « Ma note du 4 décembre a un lien avec ce que je viens d'apprendre le 25 décembre :
+  comment je crée ce lien ? »
+- **Un trait ne suffit pas.** Il dit qu'il y a un lien, pas ce qu'est ce lien.
+- **Pourquoi** : le formateur imagine un ordre d'apprentissage selon SON cerveau.
+  Chaque élève a ses propres besoins et ses connecteurs logiques. L'élève doit
+  pouvoir trier et rapprocher cours et informations selon le fonctionnement de son
+  cerveau. D'où la mind map à la base de tout.
+- **L'insatisfaction** : arriver sur un canvas, c'est beau et ça rend curieux. Mais
+  comment aller plus loin, le rendre utile sans le rendre complexe ?
+- **La règle** : « Le meilleur service reste simple en apparence et complexe en
+  arrière-boutique. »
+
 ## L'état d'esprit de la phase actuelle
 
 La base est solide (« un très beau moteur ») : capture extension → sync →
