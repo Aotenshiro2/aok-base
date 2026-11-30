@@ -27,6 +27,7 @@ import { useTheme } from '@/contexts/ThemeContext'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import UserMenu from './UserMenu'
 import SupportBubble from './SupportBubble'
+import LaboSurfaces from './LaboSurfaces'
 
 // Un espace : `label` dans le menu, `titre` (facultatif) sur la pilule quand on y est.
 type Espace = { label: string; titre?: string; href: string; Icon: React.ElementType; match: (p: string) => boolean }
@@ -209,9 +210,10 @@ export default function CanvasShell({ user, dueCount, extraActions, children }: 
       </div>
 
       {/* ── Contenu de la page (chaque écran a ses besoins) ── */}
-      <div style={{ position: 'absolute', inset: 0, zIndex: 10, paddingTop: 56, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <div className="ecran-pose" style={{ position: 'absolute', inset: 0, zIndex: 10, paddingTop: 56, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         {children}
       </div>
+      <LaboSurfaces />{/* À SUPPRIMER avec le labo surfaces */}
 
       {/* ── Bas-droite — thème + actions rapides du flux (comme l'accueil) ──
           Les quatre entrées côte à côte débordent d'un écran de téléphone : sur

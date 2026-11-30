@@ -133,7 +133,7 @@ export default function ConceptsEmergence({ concepts, totalJudged, reperes = [] 
         {/* Concepts classés — chaque carte ouvre sa page d'étude (0.2) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {visibles.map(c => (
-            <Link key={c.id} href={`/concepts/${c.id}`} className="group block rounded-2xl p-4 transition-colors" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)', boxShadow: 'var(--node-shadow)' }}>
+            <Link key={c.id} href={`/concepts/${c.id}`} className="group block rounded-2xl p-4 transition-colors" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)', boxShadow: 'var(--node-shadow)' }} data-cat={c.category ?? 'a-trier'}>
               <div className="flex items-center gap-2 mb-1">
                 <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: c.color }} />
                 <h2 className="text-sm font-semibold truncate" style={{ color: 'var(--node-title)' }}>{c.name}</h2>

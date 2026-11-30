@@ -1,0 +1,127 @@
+/* LABO SURFACES (30/11/2026) : À SUPPRIMER une fois la piste choisie par Brice.
+   Pilote par <html data-surfaces="1|2|3"> (composant LaboSurfaces). Ne touche
+   que les écrans posés sur le canvas (.ecran-pose), jamais l'accueil.
+   Toutes les cartes de ces écrans passent par --node-bg / --node-border :
+   les surcharger ici suffit à les changer partout. */
+
+/* Carte = tout bloc qui prend le fond des nœuds, sauf les pastilles */
+/* ── Piste 1 : la feuille posée ──────────────────────────────────────────── */
+html[data-surfaces="1"] .ecran-pose,
+html[data-surfaces="3"] .ecran-pose {
+  inset: 58px max(16px, calc((100% - 1120px) / 2)) 16px !important;
+  padding-top: 0 !important;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 18px 50px -12px rgba(15, 23, 42, 0.18);
+  animation: labo-pose 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html[data-surfaces="1"] .ecran-pose {
+  --node-bg: #f4f5f7;
+  --node-border: rgba(15, 23, 42, 0.07);
+  --node-shadow: none;
+}
+
+/* ── Piste 2 : cartes claires sur fond calme (pas de feuille) ───────────── */
+html[data-surfaces="2"] .ecran-pose {
+  --node-bg: #ffffff;
+  --node-border: rgba(15, 23, 42, 0.08);
+}
+
+/* ── Piste 3 : feuille teintée, cartes blanches, couleur par type ───────── */
+html[data-surfaces="3"] .ecran-pose {
+  background: #f7f8fa;
+  --node-bg: #ffffff;
+  --node-border: rgba(15, 23, 42, 0.08);
+}
+
+/* Relief des cartes (pistes 2 et 3) */
+html[data-surfaces="2"] .ecran-pose [style*="var(--node-bg)"]:not(.rounded-full),
+html[data-surfaces="3"] .ecran-pose [style*="var(--node-bg)"]:not(.rounded-full) {
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 8px 24px -10px rgba(15, 23, 42, 0.14) !important;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms;
+}
+html[data-surfaces="2"] .ecran-pose a[style*="var(--node-bg)"]:not(.rounded-full):hover,
+html[data-surfaces="3"] .ecran-pose a[style*="var(--node-bg)"]:not(.rounded-full):hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.06),
+    0 16px 36px -12px rgba(15, 23, 42, 0.22) !important;
+}
+/* Pastilles : un bord net suffit */
+html[data-surfaces] .ecran-pose .rounded-full[style*="var(--node-bg)"] {
+  box-shadow: 0 1px 1px rgba(15, 23, 42, 0.04);
+}
+
+/* Couleur par type de concept (piste 3) : un liseré à gauche */
+html[data-surfaces="3"] .ecran-pose [data-cat] { position: relative; overflow: hidden; }
+html[data-surfaces="3"] .ecran-pose [data-cat]::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--cat, #94a3b8);
+}
+html[data-surfaces="3"] [data-cat="concept"] { --cat: #6366f1; }
+html[data-surfaces="3"] [data-cat="source"] { --cat: #0ea5e9; }
+html[data-surfaces="3"] [data-cat="instrument"] { --cat: #14b8a6; }
+html[data-surfaces="3"] [data-cat="moment"] { --cat: #f59e0b; }
+html[data-surfaces="3"] [data-cat="execution"] { --cat: #22c55e; }
+html[data-surfaces="3"] [data-cat="mental"] { --cat: #f43f5e; }
+html[data-surfaces="3"] [data-cat="activite"] { --cat: #a855f7; }
+html[data-surfaces="3"] [data-cat="a-trier"] { --cat: #94a3b8; }
+
+/* ── Thème sombre ────────────────────────────────────────────────────────── */
+html.dark[data-surfaces="1"] .ecran-pose,
+html.dark[data-surfaces="3"] .ecran-pose {
+  background: #27282c;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 24px 60px -16px rgba(0, 0, 0, 0.7);
+}
+html.dark[data-surfaces="1"] .ecran-pose {
+  --node-bg: #2f3035;
+  --node-border: rgba(255, 255, 255, 0.07);
+}
+html.dark[data-surfaces="2"] .ecran-pose {
+  --node-bg: #2b2c31;
+  --node-border: rgba(255, 255, 255, 0.09);
+}
+html.dark[data-surfaces="3"] .ecran-pose {
+  background: #232428;
+  --node-bg: #2f3036;
+  --node-border: rgba(255, 255, 255, 0.09);
+}
+html.dark[data-surfaces="2"] .ecran-pose [style*="var(--node-bg)"]:not(.rounded-full),
+html.dark[data-surfaces="3"] .ecran-pose [style*="var(--node-bg)"]:not(.rounded-full) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 28px -12px rgba(0, 0, 0, 0.6) !important;
+}
+html.dark[data-surfaces="2"] .ecran-pose a[style*="var(--node-bg)"]:not(.rounded-full):hover,
+html.dark[data-surfaces="3"] .ecran-pose a[style*="var(--node-bg)"]:not(.rounded-full):hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 18px 40px -14px rgba(0, 0, 0, 0.75) !important;
+}
+
+/* Téléphone : la feuille garde 8 px de canvas autour */
+@media (max-width: 640px) {
+  html[data-surfaces="1"] .ecran-pose,
+  html[data-surfaces="3"] .ecran-pose {
+    inset: 56px 8px 8px !important;
+    border-radius: 16px;
+  }
+}
+
+@keyframes labo-pose {
+  from { opacity: 0; transform: translateY(12px) scale(0.995); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-surfaces] .ecran-pose { animation: none; }
+  html[data-surfaces] .ecran-pose a { transition: none; }
+}
