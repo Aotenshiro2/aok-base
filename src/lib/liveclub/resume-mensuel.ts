@@ -33,6 +33,8 @@
 //   releve hebdomadaire) : dernier releve du mois contre celui du mois d'avant.
 //   Instagram (saisi a la main dans le CSV) remplace par cockpit_social_jour,
 //   TikTok ajoute depuis cockpit_releves_audience.
+// - Comptes AOK : auth.users (comptes a la fin du mois, crees dans le mois, connectes sur
+//   30 jours mesures seulement juste apres la fin du mois).
 // - Support : "SupportThread" (createdAt). Fils passes a l'equipe ou sans
 //   reponse : non mesures (escalatedAt n'est pas rempli en base).
 //
@@ -83,7 +85,7 @@ const versMontants = (l: readonly LigneMontant[]): Montant[] =>
 /** Les chiffres d'un mois. Bornes en jours de Paris : [debut 00 h, fin 00 h[. */
 export async function lireChiffresMois(b: BornesMois, erreurs: string[]): Promise<ChiffresMois> {
   const { debut, fin } = b
-  const [membres, argent, portes, academie, audience, support] = await Promise.all([
+  const [membres, argent, portes, academie, audience, comptes, support] = await Promise.all([
     bloc(`membres_${b.mois}`, erreurs, async () => {
       const r = await prisma.$queryRaw<{ entres: number; sortis: number; fin: number }[]>`
         with d as (select (${debut}::date::timestamp at time zone 'Europe/Paris') as d, (${fin}::date::timestamp at time zone 'Europe/Paris') as f),
@@ -164,13 +166,16 @@ export async function lireChiffresMois(b: BornesMois, erreurs: string[]): Promis
       }
     }),
     bloc(`audience_${b.mois}`, erreurs, async () => {
-      // audience_cumul (somme de audience_history.csv) porte un Instagram saisi a la main le
-      // 10/07/2026 : on le remplace par le releve en base (cockpit_social_jour), et on ajoute
-      // TikTok (cockpit_releves_audience). Releves en base pris au plus 7 jours avant la date.
+      // Deux regles de calcul de audience_cumul. Depuis le 30/11/2026 (kpi audience_regle = 'base'),
+      // cockpit_data.py lit Instagram en base et compte TikTok : le cumul est pris tel quel, c'est le
+      // chiffre de la carte du Cockpit. Avant, le cumul portait un Instagram saisi a la main le
+      // 10/07/2026 et pas TikTok : on remplace Instagram par le releve en base (cockpit_social_jour)
+      // et on ajoute TikTok (cockpit_releves_audience), pris au plus 7 jours avant la date.
       const r = await prisma.$queryRaw<{
         releve: string | null; total: number | null; avant_date: string | null; avant: number | null
         ig: number | null; ig_avant: number | null; tt: number | null; tt_avant: number | null
         sk_lu: number | null; sk_ns2: number | null; sk_lu_avant: number | null; sk_ns2_avant: number | null
+        regle: string | null; regle_avant: string | null; tt_lu: number | null; tt_lu_avant: number | null
       }[]>`
         with c as (select snapshot_date, value_num::float8 as v from public.cockpit_kpis where key = 'audience_cumul'),
         maintenant as (select snapshot_date, v from c where snapshot_date < ${fin}::date order by snapshot_date desc limit 1),
@@ -191,7 +196,11 @@ export async function lireChiffresMois(b: BornesMois, erreurs: string[]): Promis
           (select k.value_num::float8 from public.cockpit_kpis k, maintenant m where k.key = 'audience_skool' and k.snapshot_date = m.snapshot_date) as sk_lu,
           (select k.value_num::float8 from public.cockpit_kpis k, maintenant m where k.key = 'ns2_skool_cumul' and k.snapshot_date = m.snapshot_date) as sk_ns2,
           (select k.value_num::float8 from public.cockpit_kpis k, avant m where k.key = 'audience_skool' and k.snapshot_date = m.snapshot_date) as sk_lu_avant,
-          (select k.value_num::float8 from public.cockpit_kpis k, avant m where k.key = 'ns2_skool_cumul' and k.snapshot_date = m.snapshot_date) as sk_ns2_avant`
+          (select k.value_num::float8 from public.cockpit_kpis k, avant m where k.key = 'ns2_skool_cumul' and k.snapshot_date = m.snapshot_date) as sk_ns2_avant,
+          (select k.value_text from public.cockpit_kpis k, maintenant m where k.key = 'audience_regle' and k.snapshot_date = m.snapshot_date) as regle,
+          (select k.value_text from public.cockpit_kpis k, avant m where k.key = 'audience_regle' and k.snapshot_date = m.snapshot_date) as regle_avant,
+          (select k.value_num::float8 from public.cockpit_kpis k, maintenant m where k.key = 'audience_tiktok' and k.snapshot_date = m.snapshot_date) as tt_lu,
+          (select k.value_num::float8 from public.cockpit_kpis k, avant m where k.key = 'audience_tiktok' and k.snapshot_date = m.snapshot_date) as tt_lu_avant`
       const l = r[0]
       // Pas de releve dans le mois : non mesure.
       if (!l?.releve || l.total === null || l.releve < debut) return null
@@ -203,18 +212,41 @@ export async function lireChiffresMois(b: BornesMois, erreurs: string[]): Promis
       const hs = horsSkool(l.total, l.sk_lu, l.sk_ns2)
       const hsAvant = horsSkool(l.avant, l.sk_lu_avant, l.sk_ns2_avant)
       if (!hs) return null
-      const corrige = (cumul: number, ig: number | null) => cumul - INSTAGRAM_SAISIE_CSV + (ig ?? INSTAGRAM_SAISIE_CSV)
-      const tiktok = l.tt !== null
-      const total = corrige(hs.cumul, l.ig) + (l.tt ?? 0)
+      // Cumul hors TikTok, Instagram lu en base, quelle que soit la regle du releve.
+      // La constante ne sert qu'aux releves d'avant le 30/11/2026 (regle absente).
+      const sansTikTok = (cumul: number, base: boolean, ttLu: number | null, ig: number | null) =>
+        base ? cumul - (ttLu ?? 0) : cumul - INSTAGRAM_SAISIE_CSV + (ig ?? INSTAGRAM_SAISIE_CSV)
+      const base = l.regle === 'base'
+      const baseAvant = l.regle_avant === 'base'
+      const tt = base ? l.tt_lu : l.tt
+      const ttAvant = baseAvant ? l.tt_lu_avant : l.tt_avant
+      const tiktok = tt !== null
+      const total = base ? hs.cumul : sansTikTok(hs.cumul, false, null, l.ig) + (tt ?? 0)
       // Ecart sur les memes comptes aux deux bouts : sans Instagram en base au depart, non mesure ;
       // TikTok seulement s'il etait deja releve au depart.
-      const ecart = hsAvant === null || l.ig === null || l.ig_avant === null
+      const ecart = hsAvant === null || (!base && l.ig === null) || (!baseAvant && l.ig_avant === null)
         ? null
-        : corrige(hs.cumul, l.ig) - corrige(hsAvant.cumul, l.ig_avant) + (tiktok && l.tt_avant !== null ? l.tt! - l.tt_avant : 0)
+        : sansTikTok(hs.cumul, base, l.tt_lu, l.ig) - sansTikTok(hsAvant.cumul, baseAvant, l.tt_lu_avant, l.ig_avant)
+          + (tiktok && ttAvant !== null ? tt! - ttAvant : 0)
       return {
         total: Math.round(total), ecart: ecart === null ? null : Math.round(ecart), releve: l.releve,
-        tiktok, tiktokHorsEcart: tiktok && l.tt_avant === null && ecart !== null, skool: Math.round(hs.skool),
+        tiktok, tiktokHorsEcart: tiktok && ttAvant === null && ecart !== null, skool: Math.round(hs.skool),
       }
+    }),
+    bloc(`comptes_${b.mois}`, erreurs, async () => {
+      // Comptes AOK : auth.users. La base ne garde que la DERNIERE connexion : « connectes sur
+      // 30 jours » ne se mesure que dans les 2 jours qui suivent la fin du mois, sinon null.
+      const r = await prisma.$queryRaw<{ fin: number; crees: number; connectes: number | null }[]>`
+        with d as (select (${debut}::date::timestamp at time zone 'Europe/Paris') as d, (${fin}::date::timestamp at time zone 'Europe/Paris') as f),
+        u as (select created_at, last_sign_in_at from auth.users where deleted_at is null)
+        select
+          (select count(*)::int from u, d where u.created_at < d.f) as fin,
+          (select count(*)::int from u, d where u.created_at >= d.d and u.created_at < d.f) as crees,
+          (select case when now() >= d.f and now() - d.f < interval '2 days'
+             then (select count(*)::int from u where u.last_sign_in_at > now() - interval '30 days') end from d) as connectes`
+      const l = r[0]
+      if (!l) return null
+      return { fin: Number(l.fin), crees: Number(l.crees), connectes30j: l.connectes === null ? null : Number(l.connectes) }
     }),
     bloc(`support_${b.mois}`, erreurs, async () => {
       const r = await prisma.$queryRaw<{ n: number }[]>`
@@ -224,7 +256,7 @@ export async function lireChiffresMois(b: BornesMois, erreurs: string[]): Promis
       return { fils: Number(r[0]?.n ?? 0) }
     }),
   ])
-  return { ...CHIFFRES_VIDES, membres, argent, portes, academie, audience, support }
+  return { ...CHIFFRES_VIDES, membres, argent, portes, academie, audience, comptes, support }
 }
 
 const bilan = (etat: EtatResumeMensuel, extra: Partial<BilanResumeMensuel> = {}): BilanResumeMensuel =>

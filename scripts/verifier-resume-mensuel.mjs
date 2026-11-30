@@ -101,6 +101,7 @@ const nov = {
   },
   academie: { leconsTerminees: 347, eleves: 38, vendus: 0, rouverts: 79 },
   audience: { total: 4975, ecart: 15, releve: '2026-11-30', tiktok: true, tiktokHorsEcart: true, skool: 368 },
+  comptes: { fin: 139, crees: 99, connectes30j: 112 },
   support: { fils: 47 },
 }
 const oct = {
@@ -109,6 +110,7 @@ const oct = {
   portes: { parrainages: 2, commissionsParrains: [{ centimes: 3960, devise: 'EUR' }], accesBroker: 7, commissionsBroker: [{ centimes: 40000, devise: 'EUR' }], depotsPerdus: 0, montantPerdu: [] },
   academie: { leconsTerminees: null, eleves: null, vendus: 1, rouverts: 85 },
   audience: { total: 4594, ecart: null, releve: '2026-10-26', tiktok: false, tiktokHorsEcart: false, skool: 329 },
+  comptes: { fin: 40, crees: 9, connectes30j: null },
   support: { fils: 84 },
 }
 
@@ -132,6 +134,11 @@ bloc('4. texte : sans tiret long ni demi-cadratin, une idee par ligne, ce mois (
   assert.ok(l.includes('- 6 comptes : YouTube (Brice, Mélanie, Yes Indeed), Instagram, TikTok, Kit'))
   assert.ok(l.includes('- Skool, hors du total (communauté fermée le 08/11) : 368'))
   assert.ok(!l.includes('Kit, Skool'))
+  // Comptes AOK : connectes sur 30 jours non mesurable pour octobre (seule la derniere connexion est gardee).
+  assert.ok(l.includes('Comptes AOK (un compte ouvre toutes les apps)'))
+  assert.ok(l.includes('- Comptes au 30 novembre : 139 (31 octobre : 40, +99)'))
+  assert.ok(l.includes('- Créés dans le mois : 99 (octobre : 9, +90)'))
+  assert.ok(l.includes('- Connectés sur les 30 derniers jours : 112 (octobre : non mesuré)'))
   // Lecons non suivies en octobre : « non mesuré », jamais 0 ni un ecart.
   assert.ok(l.includes('- Leçons terminées : 347 (octobre : non mesuré)'))
   assert.ok(l.includes('- Élèves qui en ont terminé une : 38 (octobre : non mesuré)'))
@@ -153,6 +160,7 @@ bloc('5. lecture ratee = « non mesuré », jamais un chiffre devine', () => {
   const t = composerResumeMensuel({ courant: { ...nov, argent: null, audience: null }, precedent: CHIFFRES_VIDES, bornes })
   assert.match(t, /Argent encaissé\n- non mesuré/)
   assert.match(t, /Audience, tous réseaux\n- non mesuré/)
+  assert.ok(t.includes('- Comptes au 30 novembre : 139 (31 octobre : non mesuré)'))
   assert.ok(t.includes(`- Entrés : 31 (octobre : ${NON_MESURE})`))
   assert.ok(t.includes("- Passés à l'équipe, restés sans réponse : non mesuré"))
   assert.equal(compare(3, null, 'octobre'), '3 (octobre : non mesuré)')

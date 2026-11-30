@@ -106,10 +106,15 @@ export type ChiffresMois = {
   // tiktokHorsEcart : present ce mois mais pas au releve d'avant, donc hors de l'ecart.
   // skool : abonnes Skool au releve, HORS du total (decision de Brice du 30/11/2026), lu a part.
   audience: { total: number; ecart: number | null; releve: string; tiktok: boolean; tiktokHorsEcart: boolean; skool: number | null } | null
+  // Comptes AOK (30/11/2026) : comptes du site (auth.users), un compte ouvre toutes les apps.
+  // fin : comptes existants a la fin du mois ; crees : crees dans le mois ; connectes30j :
+  // derniere connexion dans les 30 jours, mesurable seulement juste apres la fin du mois
+  // (la base ne garde que la derniere connexion), sinon null (« non mesuré »).
+  comptes: { fin: number; crees: number; connectes30j: number | null } | null
   support: { fils: number } | null
 }
 
-export const CHIFFRES_VIDES: ChiffresMois = { membres: null, argent: null, portes: null, academie: null, audience: null, support: null }
+export const CHIFFRES_VIDES: ChiffresMois = { membres: null, argent: null, portes: null, academie: null, audience: null, comptes: null, support: null }
 
 export const NON_MESURE = 'non mesuré'
 
@@ -267,6 +272,18 @@ function blocAudience(c: ChiffresMois, p: ChiffresMois, b: { precedent: BornesMo
   return t
 }
 
+function blocComptes(c: ChiffresMois, p: ChiffresMois, b: { courant: BornesMois; precedent: BornesMois }): string[] {
+  const t = ['Comptes AOK (un compte ouvre toutes les apps)']
+  const g = c.comptes
+  if (!g) return [...t, `- ${NON_MESURE}`]
+  const a = p.comptes
+  const av = nomMois(b.precedent.mois)
+  t.push(`- Comptes au ${jourEnClair(b.courant.dernier)} : ${compare(g.fin, a?.fin ?? null, jourEnClair(b.precedent.dernier))}`)
+  t.push(`- Créés dans le mois : ${compare(g.crees, a?.crees ?? null, av)}`)
+  t.push(`- Connectés sur les 30 derniers jours : ${g.connectes30j === null ? NON_MESURE : compare(g.connectes30j, a?.connectes30j ?? null, av)}`)
+  return t
+}
+
 function blocSupport(c: ChiffresMois, p: ChiffresMois, b: { precedent: BornesMois }): string[] {
   const t = ['Support et bot']
   const g = c.support
@@ -290,6 +307,7 @@ export function composerResumeMensuel(o: {
     blocPortes(c, p, b),
     blocAcademie(c, p, b),
     blocAudience(c, p, b),
+    blocComptes(c, p, b),
     blocSupport(c, p, b),
   ]
   return nettoyerTirets(blocs.map(l => l.join('\n')).join('\n\n'))
