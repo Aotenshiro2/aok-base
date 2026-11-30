@@ -730,7 +730,7 @@ async function accesParEmail(email: string): Promise<AccesExistant | null> {
 }
 
 /** (30/11) La migration qui pose cockpit_commissions.amene_par et les vues « qui entre ». */
-const MIGRATION_QUI_ENTRE = '20261130120000_cockpit_qui_entre.sql'
+const MIGRATION_QUI_ENTRE = '20261130130000_cockpit_qui_entre.sql'
 
 /** (30/11) « Amene par » d'une commission : null = vide, undefined = colonne pas encore en base. */
 async function amenePar(id: string): Promise<string | null | undefined> {

@@ -1,14 +1,14 @@
 import { prisma } from '@/lib/db'
 
 // (30/11) « Qui a fait entrer qui » pour Agent AOK : deux LECTURES sans carte, sur les vues
-// de la migration 20261130120000_cockpit_qui_entre.sql (cockpit_membre_porte,
+// de la migration 20261130130000_cockpit_qui_entre.sql (cockpit_membre_porte,
 // cockpit_entrees, cockpit_portes_entree), le meme calcul que l'ecran Codes du Cockpit.
 //  - code_du_membre : « quel code a utilise X ? »
 //  - entrees_par_code : « qui est entre avec le code Y ? » (ou par le partenaire Y)
 // Les montants ne sortent qu'avec l'acces aux fonds (comme fiche_personne).
 
 const MAX_PERSONNES = 5
-const MIGRATION = '20261130120000_cockpit_qui_entre.sql'
+const MIGRATION = '20261130130000_cockpit_qui_entre.sql'
 
 interface LignePersonne {
   personne_id: string
