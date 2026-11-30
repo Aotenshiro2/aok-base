@@ -221,7 +221,7 @@ export async function connexionCockpit(brut: unknown): Promise<Reponse> {
     },
     async compte(profileId) {
       const l = (await prisma.$queryRaw<{ email: string | null; autorise: boolean }[]>`
-        select u.email, exists (select 1 from public.cockpit_allowlist a where a.user_id = u.id) as autorise
+        select u.email, (exists (select 1 from public.cockpit_allowlist a where a.user_id = u.id) or exists (select 1 from public.cockpit_niveaux n where n.user_id = u.id and n.niveau = 'animateur')) as autorise
         from auth.users u where u.id = ${profileId}::uuid`)[0]
       return l ? { autorise: l.autorise, emailConnexion: l.email } : null
     },

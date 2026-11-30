@@ -118,7 +118,7 @@ const txDemande = (tx: Prisma.TransactionClient): TxDemande => ({
     const lignes = await tx.$queryRaw<LigneCandidat[]>`
       select
         u.id::text as user_id,
-        exists (select 1 from public.cockpit_allowlist a where a.user_id = u.id) as autorise,
+        (exists (select 1 from public.cockpit_allowlist a where a.user_id = u.id) or exists (select 1 from public.cockpit_niveaux n where n.user_id = u.id and n.niveau = 'animateur')) as autorise,
         case
           when lower(btrim(u.email)) = ${email} then 'connexion'
           when exists (select 1 from public.profile_emails pe
@@ -236,7 +236,7 @@ export async function ouvrirLienCockpit(brut: unknown): Promise<Reponse> {
         select
           u.email,
           (u.email_confirmed_at is not null) as confirme,
-          exists (select 1 from public.cockpit_allowlist a where a.user_id = u.id) as autorise,
+          (exists (select 1 from public.cockpit_allowlist a where a.user_id = u.id) or exists (select 1 from public.cockpit_niveaux n where n.user_id = u.id and n.niveau = 'animateur')) as autorise,
           (select array_agg(lower(btrim(pe.email))) from public.profile_emails pe
             where pe.profile_id = u.id and pe.verified) as verifiees
         from auth.users u where u.id = ${userId}::uuid`)[0]
