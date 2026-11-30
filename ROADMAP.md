@@ -74,6 +74,44 @@ cet autre cours aussi, j'ai utilisé ce concept telle journée de trading.
   pour lui, n'est qu'une bibliothèque de cahiers sur ordinateur, un cahier classique
   numérisé. Le Journal doit aller plus loin que ça.
 
+### Ses réponses sur la table d'étude (30/11/2026)
+
+- **Granularité du lien** : un peu tout à la fois (note entière ou passage).
+- **Nature du lien** : un choix rapide suffit. Ne pas rendre complexe ce qui
+  peut rester simple.
+- **Le résultat existe déjà** : la fiche par concept, et le cahier personnel que
+  l'élève recompose en réordonnant ses blocs (relecture de note). Le chantier
+  est de rendre la vision claire et l'usage fluide, pas d'inventer un écran.
+- **C'est un cahier de COURS, dans une boucle d'écosystème** : sur l'Académie, le
+  Carnet s'ouvre sur le côté de la vidéo pour prendre ses notes ; dans le Journal,
+  on rouvre cette note. Le Journal doit aussi lister les cours de l'Académie
+  (vu / pas vu, « ce que j'en ai pensé ») et rattacher chaque note du Carnet au
+  cours où elle a été prise.
+- **Le modèle : 1 + 1 = 3.** L'accord mets-vin appris en restauration : un bon vin
+  vaut 1, un bon fromage vaut 1, ensemble ils donnent une expérience nouvelle.
+  Rapprocher deux cours doit produire une donnée nouvelle, plus digeste, qui
+  ressemble à l'élève. Elle se retient parce qu'il a travaillé : une proposition
+  automatique est permise, mais l'élève doit faire un minimum de travail.
+- **Utile dès la première note** (la réorganisation existe déjà), à condition
+  d'être fluide.
+- **Point d'entrée : ouvert** entre la carte entière, le canvas (avec, en bas à
+  gauche, les notes du Carnet mises en avant) et une note d'étude. Validés : poser
+  l'ancienne note à côté de la nouvelle, désigner le passage, ce qu'on relie
+  s'accumule dans la fiche du concept, nourrie par les concepts que le Carnet fait
+  ressortir.
+
+**Ce qui existe déjà pour cette boucle (vérifié le 30/11)** :
+- Concepts : le Carnet remplit `Note.concepts` à la capture (heuristique DOM ou
+  capture IA) ; le Journal en tire des suggestions note → concept que l'élève
+  confirme d'un clic (`suggestions-pur.ts`, « Repéré dans tes notes »). La
+  « lecture douce par l'IA des blocs et des captures » reste à faire (`TODO.md`).
+- Cours : `academie_lecons`, `academie_modules`, `academie_progression` (vu / pas
+  vu, 4 états) sont dans la base partagée, et le Journal les lit déjà
+  (`/api/academie/*`, `src/lib/academie/`).
+- Manque : rattacher une note du Carnet à sa leçon (elle ne garde que
+  `sourceUrl`), une page « Mes cours » dans le Journal, et le geste de liaison
+  avec son « 3 ». Maquette : https://claude.ai/artifact/JoqEMt6d5uBqaeMTjMEYgQ
+
 ## L'état d'esprit de la phase actuelle
 
 La base est solide (« un très beau moteur ») : capture extension → sync →
