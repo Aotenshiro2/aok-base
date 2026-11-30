@@ -26,6 +26,7 @@ import { lireDonneeFilTraite, lireDonneeRendreLaMain, referenceFil } from '@/lib
 import { lireBoutonCorrection } from '@/lib/liveclub/relais-pur'
 import { lireBoutonLots } from '@/lib/liveclub/lots-pur'
 import { lireBoutonProposition } from '@/lib/tab/repondre-pur'
+import { lireBoutonReplayZoom } from '@/lib/academie/replays-zoom-pur'
 
 // Le TRAITEMENT du canal Telegram de l'agent cockpit (« Agent AOK »), sorti de
 // la route /api/cockpit/agent/telegram le 08/10 pour servir a deux portes :
@@ -414,6 +415,17 @@ export async function traiterClicAgentTelegram(cq: ClicAgentTelegram): Promise<v
   // Toujours acquitter, sinon le bouton tourne indefiniment chez l'humain.
   const acquitter = (texte?: string) =>
     tgCockpit('answerCallbackQuery', { callback_query_id: cq.id, ...(texte ? { text: texte } : {}) })
+
+  // (28/11) « Publier » / « Ne pas publier » sous une demande de replay Zoom
+  // (academie/replays-zoom.ts). AVANT le verrou 2 : Adrien la recoit sans
+  // compte du cockpit. Sa propre porte : la liste des destinataires gardee en
+  // base avec CETTE demande ; ce bouton n'ouvre rien d'autre de l'agent.
+  const replayZoom = lireBoutonReplayZoom(donnee)
+  if (replayZoom) {
+    const { traiterBoutonReplayZoom } = await import('@/lib/academie/replays-zoom')
+    await traiterBoutonReplayZoom(cq, replayZoom)
+    return
+  }
 
   const compte = Number.isSafeInteger(telegramId) ? await compteCockpitTelegram(telegramId) : null
   if (!compte || !chatId) {
