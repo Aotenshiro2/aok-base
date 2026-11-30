@@ -31,9 +31,14 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Images, FileText, TrendingUp, Maximize2, AlertTriangle, Link2, Check } from 'lucide-react'
 import ImageLightbox from './ImageLightbox'
+import CoursDuConcept from './CoursDuConcept'
+import type { LeconDuConcept } from '@/lib/cours-liens'
 import MesSyntheses, { type SyntheseFiche } from './MesSyntheses'
 
 export type DonneesConcept = {
+  /** Base des cours, étape 3 : les leçons validées par l'équipe qui enseignent ce
+   *  concept, montrées APRÈS ses notes (ordre voulu par Brice, 30/11/2026). */
+  cours: LeconDuConcept[]
   tag: { id: string; name: string; color: string; category: string | null }
   /** Table d'étude, brique C : ses « 1 + 1 = 3 » rangés ici, dans son ordre. */
   syntheses: SyntheseFiche[]
@@ -426,6 +431,9 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
         )}
 
         {suggestions.length > 0 && <Suggestions tagId={tag.id} suggestions={suggestions} />}
+
+        {/* ── Les cours qui l'enseignent : après ses notes, jamais avant ── */}
+        <CoursDuConcept cours={donnees.cours} />
 
         {/* ── Où aller ensuite ────────────────────────────────────────────── */}
         {voisins.length > 0 && (

@@ -10,7 +10,7 @@ import type { VoisinesCours } from '@/lib/cours-catalogue'
 
 const VIOLET = '#8B5CF6'
 
-export default function CoursVoisines({ leconId }: { leconId: string }) {
+export default function CoursVoisines({ leconId, pilule = false }: { leconId: string; pilule?: boolean }) {
   const [v, setV] = useState<VoisinesCours | null>(null)
   useEffect(() => {
     let vivant = true
@@ -25,7 +25,8 @@ export default function CoursVoisines({ leconId }: { leconId: string }) {
   if (!v) return null
   const lien = { color: VIOLET, fontSize: 11, display: 'flex', alignItems: 'center', gap: 2, minWidth: 0, textDecoration: 'none' } as const
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
+    <div className={pilule ? 'canvas-float-pill' : undefined}
+      style={pilule ? { display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6, padding: '6px 12px', maxWidth: 380 } : { display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         {v.precedente ? (
           <a href={v.precedente.url} target="_blank" rel="noopener noreferrer" title={v.precedente.titre} style={{ ...lien, flex: 1 }}>

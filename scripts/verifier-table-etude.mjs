@@ -260,4 +260,23 @@ bloc('base des cours, étape 1 : Mes cours, porte du membre, précédente et sui
   for (const f of ['src/components/NoteMapCanvas.tsx', 'src/components/CanvasShell.tsx']) assert.match(lire(f), /href: '\/cours'/)
 })
 
+bloc('base des cours, étapes 2 et 3 : liens concept vers leçon validés par l équipe, montrés après ses notes', () => {
+  const liens = lire('src/lib/cours-liens.ts')
+  // Un membre ne voit que les liens validés, de leçons et formations publiées
+  assert.match(liens, /cl\."statut" = 'valide'/)
+  assert.match(liens, /l\.statut = 'publie'/)
+  // L'écran et la route de validation sont réservés à l'équipe
+  assert.match(liens, /export async function estEquipe/)
+  const route = lire('src/app/api/cours/liens/route.ts')
+  assert.match(route, /estEquipe\(userId\)/)
+  assert.match(route, /status: 403/)
+  assert.match(lire('src/app/cours/liens/page.tsx'), /estEquipe\(user\.id\)/)
+  // Ordre voulu par Brice : ses notes d'abord, puis les cours
+  const etude = lire('src/components/ConceptStudy.tsx')
+  assert.ok(etude.indexOf('<CoursDuConcept') > etude.indexOf('Ce que tu as écrit'), 'les cours après ses notes')
+  assert.match(lire('prisma/schema.prisma'), /model ConceptLecon \{/)
+  // Étape 1 bis : la navigation aussi sur l'écran d'étude d'une note
+  assert.match(lire('src/components/StudyLayout.tsx'), /<CoursVoisines leconId=\{leconId\} pilule \/>/)
+})
+
 console.log(`\n${n} blocs verts`)

@@ -84,7 +84,7 @@ function Formation({ f, ouvertDefaut, filtre }: { f: FormationCatalogue; ouvertD
   )
 }
 
-export default function MesCours({ formations }: { formations: FormationCatalogue[] }) {
+export default function MesCours({ formations, equipe = false }: { formations: FormationCatalogue[]; equipe?: boolean }) {
   const [recherche, setRecherche] = useState('')
   const [hash, setHash] = useState('')
   useEffect(() => { setHash(window.location.hash.replace(/^#f-/, '')) }, [])
@@ -113,6 +113,11 @@ export default function MesCours({ formations }: { formations: FormationCatalogu
         <p className="text-sm mb-4" style={{ color: 'var(--node-meta)' }}>
           Les formations de l&apos;Académie, et sous chaque leçon les notes que tu y as prises.
         </p>
+        {equipe && (
+          <Link href="/cours/liens" className="inline-block text-xs font-semibold px-3 py-1.5 rounded-full mb-4" style={{ background: `${VIOLET}18`, color: VIOLET }}>
+            Équipe : valider les liens entre concepts et leçons
+          </Link>
+        )}
 
         <label className="flex items-center gap-2 px-3 py-2 rounded-xl mb-5" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
           <Search size={14} style={{ color: 'var(--node-meta)' }} />

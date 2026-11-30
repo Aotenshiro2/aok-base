@@ -169,6 +169,29 @@ model ConceptFiche {
   @@index([statut])
 }
 
+// Base des cours, étape 2 (30/11/2026, migration 20261201090000_journal_concept_lecon) :
+// un concept relié à une leçon de l'Académie qui l'enseigne. Clé du concept = le
+// nom normalisé, comme ConceptFiche. Pré-rempli par la recherche ('propose'),
+// validé ou écarté par l'équipe ; seuls les liens 'valide' sont montrés aux membres.
+// Pas de relation Prisma vers academie_lecons (table de l'Académie, hors schéma).
+model ConceptLecon {
+  id           String    @id @default(uuid())
+  nomNormalise String
+  leconId      String    @db.Uuid
+  origine      String    @default("recherche") // 'recherche' | 'equipe'
+  statut       String    @default("propose")   // 'propose' | 'valide' | 'rejete'
+  trouve       String?                          // 'titre' | 'corps'
+  score        Float?    @db.Real
+  validePar    String?
+  valideLe     DateTime? @db.Timestamptz(6)
+  creeLe       DateTime  @default(now()) @db.Timestamptz(6)
+  modifieLe    DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@unique([nomNormalise, leconId])
+  @@index([nomNormalise, statut])
+  @@index([leconId])
+}
+
 // Dossiers de l'extension (id = uuid extension) — la sync les upserte, le pull les restaure
 // ── IA (mentorat, support, capture) ──────────────────────────────────────────
 

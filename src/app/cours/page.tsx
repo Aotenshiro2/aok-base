@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db'
 import CanvasShell from '@/components/CanvasShell'
 import MesCours from '@/components/MesCours'
 import { catalogueCours } from '@/lib/cours-catalogue'
+import { estEquipe } from '@/lib/cours-liens'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,14 +16,15 @@ export default async function CoursPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth')
 
-  const [catalogue, dueCount] = await Promise.all([
+  const [catalogue, dueCount, equipe] = await Promise.all([
     catalogueCours(user.id, user.email ?? null),
     prisma.canvas.count({ where: { userId: user.id, type: 'note-study', reviewedAt: null, nodes: { some: {} } } }),
+    estEquipe(user.id),
   ])
 
   return (
     <CanvasShell user={{ email: user.email ?? '', name: user.user_metadata?.full_name ?? '' }} dueCount={dueCount}>
-      <MesCours formations={catalogue.formations} />
+      <MesCours formations={catalogue.formations} equipe={equipe} />
     </CanvasShell>
   )
 }

@@ -9,6 +9,8 @@ import StudyCanvas, { TradeMeta } from './StudyCanvas'
 import DocumentView from './DocumentView'
 import MessagePanel from './MessagePanel'
 import DivergenceBanner from './DivergenceBanner'
+import CoursVoisines from './CoursVoisines'
+import { lireCours } from '@/lib/cours-pur'
 import { MessageData, CanvasData, NoteData, CanvasNodeData, CanvasEdgeData } from '@/types'
 import { ficheDuBadge } from '@/lib/fiche-trade'
 
@@ -23,6 +25,7 @@ interface StudyLayoutProps {
 // La note explosée — même décor que le canvas d'accueil : on zoome dans la note,
 // on ne change jamais d'espace.
 export default function StudyLayout({ note, canvas: initialCanvas, isDiverged, tradesLies }: StudyLayoutProps) {
+  const leconId = useMemo(() => lireCours(note.cours)?.leconId ?? null, [note.cours])
   const isMobile = useIsMobile()
   // Bloc armé dans le tiroir du bas : état partagé entre le tiroir (qui l'arme)
   // et le canvas (qui le pose). Les deux sont frères, il vit donc ici.
@@ -339,6 +342,8 @@ export default function StudyLayout({ note, canvas: initialCanvas, isDiverged, t
             <RotateCcw size={13} />
           </button>
         </div>
+        {/* Note de cours : leçon précédente, suivante, toute la formation (base des cours, 30/11/2026) */}
+        {leconId && <CoursVoisines leconId={leconId} pilule />}
       </div>
 
       {/* ── Bannière de divergence ── */}
