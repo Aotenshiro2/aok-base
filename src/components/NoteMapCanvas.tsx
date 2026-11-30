@@ -38,6 +38,8 @@ import { CanvasToolbar, type ActionBarre } from './canvas/CanvasToolbar'
 import { ConceptNode } from './canvas/ConceptNode'
 import { ConceptPicker } from './canvas/ConceptPicker'
 import { RappelsTiroir } from './canvas/RappelsTiroir'
+import { SensDuLienChoix, type SensOuvert } from './canvas/SensDuLienChoix'
+import { demanderSensALaCreation, habillageLibelle } from './canvas/sensDuLien'
 import SupportBubble from './SupportBubble'
 import CaptureBar from '@/components/CaptureBar'
 import ImageLightbox from '@/components/ImageLightbox'
@@ -845,7 +847,9 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
   // ── Picker de concepts (0.1.6) ──────────────────────────────────────────────
   const [conceptPickerOpen, setConceptPickerOpen] = useState(false)
   const dragEnterCounterRef = useRef(0)
-  const { setCenter, screenToFlowPosition, getNode, getNodes, getInternalNode } = useReactFlow()
+  const { setCenter, screenToFlowPosition, flowToScreenPosition, getNode, getNodes, getInternalNode } = useReactFlow()
+  // Table d'étude, brique B : le choix rapide du sens d'un lien (null = fermé).
+  const [sensOuvert, setSensOuvert] = useState<SensOuvert | null>(null)
   const { x: vpX, y: vpY, zoom } = useViewport()
 
   const dotSize = 22 * zoom
@@ -989,9 +993,7 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
         id: e.id, source, target, type: 'trait',
         sourceHandle: e.fromHandle ?? undefined,
         targetHandle: e.toHandle ?? undefined,
-        label: e.label ?? undefined,
-        labelStyle: { fontSize: 10, fill: 'var(--node-meta)' },
-        labelBgStyle: { fill: 'var(--node-bg)', fillOpacity: 0.9 },
+        ...habillageLibelle(e.label),
         // Pas de `style` ici : depuis le 0.1.7 l'aspect du trait se déduit de ce
         // qu'il relie, et c'est `CanvasEdge.tsx` qui le décide. Un style posé au
         // site de construction serait ignoré, donc trompeur.
@@ -1195,8 +1197,23 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
     const dbEdge = await res.json()
     // Aspect décidé par `CanvasEdge.tsx` d'après les nœuds reliés (0.1.7) : le
     // trait qu'on vient de poser au crayon prend sa grammaire tout seul.
-    setEdges(eds => addEdge({ ...params, id: dbEdge.id, type: 'trait' }, eds))
-  }, [setEdges, canvas.id, getNode, ensureDbNodeId])
+    setEdges(eds => addEdge({ ...params, id: dbEdge.id, type: 'trait', ...habillageLibelle(null) }, eds))
+    // Brique B : tout de suite après le tracé, « ce lien, c'est quoi ? », posé
+    // au milieu du trait. Pas sur un lien vers un concept : il dit déjà ce qu'il est.
+    if (demanderSensALaCreation(srcNode.type, tgtNode.type)) {
+      const a = getInternalNode(params.source)
+      const b = getInternalNode(params.target)
+      if (a && b) {
+        const centre = (n: typeof a) => ({
+          x: n.internals.positionAbsolute.x + (n.measured.width ?? 260) / 2,
+          y: n.internals.positionAbsolute.y + (n.measured.height ?? 152) / 2,
+        })
+        const ca = centre(a), cb = centre(b)
+        const ecran = flowToScreenPosition({ x: (ca.x + cb.x) / 2, y: (ca.y + cb.y) / 2 })
+        setSensOuvert({ edgeId: dbEdge.id, x: ecran.x, y: ecran.y, label: null, existant: false })
+      }
+    }
+  }, [setEdges, canvas.id, getNode, getInternalNode, flowToScreenPosition, ensureDbNodeId])
 
   // Défini APRÈS onConnect : la liste de dépendances est évaluée au rendu, une
   // référence plus haut lèverait une TDZ.
@@ -1242,28 +1259,35 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
     if (linkSourceId) armLink(null)
   }, [linkSourceId, armLink])
 
-  // 0.1.6 — double-clic sur un lien : le nommer (le sens du lien devient de la
-  // donnée) ; laisser vide supprime le lien (parité avec le canvas d'étude).
-  const onEdgeDoubleClick = useCallback(async (_: React.MouseEvent, edge: Edge) => {
-    const current = typeof edge.label === 'string' ? edge.label : ''
-    const input = window.prompt('Nommer ce lien (laisser vide pour le supprimer) :', current)
-    if (input === null) return // annulé
-    const label = input.trim()
-    if (!label) {
-      await fetch(`/api/canvas/${canvas.id}/edges/${edge.id}`, { method: 'DELETE' })
-      setEdges(eds => eds.filter(e => e.id !== edge.id))
-      return
-    }
-    const res = await fetch(`/api/canvas/${canvas.id}/edges/${edge.id}`, {
+  // Table d'étude, brique B (30/11) : un clic sur un lien rouvre le choix
+  // rapide de son sens. Remplace le `window.prompt` du double-clic (0.1.6) :
+  // nommer, retirer le nom et supprimer le lien passent tous par ce choix.
+  const onEdgeClick = useCallback((e: React.MouseEvent, edge: Edge) => {
+    setSensOuvert({
+      edgeId: edge.id, x: e.clientX, y: e.clientY,
+      label: typeof edge.label === 'string' ? edge.label : null, existant: true,
+    })
+  }, [])
+  const fermerSens = useCallback(() => setSensOuvert(null), [])
+  const choisirSens = useCallback(async (label: string | null) => {
+    if (!sensOuvert) return
+    const { edgeId } = sensOuvert
+    setSensOuvert(null)
+    // Rien posé, rien à écrire : ignorer le choix laisse le lien comme avant.
+    if (!label && !sensOuvert.label) return
+    const res = await fetch(`/api/canvas/${canvas.id}/edges/${edgeId}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ label }),
     })
-    if (res.ok) {
-      setEdges(eds => eds.map(e => e.id === edge.id
-        ? { ...e, label, labelStyle: { fontSize: 10, fill: 'var(--node-meta)' }, labelBgStyle: { fill: 'var(--node-bg)', fillOpacity: 0.9 } }
-        : e))
-    }
-  }, [canvas.id, setEdges])
+    if (res.ok) setEdges(eds => eds.map(e => e.id === edgeId ? { ...e, ...habillageLibelle(label) } : e))
+  }, [sensOuvert, canvas.id, setEdges])
+  const supprimerLien = useCallback(async () => {
+    if (!sensOuvert) return
+    const { edgeId } = sensOuvert
+    setSensOuvert(null)
+    const res = await fetch(`/api/canvas/${canvas.id}/edges/${edgeId}`, { method: 'DELETE' })
+    if (res.ok) setEdges(eds => eds.filter(e => e.id !== edgeId))
+  }, [sensOuvert, canvas.id, setEdges])
 
   // Pose le nœud-concept au centre de la vue actuelle. L'accueil calcule ses
   // nœuds une seule fois, il peut donc ajouter le sien en direct — contrairement
@@ -1830,6 +1854,16 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
           )}
         </div>
 
+        {sensOuvert && (
+          <SensDuLienChoix
+            key={sensOuvert.edgeId}
+            ouvert={sensOuvert}
+            onChoisir={choisirSens}
+            onSupprimer={supprimerLien}
+            onFermer={fermerSens}
+          />
+        )}
+
         {/* ── ReactFlow ── */}
         <div
           ref={reactFlowWrapper}
@@ -1851,7 +1885,7 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
           <ReactFlow
             nodes={nodes} edges={edgesAffichees}
             onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
-            onConnect={onConnect} onEdgeDoubleClick={onEdgeDoubleClick} onNodeDragStop={handleNodeDragStop}
+            onConnect={onConnect} onEdgeClick={onEdgeClick} onNodeDragStop={handleNodeDragStop}
             onNodeClick={handleNodeClick}
             onNodeDoubleClick={handleNodeDoubleClick}
             onNodeMouseEnter={handleNodeMouseEnter}

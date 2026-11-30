@@ -156,6 +156,15 @@ tip par tip — c'est ce que veut dire « sans mentir ».
       taguent jamais). Lien protégé de la resynchro par `NoteTag.origine`
       (migration additive, appliquée le 28/11 au soir).
 - [x] Curseur de `ROADMAP.md` : il pointait déjà sur 0.2.x (fait le 31/08).
+- [x] **Table d'étude, briques A et B (30/11/2026, branche `journal-friction`).**
+      A : ouvrir une note (bac « Notes » en bas à gauche, ou clic sur une carte)
+      ou la glisser sur le canvas d'accueil fait apparaître, au-dessus du bac,
+      « Ça te rappelle peut-être… » : 2 ou 3 autres notes qui partagent un
+      concept (titre, date, concept, extrait), « Poser à côté » la pose à droite.
+      B : tracer un lien entre deux notes (crayon ou poignée) ouvre « Ce lien,
+      c'est quoi ? » (libellés dans `canvas/sensDuLien.ts`) ; clic sur un lien
+      pour changer, retirer le libellé ou supprimer le lien. Tests :
+      `node scripts/verifier-table-etude.mjs`.
 
 **Reste :**
 - [x] Migration `20261128200000_journal_notetag_origine` appliquée (28/11).

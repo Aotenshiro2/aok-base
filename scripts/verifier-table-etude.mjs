@@ -71,4 +71,44 @@ bloc('câblage : la route ne lit que les notes du membre, le tiroir se cache vid
   assert.ok(tiroir.includes('Poser à côté'))
 })
 
+// ── Brique B : le lien qui dit ce qu'il est ──────────────────────────────────
+const S = await import('../src/components/canvas/sensDuLien.ts')
+
+bloc('sens du lien : la liste unique, dans l ordre voulu', () => {
+  assert.deepEqual([...S.SENS_DU_LIEN], ["m'explique", "je l'ai appliqué", "je ne l'ai pas appliqué", 'me contredit'])
+  assert.ok(S.estSensPropose('me contredit'))
+  assert.ok(!S.estSensPropose('cause'))
+  assert.ok(!S.estSensPropose(null))
+})
+
+bloc('autre : texte libre court, vide = sans libellé', () => {
+  assert.equal(S.libelleAutre('   '), null)
+  assert.equal(S.libelleAutre(null), null)
+  assert.equal(S.libelleAutre('  même   setup  '), 'même setup')
+  assert.equal(S.libelleAutre('x'.repeat(80)).length, S.LONGUEUR_MAX_AUTRE)
+})
+
+bloc('choix à la création : jamais sur un lien vers un concept', () => {
+  assert.ok(S.demanderSensALaCreation('noteMap', 'noteMap'))
+  assert.ok(S.demanderSensALaCreation('noteMap', 'group'))
+  assert.ok(!S.demanderSensALaCreation('concept', 'noteMap'))
+  assert.ok(!S.demanderSensALaCreation('noteMap', 'concept'))
+})
+
+bloc('habillage : libellé absent = rien affiché', () => {
+  assert.equal(S.habillageLibelle(null).label, undefined)
+  assert.equal(S.habillageLibelle('me contredit').label, 'me contredit')
+})
+
+bloc('câblage : le canvas d accueil ouvre le choix au tracé et au clic, enregistre dans label', () => {
+  const c = lire('src/components/NoteMapCanvas.tsx')
+  assert.ok(c.includes('onEdgeClick={onEdgeClick}'))
+  assert.ok(c.includes('demanderSensALaCreation(srcNode.type, tgtNode.type)'))
+  assert.ok(c.includes('body: JSON.stringify({ label })'))
+  assert.ok(!c.includes('window.prompt('), 'le prompt du double-clic est remplacé par le choix rapide')
+  const choix = lire('src/components/canvas/SensDuLienChoix.tsx')
+  assert.ok(choix.includes("e.key === 'Escape'"), 'ignorer le choix = lien sans libellé')
+  assert.ok(!/[—]/.test(choix + lire('src/components/canvas/sensDuLien.ts') + lire('src/components/canvas/RappelsTiroir.tsx')), 'pas de tiret long')
+})
+
 console.log(`\n${n} blocs verts`)
