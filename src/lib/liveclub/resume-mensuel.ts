@@ -26,7 +26,9 @@
 // - Portes d'entree : cockpit_liveclub_filleuls (code de parrainage, commission
 //   due au parrain), cockpit_liveclub_acces motif 'broker', cockpit_commissions
 //   nature 'depot' (dues hors 'perdue', et perdues).
-// - Academie : academie_progression (terminee_le), academie_acces (debut).
+// - Academie : academie_progression (terminee_le, suivie depuis novembre 2026 :
+//   avant, « non mesuré »), academie_acces (debut) en personnes, vendus
+//   (paiement_id) a part des acces rouverts ou repris sans vente du mois.
 // - Audience : cockpit_kpis audience_cumul (abonnements cumules tous reseaux,
 //   releve hebdomadaire) : dernier releve du mois contre celui du mois d'avant.
 // - Support : "SupportThread" (createdAt). Fils passes a l'equipe ou sans
@@ -40,7 +42,7 @@ import { messageErreur, relationAbsente } from './pur'
 import { decouperResume } from './resume-pur'
 import { ventesSansAllerRetour } from './resume-entete-pur'
 import {
-  CHIFFRES_VIDES, composerResumeMensuel, entreesHistoriqueMensuel, estPremierDuMoisParis, moisAResumer,
+  CHIFFRES_VIDES, SUIVI_LECONS_DEPUIS, composerResumeMensuel, entreesHistoriqueMensuel, estPremierDuMoisParis, moisAResumer,
   type BornesMois, type ChiffresMois, type Montant,
 } from './resume-mensuel-pur'
 
@@ -136,16 +138,28 @@ export async function lireChiffresMois(b: BornesMois, erreurs: string[]): Promis
       }
     }),
     bloc(`academie_${b.mois}`, erreurs, async () => {
-      const r = await prisma.$queryRaw<{ lecons: number; eleves: number; acces: number; skool: number }[]>`
-        with d as (select (${debut}::date::timestamp at time zone 'Europe/Paris') as d, (${fin}::date::timestamp at time zone 'Europe/Paris') as f)
+      // Acces comptes en personnes (user_id, sinon email) : un eleve repris de Skool a une ligne par cours.
+      // Vendu = rattache a un paiement ; le reste (reprise Skool, promo d'ete 2025 rouverte le 29/11/2026)
+      // n'est pas une vente du mois.
+      const r = await prisma.$queryRaw<{ lecons: number; eleves: number; vendus: number; rouverts: number }[]>`
+        with d as (select (${debut}::date::timestamp at time zone 'Europe/Paris') as d, (${fin}::date::timestamp at time zone 'Europe/Paris') as f),
+        a as (select coalesce(x.user_id::text, lower(x.email)) as qui, x.paiement_id from public.academie_acces x, d
+              where x.retire_le is null and x.debut >= d.d and x.debut < d.f)
         select
           (select count(*)::int from public.academie_progression p, d where p.terminee_le >= d.d and p.terminee_le < d.f) as lecons,
           (select count(distinct p.user_id)::int from public.academie_progression p, d where p.terminee_le >= d.d and p.terminee_le < d.f) as eleves,
-          (select count(*)::int from public.academie_acces a, d where a.retire_le is null and a.debut >= d.d and a.debut < d.f) as acces,
-          (select count(*)::int from public.academie_acces a, d where a.retire_le is null and a.source = 'migration_skool'
-             and a.debut >= d.d and a.debut < d.f) as skool`
+          (select count(distinct qui)::int from a where paiement_id is not null) as vendus,
+          (select count(distinct qui)::int from a where paiement_id is null
+             and qui not in (select qui from a where paiement_id is not null and qui is not null)) as rouverts`
       const l = r[0]
-      return l ? { leconsTerminees: l.lecons, eleves: l.eleves, acces: l.acces, accesSkool: l.skool } : null
+      if (!l) return null
+      const suivi = b.mois >= SUIVI_LECONS_DEPUIS
+      return {
+        leconsTerminees: suivi ? l.lecons : null,
+        eleves: suivi ? l.eleves : null,
+        vendus: l.vendus,
+        rouverts: l.rouverts,
+      }
     }),
     bloc(`audience_${b.mois}`, erreurs, async () => {
       const r = await prisma.$queryRaw<{ releve: string | null; total: number | null; avant: number | null }[]>`

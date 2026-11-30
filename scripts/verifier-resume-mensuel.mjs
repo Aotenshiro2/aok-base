@@ -99,7 +99,7 @@ const nov = {
     commissionsBroker: [{ centimes: 182400, devise: 'EUR' }, { centimes: 123500, devise: 'USD' }],
     depotsPerdus: 1, montantPerdu: [{ centimes: 59100, devise: 'EUR' }],
   },
-  academie: { leconsTerminees: 347, eleves: 38, acces: 197, accesSkool: 173 },
+  academie: { leconsTerminees: 347, eleves: 38, vendus: 0, rouverts: 79 },
   audience: { total: 4999, ecart: 54, releve: '2026-11-30' },
   support: { fils: 47 },
 }
@@ -107,7 +107,7 @@ const oct = {
   membres: { entres: 22, sortis: 90, fin: 86 },
   argent: { ventes: [{ offre: 'Live Club', centimes: 649768, devise: 'EUR' }], rembourses: [{ centimes: 599, devise: 'EUR' }], paypalJusquau: '2026-11-21' },
   portes: { parrainages: 2, commissionsParrains: [{ centimes: 3960, devise: 'EUR' }], accesBroker: 7, commissionsBroker: [{ centimes: 40000, devise: 'EUR' }], depotsPerdus: 0, montantPerdu: [] },
-  academie: { leconsTerminees: 0, eleves: 0, acces: 85, accesSkool: 85 },
+  academie: { leconsTerminees: null, eleves: null, vendus: 1, rouverts: 85 },
   audience: { total: 4945, ecart: 27, releve: '2026-10-26' },
   support: { fils: 84 },
 }
@@ -128,6 +128,14 @@ bloc('4. texte : sans tiret long ni demi-cadratin, une idee par ligne, ce mois (
   assert.ok(l.includes('- Commissions broker dues : 1 824 € et 1 235 USD (octobre : 400 €)'), 'deux devises : pas d ecart invente')
   assert.ok(l.includes('- Dépôts perdus : 1, 591 € (octobre : 0)'))
   assert.ok(l.includes('- Sur le mois : +54 (octobre : +27)'))
+  // Lecons non suivies en octobre : « non mesuré », jamais 0 ni un ecart.
+  assert.ok(l.includes('- Leçons terminées : 347 (octobre : non mesuré)'))
+  assert.ok(l.includes('- Élèves qui en ont terminé une : 38 (octobre : non mesuré)'))
+  // Acces en personnes, ventes a part des reouvertures (promo d'ete 2025, reprise Skool).
+  assert.ok(l.includes('- Accès vendus (personnes) : 0 (octobre : 1, -1)'))
+  assert.ok(l.includes('- Accès rouverts ou repris, sans vente du mois (personnes) : 79 (octobre : 85, -6)'))
+  const sansSuivi = composerResumeMensuel({ courant: { ...nov, academie: { ...nov.academie, leconsTerminees: null, eleves: null } }, precedent: oct, bornes })
+  assert.ok(sansSuivi.includes('- Leçons terminées : non mesuré'))
   assert.ok(l.every(x => x.length < 120), 'lignes courtes')
   // Le texte tient dans un message Telegram.
   assert.ok(t.length < 4096)

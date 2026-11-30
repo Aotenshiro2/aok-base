@@ -97,7 +97,10 @@ export type ChiffresMois = {
     depotsPerdus: number
     montantPerdu: Montant[]
   } | null
-  academie: { leconsTerminees: number; eleves: number; acces: number; accesSkool: number } | null
+  // Lecons : null avant SUIVI_LECONS_DEPUIS (non mesure, pas 0). Acces : en PERSONNES, pas en lignes
+  // (un eleve repris de Skool a une ligne par cours). « vendus » = acces rattaches a un paiement ;
+  // « rouverts » = acces poses sans paiement du mois (reprise Skool, promo d'ete 2025 payee en 2025...).
+  academie: { leconsTerminees: number | null; eleves: number | null; vendus: number; rouverts: number } | null
   audience: { total: number; ecart: number; releve: string } | null
   support: { fils: number } | null
 }
@@ -105,6 +108,9 @@ export type ChiffresMois = {
 export const CHIFFRES_VIDES: ChiffresMois = { membres: null, argent: null, portes: null, academie: null, audience: null, support: null }
 
 export const NON_MESURE = 'non mesuré'
+
+/** Premier mois ou les lecons terminees sont suivies (Academie ouverte aux eleves le 08/11/2026). Avant : non mesure. */
+export const SUIVI_LECONS_DEPUIS = '2026-11'
 
 /** '+5', '0', '-2'. */
 function signe(n: number): string {
@@ -220,10 +226,11 @@ function blocAcademie(c: ChiffresMois, p: ChiffresMois, b: { precedent: BornesMo
   if (!g) return [...t, `- ${NON_MESURE}`]
   const a = p.academie
   const av = nomMois(b.precedent.mois)
-  t.push(`- Leçons terminées : ${compare(g.leconsTerminees, a?.leconsTerminees ?? null, av)}`)
-  t.push(`- Élèves qui en ont terminé une : ${compare(g.eleves, a?.eleves ?? null, av)}`)
-  t.push(`- Accès ouverts : ${compare(g.acces, a?.acces ?? null, av)}`)
-  t.push(`- Dont repris de Skool : ${compare(g.accesSkool, a?.accesSkool ?? null, av)}`)
+  const mesure = (n: number | null, avant: number | null) => (n === null ? NON_MESURE : compare(n, avant, av))
+  t.push(`- Leçons terminées : ${mesure(g.leconsTerminees, a?.leconsTerminees ?? null)}`)
+  t.push(`- Élèves qui en ont terminé une : ${mesure(g.eleves, a?.eleves ?? null)}`)
+  t.push(`- Accès vendus (personnes) : ${compare(g.vendus, a?.vendus ?? null, av)}`)
+  t.push(`- Accès rouverts ou repris, sans vente du mois (personnes) : ${compare(g.rouverts, a?.rouverts ?? null, av)}`)
   return t
 }
 
