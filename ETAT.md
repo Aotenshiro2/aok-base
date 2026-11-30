@@ -23,8 +23,16 @@ est le PRODUIT, le Journal d'etudes. Feuille de route : ROADMAP.md, chantier : t
 - Branche des worktrees : beaucoup de branches locales sans origin (journal-versions, journal-police : contenu
   deja sur master, a nettoyer sur accord). Checkout principal apps/journal-d-etude : master en retard de 205.
 
+## JOURNAL 0.2 TABLE D'ETUDE : EN LIGNE LE 30/11/2026 au soir (go de Brice « Go prod » ; fusion 939b294 poussee sur master)
+- Direction (ROADMAP.md, 30/11) : cahier de cours, notes reliees selon le cerveau de l'eleve, modele 1 + 1 = 3 (proposer, jamais le resultat fini), entree par le canvas, Journal ouvert a toute formation.
+- Brique A « Ca te rappelle peut-etre » (tiroir du canvas, notes a concept commun). Brique B : sens du lien en un clic (m'explique, je l'ai applique, je ne l'ai pas applique, me contredit, mot libre). Brique C : le 1 + 1 = 3 = CanvasNode kind 'synthese' range dans un concept, « Mes 1 + 1 = 3 » en tete de la fiche du concept.
+- Cours de chaque note : colonne Note.cours (jsonb, migration 20261130160000 appliquee), envoyee par le Carnet >= 1.12.0 (fa91192, branche carnet-sac-1128, NON publie), lecon de l'Academie rapprochee par ses slugs.
+- Faille corrigee (ad6d9e3) : noeuds, liens et notes poses sur un canvas sont bornes au canvas et aux notes du membre (avant : le seul id suffisait).
+- Verif : verifier-table-etude 20 blocs, verifier-friction 12, next build, tsc. Non teste a l'ecran avec une session membre.
+- Restes : traits du 1 + 1 = 3 sans accroche fixe ; un « 3 » reste si une note source quitte le canvas ; un concept venu de la capture cree un Tag automatiquement.
+
 ## JOURNAL 0.2 FRICTION ET 0.3 A 0.9 : EN LIGNE LE 30/11/2026 (go de Brice « Oui, en ligne » ; fusion 0043c2c poussee sur master, migration versee au master du workspace bc6126e)
-- Page de validation pour Brice (sept points, verdict d'un clic, retours en base de l'artefact) : https://claude.ai/artifact/6gFnZujBMJVqAyJfCZLdez . Lire ses retours (collection « retours ») avant tout correctif.
+- Page de validation pour Brice (onze points depuis le 30/11 au soir, verdict d'un clic, retours en base de l'artefact) : https://claude.ai/artifact/6gFnZujBMJVqAyJfCZLdez . Lire ses retours (collection « retours ») avant tout correctif.
 
 ## JOURNAL 0.3 A 0.9 : PREMIERS PAS (28-30/11/2026, Brice « Tu es libre d'avancer sur plusieurs versions de notre roadmap » ; branche journal-friction)
 - Plan par version dans ROADMAP.md (« Plan des versions 0.3 a 0.9 »). Les ecrans existent tous : le travail est de les relier.
