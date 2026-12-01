@@ -878,3 +878,9 @@ d'ontologie (file d'attente) dans le versionnage, et déplacer le curseur
 compteur de journalisation, exploration d'une tuile de concept vers ses
 notes/blocs/screenshots, et le lot 1 de `SPEC-second-cerveau.md` (page concept +
 références) — dont la grammaire des traits vient de poser le langage visuel.
+
+## Carnet 1.13.0 : captures TradingView en trades à noter (contrat du 01/12, à livrer avant le jeudi 03/12)
+Cadrage du Carnet : apps/carnet-du-trader-extension/docs/captures-tradingview-en-trades.md (ecc25a3).
+- [ ] POST /api/carnet/extraire-trades, sœur de /api/carnet/lire-ordre : même moteur (lire-ordre-serveur), même compteur (quotaDuMembre, AiUsage poste 'document'), CORS et Bearer. Une image par appel : { extensionNoteId, messageRef, url } rend { trades: TradeLu[], quota } ; 429 { error, quota } ; 502/503/504 sans compter. Url acceptée seulement dans extension-images sous <userId>/images/ (400 sinon) ; 413 au-delà de ~5 Mo. TradeLu : { messageRef, instrument?, sens 'achat'|'vente', entree, stop?, tp?, dateEntree?, dateSortie? (ISO, lues sur l'axe du temps), issue? 'gain'|'perte'|'be', confiance 0..1, doutes?: string[] } ; plusieurs trades par capture possibles. Rien n'est écrit, jamais vers Pilotage.
+- [ ] POST /api/notes : contrôler les 5 champs nouveaux des trades (origine 'seance'|'captures', compte 'demo'|'reel' sinon retiré, dateEntree et dateSortie en ms finies, lecture { confiance 0..1, corrige }) et les afficher dans le Journal.
+- [ ] Doublons (chez le Journal, proposés, jamais fusionnés d'office) : même membre, même famille d'instrument (NQ = MNQ, ES = MES), même sens, entrée à 30 min près, prix d'entrée à 0,05 % près, contre les autres notes et les trades Pilotage.
