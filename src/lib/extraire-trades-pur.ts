@@ -1,7 +1,9 @@
-// « Captures TradingView en trades à noter » (Carnet 1.13.0, contrat du
-// 01/12/2026 avec la session Carnet) : un trader sans données colle dans une
-// note des captures de ses positions encore tracées sur TradingView (outils
-// « Position longue » / « Position courte »). L'IA classe la capture
+// « Captures en trades à noter » (Carnet 1.13.0, contrat du 01/12/2026 avec
+// la session Carnet) : un trader sans données colle dans une note des captures
+// de ses positions. TradingView n'était que l'exemple : Brice (01/12) « à
+// partir du moment où il t'envoie de la data où tu peux lire ou déterminer des
+// positions, il faut les aspirer » (MetaTrader 4/5, cTrader, SimpleFX,
+// NinjaTrader, capture brute, tout graphique). L'IA classe la capture
 // (graphique, relevé, autre) et, pour un graphique, en lit les trades. Le
 // Carnet montre un aperçu, le trader valide, déclare démo ou réel, puis note
 // chaque trade A, B ou C. Rien n'est écrit ici, et JAMAIS vers Pilotage
@@ -48,6 +50,10 @@ export interface TradeLu {
   /** De 0 à 1. */
   confiance: number
   doutes?: string[]
+  /** La plateforme reconnue sur la capture (« TradingView », « MetaTrader 5 »...). */
+  plateforme?: string
+  /** La raison quand la capture semble ne pas venir du trader (lecteur vidéo, filigrane d'un autre, diapositive de cours). */
+  semblePasAuTrader?: string
 }
 
 export interface LectureCapture {
@@ -62,19 +68,21 @@ export interface LectureCapture {
 export const PROMPT_CAPTURE = `Tu lis UNE capture d'écran qu'un trader a collée dans son carnet de trading. Deux étapes, dans cet ordre.
 
 1. La nature de la capture :
-- graphique : un graphique de prix (TradingView le plus souvent) sur lequel des positions sont DESSINÉES avec l'outil « Position longue » / « Position courte » (Long Position / Short Position) : une zone verte (objectif) et une zone rouge (risque) de part et d'autre d'un prix d'entrée.
+- graphique : un graphique de prix, de N'IMPORTE QUELLE plateforme (TradingView, MetaTrader 4 ou 5, cTrader, NinjaTrader, SimpleFX, une plateforme de broker, une capture brute ou photographiée), sur lequel on peut LIRE ou DÉDUIRE une ou plusieurs positions : outil « Position longue » / « Position courte » (zone verte d'objectif et zone rouge de risque autour d'un prix d'entrée), lignes horizontales d'entrée, de stop (SL) et d'objectif (TP) tracées par la plateforme, flèches ou marques d'exécution d'achat et de vente, ordre en attente (limit, stop) affiché sur le graphique.
 - releve : une liste factuelle de trades ou d'ordres exécutés (historique de positions, onglet Historique ou Positions d'un web trader, relevé de compte, tableau de trades). Une liste, pas un dessin.
-- autre : tout le reste (un graphique sans position dessinée, un ticket d'ordre seul, une note, une photo).
+- autre : tout le reste (un graphique où aucune position ne se lit ni ne se déduit, un ticket d'ordre seul, une note, une photo).
 Si ce n'est pas « graphique », tu rends une liste de trades VIDE et une remarque d'une phrase sur ce que montre la capture. Tu ne lis pas un relevé : il sera lu ailleurs.
 
-2. Pour un graphique, chaque position dessinée devient un trade, avec ce qui est ÉCRIT ou LISIBLE, jamais deviné :
-- sens : achat pour une position longue (zone verte AU-DESSUS de l'entrée), vente pour une position courte (zone verte EN DESSOUS).
-- entree : le prix d'entrée, lu sur l'étiquette de l'outil ou sur l'échelle des prix à droite. Sans prix d'entrée lisible, la position n'est pas rendue.
-- stop : le prix au bord extérieur de la zone rouge ; tp : le prix au bord extérieur de la zone verte. null si illisible.
-- dateEntree : l'instant du bord GAUCHE de la position, lu sur l'axe du temps en bas (date et heure telles qu'affichées, en ISO 8601 sans fuseau : « 2026-10-15T14:30:00 »). dateSortie : le bord DROIT. Si l'axe ne donne que l'heure, prends la date affichée ailleurs sur la capture (en-tête, axe) ; si aucune date n'est lisible, null. L'axe est approximatif : dis-le dans doutes quand tu estimes entre deux graduations.
+2. Pour un graphique, chaque position lisible devient un trade, avec ce qui est ÉCRIT ou LISIBLE, jamais deviné :
+- sens : achat pour une position longue (objectif AU-DESSUS de l'entrée, flèche ou étiquette buy/achat), vente pour une position courte (objectif EN DESSOUS, sell/vente).
+- entree : le prix d'entrée, lu sur l'étiquette de l'outil, de la ligne ou de la marque d'exécution, ou sur l'échelle des prix. Sans prix d'entrée lisible, la position n'est pas rendue.
+- stop : le prix du stop (bord extérieur de la zone rouge, ligne SL) ; tp : le prix de l'objectif (bord extérieur de la zone verte, ligne TP). null si illisible.
+- dateEntree : l'instant de l'entrée (bord GAUCHE de l'outil, ou marque d'exécution), lu sur l'axe du temps en bas (date et heure telles qu'affichées, en ISO 8601 sans fuseau : « 2026-10-15T14:30:00 »). dateSortie : la sortie (bord DROIT, ou marque de clôture). Si l'axe ne donne que l'heure, prends la date affichée ailleurs sur la capture (en-tête, axe) ; si aucune date n'est lisible, null. L'axe est approximatif : dis-le dans doutes quand tu estimes entre deux graduations.
 - issue : gain si le prix a visiblement atteint la zone verte jusqu'au TP, perte s'il a atteint le stop, be s'il est sorti à l'entrée ; null si rien ne permet de le dire.
 - instrument : le symbole affiché en haut à gauche du graphique (« NQ1! », « MNQZ2026 », « EURUSD »), tel qu'écrit.
 - confiance, de 0 à 1, par trade ; doutes : des phrases courtes sur ce qui est incertain.
+- plateforme : la plateforme reconnue à son interface (« TradingView », « MetaTrader 5 », « cTrader », « NinjaTrader »...) ; null si tu ne la reconnais pas.
+- semblePasAuTrader : si la capture semble ne pas venir du trader lui-même, la raison en une phrase (lecteur vidéo YouTube autour du graphique, filigrane ou pseudo d'un autre trader, diapositive de cours, publication d'un réseau social) ; null sinon. Tu lis quand même les positions.
 
 Règles :
 - les nombres sans symbole ni séparateur de milliers, point décimal : « 27 287,00 » se rend 27287.
@@ -87,7 +95,7 @@ const texteOuNul = { type: ['string', 'null'] }
 
 export const OUTIL_CAPTURE = {
   name: 'enregistrer_capture',
-  description: 'Enregistre la nature de la capture et, pour un graphique, les positions dessinées.',
+  description: 'Enregistre la nature de la capture et, pour un graphique, les positions qu\'on y lit ou déduit.',
   input_schema: {
     type: 'object' as const,
     properties: {
@@ -107,6 +115,8 @@ export const OUTIL_CAPTURE = {
             instrument: texteOuNul,
             confiance: { type: 'number', description: 'De 0 à 1.' },
             doutes: { type: 'array', items: { type: 'string' } },
+            plateforme: texteOuNul,
+            semblePasAuTrader: { ...texteOuNul, description: 'La raison, si la capture semble venir de quelqu\'un d\'autre que le trader ; null sinon.' },
           },
           required: ['sens', 'entree', 'confiance'],
         },
@@ -219,6 +229,10 @@ export function tradeDepuisIA(brut: unknown, messageRef: string): TradeLu | null
     else trade.dateSortie = dateSortie
   }
   if (ISSUES_TRADE.includes(t.issue as IssueTrade)) trade.issue = t.issue as IssueTrade
+  const plateforme = texte(t.plateforme, 40)
+  if (plateforme) trade.plateforme = plateforme
+  const ailleurs = texte(t.semblePasAuTrader, 200)
+  if (ailleurs) trade.semblePasAuTrader = ailleurs
   const signales = doutes.filter(d => / : vérifie\.$| à vérifier\.$/.test(d)).length
   if (signales) trade.confiance = Math.min(trade.confiance, 0.5)
   if (doutes.length) trade.doutes = doutes.slice(0, DOUTES_MAX)

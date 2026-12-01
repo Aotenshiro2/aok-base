@@ -143,6 +143,18 @@ bloc('doublons : famille d instrument, sens, 30 min, 0,05 %, proposes seulement'
   assert.deepEqual(D.doublonsDeLaNote('b', notes), {}, 'seuls les trades de capture sont examines')
 })
 
+bloc('toute plateforme : MetaTrader, lignes SL/TP, plateforme et capture d un autre', () => {
+  for (const mot of ['MetaTrader', 'cTrader', 'NinjaTrader', 'SimpleFX', 'flèches', 'ordre en attente', 'semblePasAuTrader'])
+    assert.ok(X.PROMPT_CAPTURE.includes(mot), mot)
+  const props = X.OUTIL_CAPTURE.input_schema.properties.trades.items.properties
+  assert.ok(props.plateforme && props.semblePasAuTrader)
+  const t = X.tradeDepuisIA({ sens: 'vente', entree: 1.0842, stop: 1.0860, tp: 1.0800, confiance: 0.8, plateforme: 'MetaTrader 5', semblePasAuTrader: 'Lecteur YouTube autour du graphique.' }, 'm1')
+  assert.equal(t.plateforme, 'MetaTrader 5')
+  assert.equal(t.semblePasAuTrader, 'Lecteur YouTube autour du graphique.')
+  const u = X.tradeDepuisIA({ sens: 'achat', entree: 100, confiance: 0.9, plateforme: null, semblePasAuTrader: '  ' }, 'm1')
+  assert.ok(!('plateforme' in u) && !('semblePasAuTrader' in u), 'absents quand vides')
+})
+
 bloc('branchement : route soeur de lire-ordre, poste selon la nature, rien vers Pilotage', () => {
   const route = lire('src/app/api/carnet/extraire-trades/route.ts')
   const serveur = lire('src/lib/extraire-trades-serveur.ts')
