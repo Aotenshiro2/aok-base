@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Hash, BookA } from 'lucide-react'
-import { plier, trouverTerme, type TermeIndex } from '@/lib/glossaire-pur'
+import { plier, trouverTermes, type TermeIndex } from '@/lib/glossaire-pur'
 
 export type Concept = { id: string; name: string; color: string }
 
@@ -77,9 +77,8 @@ export function ConceptPicker({
   const q = recherche.trim().toLowerCase()
   const filtres = (tags ?? []).filter(t => t.name.toLowerCase().includes(q)).slice(0, 12)
   const dejaPresent = (tags ?? []).some(t => t.name.toLowerCase() === q)
-  const terme = q.length >= 2 ? trouverTerme(recherche, glossaire ?? []) : null
-  // Saisie par sigle ou synonyme (« fvg ») : on propose le nom du glossaire, sans l'imposer.
-  const autreNom = terme && plier(terme.terme) !== plier(recherche) ? terme.terme : null
+  // Un mot à plusieurs sens (« macro ») : tous les sens côte à côte, le membre choisit.
+  const sens = q.length >= 2 ? trouverTermes(recherche, glossaire ?? []).slice(0, 3) : []
 
   return (
     <div
@@ -108,24 +107,33 @@ export function ConceptPicker({
         >×</button>
       </div>
 
-      {terme && (
-        <div style={{ padding: '6px 8px', borderRadius: 8, background: 'var(--canvas-bg)', fontSize: 11, lineHeight: 1.45, color: 'var(--node-preview)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 600, color: 'var(--node-title)', marginBottom: 2 }}>
-            <BookA size={11} style={{ color: '#8B5CF6', flexShrink: 0 }} /> {terme.terme}
-          </div>
-          <div style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{terme.definition}</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
-            <a href={`/glossaire?t=${terme.id}`} target="_blank" rel="noopener noreferrer" style={{ color: '#8B5CF6', fontWeight: 600 }}>
-              {terme.nbPages > 0 ? 'Explication et pages' : 'Dans le glossaire'}
-            </a>
-            {autreNom && (
-              <button onClick={() => setRecherche(autreNom)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#8B5CF6', fontSize: 11 }}>
-                Écrire « {autreNom} »
-              </button>
-            )}
-          </div>
+      {sens.length > 1 && (
+        <div style={{ fontSize: 10.5, color: 'var(--node-meta)', padding: '0 2px' }}>
+          {sens.length} sens selon le contexte : lequel ?
         </div>
       )}
+      {sens.map(terme => {
+        // Saisie par sigle ou synonyme (« fvg ») : on propose le nom du glossaire, sans l'imposer.
+        const autreNom = plier(terme.terme) !== plier(recherche) ? terme.terme : null
+        return (
+          <div key={terme.id} style={{ padding: '6px 8px', borderRadius: 8, background: 'var(--canvas-bg)', fontSize: 11, lineHeight: 1.45, color: 'var(--node-preview)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 600, color: 'var(--node-title)', marginBottom: 2 }}>
+              <BookA size={11} style={{ color: '#8B5CF6', flexShrink: 0 }} /> {terme.terme}
+            </div>
+            <div style={{ display: '-webkit-box', WebkitLineClamp: sens.length > 1 ? 2 : 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{terme.definition}</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+              <a href={`/glossaire?t=${terme.id}`} target="_blank" rel="noopener noreferrer" style={{ color: '#8B5CF6', fontWeight: 600 }}>
+                {terme.nbPages > 0 ? 'Explication et pages' : 'Dans le glossaire'}
+              </a>
+              {autreNom && (
+                <button onClick={() => setRecherche(autreNom)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#8B5CF6', fontSize: 11 }}>
+                  {sens.length > 1 ? 'Ce sens-là' : `Écrire « ${autreNom} »`}
+                </button>
+              )}
+            </div>
+          </div>
+        )
+      })}
 
       <div style={{ maxHeight: 240, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
         {filtres.map(t => (

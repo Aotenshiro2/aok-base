@@ -47,6 +47,20 @@ export function trouverTerme<T extends TermeIndex>(saisie: string, termes: T[]):
   return null
 }
 
+/** TOUS les termes qui correspondent exactement à la saisie (01/12/2026) : un mot
+ *  à double sens (« macro » : fenêtre horaire ICT ou macroéconomie) a une entrée
+ *  par sens, chacune avec le mot en synonyme ; on les montre côte à côte et c'est
+ *  le membre qui choisit, jamais l'app. Le terme dont le titre est la saisie passe
+ *  devant. */
+export function trouverTermes<T extends TermeIndex>(saisie: string, termes: T[]): T[] {
+  const voulues = cles(saisie)
+  if (!voulues.length || voulues[0].length < 2) return []
+  const touche = (nom: string) => cles(nom).some(k => voulues.includes(k))
+  return termes
+    .filter(t => nomsDu(t).some(touche))
+    .sort((a, b) => Number(touche(b.terme)) - Number(touche(a.terme)))
+}
+
 /** Recherche de l'écran : d'abord les noms et synonymes qui commencent par la
  *  saisie, puis ceux qui la contiennent, puis les définitions qui la contiennent. */
 export function rechercher<T extends TermeIndex>(q: string, termes: T[]): T[] {

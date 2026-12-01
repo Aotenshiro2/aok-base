@@ -7,7 +7,7 @@
 import { prisma } from '@/lib/db'
 import { formationsAccessibles, porteDuMembreServeur } from '@/lib/cours-catalogue'
 import { urlLecon } from '@/lib/cours-pur'
-import { trouverTerme, type StatutTerme, type TermeGlossaire } from '@/lib/glossaire-pur'
+import { trouverTermes, type StatutTerme, type TermeGlossaire } from '@/lib/glossaire-pur'
 
 type Ligne = {
   id: string; terme: string; nomNormalise: string; synonymes: string[]; anglais: string | null
@@ -32,10 +32,11 @@ export async function termesValides(): Promise<TermeGlossaire[]> {
   }
 }
 
-/** Le terme validé qui correspond à ce nom de concept (nom, synonyme ou nom
- *  anglais, aux accents et au pluriel près). null sinon. */
-export async function termeDuConcept(nomConcept: string): Promise<TermeGlossaire | null> {
-  return trouverTerme(nomConcept, await termesValides())
+/** Les termes validés qui correspondent à ce nom de concept (nom, synonyme ou nom
+ *  anglais, aux accents et au pluriel près). Plusieurs quand le mot a plusieurs
+ *  sens (« macro »). Vide sinon. */
+export async function termesDuConcept(nomConcept: string): Promise<TermeGlossaire[]> {
+  return trouverTermes(nomConcept, await termesValides())
 }
 
 export type PageDuTerme = { page: number; document: string; url: string }

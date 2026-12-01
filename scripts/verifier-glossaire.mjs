@@ -1,7 +1,7 @@
 // Glossaire (01/12/2026) : vérifie les règles pures de src/lib/glossaire-pur.ts.
 //   node scripts/verifier-glossaire.mjs   (Node 22 : le .ts est lu sans compilation)
 import assert from 'node:assert/strict'
-import { cles, libellePages, lettreDe, plier, rechercher, texteTerme, trouverTerme } from '../src/lib/glossaire-pur.ts'
+import { cles, libellePages, lettreDe, plier, rechercher, texteTerme, trouverTerme, trouverTermes } from '../src/lib/glossaire-pur.ts'
 
 const T = (id, terme, synonymes = [], anglais = null, definition = 'déf') => ({ id, terme, synonymes, anglais, definition, nbPages: 0 })
 const termes = [
@@ -45,5 +45,19 @@ bloc('texteTerme : pas de tiret long', () => {
   assert.equal(texteTerme('A — B', 50), 'A, B')
   assert.equal(texteTerme('   ', 50), null)
   assert.equal(texteTerme(3, 50), null)
+})
+bloc('trouverTermes : un mot à double sens donne tous ses sens', () => {
+  const avecMacro = [
+    ...termes,
+    T('5', 'Macro (macroéconomie)', ['Macro', 'Macroéconomie']),
+    T('6', 'Macro (fenêtre horaire ICT)', ['Macro', 'Macros ICT']),
+    T('7', 'Macro', ['Macros']),
+  ]
+  const ids = trouverTermes('macros', avecMacro).map(t => t.id)
+  assert.equal(ids.length, 3)
+  assert.equal(ids[0], '7')
+  assert.deepEqual(trouverTermes('macroeconomie', avecMacro).map(t => t.id), ['5'])
+  assert.deepEqual(trouverTermes('fvg', termes).map(t => t.id), ['1'])
+  assert.deepEqual(trouverTermes('o', termes), [])
 })
 console.log(`${blocs} blocs ok`)
