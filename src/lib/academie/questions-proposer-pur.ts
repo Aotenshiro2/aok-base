@@ -165,7 +165,7 @@ export function choisirPassages(
   const pris: PassageChoisi[] = []
   const dejaLecon = new Set<string>()
   const cle = (p: Passage) => `${p.module_slug}/${p.lecon_slug}`
-  const prendre = (filtre: (p: Passage) => boolean, n: number, role: Role, uneParLecon: boolean) => {
+  const prendre = (filtre: (p: Passage & { score: number }) => boolean, n: number, role: Role, uneParLecon: boolean) => {
     for (const p of notes) {
       if (pris.filter((x) => x.role === role).length >= n) return
       if (pris.some((x) => x.id === p.id) || !filtre(p)) continue
