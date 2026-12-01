@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Eye, EyeOff, GraduationCap } from 'lucide-react'
 import { lireCours, libelleCours } from '@/lib/cours-pur'
 import { NoteData, MessageData, AnnotationData, TradeSegmentData } from '@/types'
@@ -46,6 +46,19 @@ export default function NoteReader({ note }: NoteReaderProps) {
   const noteAnnotation = latestBy(annotations, a => !a.messageRef && !a.tradeRef)
   const tags = (note.tags ?? []).map(t => t.tag)
   const trades: TradeSegmentData[] = [...(note.trades ?? [])].sort((a, b) => a.startedAt - b.startedAt)
+  // Carnet 1.13.0 : un trade lu sur une capture qui ressemble à un autre trade du
+  // membre. On le PROPOSE ici, on ne rassemble jamais rien d'office.
+  const aDesCaptures = trades.some(t => t.origine === 'captures')
+  const [doublons, setDoublons] = useState<Record<string, { noteId: string; noteTitle: string; ordre: number }[]>>({})
+  useEffect(() => {
+    if (!aDesCaptures) return
+    let actif = true
+    fetch(`/api/carnet/doublons?noteId=${encodeURIComponent(note.id)}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (actif && d?.doublons) setDoublons(d.doublons) })
+      .catch(() => {})
+    return () => { actif = false }
+  }, [aDesCaptures, note.id])
   const cours = lireCours(note.cours)
 
   return (
@@ -105,6 +118,12 @@ export default function NoteReader({ note }: NoteReaderProps) {
               <div key={trade.id} className="rounded-lg border border-blue-400/20 bg-blue-400/5 px-2.5 py-1.5">
                 <div className="flex items-center gap-2 text-[11px]">
                   <span className="text-blue-500 font-medium">⌖ Trade {i + 1}</span>
+                  {trade.origine === 'captures' && (
+                    <span className="text-[10px]" style={{ color: 'var(--node-meta)' }} title={trade.lecture ? `Lu sur une capture, confiance ${Math.round(trade.lecture.confiance * 100)} %${trade.lecture.corrige ? ', corrigé par toi' : ''}` : 'Lu sur une capture'}>
+                      capture{trade.compte ? ` · ${trade.compte === 'reel' ? 'réel' : 'démo'}` : ''}
+                      {trade.dateEntree ? ` · ${new Date(trade.dateEntree).toLocaleString('fr-FR', { timeZone: 'UTC', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}
+                    </span>
+                  )}
                   <span className="flex-1" />
                   {outcome && <span className={`font-medium ${outcome.cls}`}>{outcome.label}</span>}
                   {tradeAnnotation && (
@@ -113,6 +132,15 @@ export default function NoteReader({ note }: NoteReaderProps) {
                     </span>
                   )}
                 </div>
+                {(doublons[trade.id] ?? []).length > 0 && (
+                  <p className="text-[10px] mt-0.5 text-amber-600 dark:text-amber-400">
+                    Peut-être le même trade que{' '}
+                    {(doublons[trade.id] ?? []).map((d, k) => (
+                      <span key={k}>{k > 0 ? ', ' : ''}<a href={`/notes/${d.noteId}`} className="underline">Trade {d.ordre}{d.noteId === note.id ? '' : ` de « ${d.noteTitle} »`}</a></span>
+                    ))}
+                    {' '}: à rassembler si c'est le cas.
+                  </p>
+                )}
                 {tradeAnnotation && (
                   <p className="text-[10px] italic mt-0.5" style={{ color: 'var(--node-meta)' }}>
                     {tradeAnnotation.causeCategory && (

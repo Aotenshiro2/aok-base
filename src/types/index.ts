@@ -75,6 +75,14 @@ export interface TradeSegmentData {
   prix?: TradePrixData
   /** L'instrument du trade (« NQ », « MNQ », « ES », « EURUSD »), 20 caractères au plus. */
   instrument?: string
+  /** Carnet 1.13.0 : 'captures' pour un trade lu sur une capture TradingView ; absent = 'seance'. */
+  origine?: 'seance' | 'captures'
+  /** Déclaré par le trader, jamais deviné. */
+  compte?: 'demo' | 'reel'
+  /** ms, heure du marché lue sur le graphique (startedAt reste l'heure de création). */
+  dateEntree?: number
+  dateSortie?: number
+  lecture?: { confiance: number; corrige: boolean }
 }
 
 export interface CanvasData {

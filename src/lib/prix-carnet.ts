@@ -100,8 +100,9 @@ export function nettoyerInstrument(brut: unknown): string | null {
  */
 export function nettoyerSegment<T extends object>(segment: T): T {
   const s = segment as Objet
-  if (!('prix' in s) && !('instrument' in s)) return segment
+  if (!('prix' in s) && !('instrument' in s) && !CHAMPS_CAPTURES.some(k => k in s)) return segment
   const sortie: Objet = { ...s }
+  nettoyerChampsCaptures(sortie)
   if ('prix' in sortie) {
     const prix = nettoyerPrix(sortie.prix)
     if (prix) sortie.prix = prix
@@ -113,6 +114,35 @@ export function nettoyerSegment<T extends object>(segment: T): T {
     else delete sortie.instrument
   }
   return sortie as T
+}
+
+// Carnet 1.13.0 (contrat du 01/12/2026) : un trade lu sur une capture TradingView
+// porte cinq champs de plus, tous facultatifs. origine ('seance' si absent),
+// compte (déclaré par le trader, jamais deviné), dateEntree et dateSortie (ms,
+// heure du marché lue sur le graphique ; startedAt reste l'heure de création),
+// lecture { confiance 0..1, corrige }. Une valeur hors liste ou illisible est
+// retirée, jamais devinée.
+export const ORIGINES_TRADE = ['seance', 'captures'] as const
+export const COMPTES_TRADE = ['demo', 'reel'] as const
+const CHAMPS_CAPTURES = ['origine', 'compte', 'dateEntree', 'dateSortie', 'lecture'] as const
+/** Du 01/01/2000 au 01/01/2100, en ms. */
+const INSTANT_MIN = 946_684_800_000
+const INSTANT_MAX = 4_102_444_800_000
+
+function nettoyerChampsCaptures(s: Objet): void {
+  if ('origine' in s && !(ORIGINES_TRADE as readonly unknown[]).includes(s.origine)) delete s.origine
+  if ('compte' in s && !(COMPTES_TRADE as readonly unknown[]).includes(s.compte)) delete s.compte
+  for (const k of ['dateEntree', 'dateSortie'] as const) {
+    if (!(k in s)) continue
+    const v = s[k]
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < INSTANT_MIN || v > INSTANT_MAX) delete s[k]
+  }
+  if ('lecture' in s) {
+    const l = s.lecture && typeof s.lecture === 'object' && !Array.isArray(s.lecture) ? (s.lecture as Objet) : null
+    const c = l && typeof l.confiance === 'number' && Number.isFinite(l.confiance) ? Math.min(1, Math.max(0, l.confiance)) : null
+    if (c === null) delete s.lecture
+    else s.lecture = { confiance: c, corrige: l?.corrige === true }
+  }
 }
 
 /** Le body.trades de POST /api/notes : les objets seulement (comme avant), chacun nettoyé. */

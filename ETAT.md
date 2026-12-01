@@ -1,5 +1,13 @@
 # ETAT du journal d etudes
 
+## CARNET 1.13.0 : CAPTURES TRADINGVIEW EN TRADES A NOTER, COTE JOURNAL (01/12/2026, « Oui, maintenant » de Brice ; branche journal-friction, poussee sur master ; aucune migration)
+- POST /api/carnet/extraire-trades (soeur de lire-ordre, meme moteur, CORS, Bearer, une image par appel) : { extensionNoteId, messageRef, url } rend { nature, trades, remarque, quota }. Url reconstruite cote serveur depuis le dossier extension-images/<userId>/images/ du membre (rien d'autre). Seule une lecture 'graphique' compte au quota (poste 'document') ; 'releve' et 'autre' vont sur le poste 'capture_classement', hors compteur. Rien n'est ecrit, rien vers Pilotage.
+- Champs nouveaux des trades (prix-carnet.ts) : origine, compte, dateEntree, dateSortie, lecture { confiance, corrige } ; gardes si valables, retires sinon. Libelle « capture · reel/demo · date » dans NoteReader.
+- Doublons : GET /api/carnet/doublons?noteId, lecture seule, proposes sous le trade. Rapprochement Pilotage : heure du marche, jamais lie d'office.
+- Limite : dateEntree = heure du graphique, fuseau inconnu (traitee comme UTC). Detail et piste dans TODO.md.
+- Verif : scripts/verifier-extraire-trades.mjs (10 blocs), lire-ordre, synthese-trades, imports-trades, liens-multiples, glossaire verts ; build et tsc verts. Non teste a l'ecran avec une vraie capture.
+- A reprendre apres tous les ecrans : la barre de capture de l'accueil (Brice, 01/12), voir TODO.md.
+
 ## GLOSSAIRE V1 + V2 + V3 (01/12/2026, go de chantier de Brice ; branche glossaire, journal 0.2.1 ; migration 20261201150000_journal_glossaire APPLIQUEE, versee au workspace)
 - Table GlossaireTerme (cle nomNormalise = lower(btrim), comme ConceptLecon ; statut propose | valide | ecarte ; passages = ids de academie_passages ; RLS sans policy). Lecons d'un terme = liens 'valide' de ConceptLecon / ConceptFormation pour ce nom (meme circuit, ecran /cours/liens).
 - Import (scripts/importer-glossaire.mjs, rejouable, on conflict do nothing ; donnees scripts/glossaire/*.json) : 289 termes. Valides : 122 brice (Lexique Essentiel + Glossaire V3), 50 pdf_mdm. Proposes : 95 ict_reformule, 22 ia. 200 avec pages du PDF MdM. Doublons et decisions : D:\7_Agents\briefs\2026-12-01-glossaire-donnees\.

@@ -30,6 +30,9 @@ export interface SegmentCarnet {
   ordre: number
   startedAt: number
   closedAt: number | null
+  /** Carnet 1.13.0 : lu sur une capture. Ses instants sont alors ceux du graphique
+   *  (dateEntree, dateSortie), et il n'est JAMAIS lié d'office : toujours proposé. */
+  captures?: true
 }
 
 /** Ce qu'il faut savoir d'une position pour la rapprocher. */
@@ -50,8 +53,16 @@ export function segmentsDesNotes(notes: { id: string; title: string; trades: unk
     if (!Array.isArray(n.trades)) continue
     ;(n.trades as Record<string, unknown>[]).forEach((t, i) => {
       if (!t || typeof t.id !== 'string' || !t.id) return
-      if (typeof t.startedAt !== 'number' || !Number.isFinite(t.startedAt)) return
-      const closedAt = typeof t.closedAt === 'number' && Number.isFinite(t.closedAt) ? t.closedAt : null
+      const fini = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+      if (t.origine === 'captures') {
+        // L'heure du marché, pas celle où la capture a été collée ; sans elle, rien à rapprocher.
+        if (!fini(t.dateEntree)) return
+        const fin = fini(t.dateSortie) && t.dateSortie >= t.dateEntree ? t.dateSortie : null
+        segments.push({ segmentRef: t.id, noteId: n.id, noteTitle: n.title, ordre: i + 1, startedAt: t.dateEntree, closedAt: fin, captures: true })
+        return
+      }
+      if (!fini(t.startedAt)) return
+      const closedAt = fini(t.closedAt) ? t.closedAt : null
       segments.push({ segmentRef: t.id, noteId: n.id, noteTitle: n.title, ordre: i + 1, startedAt: t.startedAt, closedAt })
     })
   }
@@ -99,7 +110,7 @@ export function proposerLiens(
     if (p.segmentRef) continue
     const candidats = candidatsPourPosition(p, segments)
     if (candidats.length === 0) continue
-    if (candidats.length === 1 && !pris.has(candidats[0].segmentRef)) {
+    if (candidats.length === 1 && !pris.has(candidats[0].segmentRef) && !candidats[0].captures) {
       liens.push({ positionId: p.positionId, segmentRef: candidats[0].segmentRef })
       pris.add(candidats[0].segmentRef)
     } else {

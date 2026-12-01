@@ -85,6 +85,9 @@ export type PosteIA =
   // Documents déposés dans Pilotage et lus par l'IA (brief D1, 30/10/2026) : une
   // ligne = une lecture, comptée pour la limite de 5 par membre et par jour.
   | 'document'
+  // (01/12) Carnet 1.13.0 : une capture lue par /api/carnet/extraire-trades qui s'arrête au
+  // classement (relevé ou autre) : coût suivi, HORS compteur des lectures (seul 'document' compte).
+  | 'capture_classement'
   | 'liveclub_membre'
   // (06/11) Besoins des membres, lot 1 (src/lib/besoins/) : la passe de reperage des fils et le
   // regroupement en cartes, Haiku sur la cle du support (produit 'support').
