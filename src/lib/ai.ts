@@ -98,6 +98,9 @@ export type PosteIA =
   // Chaine clips (20/10/2026) : notation des passages d'un live par la grille, faite par le script
   // local automations/clips (cle du cockpit, tracee par conso_ia.py, echange = le replay).
   | 'clips_tri'
+  // (01/12) « Proposer une reponse » aux questions des lecons (Cockpit, Support) : un brouillon par clic,
+  // Haiku sur la cle du cockpit, echange = la question (src/lib/academie/questions-proposer.ts).
+  | 'questions_proposer'
 
 export type EtiquetteUsage = { usage: PosteIA; echange?: string | null }
 
