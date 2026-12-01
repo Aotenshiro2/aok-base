@@ -8,9 +8,13 @@
 // (@NadegeNQ). Le code donne au nouveau le Live Club a 99 EUR par mois au lieu
 // de 139. MELMOM2 est le code de Mel elle-meme : ce n'est pas un parrainage.
 //
-// Les regles (Brice, 05/11) :
-// - le parrain touche 20 % du PREMIER paiement de son filleul, compte a la fin
-//   du mois, et 30 % a partir de son 11e filleul (annonce d'Adil du 22/10) ;
+// Les regles (Brice, 05/11, corrigees le 01/12) :
+// - le parrain touche 10 % du PREMIER paiement de son filleul, compte a la fin
+//   du mois, et 20 % a partir de sa 11e vente DU MOIS : le compte repart a zero
+//   chaque mois civil (ventes 1 a 10 a 10 %, la 11e et les suivantes a 20 %) ;
+// - (01/12) un code RECURRENT (YES10, Adrien, le seul) : 20 % de CHAQUE
+//   paiement mensuel de ses filleuls, sans palier ; les mensualites sont
+//   notees sans message au parrain (seul le premier paiement le previent) ;
 // - le bot des membres le previent en prive, avec le PRENOM du filleul
 //   (option b), jamais son nom complet ni son email ;
 // - un parrain injoignable (jamais ecrit au bot, envoi refuse) : pas d'email
@@ -27,11 +31,11 @@
 
 /** Le code de Mel elle-meme : jamais un parrainage (le controle de la carte le refuse, la base aussi). */
 export const CODES_HORS_PARRAINAGE: readonly string[] = ['MELMOM2']
-/** Le taux par defaut : 20 % du premier paiement du filleul. */
-export const TAUX_PARRAINAGE_PCT = 20
-/** Au-dela du palier : 30 % (annonce d'Adil du 22/10). */
-export const TAUX_PALIER_PCT = 30
-/** Le palier : a partir du 11e filleul, le taux du palier. */
+/** Le taux par defaut : 10 % du premier paiement du filleul (Brice, 01/12). */
+export const TAUX_PARRAINAGE_PCT = 10
+/** Au-dela du palier : 20 % (Brice, 01/12). */
+export const TAUX_PALIER_PCT = 20
+/** Le palier : a partir de la 11e vente du mois civil, le taux du palier. */
 export const PALIER_FILLEULS = 10
 /** Le filet du matin relit les factures payees de ces derniers jours. */
 export const FENETRE_FILET_JOURS = 7
@@ -148,6 +152,8 @@ export type CodeParrainage = {
   /** AAAA-MM-JJ : un paiement d'avant ne compte pas. */
   depuis: string
   actif: boolean
+  /** (01/12) Code recurrent : le taux sur CHAQUE paiement mensuel du filleul, sans palier. Absent = non. */
+  recurrent?: boolean
 }
 
 /**
@@ -183,6 +189,8 @@ export type FactureFilleul = {
   emailClient: string | null
   /** Les codes lus sur les remises depliees ; null = remises en identifiants, a relire chez Stripe. */
   codes: string[] | null
+  /** (01/12) true = premiere facture de l'abonnement (subscription_create) ; false = une mensualite (subscription_cycle). */
+  premiere: boolean
 }
 
 const ID_FACTURE = /^in_[A-Za-z0-9]{6,64}$/
@@ -221,8 +229,11 @@ export function codesDesRemises(remises: unknown): string[] | null {
  * null = rien a faire, sans appel : autre evenement, facture non payee, pas
  * la premiere de l'abonnement (billing_reason subscription_create), montant
  * nul, sans abonnement ni client, ou sans aucune remise (pas de code possible).
+ * (01/12) `mensualites` : une mensualite (billing_reason subscription_cycle)
+ * est lue aussi, remise ou non, pour les codes recurrents (YES10) ; c'est la
+ * ligne du premier paiement en base qui dit si l'abonnement en releve.
  */
-export function lireFactureFilleul(brut: unknown): FactureFilleul | null {
+export function lireFactureFilleul(brut: unknown, options: { mensualites?: boolean } = {}): FactureFilleul | null {
   if (!brut || typeof brut !== 'object') return null
   let o: unknown = brut
   const e = brut as { object?: unknown; type?: unknown; data?: { object?: unknown } }
@@ -239,7 +250,8 @@ export function lireFactureFilleul(brut: unknown): FactureFilleul | null {
     discounts?: unknown; total_discount_amounts?: unknown
   }
   if (f.object !== 'invoice' || f.status !== 'paid') return null
-  if (f.billing_reason !== 'subscription_create') return null
+  const premiere = f.billing_reason === 'subscription_create'
+  if (!premiere && !(options.mensualites && f.billing_reason === 'subscription_cycle')) return null
   const montant = typeof f.amount_paid === 'number' && Number.isInteger(f.amount_paid) ? f.amount_paid : 0
   if (montant <= 0) return null
   const client = texte(f.customer)
@@ -248,7 +260,7 @@ export function lireFactureFilleul(brut: unknown): FactureFilleul | null {
   if (!sub || !ID_ABONNEMENT.test(sub)) return null
   const remises = Array.isArray(f.discounts) ? f.discounts : []
   const montantsRemises = Array.isArray(f.total_discount_amounts) ? f.total_discount_amounts : []
-  if (remises.length === 0 && montantsRemises.length === 0) return null
+  if (premiere && remises.length === 0 && montantsRemises.length === 0) return null
   const paye = f.status_transitions?.paid_at
   const cree = f.created
   const sec = typeof paye === 'number' && paye > 0 ? paye : typeof cree === 'number' && cree > 0 ? cree : null
@@ -265,7 +277,8 @@ export function lireFactureFilleul(brut: unknown): FactureFilleul | null {
     nomClient: texte(f.customer_name),
     emailClient: email && EMAIL.test(email) && email.length <= 254 ? email : null,
     // Remises en identifiants (evenement du webhook) : null, relues chez Stripe.
-    codes: remises.length === 0 ? null : codesDesRemises(remises),
+    codes: remises.length === 0 ? (premiere ? null : []) : codesDesRemises(remises),
+    premiere,
   }
 }
 
@@ -294,8 +307,15 @@ export function prenomDe(nom: unknown): string | null {
 // La commission
 // ---------------------------------------------------------------------------
 
-/** Le taux du n-ieme filleul : le taux du palier a partir du (palier + 1)-ieme. */
-export function tauxDuRang(rang: number, c: Pick<CodeParrainage, 'tauxPct' | 'tauxPalierPct' | 'palier'>): number {
+type RegleTaux = Pick<CodeParrainage, 'tauxPct' | 'tauxPalierPct' | 'palier' | 'recurrent'>
+
+/**
+ * Le taux de la n-ieme vente DU MOIS (le rang repart a 1 chaque mois civil) :
+ * le taux du palier a partir de la (palier + 1)-ieme. Code recurrent : son
+ * taux, toujours, sans palier.
+ */
+export function tauxDuRang(rang: number, c: RegleTaux): number {
+  if (c.recurrent) return c.tauxPct
   return rang > c.palier ? c.tauxPalierPct : c.tauxPct
 }
 
@@ -308,10 +328,11 @@ export type CalculCommission = { rang: number; tauxPct: number; commission: numb
 
 /**
  * Le calcul fait DANS la transaction d'inscription (verrou pose) : rang = les
- * filleuls deja notes de ce parrain + 1, puis le taux de ce rang et la
- * commission sur ce qui a REELLEMENT ete paye.
+ * ventes deja notees de ce parrain DANS LE MOIS du paiement + 1 (01/12 : le
+ * compte repart a zero chaque mois), puis le taux de ce rang et la commission
+ * sur ce qui a REELLEMENT ete paye.
  */
-export function calculerCommission(dejaNotes: number, c: Pick<CodeParrainage, 'tauxPct' | 'tauxPalierPct' | 'palier'>, montant: number): CalculCommission {
+export function calculerCommission(dejaNotes: number, c: RegleTaux, montant: number): CalculCommission {
   const rang = Math.max(0, Math.floor(dejaNotes)) + 1
   const tauxPct = tauxDuRang(rang, c)
   return { rang, tauxPct, commission: commissionCentimes(montant, tauxPct) }
@@ -333,13 +354,26 @@ export type ContexteTexte = {
   payeLe: string
   /** Instant de l'envoi, ISO. */
   maintenant: string
+  /** (01/12) Code recurrent : le taux vaut pour chaque paiement mensuel, sans palier. */
+  recurrent?: boolean
+}
+
+/** (01/12) « 11e vente du mois », « 1re vente du mois ». */
+export function venteDuMois(rang: number): string {
+  return `${rang === 1 ? '1re' : `${rang}e`} vente du mois`
+}
+
+/** Ce que couvre le taux, dans les textes : le premier paiement, ou chaque paiement mensuel. */
+function assiette(recurrent: boolean | undefined, pluriel: boolean): string {
+  if (recurrent) return pluriel ? 'de chacun de leurs paiements mensuels' : 'de chacun de ses paiements mensuels'
+  return pluriel ? 'de leur premier paiement' : 'de son premier paiement'
 }
 
 /**
  * Le message PRIVE au parrain, par le bot des membres (tutoiement, court,
  * chaleureux, ni emoji ni « jamais »). Le prenom seul, ou « un nouveau
  * membre ». Paiement d'un autre jour (le filet du matin) : la date. Le
- * 11e filleul : le passage au taux du palier.
+ * 11e vente du mois : le passage au taux du palier.
  */
 export function texteParrain(o: ContexteTexte): string {
   const qui = o.prenom ?? NOUVEAU_MEMBRE
@@ -351,11 +385,11 @@ export function texteParrain(o: ContexteTexte): string {
   const mois = moisDuJour(jour)
   // (05/11, rattrapage) Un mois deja passe : la commission est comptee avec celles de ce mois-la.
   const quand = mois === moisDuJour(aujourdhui) ? 'à la fin du mois' : `avec les commissions ${deMois(mois)}`
-  const palier = o.rang === o.palier + 1
-    ? ` C'est ton ${rangLisible(o.rang)} filleul : à partir de lui, ta commission passe à ${pourcent(o.tauxPct)}.`
+  const palier = !o.recurrent && o.rang === o.palier + 1
+    ? ` C'est ta ${venteDuMois(o.rang)} : à partir d'elle et jusqu'à la fin du mois, ta commission passe à ${pourcent(o.tauxPct)}.`
     : ''
   return `Bonne nouvelle : ${arrivee} grâce à ton code ${o.code}. `
-    + `Ta commission de ${euros(o.commission, o.devise)} (${pourcent(o.tauxPct)} de son premier paiement) sera comptée ${quand}.`
+    + `Ta commission de ${euros(o.commission, o.devise)} (${pourcent(o.tauxPct)} ${assiette(o.recurrent, false)}) sera comptée ${quand}.`
     + `${palier} Merci à toi !`
 }
 
@@ -386,7 +420,7 @@ export function texteAlerteEquipe(o: ContexteTexte & {
   return [
     `Nouveau filleul du Live Club : ${filleul}, abonnement payé le ${jourCourtFr(jour)} avec le code ${o.code} ${deNom(parrain)}.`,
     `Premier paiement ${montantLisible(o.montant, o.devise)}, commission ${euros(o.commission, o.devise)} `
-      + `(${pourcent(o.tauxPct)}, ${rangLisible(o.rang)} filleul), `
+      + `(${pourcent(o.tauxPct)}, ${o.recurrent ? 'code récurrent' : venteDuMois(o.rang)}), `
       + `${mois === moisDuJour(jourParisDe(o.maintenant)) ? `à verser fin ${nomMois(mois)}` : `comptée avec les commissions ${deMois(mois)}`}.`,
     raison,
     `Phrase à lui transmettre :\n« ${o.texte} »`,
@@ -408,7 +442,7 @@ export function detailResumeParrainage(o: {
 }): string {
   return `filleul ${deNom(o.parrain)}${o.pseudo ? ` (@${o.pseudo})` : ''} avec le code ${o.code} : `
     + `premier paiement ${montantLisible(o.montant, o.devise)}, commission ${euros(o.commission, o.devise)} `
-    + `(${pourcent(o.tauxPct)}, ${rangLisible(o.rang)} filleul) à verser fin ${nomMois(o.mois)}, `
+    + `(${pourcent(o.tauxPct)}, ${venteDuMois(o.rang)}) à verser fin ${nomMois(o.mois)}, `
     + phraseNotification(o.notification, o.parrain)
 }
 
@@ -613,6 +647,8 @@ export type EntreeFilleul = {
   prenom: string | null
   mois: string
   source: SourceFilleul
+  /** (01/12) 'mensuel' = une mensualite d'un code recurrent (une ligne par facture, sans message au parrain). Absent = 'premier'. */
+  paiement?: 'premier' | 'mensuel'
 }
 
 export type LigneFilleul = CalculCommission & { filleulId: string }
@@ -627,6 +663,13 @@ export type OutilsParrainage = {
   /** Les codes promo de la facture, relus chez Stripe (facture, puis abonnement). Jette sur une panne. */
   codesDeLaFacture: (f: FactureFilleul) => Promise<string[]>
   dejaNote: (abonnementId: string) => Promise<boolean>
+  /**
+   * (01/12) Le code RECURRENT actif dont cet abonnement a deja un premier
+   * paiement note (non annule), ou null. Absent = aucune mensualite notee.
+   */
+  codeRecurrentDeLAbonnement?: (abonnementId: string) => Promise<CodeParrainage | null>
+  /** (01/12) Une mensualite deja notee pour cette facture ? */
+  dejaNoteFacture?: (factureId: string) => Promise<boolean>
   /** Un abonnement sur un produit Live Club ? Jette sur une panne (jamais un faux « non »). */
   estLiveClub: (abonnementId: string) => Promise<boolean>
   /** Le prenom de la fiche du cockpit (client ou abonnement), ou null. */
@@ -654,8 +697,8 @@ export type IssueFilleul =
   | { etat: 'deja' }
   | {
     etat: 'note'; filleulId: string; rang: number; tauxPct: number; commission: number
-    /** 'differee' : notee, la notification part plus tard, groupee par parrain (filet, rattrapage). */
-    notification: NotificationFinale | 'deja' | 'differee'
+    /** 'differee' : notee, la notification part plus tard, groupee par parrain (filet, rattrapage). 'sans' : mensualite, aucun message. */
+    notification: NotificationFinale | 'deja' | 'differee' | 'sans'
     aNotifier?: FilleulANotifier
   }
 
@@ -707,8 +750,8 @@ function parMois(filleuls: readonly FilleulANotifier[]): MoisDuGroupe[] {
  * (05/11, rattrapage) Le message UNIQUE a un parrain pour plusieurs filleuls
  * notes d'un coup : « Bonne nouvelle : 4 nouveaux membres ont rejoint le Live
  * Club grâce à ton code BARBU17 : Tom et Sébastien en octobre, Flavien et
- * Raiarii en novembre. Tes commissions : 39,60 € comptés avec celles
- * d'octobre, et 39,60 € à la fin de ce mois-ci (20 % de leur premier
+ * Raiarii en novembre. Tes commissions : 19,80 € comptés avec celles
+ * d'octobre, et 19,80 € à la fin de ce mois-ci (10 % de leur premier
  * paiement). Merci à toi ! » Un seul filleul : texteParrain.
  */
 export function texteParrainGroupe(filleuls: readonly FilleulANotifier[], maintenant: string): string {
@@ -724,11 +767,12 @@ export function texteParrainGroupe(filleuls: readonly FilleulANotifier[], mainte
     ? `${euros(g.commission, devise)} à la fin de ce mois-ci`
     : `${euros(g.commission, devise)} comptés avec celles ${deMois(g.mois)}`)
   const taux = [...new Set(filleuls.map(f => f.tauxPct))].sort((a, b) => a - b)
-  const palier = [...filleuls].sort((a, b) => a.rang - b.rang).find(f => f.rang === f.code.palier + 1)
+  const recurrent = filleuls.every(f => f.code.recurrent === true)
+  const palier = recurrent ? undefined : [...filleuls].sort((a, b) => a.rang - b.rang).find(f => !f.code.recurrent && f.rang === f.code.palier + 1)
   return `Bonne nouvelle : ${filleuls.length} nouveaux membres ont rejoint le Live Club grâce à `
     + `${codes.length > 1 ? `tes codes ${liste(codes)}` : `ton code ${codes[0]}`} : ${qui}. `
-    + `Tes commissions : ${liste(montants, true)} (${liste(taux.map(pourcent))} de leur premier paiement).`
-    + (palier ? ` Avec ${palier.prenom ?? NOUVEAU_MEMBRE}, ton ${rangLisible(palier.rang)} filleul, ta commission passe à ${pourcent(palier.tauxPct)}.` : '')
+    + `Tes commissions : ${liste(montants, true)} (${liste(taux.map(pourcent))} ${assiette(recurrent, true)}).`
+    + (palier ? ` Avec ${palier.prenom ?? NOUVEAU_MEMBRE}, ta ${venteDuMois(palier.rang)} ${deMois(moisDuJour(jourParisDe(palier.payeLe)))}, ta commission passe à ${pourcent(palier.tauxPct)} jusqu'à la fin de ce mois-là.` : '')
     + ' Merci à toi !'
 }
 
@@ -740,7 +784,7 @@ export function texteAlerteEquipeGroupe(filleuls: readonly FilleulANotifier[], o
   const codes = [...new Set(filleuls.map(f => f.code.code))]
   const lignes = [...filleuls].sort((a, b) => a.payeLe.localeCompare(b.payeLe)).map(f =>
     `- ${f.prenom ?? NOUVEAU_MEMBRE}${f.email ? ` (${f.email})` : ''}, payé le ${jourCourtFr(jourParisDe(f.payeLe))} : `
-    + `${montantLisible(f.montant, f.devise)}, commission ${euros(f.commission, f.devise)} (${pourcent(f.tauxPct)}, ${rangLisible(f.rang)} filleul)`)
+    + `${montantLisible(f.montant, f.devise)}, commission ${euros(f.commission, f.devise)} (${pourcent(f.tauxPct)}, ${f.code.recurrent ? 'code récurrent' : venteDuMois(f.rang)})`)
   const montants = parMois(filleuls).map(g => g.mois === moisCourant
     ? `${euros(g.commission)} à verser fin ${nomMois(g.mois)}`
     : `${euros(g.commission)} comptés avec celles ${deMois(g.mois)}`)
@@ -773,7 +817,7 @@ export async function notifierGroupe(filleuls: readonly FilleulANotifier[], outi
   const n = reserves[0]
   const contexte: ContexteTexte = {
     prenom: n.prenom, code: n.code.code, commission: n.commission, devise: n.devise, tauxPct: n.tauxPct,
-    rang: n.rang, palier: n.code.palier, payeLe: n.payeLe, maintenant,
+    rang: n.rang, palier: n.code.palier, payeLe: n.payeLe, maintenant, recurrent: n.code.recurrent === true,
   }
   const texte = reserves.length === 1 ? texteParrain(contexte) : texteParrainGroupe(reserves, maintenant)
   let raison: RaisonAlerte
@@ -818,8 +862,9 @@ export async function alerterPourFilleul(
 export async function traiterFactureFilleul(
   brut: unknown, source: SourceFilleul, outils: OutilsParrainage, o: { differer?: boolean } = {},
 ): Promise<IssueFilleul> {
-  const f = lireFactureFilleul(brut)
+  const f = lireFactureFilleul(brut, { mensualites: true })
   if (!f) return { etat: 'ignore', raison: 'pas_un_premier_paiement' }
+  if (!f.premiere) return traiterMensualite(f, source, outils)
   const codes = await outils.codesParrainage()
   if (!codes.some(c => c.actif)) return { etat: 'ignore', raison: 'sans_code' }
   const codesFacture = f.codes ?? await outils.codesDeLaFacture(f)
@@ -839,6 +884,28 @@ export async function traiterFactureFilleul(
   if (o.differer) return { etat: 'note', ...ligne, notification: 'differee', aNotifier }
   const notification = await notifierFilleul(aNotifier, outils)
   return { etat: 'note', ...ligne, notification }
+}
+
+/**
+ * (01/12) Une mensualite (subscription_cycle) : notee seulement si
+ * l'abonnement a deja son premier paiement note avec un code RECURRENT actif
+ * (YES10). Une ligne par facture, au taux du code, sans message au parrain.
+ * Sans code recurrent actif : rien, sans lecture de la base au-dela des codes.
+ */
+async function traiterMensualite(f: FactureFilleul, source: SourceFilleul, outils: OutilsParrainage): Promise<IssueFilleul> {
+  const ignore: IssueFilleul = { etat: 'ignore', raison: 'pas_un_premier_paiement' }
+  if (!f.factureId || !outils.codeRecurrentDeLAbonnement || !outils.dejaNoteFacture) return ignore
+  const codes = await outils.codesParrainage()
+  if (!codes.some(c => c.actif && c.recurrent)) return ignore
+  const code = await outils.codeRecurrentDeLAbonnement(f.abonnementId)
+  if (!code || !code.actif || !code.recurrent) return ignore
+  if (jourParisDe(f.payeLe) < code.depuis) return { etat: 'ignore', raison: 'avant_le_code' }
+  if (await outils.dejaNoteFacture(f.factureId)) return { etat: 'deja' }
+  const prenom = prenomDe(f.nomClient) ?? prenomDe(await outils.prenomFiche(f))
+  const mois = moisDuJour(jourParisDe(f.payeLe))
+  const ligne = await outils.noter({ code, facture: f, prenom, mois, source, paiement: 'mensuel' }, (n) => calculerCommission(n, code, f.montant))
+  if (!ligne) return { etat: 'deja' }
+  return { etat: 'note', ...ligne, notification: 'sans' }
 }
 
 /** Les filleuls par parrain (cleParrain), dans l'ordre d'arrivee. */
@@ -976,7 +1043,7 @@ export function lireParamsCodeParrainage(p: Record<string, unknown>): ParamsCode
   let palier: number | null = null
   if (p.palier !== null && p.palier !== undefined && p.palier !== '') {
     const n = Number(p.palier)
-    if (!Number.isInteger(n) || n < 0 || n > 1000) return 'palier : un nombre entier de filleuls (10 : le taux du palier à partir du 11e).'
+    if (!Number.isInteger(n) || n < 0 || n > 1000) return 'palier : un nombre entier de ventes du mois (10 : le taux du palier à partir de la 11e vente du mois).'
     palier = n
   }
   let depuis: string | null = null
@@ -1015,13 +1082,15 @@ export function codeApres(p: ParamsCodeParrainage, existant: CodeParrainage | nu
     palier: p.palier ?? existant?.palier ?? PALIER_FILLEULS,
     depuis: p.depuis ?? existant?.depuis ?? aujourdhui,
     actif: p.actif ?? existant?.actif ?? true,
+    recurrent: existant?.recurrent ?? false,
   }
 }
 
-function regleLisible(c: Pick<CodeParrainage, 'tauxPct' | 'tauxPalierPct' | 'palier'>): string {
+function regleLisible(c: RegleTaux): string {
+  if (c.recurrent) return `${pourcent(c.tauxPct)} de chaque paiement mensuel de chaque filleul, sans palier`
   return c.tauxPalierPct === c.tauxPct
     ? `${pourcent(c.tauxPct)} du premier paiement de chaque filleul`
-    : `${pourcent(c.tauxPct)} du premier paiement de chaque filleul, ${pourcent(c.tauxPalierPct)} à partir du ${rangLisible(c.palier + 1)}`
+    : `${pourcent(c.tauxPct)} du premier paiement de chaque filleul, ${pourcent(c.tauxPalierPct)} à partir de la ${venteDuMois(c.palier + 1)} (le compte repart à zéro chaque mois)`
 }
 
 function jourFr(jour: string): string {

@@ -64,6 +64,7 @@ async function phraseSoldeDuMois(mois: string): Promise<string | null> {
 type LigneCode = {
   code_id: string; code: string; parrain: string; parrain_pseudo: string | null; parrain_telegram_id: bigint | null
   parrain_email: string | null; taux_pct: number; taux_palier_pct: number; palier: number; depuis: string; actif: boolean
+  recurrent?: boolean | null
 }
 
 function versCode(l: LigneCode): CodeParrainage {
@@ -71,7 +72,7 @@ function versCode(l: LigneCode): CodeParrainage {
     codeId: l.code_id, code: l.code, parrain: l.parrain, pseudo: l.parrain_pseudo,
     telegramId: l.parrain_telegram_id === null ? null : Number(l.parrain_telegram_id),
     email: l.parrain_email, tauxPct: Number(l.taux_pct), tauxPalierPct: Number(l.taux_palier_pct),
-    palier: Number(l.palier), depuis: l.depuis, actif: l.actif,
+    palier: Number(l.palier), depuis: l.depuis, actif: l.actif, recurrent: l.recurrent === true,
   }
 }
 
@@ -80,7 +81,7 @@ export async function lireCodesParrainage(): Promise<CodeParrainage[]> {
   const lignes = await prisma.$queryRaw<LigneCode[]>`
     select code_id::text as code_id, code, parrain, parrain_pseudo, parrain_telegram_id, parrain_email,
       taux_pct::float8 as taux_pct, taux_palier_pct::float8 as taux_palier_pct, palier,
-      to_char(depuis, 'YYYY-MM-DD') as depuis, actif
+      to_char(depuis, 'YYYY-MM-DD') as depuis, actif, recurrent
     from public.cockpit_liveclub_parrains order by pose_le`
   return lignes.map(versCode)
 }
@@ -89,7 +90,7 @@ async function codeParCle(code: string): Promise<CodeParrainage | null> {
   const lignes = await prisma.$queryRaw<LigneCode[]>`
     select code_id::text as code_id, code, parrain, parrain_pseudo, parrain_telegram_id, parrain_email,
       taux_pct::float8 as taux_pct, taux_palier_pct::float8 as taux_palier_pct, palier,
-      to_char(depuis, 'YYYY-MM-DD') as depuis, actif
+      to_char(depuis, 'YYYY-MM-DD') as depuis, actif, recurrent
     from public.cockpit_liveclub_parrains where upper(code) = upper(${code}) limit 1`
   return lignes[0] ? versCode(lignes[0]) : null
 }
@@ -226,12 +227,18 @@ async function marquerNotification(filleulId: string, issue: NotificationFinale)
 
 type Lecteur = Pick<typeof prisma, '$queryRaw'>
 
-/** Les filleuls deja notes de CE parrain, tous ses codes compris (meme compte Telegram ou meme pseudo), annules exclus. */
-async function compterFilleuls(db: Lecteur, c: CodeParrainage): Promise<number> {
+/**
+ * Les ventes deja notees de CE parrain dans le MOIS donne (01/12 : le rang
+ * repart a zero chaque mois civil), tous ses codes compris (meme compte
+ * Telegram ou meme pseudo), annulees exclues. Une vente = un premier paiement ;
+ * un code recurrent compte aussi ses mensualites (son rang n'est qu'indicatif).
+ */
+async function compterFilleuls(db: Lecteur, c: CodeParrainage, mois: string): Promise<number> {
   const compte = await db.$queryRaw<{ n: number }[]>`
     select count(*)::int as n from public.cockpit_liveclub_filleuls fi
     join public.cockpit_liveclub_parrains p on p.code_id = fi.code_id
-    where fi.statut <> 'annulee' and (
+    where fi.statut <> 'annulee' and fi.mois = ${mois}
+      and (fi.paiement = 'premier' or ${c.recurrent === true}::boolean) and (
       p.code_id = ${c.codeId}::uuid
       or (${c.telegramId}::bigint is not null and p.parrain_telegram_id = ${c.telegramId}::bigint)
       or (${c.pseudo}::text is not null and lower(p.parrain_pseudo) = lower(${c.pseudo}::text)))`
@@ -244,10 +251,28 @@ async function noter(e: Parameters<OutilsParrainage['noter']>[0], calcul: Parame
   return prisma.$transaction(async (tx) => {
     // Un seul a la fois : le rang du filleul se compte sous ce verrou.
     await tx.$queryRaw`select count(*)::int as n from (select pg_advisory_xact_lock(hashtextextended('liveclub:parrainage', 0))) as verrou`
+    if (e.paiement === 'mensuel') {
+      // (01/12) Une mensualite d'un code recurrent : une ligne par FACTURE, deja prevenue (aucun message au parrain).
+      if (!f.factureId) return null
+      const dejaF = await tx.$queryRaw<{ n: number }[]>`
+        select count(*)::int as n from public.cockpit_liveclub_filleuls where facture_id = ${f.factureId}`
+      if ((dejaF[0]?.n ?? 0) > 0) return null
+      const km = calcul(await compterFilleuls(tx, c, e.mois))
+      const mens = await tx.$queryRaw<{ filleul_id: string }[]>`
+        insert into public.cockpit_liveclub_filleuls
+          (code_id, code, abonnement_id, client_stripe, facture_id, prenom, paye_le, montant_paye, devise,
+           rang, taux_pct, commission, mois, source, paiement, notifie_le)
+        values (${c.codeId}::uuid, ${c.code}, ${f.abonnementId}, ${f.client}, ${f.factureId}, ${e.prenom}, ${f.payeLe}::timestamptz,
+          ${(f.montant / 100).toFixed(2)}::numeric, ${f.devise}, ${km.rang}::int, ${km.tauxPct}::numeric,
+          ${(km.commission / 100).toFixed(2)}::numeric, ${e.mois}, ${e.source}, 'mensuel', now())
+        on conflict (facture_id) where paiement = 'mensuel' do nothing
+        returning filleul_id::text as filleul_id`
+      return mens[0] ? { filleulId: mens[0].filleul_id, ...km } : null
+    }
     const deja = await tx.$queryRaw<{ n: number }[]>`
-      select count(*)::int as n from public.cockpit_liveclub_filleuls where abonnement_id = ${f.abonnementId}`
+      select count(*)::int as n from public.cockpit_liveclub_filleuls where abonnement_id = ${f.abonnementId} and paiement = 'premier'`
     if ((deja[0]?.n ?? 0) > 0) return null
-    const k = calcul(await compterFilleuls(tx, c))
+    const k = calcul(await compterFilleuls(tx, c, e.mois))
     const lignes = await tx.$queryRaw<{ filleul_id: string }[]>`
       insert into public.cockpit_liveclub_filleuls
         (code_id, code, abonnement_id, client_stripe, facture_id, prenom, paye_le, montant_paye, devise,
@@ -255,7 +280,7 @@ async function noter(e: Parameters<OutilsParrainage['noter']>[0], calcul: Parame
       values (${c.codeId}::uuid, ${c.code}, ${f.abonnementId}, ${f.client}, ${f.factureId}, ${e.prenom}, ${f.payeLe}::timestamptz,
         ${(f.montant / 100).toFixed(2)}::numeric, ${f.devise}, ${k.rang}::int, ${k.tauxPct}::numeric,
         ${(k.commission / 100).toFixed(2)}::numeric, ${e.mois}, ${e.source})
-      on conflict (abonnement_id) do nothing
+      on conflict (abonnement_id) where paiement = 'premier' do nothing
       returning filleul_id::text as filleul_id`
     return lignes[0] ? { filleulId: lignes[0].filleul_id, ...k } : null
   })
@@ -263,8 +288,29 @@ async function noter(e: Parameters<OutilsParrainage['noter']>[0], calcul: Parame
 
 async function dejaNote(abonnementId: string): Promise<boolean> {
   const l = await prisma.$queryRaw<{ n: number }[]>`
-    select count(*)::int as n from public.cockpit_liveclub_filleuls where abonnement_id = ${abonnementId}`
+    select count(*)::int as n from public.cockpit_liveclub_filleuls where abonnement_id = ${abonnementId} and paiement = 'premier'`
   return (l[0]?.n ?? 0) > 0
+}
+
+/** (01/12) Une mensualite deja notee pour cette facture. */
+async function dejaNoteFacture(factureId: string): Promise<boolean> {
+  const l = await prisma.$queryRaw<{ n: number }[]>`
+    select count(*)::int as n from public.cockpit_liveclub_filleuls where facture_id = ${factureId}`
+  return (l[0]?.n ?? 0) > 0
+}
+
+/** (01/12) Le code recurrent actif dont cet abonnement a son premier paiement note (non annule), ou null. */
+async function codeRecurrentDeLAbonnement(abonnementId: string): Promise<CodeParrainage | null> {
+  const lignes = await prisma.$queryRaw<LigneCode[]>`
+    select p.code_id::text as code_id, p.code, p.parrain, p.parrain_pseudo, p.parrain_telegram_id, p.parrain_email,
+      p.taux_pct::float8 as taux_pct, p.taux_palier_pct::float8 as taux_palier_pct, p.palier,
+      to_char(p.depuis, 'YYYY-MM-DD') as depuis, p.actif, p.recurrent
+    from public.cockpit_liveclub_filleuls fi
+    join public.cockpit_liveclub_parrains p on p.code_id = fi.code_id
+    where fi.abonnement_id = ${abonnementId} and fi.paiement = 'premier' and fi.statut <> 'annulee'
+      and p.recurrent and p.actif
+    limit 1`
+  return lignes[0] ? versCode(lignes[0]) : null
 }
 
 /**
@@ -280,6 +326,8 @@ function outilsServeur(o: { codes?: () => Promise<CodeParrainage[]>; aBlanc?: bo
     codesParrainage: o.codes ?? (() => (cache ??= lireCodesParrainage())),
     codesDeLaFacture,
     dejaNote,
+    dejaNoteFacture,
+    codeRecurrentDeLAbonnement,
     estLiveClub: async (abonnementId) => (await lireAbonnement(abonnementId)) !== null,
     prenomFiche,
     noter,
@@ -295,12 +343,14 @@ function outilsServeur(o: { codes?: () => Promise<CodeParrainage[]>; aBlanc?: bo
   return {
     ...vrais,
     noter: async (e, calcul) => {
-      if (await dejaNote(e.facture.abonnementId)) return null
-      const cle = e.code.telegramId !== null ? `t${e.code.telegramId}` : e.code.pseudo ? `p${e.code.pseudo.toLowerCase()}` : `c${e.code.codeId}`
+      const mensuel = e.paiement === 'mensuel'
+      if (mensuel ? (!e.facture.factureId || await dejaNoteFacture(e.facture.factureId)) : await dejaNote(e.facture.abonnementId)) return null
+      // (01/12) Le rang se compte par parrain ET par mois civil.
+      const cle = `${e.code.telegramId !== null ? `t${e.code.telegramId}` : e.code.pseudo ? `p${e.code.pseudo.toLowerCase()}` : `c${e.code.codeId}`}:${e.mois}`
       const avant = notes.get(cle) ?? 0
       notes.set(cle, avant + 1)
-      const k = calcul(await compterFilleuls(prisma, e.code) + avant)
-      journal.push(`FILLEUL : ${e.prenom ?? '(sans prénom)'}, code ${e.code.code} (${e.code.parrain}), payé le ${jourParisDe(e.facture.payeLe)}, `
+      const k = calcul(await compterFilleuls(prisma, e.code, e.mois) + avant)
+      journal.push(`${mensuel ? 'MENSUALITE' : 'FILLEUL'} : ${e.prenom ?? '(sans prénom)'}, code ${e.code.code} (${e.code.parrain}), payé le ${jourParisDe(e.facture.payeLe)}, `
         + `${(e.facture.montant / 100).toFixed(2)} ${e.facture.devise}, rang ${k.rang}, ${k.tauxPct} %, commission ${(k.commission / 100).toFixed(2)}, mois ${e.mois}`)
       return { filleulId: `a-blanc-${++n}`, ...k }
     },
@@ -711,7 +761,7 @@ export async function lireFilleulsFenetre(depuis: Date, jusqua: Date): Promise<F
     select f.abonnement_id, f.cree_le, f.code, p.parrain, p.parrain_pseudo, f.montant_paye::float8 as montant, f.devise,
       f.commission::float8 as commission, f.taux_pct::float8 as taux_pct, f.rang, f.mois, f.notification
     from public.cockpit_liveclub_filleuls f join public.cockpit_liveclub_parrains p on p.code_id = f.code_id
-    where f.cree_le > ${depuis} and f.cree_le <= ${jusqua}
+    where f.cree_le > ${depuis} and f.cree_le <= ${jusqua} and f.paiement = 'premier'
     order by f.cree_le limit 100`
   return lignes.map(l => ({
     abonnementId: l.abonnement_id, creeLe: l.cree_le.toISOString(), code: l.code, parrain: l.parrain, pseudo: l.parrain_pseudo,
@@ -767,7 +817,7 @@ async function enregistrer(p: ParamsCodeParrainage, acteur: string, attendu: 'no
     const lus = await tx.$queryRaw<LigneCode[]>`
       select code_id::text as code_id, code, parrain, parrain_pseudo, parrain_telegram_id, parrain_email,
         taux_pct::float8 as taux_pct, taux_palier_pct::float8 as taux_palier_pct, palier,
-        to_char(depuis, 'YYYY-MM-DD') as depuis, actif
+        to_char(depuis, 'YYYY-MM-DD') as depuis, actif, recurrent
       from public.cockpit_liveclub_parrains where upper(code) = upper(${p.code}) limit 1 for update`
     const existant = lus[0] ? versCode(lus[0]) : null
     if (attendu === 'nouveau' && existant) throw new RefusAction(`Le code ${existant.code} a été enregistré entre-temps (parrain ${existant.parrain}) : redemande la carte pour le modifier.`)
