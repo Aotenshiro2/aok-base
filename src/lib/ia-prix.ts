@@ -28,6 +28,8 @@ const USD_PAR_MTOK: Record<string, PrixModele> = {
   'claude-opus-5-5': { in: 4, out: 20, cacheWrite: 5, cacheRead: 0.2 },
   'claude-sonnet-5': { in: 2, out: 10, cacheWrite: 2.5, cacheRead: 0.2 },
   'claude-haiku-4-5': { in: 1, out: 5, cacheWrite: 1.25, cacheRead: 0.1 },
+  // Haiku 5.5 (brouillons des questions des lecons, 01/12/2026) : 0,10 / 0,50 jusqu'a 100k jetons d'entree.
+  'claude-haiku-5-5': { in: 0.1, out: 0.5, cacheWrite: 0.125, cacheRead: 0.01 },
   // Modèles encore susceptibles d'être posés par une variable d'env
   'claude-opus-4-8': { in: 5, out: 25, cacheWrite: 6.25, cacheRead: 0.5 },
   'claude-sonnet-4-6': { in: 3, out: 15, cacheWrite: 3.75, cacheRead: 0.3 },

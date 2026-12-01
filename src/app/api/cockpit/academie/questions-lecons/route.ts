@@ -8,6 +8,7 @@ import {
 import { envoyerMailReponse } from '@/lib/academie/questions-lecons-envois'
 import { relationAbsente } from '@/lib/liveclub/pur'
 import { accesSupportCockpit } from '@/lib/acces-support-cockpit'
+import { proposerReponse } from '@/lib/academie/questions-proposer'
 
 /**
  * POST /api/cockpit/academie/questions-lecons : LA BOITE des questions posees
@@ -28,6 +29,10 @@ import { accesSupportCockpit } from '@/lib/acces-support-cockpit'
  *   200 { ok: true, statut, mail: 'envoye' | 'echec' | 'sans_email' | 'aucun' }
  * { action: 'ecarter', id }   une question en attente, traitee sans reponse
  *   200 { ok: true }
+ * { action: 'proposer', id }  (01/12/2026) un BROUILLON de reponse : passages de l'academie du theme de la
+ *   question (academie_passages), Haiku sur la cle du Cockpit, cout trace dans Depense IA (questions_proposer).
+ *   Rien n'est ecrit sur la question, rien n'est envoye. 200 { ok: true, brouillon, sources, themes, cout_micros } ;
+ *   502 { error } si l'appel au modele echoue.
  * 400 { error } ; 401 ; 403 hors allowlist ; 404 question inconnue (ou plus en attente pour ecarter) ;
  * 503 { error, code: 'migration' } table absente, ou { error } base indisponible.
  *
@@ -66,6 +71,14 @@ export async function POST(req: NextRequest) {
       console.info(`[cockpit/questions-lecons] ecarter ${d.id.slice(0, 8)} : ${fait ? 'fait' : 'introuvable ou deja traitee'}`)
       if (!fait) return NextResponse.json({ error: "Cette question n'est plus en attente." }, { status: 404, headers })
       return NextResponse.json({ ok: true }, { headers })
+    }
+
+    if (d.action === 'proposer') {
+      // Un brouillon seulement : rien n'est ecrit sur la question, rien n'est envoye (01/12/2026).
+      const r = await proposerReponse(prisma, d.id, userId)
+      if (!r.ok) return NextResponse.json({ error: r.erreur }, { status: r.status, headers })
+      console.info(`[cockpit/questions-lecons] proposer ${d.id.slice(0, 8)} : ${r.sources.length} passage(s), ${r.cout_micros} micro-euros`)
+      return NextResponse.json({ ok: true, brouillon: r.brouillon, sources: r.sources, themes: r.themes, cout_micros: r.cout_micros }, { headers })
     }
 
     const signature = await signatureDuCompte(prisma, userId)

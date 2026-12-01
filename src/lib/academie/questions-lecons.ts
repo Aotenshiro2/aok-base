@@ -224,6 +224,7 @@ export type DemandeEquipe =
   | { action: 'lister'; vue: VueEquipe }
   | { action: 'repondre'; id: string; reponse: string; question: string | null; mode: ModeReponse }
   | { action: 'ecarter'; id: string }
+  | { action: 'proposer'; id: string }
 
 /**
  * Le corps de POST /api/cockpit/academie/questions-lecons :
@@ -231,6 +232,7 @@ export type DemandeEquipe =
  *   { action: 'repondre', id, reponse, question?, mode: 'publier' | 'prive' }
  *     question = le texte corrige a publier (vide = celui du membre)
  *   { action: 'ecarter', id }
+ *   { action: 'proposer', id }   un BROUILLON de reponse (01/12/2026, questions-proposer.ts) : rien n'est ecrit
  */
 export function lireDemandeEquipe(corps: unknown): DemandeEquipe | { erreur: string } {
   const c = (corps && typeof corps === 'object' && !Array.isArray(corps) ? corps : {}) as Record<string, unknown>
@@ -239,10 +241,11 @@ export function lireDemandeEquipe(corps: unknown): DemandeEquipe | { erreur: str
     if (c.vue === 'traitees') return { action: 'lister', vue: 'traitees' }
     return { erreur: "vue : 'attente' ou 'traitees'." }
   }
-  if (c.action !== 'repondre' && c.action !== 'ecarter') return { erreur: 'Action inconnue.' }
+  if (c.action !== 'repondre' && c.action !== 'ecarter' && c.action !== 'proposer') return { erreur: 'Action inconnue.' }
   const id = uuid(c.id)
   if (!id) return { erreur: 'id : uuid attendu.' }
   if (c.action === 'ecarter') return { action: 'ecarter', id }
+  if (c.action === 'proposer') return { action: 'proposer', id }
   if (c.mode !== 'publier' && c.mode !== 'prive') return { erreur: "mode : 'publier' ou 'prive'." }
   const reponse = nettoyerTexte(c.reponse, MAX_REPONSE)
   if (reponse === 'invalide' || reponse === null) return { erreur: 'La réponse est vide.' }
