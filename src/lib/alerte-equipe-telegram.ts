@@ -23,7 +23,7 @@
 import { prisma } from '@/lib/db'
 import {
   clavierAlerte, destinataireInfoEquipe, entreesHistoriqueDemandeHumain, entreesHistoriqueInfoEquipe,
-  referenceFil, texteDemandeHumain,
+  ligneReponseAnimateur, referenceFil, texteDemandeHumain,
   type DemandeHumain,
 } from '@/lib/alerte-equipe-telegram-pur'
 import { envoyerFichierTelegram, telechargerFichierTelegram } from '@/lib/liveclub/telegram'
@@ -60,8 +60,16 @@ export type OptionsAlerte = {
 export async function alerterEquipeTelegram(d: DemandeHumain, o: OptionsAlerte = {}): Promise<number> {
   try {
     const { tgCockpit, ajouterAHistoriqueAgent } = await import('@/lib/agent-cockpit-telegram')
-    const destinataires = await prisma.$queryRaw<{ telegram_id: bigint }[]>`
-      select telegram_id from public.cockpit_telegram_comptes where user_id in (select a.user_id from public.cockpit_allowlist a) order by cree_le`
+    // (01/12, Brice) Aussi un compte du niveau animateur en diffusion 'support' (Adrien) : il a acces au
+    // support, il recoit CETTE alerte et rien d'autre (aucune autre diffusion ne lit cockpit_niveaux).
+    // Sans les boutons (aucune action depuis son espace) ; il repond par « fil 1a2b3c4d : ... ».
+    const destinataires = await prisma.$queryRaw<{ telegram_id: bigint; complet: boolean }[]>`
+      select c.telegram_id, (c.user_id in (select a.user_id from public.cockpit_allowlist a)) as complet
+      from public.cockpit_telegram_comptes c
+      where c.user_id in (select a.user_id from public.cockpit_allowlist a)
+         or (c.diffusion = 'support' and exists (
+           select 1 from public.cockpit_niveaux n where n.user_id = c.user_id and n.niveau = 'animateur'))
+      order by c.cree_le`
 
     // L'image, une seule fois pour tous les destinataires, jamais sur disque.
     let image: { octets: Uint8Array; mime: string } | null = null
@@ -95,9 +103,12 @@ export async function alerterEquipeTelegram(d: DemandeHumain, o: OptionsAlerte =
     for (const dest of destinataires) {
       const chat = Number(dest.telegram_id)
       if (!Number.isSafeInteger(chat) || chat <= 0) continue
+      const animateur = dest.complet !== true
+      const ligneAnimateur = animateur ? ligneReponseAnimateur(d) : null
+      const texteDest = ligneAnimateur ? `${texte.slice(0, 3800)}\n\n${ligneAnimateur}` : texte.slice(0, 4000)
       if (!await tgCockpit('sendMessage', {
-        chat_id: chat, text: texte.slice(0, 4000), link_preview_options: { is_disabled: true },
-        ...(clavier.length > 0 ? { reply_markup: { inline_keyboard: clavier } } : {}),
+        chat_id: chat, text: texteDest, link_preview_options: { is_disabled: true },
+        ...(!animateur && clavier.length > 0 ? { reply_markup: { inline_keyboard: clavier } } : {}),
       })) continue
       livres++
       if (image) {

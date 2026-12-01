@@ -6,7 +6,7 @@ import { boucleAgent, type ReponseAgent } from '@/lib/agent-cockpit'
 import type { TraceOutil } from '@/lib/agent-outils-trace-pur'
 import { auteurDemande, libelleBoutonConfirmer, messageRenvoye } from '@/lib/agent-cockpit-pur'
 import { legendeExport, type FichierExport } from '@/lib/agent-export-pur'
-import { validerAction, executerAction, RefusAction, expurgerLiensInvitation, paramsPourLog } from '@/lib/stripe-actions'
+import { validerAction, executerAction, RefusAction, expurgerLiensInvitation, paramsPourLog, type ActionAgent } from '@/lib/stripe-actions'
 import {
   DUREE_TOUR_DEFAUT_MS, GRACE_FILET_MS, MAX_OCTETS_IMAGE, MAX_OCTETS_VOCAL, MAX_TEXTE_TOUR_VOCAL, MAX_TRANSCRIPTION,
   TEXTE_IMAGE_REFUSEE, TEXTE_REPONSE_NON_PARTIE, TEXTE_TEMPS_DEPASSE,
@@ -28,7 +28,8 @@ import { lireBoutonLots } from '@/lib/liveclub/lots-pur'
 import { lireBoutonProposition } from '@/lib/tab/repondre-pur'
 import { lireBoutonReplayZoom } from '@/lib/academie/replays-zoom-pur'
 import {
-  TEXTE_ACCUEIL_ANIMATEUR, TEXTE_CLIC_ANIMATEUR, TEXTE_NON_TEXTE_ANIMATEUR, historiqueAnimateur, niveauAgentTelegram,
+  TEXTE_ACCUEIL_ANIMATEUR, TEXTE_CARTE_OCCUPEE_ANIMATEUR, TEXTE_CLIC_ANIMATEUR, TEXTE_NON_TEXTE_ANIMATEUR, TYPE_CARTE_ANIMATEUR,
+  historiqueAnimateur, lireReponseAuFil, niveauAgentTelegram,
   type NiveauAgentTelegram,
 } from '@/lib/agent-telegram-niveau-pur'
 import { boucleEspace } from '@/lib/agent-espace'
@@ -459,8 +460,10 @@ export async function traiterClicAgentTelegram(cq: ClicAgentTelegram): Promise<v
     return
   }
   // (30/11) L'espace animateur n'a aucune action : aucun bouton de l'agent complet ne s'ouvre a lui.
+  // (01/12, Brice) Une seule exception : Envoyer / Annuler sous SA carte de reponse a un fil du
+  // support (tourAnimateur, « fil 1a2b3c4d : ... »). Aucun autre bouton, aucun autre type de carte.
   if (compte.niveau !== 'complet') {
-    await acquitter(TEXTE_CLIC_ANIMATEUR)
+    await clicAnimateur(chatId, compte, donnee, acquitter)
     return
   }
 
@@ -591,6 +594,113 @@ export async function traiterClicAgentTelegram(cq: ClicAgentTelegram): Promise<v
   } catch (err) {
     console.error('[cockpit/telegram] historique apres action', err)
   }
+}
+
+/**
+ * (01/12, Brice) Le clic d'un compte du niveau animateur. Seuls « ok:<nonce> » et
+ * « non:<nonce> » passent, et seulement sur une carte de type reponse_membre :
+ * la consommation atomique (meme CTE que l'equipe) exige ce type, donc toute
+ * autre carte reste en place et rien ne s'execute. L'envoi est celui de l'equipe
+ * (executerReponseMembre -> repondreAuFil), signe « agent:<son user_id> » : les
+ * autres comptes savent qu'il a repondu (nomDuCompte lit l'intervenant).
+ */
+async function clicAnimateur(
+  chatId: number, compte: CompteCockpitTelegram, donnee: string,
+  acquitter: (texte?: string) => Promise<boolean>,
+): Promise<void> {
+  const m = /^(ok|non):([0-9a-z-]{4,40})$/i.exec(donnee)
+  if (!m) {
+    await acquitter(TEXTE_CLIC_ANIMATEUR)
+    return
+  }
+  const [, verbe, nonce] = m
+  const consommee = await prisma.$queryRaw<{ action_en_attente: unknown }[]>`
+    with carte as (
+      select chat_id, action_en_attente as action_avant
+      from public.cockpit_agent_conversations
+      where chat_id = ${chatId} and nonce = ${nonce} and action_en_attente is not null
+        and action_en_attente->>'type' = ${TYPE_CARTE_ANIMATEUR}
+      for update
+    )
+    update public.cockpit_agent_conversations c
+    set action_en_attente = null, nonce = null, maj_le = now()
+    from carte
+    where c.chat_id = carte.chat_id
+    returning carte.action_avant as action_en_attente`
+  if (consommee.length === 0) {
+    await acquitter('Cette action n\'est plus en attente.')
+    return
+  }
+  let issue: string
+  if (verbe.toLowerCase() === 'ok') {
+    const action = validerAction(consommee[0].action_en_attente)
+    if (typeof action === 'string') {
+      issue = `Action refusée : ${action}`
+    } else if (action.type !== TYPE_CARTE_ANIMATEUR) {
+      issue = TEXTE_CLIC_ANIMATEUR
+    } else {
+      try {
+        const { executerReponseMembre } = await import('@/lib/reponse-membre')
+        issue = `✓ ${await executerReponseMembre(action, `agent:${compte.user_id}`)}`
+        console.log(`[cockpit/telegram/action] animateur ${compte.user_id} ${action.type}`)
+      } catch (err) {
+        issue = err instanceof RefusAction
+          ? `Rien n’a été fait. ${err.message}`
+          : `L’action a échoué : ${err instanceof Error ? err.message : '?'}`
+      }
+    }
+  } else {
+    issue = '(réponse annulée, rien n’a été envoyé)'
+  }
+  await acquitter()
+  await tgCockpit('sendMessage', { chat_id: chatId, text: issue })
+  await ajouterReponseSeule(chatId, issue)
+}
+
+/**
+ * (01/12, Brice) « fil 1a2b3c4d : sa reponse » ecrit par un animateur : la carte
+ * de l'equipe (controlerReponseMembre, lecture seule, texte EXACT qui partira),
+ * posee par le serveur sans modele. Rien ne part avant son clic.
+ */
+async function proposerReponseAnimateur(
+  e: EntreeAgentTelegram, rep: { fil: string; texte: string }, idTour: string,
+): Promise<IssueAgentTelegram> {
+  const { chatId, telegramId, updateId } = e
+  const ligneQuestion: MessageStocke = { role: 'user', content: e.texte.trim(), id: idTour, le: new Date().toISOString() }
+  let reponse: string
+  try {
+    const { controlerReponseMembre } = await import('@/lib/reponse-membre')
+    const controle = await controlerReponseMembre(
+      { type: TYPE_CARTE_ANIMATEUR, compte: 'cockpit', params: { fil: rep.fil, texte: rep.texte } } as ActionAgent,
+      // Jamais de recherche de personne depuis cet espace : la reference d'alerte seule.
+      async () => ({ statut: 'aucun', reponse: 'Écris la référence de l’alerte : « fil 1a2b3c4d : ta réponse ».', email: null }),
+      null,
+    )
+    if ('erreur' in controle) {
+      reponse = controle.erreur
+    } else {
+      const texteCarte = controle.manque ? `${controle.carte}\n\n${controle.manque}` : controle.carte
+      const posee = await proposerCarteEquipe(chatId, controle.action as unknown as Record<string, unknown>, texteCarte, [
+        ligneQuestion, { role: 'assistant', content: texteCarte },
+      ])
+      if (posee === 'posee') {
+        if (updateId !== null) {
+          await prisma.$executeRaw`
+            update public.cockpit_agent_conversations
+            set dernier_update_id = greatest(coalesce(dernier_update_id, 0), ${updateId}::bigint)
+            where chat_id = ${chatId}`.catch(() => 0)
+        }
+        return 'traite'
+      }
+      reponse = posee === 'occupee' ? TEXTE_CARTE_OCCUPEE_ANIMATEUR : TEXTE_REPONSE_NON_PARTIE
+    }
+  } catch (err) {
+    console.error('[cockpit/telegram] reponse animateur', err instanceof Error ? err.message.split('\n')[0].slice(0, 160) : '?')
+    reponse = TEXTE_ERREUR_AGENT
+  }
+  await tgCockpit('sendMessage', { chat_id: chatId, text: reponse })
+  await ajouterAHistoriqueAgent(chatId, telegramId, [ligneQuestion, { role: 'assistant', content: reponse }]).catch(() => false)
+  return 'traite'
 }
 
 export type EntreeAgentTelegram = {
@@ -766,11 +876,17 @@ async function tourAnimateur(e: EntreeAgentTelegram): Promise<IssueAgentTelegram
     return 'traite'
   }
 
+  const idTour = updateId !== null ? `u${updateId}` : `t${randomUUID()}`
+
+  // (01/12, Brice) « fil 1a2b3c4d : sa reponse » : la carte de reponse au membre, sans modele.
+  // Ecrit seulement (un vocal passe a l'agent : jamais d'envoi a un membre sur une transcription).
+  const reponseAuFil = e.vocal ? null : lireReponseAuFil(texte)
+  if (reponseAuFil) return proposerReponseAnimateur(e, reponseAuFil, idTour)
+
   // Securite des bots (29/10) : comme la route agent-espace. Suspect = rendu visible, Brice prevenu.
   const analyse = analyserTexte(texte, { niveau: 'cache' })
   const texteGarde = analyse.suspect ? rendreVisible(texte) : texte
 
-  const idTour = updateId !== null ? `u${updateId}` : `t${randomUUID()}`
   const question = JSON.stringify([{ role: 'user', content: texteGarde, id: idTour, le: new Date().toISOString() }] satisfies MessageStocke[])
   const ecrite = await prisma.$queryRaw<{ messages: unknown }[]>`
     insert into public.cockpit_agent_conversations as c (chat_id, telegram_id, messages)

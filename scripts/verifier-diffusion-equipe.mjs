@@ -47,8 +47,9 @@ function lectures() {
 
 // Les lectures SANS filtre permises, par fichier (nombre exact), et pourquoi.
 const SANS_FILTRE = {
-  'src/lib/alerte-equipe-telegram.ts': 1,        // alerterEquipeTelegram : l'alerte du SUPPORT, a tous (Adil compris)
-  'src/lib/agent-cockpit-telegram.ts': 1,        // verrou 2 : qui peut parler a l'agent
+  // (01/12) alerterEquipeTelegram (l'alerte du SUPPORT, a toute l'allowlist, Adil compris) cite maintenant
+  // diffusion = 'support' pour l'animateur : verifiee par son propre bloc plus bas.
+  'src/lib/agent-cockpit-telegram.ts': 1,       // verrou 2 : qui peut parler a l'agent
   'src/lib/agent-equipe.ts': 1,                  // les fils de l'equipe (questions entre membres, demandes en suspens)
   'src/lib/liveclub/reconnaissance.ts': 2,       // reconnaitre l'equipe (exclue des membres)
   'src/lib/liveclub/resume.ts': 1,               // exclure l'equipe des faits du resume (l'ENVOI, lui, filtre)
@@ -93,12 +94,20 @@ bloc('alerterEquipeTexte : l equipe seule, le support avec support: true', () =>
   }
 })
 
-bloc('l alerte du support (demande d humain) part a tous les comptes de l allowlist', () => {
+// (01/12, Brice) L'alerte du support part aussi a un compte du niveau animateur en diffusion 'support'
+// (Adrien : il a acces au support). C'est la SEULE lecture de cockpit_telegram_comptes qui l'admet.
+bloc('l alerte du support (demande d humain) part a l allowlist, plus un animateur en diffusion support', () => {
   const a = lire('src/lib/alerte-equipe-telegram.ts')
   const debut = a.indexOf('export async function alerterEquipeTelegram')
   const corps = a.slice(debut, a.indexOf('export type OptionsTexteEquipe'))
-  assert.match(corps, /select telegram_id from public\.cockpit_telegram_comptes where user_id in \(select a\.user_id from public\.cockpit_allowlist a\) order by cree_le/)
-  assert.doesNotMatch(corps, /diffusion/)
+  const requete = corps.slice(corps.indexOf('select c.telegram_id'), corps.indexOf('order by c.cree_le'))
+  assert.match(requete, /where c\.user_id in \(select a\.user_id from public\.cockpit_allowlist a\)\s+or \(c\.diffusion = 'support' and exists \(\s+select 1 from public\.cockpit_niveaux n where n\.user_id = c\.user_id and n\.niveau = 'animateur'\)\)/)
+  // Ni boutons ni autre chose pour l'animateur : le clavier n'est pose que pour un compte de l'allowlist.
+  assert.match(corps, /\.\.\.\(!animateur && clavier\.length > 0/)
+  // Aucune autre diffusion ne lit cockpit_niveaux.
+  for (const [f, k] of Object.entries({ 'src/lib/alerte-equipe-telegram.ts': 1 })) {
+    assert.equal(lire(f).split('cockpit_niveaux n where').length - 1, k, `${f} : cockpit_niveaux lu ${k} fois`)
+  }
 })
 
 // (30/11, go de Brice) Un compte du niveau animateur (cockpit_niveaux, hors allowlist) ne recoit AUCUNE
@@ -121,7 +130,13 @@ bloc('aucune diffusion ni reconnaissance d admin hors cockpit_allowlist (animate
   }
   const c = lire('src/lib/agent-cockpit-telegram.ts')
   assert.match(c, /if \(e\.compte\.niveau !== 'complet'\) return tourAnimateur\(e\)/, 'tourAgent : seul un compte complet atteint boucleAgent')
-  assert.match(c, /if \(compte\.niveau !== 'complet'\) \{\s*await acquitter\(TEXTE_CLIC_ANIMATEUR\)/, 'clic : refuse hors compte complet')
+  // (01/12) Hors compte complet, le clic va a clicAnimateur, puis return : aucun autre bouton de l'agent.
+  assert.match(c, /if \(compte\.niveau !== 'complet'\) \{\s*await clicAnimateur\(chatId, compte, donnee, acquitter\)\s*return\s*\}/, 'clic : hors compte complet, clicAnimateur seul')
+  const clic = c.slice(c.indexOf('async function clicAnimateur('), c.indexOf('async function proposerReponseAnimateur('))
+  assert.match(clic, /if \(!m\) \{\s*await acquitter\(TEXTE_CLIC_ANIMATEUR\)/, 'clicAnimateur : ok:/non: seulement')
+  assert.match(clic, /and action_en_attente->>'type' = \$\{TYPE_CARTE_ANIMATEUR\}/, 'clicAnimateur : ne consomme qu une carte reponse_membre')
+  assert.match(clic, /action\.type !== TYPE_CARTE_ANIMATEUR/, 'clicAnimateur : revalide le type apres consommation')
+  assert.doesNotMatch(clic, /executerAction\(/, 'clicAnimateur : jamais executerAction (toutes les actions)')
 })
 
 bloc('migrations : la colonne d abord, le compte d Adil (support) ensuite', () => {

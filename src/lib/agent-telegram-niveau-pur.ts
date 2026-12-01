@@ -17,7 +17,7 @@ export function niveauAgentTelegram(l: { allowlist: boolean; animateur: boolean 
   return null
 }
 
-/** Un clic sur un bouton d'Agent AOK depuis l'espace animateur : aucune action dans cet espace. */
+/** Un clic sur un bouton d'Agent AOK depuis l'espace animateur : aucune action dans cet espace (sauf sa carte de reponse a un fil). */
 export const TEXTE_CLIC_ANIMATEUR = 'Aucune action depuis ton espace.'
 
 /** Ce que l'agent animateur ne traite pas (image, fichier, video) : dit en clair, jamais le silence. */
@@ -26,7 +26,27 @@ export const TEXTE_NON_TEXTE_ANIMATEUR =
 
 /** /start ou /reset dans l'espace animateur. */
 export const TEXTE_ACCUEIL_ANIMATEUR =
-  'Agent AOK prêt. Demande-moi tes lives du mois, tes gains, un membre, les ventes récentes ou le calendrier de l’académie. /reset efface la conversation.'
+  'Agent AOK prêt. Demande-moi tes lives du mois, tes gains, un membre, les ventes récentes ou le calendrier de l’académie. Pour répondre à un membre après une alerte du support : « fil 1a2b3c4d : ta réponse ». /reset efface la conversation.'
+
+/**
+ * (01/12, Brice) LA REPONSE D'UN ANIMATEUR A UN FIL DU SUPPORT, depuis Agent AOK.
+ * Il recoit l'alerte « un membre demande un humain » (alerterEquipeTelegram) et
+ * ecrit « fil 1a2b3c4d : sa reponse ». Lu ici, sans modele : le serveur compose
+ * la carte (controlerReponseMembre), son clic envoie (executerReponseMembre).
+ * null = pas une reponse a un fil, le message va a l'agent animateur.
+ */
+export function lireReponseAuFil(texte: string): { fil: string; texte: string } | null {
+  const m = /^\s*fil\s*[#-]?\s*([0-9a-f]{8})\s*:\s*([\s\S]*\S)\s*$/i.exec(texte)
+  if (!m) return null
+  return { fil: `fil ${m[1].toLowerCase()}`, texte: m[2].trim() }
+}
+
+/** Le seul type de carte qu'un compte animateur peut confirmer. */
+export const TYPE_CARTE_ANIMATEUR = 'reponse_membre'
+
+/** Une carte attend deja dans sa conversation : on ne la remplace jamais. */
+export const TEXTE_CARTE_OCCUPEE_ANIMATEUR =
+  'Une réponse attend déjà ta confirmation plus haut : envoie-la ou annule-la d’abord.'
 
 /** Les 16 derniers messages, meme borne que la fenetre du web (agent-espace). */
 export const MAX_HISTORIQUE_ANIMATEUR = 16

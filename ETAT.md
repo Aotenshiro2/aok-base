@@ -1,5 +1,23 @@
 # ETAT du journal d etudes
 
+## SUPPORT : ALERTES ET REPONSE D'ADRIEN + PAUSE INTERROMPUE (01/12/2026, branche support-adrien-pause, commitee NON poussee ; aucune migration)
+
+- Brice, 01/12 : Adrien (niveau animateur, cockpit_niveaux, hors allowlist, diffusion 'support') recoit l'alerte
+  « un membre demande un humain » et peut repondre dans le fil, rien de plus (pas de digest). Avant : alerterEquipeTelegram
+  ne lisait que l'allowlist, il n'a rien recu (fil be5d0eee du 01/12 : Brice, Mel, Adil seulement).
+- alerterEquipeTelegram : allowlist OU (diffusion 'support' ET niveau animateur). Pour l'animateur : pas de boutons,
+  une ligne « Pour lui répondre d'ici, écris : « fil 1a2b3c4d : ta réponse » » (ligneReponseAnimateur).
+- tourAnimateur : « fil xxxxxxxx : texte » (lireReponseAuFil, ecrit seulement, jamais un vocal) = carte de l'equipe
+  (controlerReponseMembre, lecture seule, reference d'alerte seule), posee par le serveur sans modele. Clic :
+  clicAnimateur, ok:/non: seulement, consommation atomique qui EXIGE action_en_attente.type = 'reponse_membre',
+  puis executerReponseMembre signe agent:<user_id> (les autres comptes voient « Adrien a repondu »).
+- Bot des membres : regle « Interrompre une pause » (prompt-membre.ts) et une ligne dans docs/connaissances/live-club.md,
+  connaissances.generated.ts patche a la main (generer-connaissances.mjs echoue hors du workspace). Revenir plus tot =
+  l'equipe (carte proposer_reprise_abonnement) ; arreter = le membre seul (proposer_arret / bouton « Arrêter »).
+- Verifs : tsc (12 erreurs, toutes deja la : client Prisma partage, @simplewebauthn), eslint ok,
+  verifier-diffusion-equipe (7 blocs, mis a jour), -alerte-equipe, -reponse-partagee, -securite-bots, -liveclub ok.
+  verifier-reponse-membre echoue deja sur origin/master (route passee a accesSupportCockpit le 28/11).
+
 ## LE JOURNAL (PRODUIT) : ETAT REEL AU 28/11/2026 (verifie ce soir : depot, base en lecture seule)
 
 Ce fichier suit surtout la BASE COMMUNE (aok-base : Cockpit, Academie, bot, paiements). Cette section dit ou en

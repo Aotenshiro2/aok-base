@@ -102,6 +102,18 @@ export function referenceFil(id: string | null | undefined): string | null {
   return `fil ${brut.slice(0, 8)}`
 }
 
+/**
+ * (01/12, Brice) La ligne ajoutee a l'alerte pour un compte du niveau animateur
+ * (Adrien) : il n'a ni les boutons ni le cerveau complet, il repond en ecrivant
+ * « fil 1a2b3c4d : sa reponse » (lireReponseAuFil, agent-telegram-niveau-pur.ts),
+ * puis confirme la carte. null sans reference, ou pour une demande annulee.
+ */
+export function ligneReponseAnimateur(d: Pick<DemandeHumain, 'fil' | 'genre'>): string | null {
+  const reference = referenceFil(d.fil)
+  if (!reference || d.genre === 'annulee') return null
+  return `Pour lui répondre d'ici, écris : « ${reference} : ta réponse ». Je te montre le texte exact avant l'envoi.`
+}
+
 /** Le texte de l'alerte, sobre, sans emoji ni tiret long. */
 export function texteDemandeHumain(d: DemandeHumain): string {
   const message = (d.dernierMessage ?? '').replace(/\s+/g, ' ').trim()
