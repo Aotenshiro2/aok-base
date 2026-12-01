@@ -887,5 +887,10 @@ Cadrage du Carnet : apps/carnet-du-trader-extension/docs/captures-tradingview-en
   Fait : GET /api/carnet/doublons?noteId (lecture seule, borné au membre, src/lib/doublons-captures-pur.ts), affiché sous le trade dans NoteReader (« Peut-être le même trade que Trade N de « titre » »). Côté Pilotage, correspondances-carnet.ts : un trade de capture se rapproche sur dateEntree/dateSortie et n'est JAMAIS lié d'office (toujours proposé). Vérif : scripts/verifier-extraire-trades.mjs (10 blocs).
 - [ ] Limite connue : dateEntree est l'heure lue sur le graphique, fuseau inconnu. Le Carnet la convertit en ms comme UTC (ISO sans fuseau + 'Z') et le Journal l'affiche en UTC, donc cohérent à l'écran ; mais face à un startedAt de séance ou une position Pilotage, un décalage de fuseau peut faire rater la fenêtre de 30 min (doublons) ou le rapprochement. Le lien à la main élargit déjà à 24 h. Piste : lire le fuseau affiché en bas à droite de TradingView quand il est visible.
 
+## Classer mes trades (01/12/2026, FAIT)
+- [x] Écran dans la lecture d'une note et vue globale /trades/a-classer : un trade sans note à la fois, sa capture, A+ à C− en un clic, une phrase.
+- [ ] À voir avec Brice : un lien vers /trades/a-classer depuis « Mes trades » ou l'accueil (aujourd'hui, on y arrive depuis la fin du classement d'une note).
+- [ ] Une note posée dans le Journal ne redescend pas dans le Carnet : si le Carnet doit un jour l'afficher, il faudra la lui servir (GET /api/annotations existe).
+
 ## Barre de capture de l'accueil (la « nav bar ») : à repenser APRÈS tous les écrans (Brice, 01/12/2026)
 Brice : elle n'a pas été repensée, elle peut aider l'usage global de l'outil, mais il faut sans doute attendre d'avoir fini tous les écrans pour la rendre puissante. À rouvrir quand les écrans de la roadmap sont finis : ce qu'elle peut lancer (noter, chercher un concept ou un terme du glossaire, ouvrir une note, aller à un écran), sur l'accueil et peut-être partout. Ne rien coder avant.

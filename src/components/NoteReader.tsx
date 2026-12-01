@@ -6,6 +6,8 @@ import { lireCours, libelleCours } from '@/lib/cours-pur'
 import { NoteData, MessageData, AnnotationData, TradeSegmentData } from '@/types'
 import { extractImageSrc } from '@/lib/utils'
 import ImageLightbox from './ImageLightbox'
+import ClasserTrades from './ClasserTrades'
+import { useRouter } from 'next/navigation'
 import { useShowMeta } from '@/hooks/useShowMeta'
 import { renderWikilinks } from '@/lib/wikilinks'
 
@@ -49,6 +51,10 @@ export default function NoteReader({ note }: NoteReaderProps) {
   // Carnet 1.13.0 : un trade lu sur une capture qui ressemble à un autre trade du
   // membre. On le PROPOSE ici, on ne rassemble jamais rien d'office.
   const aDesCaptures = trades.some(t => t.origine === 'captures')
+  // « Classer mes trades » (Brice, 01/12) : les trades de la note sans note A, B ou C.
+  const router = useRouter()
+  const [classer, setClasser] = useState(false)
+  const nonClasses = trades.filter(t => !annotations.some(a => a.tradeRef === t.id)).length
   const [doublons, setDoublons] = useState<Record<string, { noteId: string; noteTitle: string; ordre: number }[]>>({})
   useEffect(() => {
     if (!aDesCaptures) return
@@ -109,6 +115,25 @@ export default function NoteReader({ note }: NoteReaderProps) {
           ))}
         </div>
       )}
+      {(nonClasses > 0 || classer) && (
+        <div className="mb-3">
+          {!classer ? (
+            <button type="button" onClick={() => setClasser(true)}
+              className="touch-target w-full text-xs font-medium rounded-lg px-3 py-2 border border-blue-400/40 text-blue-600 dark:text-blue-400 bg-blue-400/5">
+              Classer mes trades ({nonClasses} sans note)
+            </button>
+          ) : (
+            <div className="rounded-lg border border-blue-400/30">
+              <div className="flex items-center px-3 pt-2 text-[11px]">
+                <span className="font-medium text-blue-600 dark:text-blue-400">Classer mes trades</span>
+                <span className="flex-1" />
+                <button type="button" onClick={() => setClasser(false)} className="touch-target" style={{ color: 'var(--node-meta)' }}>Fermer</button>
+              </div>
+              <ClasserTrades noteId={note.id} onClasse={() => router.refresh()} />
+            </div>
+          )}
+        </div>
+      )}
       {trades.length > 0 && (
         <div className="mb-4 space-y-1.5">
           {trades.map((trade, i) => {
@@ -138,7 +163,7 @@ export default function NoteReader({ note }: NoteReaderProps) {
                     {(doublons[trade.id] ?? []).map((d, k) => (
                       <span key={k}>{k > 0 ? ', ' : ''}<a href={`/notes/${d.noteId}`} className="underline">Trade {d.ordre}{d.noteId === note.id ? '' : ` de « ${d.noteTitle} »`}</a></span>
                     ))}
-                    {' '}: à rassembler si c'est le cas.
+                    {' '}: à rassembler si c&apos;est le cas.
                   </p>
                 )}
                 {tradeAnnotation && (
