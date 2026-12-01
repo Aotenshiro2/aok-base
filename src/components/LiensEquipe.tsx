@@ -123,7 +123,10 @@ export default function LiensEquipe({ initial }: { initial: ConceptAValider[] })
         <p className="text-sm mb-1" style={{ color: 'var(--node-meta)' }}>
           La recherche a proposé, pour chaque concept, des formations entières puis des leçons. Seuls les liens validés sont montrés aux membres, sur la page du concept, après leurs notes : les formations d&apos;abord, puis les leçons.
         </p>
-        <p className="text-sm font-semibold mb-4" style={{ color: VIOLET }}>{restants} à voir · {valides} validés</p>
+        <p className="text-sm font-semibold mb-1" style={{ color: VIOLET }}>{restants} à voir · {valides} validés</p>
+        <Link href="/glossaire/valider" className="text-xs underline inline-block mb-4" style={{ color: 'var(--node-meta)' }}>
+          Les termes du glossaire à valider
+        </Link>
         {erreur && <p className="text-sm font-semibold mb-3" style={{ color: ROUGE }}>{erreur}</p>}
 
         <label className="flex items-center gap-2 px-3 py-2 rounded-xl mb-4" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>

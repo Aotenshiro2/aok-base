@@ -1,5 +1,14 @@
 # ETAT du journal d etudes
 
+## GLOSSAIRE V1 + V2 + V3 (01/12/2026, go de chantier de Brice ; branche glossaire, journal 0.2.1 ; migration 20261201150000_journal_glossaire APPLIQUEE, versee au workspace)
+- Table GlossaireTerme (cle nomNormalise = lower(btrim), comme ConceptLecon ; statut propose | valide | ecarte ; passages = ids de academie_passages ; RLS sans policy). Lecons d'un terme = liens 'valide' de ConceptLecon / ConceptFormation pour ce nom (meme circuit, ecran /cours/liens).
+- Import (scripts/importer-glossaire.mjs, rejouable, on conflict do nothing ; donnees scripts/glossaire/*.json) : 289 termes. Valides : 122 brice (Lexique Essentiel + Glossaire V3), 50 pdf_mdm. Proposes : 95 ict_reformule, 22 ia. 200 avec pages du PDF MdM. Doublons et decisions : D:\7_Agents\briefs\2026-12-01-glossaire-donnees\.
+- V3 lecons : scripts/prerempli-glossaire-lecons.sql joue le 01/12 : +665 ConceptLecon et +7 ConceptFormation en 'propose' (155 termes ont des lecons proposees), rien de visible tant que l'equipe n'a pas valide.
+- Ecrans : /glossaire (tout compte, A a Z, recherche sur synonymes et nom anglais, detail au clic GET /api/glossaire/[id] : pages et lecons filtrees par formationsAccessibles) ; /glossaire/valider (equipe : valider, ecarter, corriger, en lot) ; lien « Glossaire » dans les liens rapides du haut.
+- V2 : ConceptPicker (canvas) montre la definition quand la saisie correspond a un terme valide (nom, synonyme, anglais, pluriel) et propose « Ecrire <nom du glossaire> » sans rien creer ; page d'un concept : carte « Dans le glossaire ».
+- Verif : scripts/verifier-glossaire.mjs (6 blocs), tsc (seules erreurs : passkey et questions-proposer-pur, deja la avant), eslint des fichiers touches. Non teste a l'ecran avec une session membre.
+- Limites : corriger le nom d'un terme change sa cle (les liens de lecons poses sous l'ancien nom ne suivent pas) ; le lien d'une page mene a la lecon du PDF, pas a la page elle-meme.
+
 ## SUPPORT : ALERTES ET REPONSE D'ADRIEN + PAUSE INTERROMPUE (01/12/2026, branche support-adrien-pause, commitee NON poussee ; aucune migration)
 
 - Brice, 01/12 : Adrien (niveau animateur, cockpit_niveaux, hors allowlist, diffusion 'support') recoit l'alerte

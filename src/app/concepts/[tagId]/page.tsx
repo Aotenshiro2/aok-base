@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { leconsDuConcept } from '@/lib/cours-liens'
+import { termeDuConcept } from '@/lib/glossaire'
 import { redirect, notFound } from 'next/navigation'
 import { prisma } from '@/lib/db'
 import CanvasShell from '@/components/CanvasShell'
@@ -307,10 +308,11 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     }),
   }))
 
-  const cours = await leconsDuConcept(userId, tag.name)
+  const [cours, glossaire] = await Promise.all([leconsDuConcept(userId, tag.name), termeDuConcept(tag.name)])
 
   const donnees: DonneesConcept = {
     cours,
+    glossaire,
     syntheses,
     fiche,
     friction,

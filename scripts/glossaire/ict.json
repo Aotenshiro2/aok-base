@@ -1,0 +1,1847 @@
+{
+ "termes": [
+  {
+   "terme": "Optimal Trade Entry",
+   "synonymes": [
+    "OTE",
+    "Entrée optimale"
+   ],
+   "anglais": "Optimal Trade Entry",
+   "definition": "Zone d'entrée située entre 62 % et 79 % du retracement d'un mouvement, avec un point idéal vers 70,5 %.",
+   "explication": "Après une impulsion, tu traces ton Fibonacci et tu attends que le prix revienne profond dans le mouvement plutôt que d'entrer au premier recul. Les niveaux 62, 70,5 et 79 ne sont pas des niveaux Fibonacci classiques, tu les ajoutes toi-même. Plus tu entres profond, plus ton stop peut être court, et donc plus ton ratio gagne en confort. Si le prix dépasse la zone sans réagir, le scénario est à remettre en question.",
+   "source": "ict_reformule",
+   "pages": [
+    282,
+    311,
+    345,
+    399,
+    412
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Breaker Block",
+   "synonymes": [
+    "Breaker",
+    "Bullish Breaker",
+    "Bearish Breaker"
+   ],
+   "anglais": "Breaker Block",
+   "definition": "Ancienne zone qui a lâché : le prix l'a cassée, les traders piégés cherchent à sortir sans perte, et la zone devient un retournement dans l'autre sens.",
+   "explication": "Imagine des acheteurs entrés sur un creux. Le creux est cassé, ils sont coincés et attendent un retour pour sortir au prix d'entrée. Quand le prix remonte vers ce creux, leur envie de sortir devient du carburant vendeur. C'est pour ça qu'un ancien support cassé se comporte comme une résistance. Le breaker prend tout son sens quand il se forme après un raid sur des stops.",
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 4 Notes"
+  },
+  {
+   "terme": "Mitigation Block",
+   "synonymes": [
+    "Bloc de mitigation"
+   ],
+   "anglais": "Mitigation Block",
+   "definition": "Dernier petit rebond avant un changement de structure, sur lequel le prix revient pour que les positions piégées sortent en limitant la perte.",
+   "explication": "Le prix fait un mouvement de A vers B, puis retombe en C sous A. Les acheteurs de A à B sont maintenant en perte. Quand le prix remonte vers A, ils en profitent pour clôturer et réduire les dégâts, ce qui repousse le prix vers le bas. Le mot « mitigation » veut simplement dire atténuer la perte.",
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 4 Notes"
+  },
+  {
+   "terme": "Rejection Block",
+   "synonymes": [
+    "Bloc de rejet"
+   ],
+   "anglais": "Rejection Block",
+   "definition": "Zone formée par les longues mèches d'un sommet ou d'un creux, là où le prix est allé chercher de la liquidité avant d'être rejeté.",
+   "explication": "Un rejection block baissier apparaît quand une ou plusieurs bougies font de longues mèches hautes : le prix a dépassé le corps pour aller prendre les stops acheteurs, puis il est reparti à la baisse. Pour le haussier, c'est l'inverse sur un creux. Tu surveilles la zone des mèches quand le prix y revient.",
+   "source": "ict_reformule",
+   "pages": [
+    255,
+    256
+   ],
+   "origine": "ICT Mentorship Month 4 Notes"
+  },
+  {
+   "terme": "Vacuum Block",
+   "synonymes": [
+    "Bloc de vide"
+   ],
+   "anglais": "Vacuum Block",
+   "definition": "Trou laissé dans le prix par un événement de volatilité (annonce, ouverture de séance), où presque aucun échange n'a eu lieu.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 4 Notes"
+  },
+  {
+   "terme": "Propulsion Block",
+   "synonymes": [
+    "Bloc de propulsion"
+   ],
+   "anglais": "Propulsion Block",
+   "definition": "Bougie qui vient toucher un order block puis repart, et dont le prix d'ouverture sert de nouvel appui (ou de nouvelle résistance) pour la suite du mouvement.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Liquidity Void",
+   "synonymes": [
+    "Vide de liquidité"
+   ],
+   "anglais": "Liquidity Void",
+   "definition": "Zone de grandes bougies d'un seul sens où le prix est passé trop vite, laissant un secteur « poreux » que le marché cherche à revisiter.",
+   "explication": "Après une course violente, les grandes bougies sont les échanges les moins efficaces du range : très peu de vendeurs ont répondu aux acheteurs, ou l'inverse. Le prix a tendance à revenir remplir ce vide plus tard. C'est le grand frère du fair value gap : même idée, à plus grande échelle.",
+   "source": "ict_reformule",
+   "pages": [
+    244,
+    245,
+    246,
+    247,
+    248
+   ],
+   "origine": "ICT Mentorship Month 1 Notes"
+  },
+  {
+   "terme": "Inversion Fair Value Gap",
+   "synonymes": [
+    "IFVG",
+    "FVG inversé"
+   ],
+   "anglais": "Inversion Fair Value Gap",
+   "definition": "Fair value gap que le prix a traversé franchement et qui change de rôle : un gap qui servait de support devient résistance, et inversement.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "BISI et SIBI",
+   "synonymes": [
+    "BISI",
+    "SIBI",
+    "Buyside Imbalance Sellside Inefficiency"
+   ],
+   "anglais": "Buyside Imbalance, Sellside Inefficiency",
+   "definition": "Deux étiquettes pour les déséquilibres : BISI désigne un gap haussier (acheteurs dominants), SIBI un gap baissier (vendeurs dominants).",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Balanced Price Range",
+   "synonymes": [
+    "BPR"
+   ],
+   "anglais": "Balanced Price Range",
+   "definition": "Zone où deux fair value gaps de sens opposé se chevauchent : le prix y a circulé dans les deux sens, c'est un point de réaction fréquent.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Volume Imbalance",
+   "synonymes": [
+    "Déséquilibre de volume"
+   ],
+   "anglais": "Volume Imbalance",
+   "definition": "Petit espace entre les corps de deux bougies qui se suivent, alors que leurs mèches se touchent.",
+   "explication": null,
+   "source": "ia",
+   "pages": [
+    328
+   ],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "PD Array",
+   "synonymes": [
+    "Premium Discount Array",
+    "PD Array Matrix",
+    "Matrice des PD Arrays"
+   ],
+   "anglais": "PD Array",
+   "definition": "Liste ordonnée de zones de référence (order blocks, fair value gaps, breakers, etc.) que tu consultes selon que le prix est en premium ou en discount.",
+   "explication": "Chaque zone n'a pas le même poids. En discount, tu cherches des zones d'achat : mitigation block, breaker, vide de liquidité, fair value gap, order block, rejection block, ancien creux. En premium, c'est la même liste inversée pour les ventes. La matrice te dit où le prix peut aller chercher réaction, et d'une unité de temps à l'autre elle te donne un chemin de zone en zone.",
+   "source": "ict_reformule",
+   "pages": [
+    364,
+    365,
+    399,
+    427,
+    530
+   ],
+   "origine": "ICT Mentorship Month 6 Notes"
+  },
+  {
+   "terme": "Dealing Range",
+   "synonymes": [
+    "Range de travail"
+   ],
+   "anglais": "Dealing Range",
+   "definition": "Le range dans lequel tu travailles : de ton dernier sommet significatif à ton dernier creux significatif, sur lequel tu mesures premium, discount et équilibre.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Mean Threshold",
+   "synonymes": [
+    "Seuil moyen",
+    "50 % du bloc"
+   ],
+   "anglais": "Mean Threshold",
+   "definition": "Milieu d'une bougie ou d'un order block ; le prix qui le franchit remet en doute la zone.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    112,
+    417
+   ],
+   "origine": "ICT Mentorship Month 2 Notes"
+  },
+  {
+   "terme": "Buy Side Liquidity",
+   "synonymes": [
+    "BSL",
+    "Buyside",
+    "Liquidité acheteuse"
+   ],
+   "anglais": "Buy Side Liquidity",
+   "definition": "Les ordres qui se trouvent au-dessus du prix, surtout au-dessus des sommets : stops de vendeurs et ordres d'achat sur cassure.",
+   "explication": "C'est du carburant : pour qu'une banque puisse vendre en grosse quantité, il lui faut des acheteurs en face. Elle les trouve au-dessus des anciens sommets, là où les stops et les ordres de cassure attendent. Une fois cette liquidité prise, le prix repart souvent dans l'autre sens.",
+   "source": "ict_reformule",
+   "pages": [
+    127,
+    131,
+    264,
+    588,
+    589
+   ],
+   "origine": "Market Structure and Powerful Setup"
+  },
+  {
+   "terme": "Sell Side Liquidity",
+   "synonymes": [
+    "SSL",
+    "Sellside",
+    "Liquidité vendeuse"
+   ],
+   "anglais": "Sell Side Liquidity",
+   "definition": "Les ordres qui se trouvent sous le prix, surtout sous les creux : stops d'acheteurs et ordres de vente sur cassure.",
+   "explication": "C'est le miroir de la liquidité acheteuse. Les banques qui veulent acheter en gros ont besoin de vendeurs en face, et elles les trouvent sous les anciens creux. Quand cette liquidité est prise, le prix remonte souvent.",
+   "source": "ict_reformule",
+   "pages": [
+    127,
+    135,
+    583,
+    584,
+    589
+   ],
+   "origine": "Market Structure and Powerful Setup"
+  },
+  {
+   "terme": "Liquidity Pool",
+   "synonymes": [
+    "Réservoir de liquidité",
+    "Poche de liquidité"
+   ],
+   "anglais": "Liquidity Pool",
+   "definition": "Amas de stops au-dessus d'un ancien sommet ou sous un ancien creux, que le marché peut venir chercher.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    228,
+    235,
+    389
+   ],
+   "origine": "ICT Mentorship Month 1 Notes"
+  },
+  {
+   "terme": "External Range Liquidity",
+   "synonymes": [
+    "Liquidité externe",
+    "ERL"
+   ],
+   "anglais": "External Range Liquidity",
+   "definition": "La liquidité qui se trouve au-delà des bords du range : stops au-dessus du haut, stops sous le bas.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    266,
+    269
+   ],
+   "origine": "ICT Mentorship Month 4 Notes"
+  },
+  {
+   "terme": "Internal Range Liquidity",
+   "synonymes": [
+    "Liquidité interne",
+    "IRL"
+   ],
+   "anglais": "Internal Range Liquidity",
+   "definition": "Ce qui se trouve à l'intérieur du range : fair value gaps, vides de liquidité, order blocks que le prix peut venir remplir tant que le range tient.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    200,
+    266,
+    272
+   ],
+   "origine": "ICT Mentorship Month 4 Notes"
+  },
+  {
+   "terme": "Low Resistance Liquidity Run",
+   "synonymes": [
+    "LRLR",
+    "Course à faible résistance"
+   ],
+   "anglais": "Low Resistance Liquidity Run",
+   "definition": "Course du prix vers une liquidité avec peu d'obstacles sur le chemin, souvent déclenchée par une annonce.",
+   "explication": "Si le prix est juste sous un ancien sommet ou juste au-dessus d'un ancien creux, rien ne l'empêche de filer. Il part vite, souvent à la sortie d'une news. Les setups à forte probabilité se construisent justement sur ce genre de trajet dégagé.",
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 1 Notes"
+  },
+  {
+   "terme": "High Resistance Liquidity Run",
+   "synonymes": [
+    "HRLR",
+    "Course à forte résistance"
+   ],
+   "anglais": "High Resistance Liquidity Run",
+   "definition": "Course vers une liquidité avec beaucoup d'obstacles sur le chemin (zones, gaps, blocs), donc plus lente et moins fiable.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 4 Notes"
+  },
+  {
+   "terme": "Old High et Old Low",
+   "synonymes": [
+    "Ancien sommet",
+    "Ancien creux",
+    "Clean High",
+    "Clean Low"
+   ],
+   "anglais": "Old High / Old Low",
+   "definition": "Ancien sommet ou ancien creux encore intact, sous lequel ou au-dessus duquel les stops s'accumulent.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    255,
+    256,
+    294,
+    298,
+    583
+   ],
+   "origine": "ICT Mentorship Month 1 Notes"
+  },
+  {
+   "terme": "Equal Highs et Equal Lows",
+   "synonymes": [
+    "EQH",
+    "EQL",
+    "Sommets égaux",
+    "Creux égaux"
+   ],
+   "anglais": "Equal Highs / Equal Lows",
+   "definition": "Deux sommets (ou deux creux) au même niveau : tout le monde voit une résistance (ou un support), donc les stops s'accumulent juste derrière.",
+   "explication": "Quand tu vois deux sommets quasi identiques, des traders se disent « ça ne passera pas » et vendent en plaçant leur stop juste au-dessus. C'est un joli tas de liquidité visible de loin. Le marché vient souvent le prendre avant de décider de sa vraie direction.",
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Market Structure and Powerful Setup"
+  },
+  {
+   "terme": "Liquidity Sweep",
+   "synonymes": [
+    "Raid de liquidité",
+    "Prise de liquidité",
+    "Sweep",
+    "Run on stops"
+   ],
+   "anglais": "Liquidity Sweep",
+   "definition": "Moment où le prix dépasse brièvement un niveau marqué pour déclencher les stops qui s'y trouvent, puis revient.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    269
+   ],
+   "origine": "Market Structure and Powerful Setup"
+  },
+  {
+   "terme": "Turtle Soup",
+   "synonymes": [
+    "Turtle Soup Long",
+    "Turtle Soup Short"
+   ],
+   "anglais": "Turtle Soup",
+   "definition": "Entrée à contre-courant d'une fausse cassure : le prix dépasse un sommet ou un creux marqué, prend les stops, puis revient, et tu prends le sens inverse.",
+   "explication": "Le nom vient d'une vieille méthode de cassure que les traders suivaient. L'idée ici est de parier sur son échec. Si un raid de liquidité acheteuse a lieu, tu vends (Turtle Soup Short). Si un raid de liquidité vendeuse a lieu, tu achètes (Turtle Soup Long). Le prix dépasse souvent de 5 à 20 pips, donc ton stop doit tenir compte de cette marge.",
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Judas Swing",
+   "synonymes": [
+    "Faux mouvement d'ouverture"
+   ],
+   "anglais": "Judas Swing",
+   "definition": "Mouvement trompeur en début de séance ou de journée, dans le sens opposé à la vraie direction, pour piéger les traders et prendre leurs stops.",
+   "explication": "Le marché ouvre, va d'un côté, et tout le monde se dit « c'est parti ». Puis il retourne et part de l'autre côté pour de bon. Ce faux départ sert à prendre de la liquidité avant le vrai mouvement. Une divergence entre des instruments corrélés (SMT) à cet endroit renforce le signal.",
+   "source": "ict_reformule",
+   "pages": [
+    145
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Market Protraction",
+   "synonymes": [
+    "Protraction"
+   ],
+   "anglais": "Market Protraction",
+   "definition": "Petite expansion à un moment précis de la journée, à contre-sens de la direction du jour, qui va chercher une liquidité proche avant de repartir.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 1 Notes"
+  },
+  {
+   "terme": "Seek and Destroy",
+   "synonymes": [
+    "Search and Destroy",
+    "S&D"
+   ],
+   "anglais": "Seek and Destroy",
+   "definition": "Tactique qui consiste à balayer méthodiquement les stops au-dessus et en dessous d'une zone de consolidation.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Z-Day",
+   "synonymes": [
+    "Z-Configuration"
+   ],
+   "anglais": "Z-Day",
+   "definition": "Journée de consolidation dans un range bien délimité par des supports et résistances, qui finit souvent en chasse aux stops.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Rip-Tide Reversal",
+   "synonymes": [
+    "Retournement rip-tide"
+   ],
+   "anglais": "Rip-Tide Reversal",
+   "definition": "Même principe que le turtle soup, mais sur un faux dépassement d'un sommet ou d'un creux formé il y a plus de 20 périodes.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Failure Swing",
+   "synonymes": [
+    "SMS",
+    "Échec de swing"
+   ],
+   "anglais": "Failure Swing",
+   "definition": "En tendance haussière, le prix échoue à dépasser le dernier sommet puis casse le dernier creux (et l'inverse en baisse) : la tendance s'essouffle.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Market Structure and Powerful Setup"
+  },
+  {
+   "terme": "Change of Character",
+   "synonymes": [
+    "CHoCH",
+    "CHOCH"
+   ],
+   "anglais": "Change of Character",
+   "definition": "Premier changement de comportement du prix : en tendance haussière, c'est la cassure du dernier petit creux, avant la vraie cassure de structure.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Change in State of Delivery",
+   "synonymes": [
+    "CISD"
+   ],
+   "anglais": "Change in State of Delivery",
+   "definition": "Moment où le prix clôture au-delà de l'ouverture de la série de bougies qui venait de le pousser dans un sens : l'élan change de camp.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Displacement",
+   "synonymes": [
+    "Déplacement"
+   ],
+   "anglais": "Displacement",
+   "definition": "Mouvement fort et rapide, fait de grandes bougies avec peu de mèches, qui laisse des déséquilibres derrière lui.",
+   "explication": "C'est le signe que quelqu'un de gros est derrière le mouvement. Un shift de structure sans displacement est souvent un faux. Après un displacement, tu regardes les fair value gaps et les order blocs qu'il a créés pour trouver ton entrée.",
+   "source": "ia",
+   "pages": [
+    292,
+    297,
+    317,
+    327,
+    328
+   ],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Swing High",
+   "synonymes": [
+    "Sommet de swing",
+    "Three-bar high"
+   ],
+   "anglais": "Swing High",
+   "definition": "Point haut qui domine les bougies voisines : trois bougies avec la bougie du milieu la plus haute, ou cinq pour un fractal classique.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    183
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Swing Low",
+   "synonymes": [
+    "Creux de swing",
+    "Three-bar low"
+   ],
+   "anglais": "Swing Low",
+   "definition": "Point bas qui est plus bas que les bougies voisines : trois bougies avec la bougie du milieu la plus basse, ou cinq pour un fractal classique.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    183
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Market Flow",
+   "synonymes": [
+    "Flux de marché"
+   ],
+   "anglais": "Market Flow",
+   "definition": "Direction du marché, donnée par la dernière cassure d'un sommet ou d'un creux fractal sur une grande unité de temps.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Institutional Reference Points",
+   "synonymes": [
+    "Points de référence institutionnels"
+   ],
+   "anglais": "Institutional Reference Points",
+   "definition": "Les repères où le prix a des chances de réagir : order blocks, fair value gaps, liquidity pools, équilibre.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    228,
+    360
+   ],
+   "origine": "ICT Mentorship Month 1 Notes"
+  },
+  {
+   "terme": "IPDA Data Range",
+   "synonymes": [
+    "Fenêtre IPDA",
+    "20 40 60 jours"
+   ],
+   "anglais": "IPDA Data Range",
+   "definition": "Les fenêtres de 20, 40 et 60 jours dans lesquelles tu cherches les sommets et creux qui servent de cibles au prix.",
+   "explication": null,
+   "source": "ia",
+   "pages": [
+    491
+   ],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "True Day",
+   "synonymes": [
+    "Vraie journée",
+    "Journée IPDA"
+   ],
+   "anglais": "True Day",
+   "definition": "La partie utile de la journée de trading, de minuit à 15 h heure de New York ; le reste est un temps mort, moins lisible.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 1 Notes"
+  },
+  {
+   "terme": "Killzone",
+   "synonymes": [
+    "Kill zone",
+    "Fenêtre horaire clé"
+   ],
+   "anglais": "Kill Zone",
+   "definition": "Une des quatre fenêtres de deux heures où les setups ont le plus de chances de se former : Asie, ouverture de Londres, ouverture de New York, clôture de Londres.",
+   "explication": "Les horaires de référence : Asie vers 8 h à 12 h heure de Tokyo, ouverture de Londres 7 h à 9 h heure de Londres, ouverture de New York 7 h à 9 h heure de New York, clôture de Londres 16 h à 18 h heure de Londres. Tu peux les élargir selon ton style. Le principe est de ne pas trader toute la journée mais d'être prêt quand le marché a le plus de chances de bouger franchement.",
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Asian Range",
+   "synonymes": [
+    "Range asiatique",
+    "Range de l'Asie"
+   ],
+   "anglais": "Asian Range",
+   "definition": "Le range que le prix dessine pendant la session asiatique, calme et étroit, et dont les extrêmes servent de liquidité pour la suite.",
+   "explication": "L'Asie est la phase d'accumulation : peu de volume, un petit corridor de 20 à 40 pips. Londres vient souvent casser un bord de ce corridor pour prendre de la liquidité, puis part dans l'autre sens. Tu t'en sers à la fois comme repère de manipulation et comme base pour projeter des objectifs.",
+   "source": "ict_reformule",
+   "pages": [
+    550,
+    551,
+    568,
+    569
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Chevauchement Londres / New York",
+   "synonymes": [
+    "London/New York overlap",
+    "L/NY overlap"
+   ],
+   "anglais": "London / New York overlap",
+   "definition": "Le moment où les deux places sont ouvertes en même temps, en général la période la plus volumineuse de la journée.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    175
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Central Bank Dealers Range",
+   "synonymes": [
+    "CBDR"
+   ],
+   "anglais": "Central Bank Dealers Range",
+   "definition": "Le range de l'après-midi de New York, avant l'Asie, que l'on utilise avec des écarts types pour projeter les extrêmes du lendemain.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 12 Notes"
+  },
+  {
+   "terme": "Average Daily Range",
+   "synonymes": [
+    "ADR",
+    "Amplitude journalière moyenne"
+   ],
+   "anglais": "Average Daily Range",
+   "definition": "Moyenne des amplitudes (haut moins bas) des derniers jours, typiquement les cinq dernières, pour estimer ce que la journée peut faire.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    898
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Average True Range",
+   "synonymes": [
+    "ATR"
+   ],
+   "anglais": "Average True Range",
+   "definition": "Même idée que l'ADR, mais en tenant compte des gaps entre deux bougies (celui du dimanche, par exemple).",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Range Expansion",
+   "synonymes": [
+    "Expansion de range"
+   ],
+   "anglais": "Range Expansion",
+   "definition": "Tendance pour une série de petites journées à être suivie d'une ou plusieurs grandes journées.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Range Contraction",
+   "synonymes": [
+    "Contraction de range"
+   ],
+   "anglais": "Range Contraction",
+   "definition": "Tendance pour une série de grandes journées à être suivie d'une ou plusieurs petites journées.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Weekly Profile",
+   "synonymes": [
+    "Profil hebdomadaire",
+    "Weekly Range Profile"
+   ],
+   "anglais": "Weekly Profile",
+   "definition": "Le schéma typique d'une semaine : le marché va d'une zone de premium à une zone de discount (ou inversement) et complète souvent 30 à 50 % de son range entre lundi et mercredi.",
+   "explication": "Quand la semaine démarre, tu te demandes de quel côté se forme le sommet ou le creux hebdomadaire. Une grosse bougie hebdomadaire ouvre à un bout et ferme à l'autre. Si le prix refuse de quitter le premium, il est fragile et peut basculer en milieu de semaine. Les retournements de mercredi ou de jeudi ont besoin d'une zone de HTF pour être pris au sérieux.",
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 7 Notes"
+  },
+  {
+   "terme": "Daily Profile",
+   "synonymes": [
+    "Profil journalier",
+    "Profil du jour"
+   ],
+   "anglais": "Daily Profile",
+   "definition": "Schéma typique d'une journée : en contexte haussier, le creux se forme tôt, le prix ouvre près du bas et clôture près du haut ; l'inverse en baissier.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 12 Notes"
+  },
+  {
+   "terme": "Market Maker Profile",
+   "synonymes": [
+    "MMP",
+    "Profil de marché",
+    "Market Profile"
+   ],
+   "anglais": "Market Maker Profile",
+   "definition": "Les quatre environnements du marché : consolidation, cassure (vraie ou fausse), tendance et retournement.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Reversal Profile",
+   "synonymes": [
+    "Profil de retournement"
+   ],
+   "anglais": "Reversal Profile",
+   "definition": "Journée où un premier mouvement tôt dans la journée prend un niveau clé, puis le prix se retourne et fait un mouvement plus grand en fin de journée.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Accumulation, Manipulation, Distribution",
+   "synonymes": [
+    "AMD",
+    "Power of Three",
+    "PO3"
+   ],
+   "anglais": "Accumulation, Manipulation, Distribution",
+   "definition": "Les trois temps d'une journée (ou d'un mouvement) : le prix consolide, fait un faux départ pour piéger, puis part dans la vraie direction.",
+   "explication": "Dans le cas haussier : le prix consolide en Asie (accumulation), plonge sous l'ouverture à Londres pour prendre les stops (manipulation), puis monte franchement (distribution). Pour l'ouverture, tu regardes si le faux départ passe sous l'ouverture (liquidité vendeuse) ou au-dessus (liquidité acheteuse). Entre ensuite sur un retour sur zone, une chasse aux stops suivie d'une cassure, ou un échec de swing.",
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Market Structure and Powerful Setup"
+  },
+  {
+   "terme": "Accumulation",
+   "synonymes": [
+    "Phase d'accumulation"
+   ],
+   "anglais": "Accumulation",
+   "definition": "Les grosses mains achètent à un creux (ou près) pour entrer en position longue ou couvrir leurs ventes.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    292,
+    575,
+    577,
+    786
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Distribution",
+   "synonymes": [
+    "Phase de distribution"
+   ],
+   "anglais": "Distribution",
+   "definition": "Les grosses mains vendent à un sommet (ou près) pour entrer en vente ou liquider leurs achats.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Buy Program et Sell Program",
+   "synonymes": [
+    "Buy Program",
+    "Sell Program",
+    "Programme d'achat",
+    "Programme de vente"
+   ],
+   "anglais": "Buy Program / Sell Program",
+   "definition": "Une phase directionnelle où les institutions poussent le prix dans un sens : programme d'achat en tendance haussière, programme de vente en baissière.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    134,
+    190,
+    351
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Réaccumulation et redistribution",
+   "synonymes": [
+    "Reaccumulation",
+    "Redistribution",
+    "Offset"
+   ],
+   "anglais": "Reaccumulation / Redistribution",
+   "definition": "Pause à l'intérieur d'une tendance : le prix consolide, les institutions rechargent leurs positions, puis la tendance reprend.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 9 Notes"
+  },
+  {
+   "terme": "Market Maker Model",
+   "synonymes": [
+    "Market Maker Buy Model",
+    "Market Maker Sell Model",
+    "MMBM",
+    "MMSM"
+   ],
+   "anglais": "Market Maker Buy and Sell Models",
+   "definition": "Parcours complet que dessine le prix : consolidation, programme dans un sens vers une zone de grande unité de temps, prise de liquidité, retournement, puis retour vers le point de départ.",
+   "explication": "Le modèle vendeur part d'une consolidation, plonge en prenant les stops successifs jusqu'à une zone de discount d'une grande unité de temps, se retourne, puis remonte en retraversant ses propres zones jusqu'à la consolidation initiale. Le modèle acheteur est l'image miroir. L'intérêt est de savoir à quelle étape tu te trouves pour ne pas entrer en retard.",
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 4 Notes"
+  },
+  {
+   "terme": "USDX SMT",
+   "synonymes": [
+    "Divergence dollar index"
+   ],
+   "anglais": "USDX SMT",
+   "definition": "Divergence entre l'indice du dollar et une paire contre dollar : comme ils sont inversement corrélés, tu attends que les deux se confirment, sinon le mouvement est suspect.",
+   "explication": "Un dollar qui monte pousse les devises vers le bas, et un dollar qui baisse les pousse vers le haut. Si le dollar fait un nouveau creux mais que la livre ne fait pas de nouveau sommet, la faiblesse annoncée ne se confirme pas. Combiner cette divergence avec celle d'une paire corrélée donne un setup plus solide.",
+   "source": "ict_reformule",
+   "pages": [
+    389,
+    653,
+    654
+   ],
+   "origine": "SMT Concepts"
+  },
+  {
+   "terme": "Interest Rate Triad",
+   "synonymes": [
+    "Yield Triad SMT",
+    "Triade de taux",
+    "Triade des rendements"
+   ],
+   "anglais": "Interest Rate Triad",
+   "definition": "Superposition des rendements des obligations à 5, 10 et 30 ans pour voir si les grosses mains accumulent ou distribuent.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 4 Notes"
+  },
+  {
+   "terme": "Stock Index SMT",
+   "synonymes": [
+    "SMT d'indices",
+    "US stock index triad"
+   ],
+   "anglais": "Stock Index SMT",
+   "definition": "Divergence entre trois indices boursiers qui bougent ensemble (Dow Jones, S&P 500, Nasdaq).",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Regular Divergence",
+   "synonymes": [
+    "Divergence classique",
+    "Divergence de type 1"
+   ],
+   "anglais": "Regular Divergence (Type 1)",
+   "definition": "Le prix et l'oscillateur ne disent pas la même chose, et cela annonce un retournement : le prix fait un creux plus bas, l'oscillateur un creux plus haut.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Hidden Divergence",
+   "synonymes": [
+    "Divergence cachée",
+    "Divergence de type 2"
+   ],
+   "anglais": "Hidden Divergence (Type 2)",
+   "definition": "Le prix et l'oscillateur divergent mais cela annonce une continuation : le prix fait un creux plus haut, l'oscillateur un creux plus bas.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Stinger",
+   "synonymes": [
+    "Stinger ICT"
+   ],
+   "anglais": "Stinger",
+   "definition": "Divergence classique logée à l'intérieur d'une divergence cachée dans le même sens : signal jugé plus fort qu'une divergence seule.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Holy Grail",
+   "synonymes": [
+    "ICT Holy Grail"
+   ],
+   "anglais": "Holy Grail",
+   "definition": "Une entrée OTE confirmée par une divergence cachée de l'oscillateur.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "New Week Opening Gap",
+   "synonymes": [
+    "NWOG",
+    "Sunday Gap",
+    "Gap du dimanche"
+   ],
+   "anglais": "New Week Opening Gap",
+   "definition": "L'écart entre la clôture du vendredi et l'ouverture du dimanche soir (ou du lundi), qui sert de niveau de référence pour la semaine.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "New Day Opening Gap",
+   "synonymes": [
+    "NDOG"
+   ],
+   "anglais": "New Day Opening Gap",
+   "definition": "L'écart entre la clôture d'une journée et l'ouverture de la suivante, pris comme niveau de référence.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Whiplash et Catapult",
+   "synonymes": [
+    "Whiplash Long",
+    "Catapult Short",
+    "Whiplash Short",
+    "Catapult Long"
+   ],
+   "anglais": "Whiplash and Catapult",
+   "definition": "Scénario autour du gap du dimanche : le prix comble d'abord le gap (le coup de fouet), puis étend le mouvement dans le sens du gap (la catapulte).",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Wolfe Waves",
+   "synonymes": [
+    "Vagues de Wolfe"
+   ],
+   "anglais": "Wolfe Waves",
+   "definition": "Figure de cinq points de swing qui permet d'estimer un point d'arrivée du prix (le point 6) avec une ligne tracée par les points 1 et 4.",
+   "explication": "Tu traces une ligne par les points 1 et 3 et une par 2 et 4 ; leur intersection donne le moment attendu. La ligne tracée par 1 et 4 donne le prix attendu. C'est une figure qui se répète sur toutes les unités de temps, comme un schéma fractal.",
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Coil Expansion Pattern",
+   "synonymes": [
+    "Coil",
+    "Compression avant expansion"
+   ],
+   "anglais": "Coil Expansion Pattern",
+   "definition": "Une consolidation qui se resserre (le « coil ») suivie d'une cassure (l'expansion) dont l'ampleur dépend de la taille du coil.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Three Drives",
+   "synonymes": [
+    "Three Indians Climax Reversal",
+    "3 drive pattern",
+    "Trois impulsions"
+   ],
+   "anglais": "Three Drives",
+   "definition": "Trois poussées rapprochées dans le même sens, suivies d'un retournement.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Reflection Pattern",
+   "synonymes": [
+    "Motif de réflexion"
+   ],
+   "anglais": "Reflection Pattern",
+   "definition": "Le prix retrace plus loin que la zone OTE, que le 100 % et que l'extension à 127 %, et crée ainsi une OTE « en miroir ».",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "ORO Pattern",
+   "synonymes": [
+    "Overlapping Reflection and OTE"
+   ],
+   "anglais": "ORO Pattern",
+   "definition": "Un petit motif de réflexion niché à l'intérieur d'une plus grande OTE.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Nested OTE",
+   "synonymes": [
+    "OTE imbriquée"
+   ],
+   "anglais": "Nested OTE",
+   "definition": "Une OTE d'une petite unité de temps logée à l'intérieur de l'OTE d'une grande unité de temps.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Hidden OTE",
+   "synonymes": [
+    "OTE cachée"
+   ],
+   "anglais": "Hidden OTE",
+   "definition": "Une OTE obtenue en mesurant non pas d'un sommet à un creux, mais d'un autre point de référence (niveau rond, support-résistance) ou de sommet à sommet.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Double Tap",
+   "synonymes": [
+    "Double touche"
+   ],
+   "anglais": "Double Tap",
+   "definition": "Dans une entrée OTE, tu prends un premier profit sur le sommet (ou le creux) de départ, puis un second sur un objectif plus lointain.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Confluence",
+   "synonymes": [
+    "Confluences"
+   ],
+   "anglais": "Confluence",
+   "definition": "Quand plusieurs éléments techniques tombent sur le même prix ou presque : zone, niveau, horaire, divergence.",
+   "explication": "Avant d'entrer, vise au moins deux éléments qui pointent dans la même direction : l'analyse sur la grande unité de temps, une ouverture de Londres ou New York, un affinage sur une petite unité de temps, la combinaison de plusieurs setups, une annonce à fort impact. Plus il y en a, plus tu es à l'aise dans ton trade.",
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Market Structure and Powerful Setup"
+  },
+  {
+   "terme": "Return to Order Block",
+   "synonymes": [
+    "RTO",
+    "Retour sur order block"
+   ],
+   "anglais": "Return to Order Block",
+   "definition": "Le prix revient toucher un order block après un mouvement, et c'est là que tu cherches ton entrée.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Market Structure and Powerful Setup"
+  },
+  {
+   "terme": "Range High et Range Low",
+   "synonymes": [
+    "RH",
+    "RL"
+   ],
+   "anglais": "Range High / Range Low",
+   "definition": "Après une cassure de structure, le prix forme une nouvelle consolidation dont on appelle le sommet range high et le creux range low.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Market Structure and Powerful Setup"
+  },
+  {
+   "terme": "Previous Day High et Previous Day Low",
+   "synonymes": [
+    "PDH",
+    "PDL"
+   ],
+   "anglais": "Previous Day High / Previous Day Low",
+   "definition": "Le plus haut et le plus bas de la veille, deux niveaux où des stops s'accumulent.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Market Structure and Powerful Setup"
+  },
+  {
+   "terme": "Plus haut et plus bas de semaine ou de mois",
+   "synonymes": [
+    "PWH",
+    "PWL",
+    "PMH",
+    "PML"
+   ],
+   "anglais": "Previous Week / Month High and Low",
+   "definition": "Les extrêmes de la semaine ou du mois précédents, souvent pris pour cibles ou pour zones de raid.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    390,
+    391
+   ],
+   "origine": "Market Structure and Powerful Setup"
+  },
+  {
+   "terme": "High of Day et Low of Day",
+   "synonymes": [
+    "HOD",
+    "LOD"
+   ],
+   "anglais": "High of Day / Low of Day",
+   "definition": "Le plus haut et le plus bas de la journée en cours.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Market Structure and Powerful Setup"
+  },
+  {
+   "terme": "Hammer",
+   "synonymes": [
+    "Marteau"
+   ],
+   "anglais": "Hammer",
+   "definition": "Bougie à petit corps et à longue mèche basse, qui apparaît souvent après une baisse.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    849
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Hanging Man",
+   "synonymes": [
+    "Pendu"
+   ],
+   "anglais": "Hanging Man",
+   "definition": "Même forme que le marteau, mais après une hausse, ce qui la rend baissière.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    849
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Tweezers",
+   "synonymes": [
+    "Pinces",
+    "Tweezer Top",
+    "Tweezer Bottom"
+   ],
+   "anglais": "Tweezers",
+   "definition": "Deux mèches longues et côte à côte, de couleurs opposées, souvent sur un sommet ou un creux.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Railroad Tracks",
+   "synonymes": [
+    "RR Tracks",
+    "Rails"
+   ],
+   "anglais": "Railroad Tracks",
+   "definition": "Deux longs corps de couleurs opposées côte à côte, qui signalent un retournement volontaire du prix.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Inside Day",
+   "synonymes": [
+    "Inside Bar",
+    "Journée interne"
+   ],
+   "anglais": "Inside Day",
+   "definition": "Journée dont le haut est plus bas et le bas plus haut que la veille : elle est contenue dans la précédente, signal de continuation de tendance.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Outside Day",
+   "synonymes": [
+    "Outside Bar",
+    "Engulfing journalier"
+   ],
+   "anglais": "Outside Day",
+   "definition": "Grande journée qui englobe celle d'hier ; avec une clôture plus basse et un indicateur de survente, elle annonce un retournement haussier.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Bull Flag et Bear Flag",
+   "synonymes": [
+    "Bull Flag",
+    "Bear Flag",
+    "Drapeau haussier",
+    "Drapeau baissier"
+   ],
+   "anglais": "Bull Flag / Bear Flag",
+   "definition": "Petite consolidation serrée et courte, en haut d'une forte hausse (bull flag) ou en bas d'une forte baisse (bear flag), qui marque une pause avant la reprise.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Head and Shoulders",
+   "synonymes": [
+    "Tête et épaules",
+    "H&S",
+    "Inverse Head and Shoulders"
+   ],
+   "anglais": "Head and Shoulders",
+   "definition": "Un sommet central (la tête) entouré de deux sommets plus bas (les épaules) ; l'inverse sur un creux.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Top-Down Analysis",
+   "synonymes": [
+    "Analyse top-down",
+    "Analyse descendante"
+   ],
+   "anglais": "Top-Down Analysis",
+   "definition": "Méthode qui part de la vue d'ensemble (macro, taux, indices) pour descendre vers l'exécution puis la gestion du trade, en quatre phases.",
+   "explication": "Phase 1 : le contexte général (taux, dollar, obligations, indices, matières premières). Phase 2 : l'anticipation (saisonnalité, divergences, positionnement des gros, niveaux clés). Phase 3 : l'exécution (biais, structure, horaire, entrée). Phase 4 : la réaction (échec du prix à bouger, rejet, annonces, ton propre état d'esprit).",
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Risk On et Risk Off",
+   "synonymes": [
+    "Risk On",
+    "Risk Off"
+   ],
+   "anglais": "Risk On / Risk Off",
+   "definition": "Humeur générale du marché : en risk on, les investisseurs quittent les valeurs refuges pour des actifs plus risqués ; en risk off, ils font l'inverse.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Commitment of Traders",
+   "synonymes": [
+    "COT",
+    "Rapport COT"
+   ],
+   "anglais": "Commitment of Traders",
+   "definition": "Rapport hebdomadaire sur les positions des grandes catégories de traders sur les contrats à terme.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    226
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Commercials",
+   "synonymes": [
+    "Hedgers",
+    "Couvertures commerciales",
+    "Large Specs"
+   ],
+   "anglais": "Commercials",
+   "definition": "Les grandes entreprises et institutions qui se couvrent sur les marchés à terme ; leur position nette est lue comme un indice de ce que font les gros.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    626,
+    635
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Open Interest",
+   "synonymes": [
+    "Intérêt ouvert",
+    "OI"
+   ],
+   "anglais": "Open Interest",
+   "definition": "Nombre de contrats encore ouverts à la clôture : il montre si l'argent entre ou sort du marché.",
+   "explication": "Une tendance haussière avec un intérêt ouvert qui monte est saine : de nouveaux acteurs entrent. Un intérêt ouvert qui baisse dans une tendance haussière suggère que les gros encaissent. En consolidation, un intérêt ouvert croissant est plutôt baissier : les petits jouent l'achat, les pros se placent à la vente.",
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 10 Notes"
+  },
+  {
+   "terme": "Seasonal Tendency",
+   "synonymes": [
+    "Saisonnalité",
+    "Tendance saisonnière"
+   ],
+   "anglais": "Seasonal Tendency",
+   "definition": "Habitude qu'ont certains marchés de former leurs sommets ou leurs creux à certaines périodes de l'année.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    226
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Intermarket Analysis",
+   "synonymes": [
+    "Analyse intermarchés",
+    "Major Market Analysis",
+    "MMA"
+   ],
+   "anglais": "Intermarket Analysis",
+   "definition": "Étude des liens entre taux, actions, matières premières et devises pour confirmer une idée de trade.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Relative Strength",
+   "synonymes": [
+    "Force relative"
+   ],
+   "anglais": "Relative Strength",
+   "definition": "Comparaison de la force de deux actifs ou de deux devises : acheter le plus fort, vendre le plus faible.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 11 Notes"
+  },
+  {
+   "terme": "Interest Rate Differential",
+   "synonymes": [
+    "Écart de taux"
+   ],
+   "anglais": "Interest Rate Differential",
+   "definition": "Écart entre les taux directeurs de deux banques centrales : la devise au taux élevé est vue comme forte, celle au taux bas comme faible.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 12 Notes"
+  },
+  {
+   "terme": "Street Money",
+   "synonymes": [
+    "Dumb Money",
+    "Argent de la rue",
+    "Retail"
+   ],
+   "anglais": "Street Money",
+   "definition": "Les participants qui n'ont pas accès à l'information sur les ordres en attente : les traders particuliers.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    25
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "One Shot One Kill",
+   "synonymes": [
+    "OSOK",
+    "Sniper"
+   ],
+   "anglais": "One Shot One Kill",
+   "definition": "Approche du tireur d'élite : attendre le setup, viser, appuyer sur la détente, encaisser l'objectif, sans arroser.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    452
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Liquidity-Based Bias",
+   "synonymes": [
+    "Biais basé sur la liquidité"
+   ],
+   "anglais": "Liquidity-Based Bias",
+   "definition": "Biais construit sur la liquidité : quand mois, semaine et jour sont baissiers, tu attends un retour en premium sur l'intraday pour vendre vers la liquidité vendeuse.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "ICT Mentorship Month 4 Notes"
+  },
+  {
+   "terme": "Directional Bias",
+   "synonymes": [
+    "Biais directionnel",
+    "Daily Bias",
+    "Biais"
+   ],
+   "anglais": "Directional Bias",
+   "definition": "La direction que tu juges tradable, déterminée sur les grandes unités de temps.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    259,
+    341,
+    361,
+    372,
+    635
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Higher Time Frame et Lower Time Frame",
+   "synonymes": [
+    "HTF",
+    "LTF",
+    "ITF",
+    "Grande unité de temps",
+    "Petite unité de temps"
+   ],
+   "anglais": "HTF / LTF",
+   "definition": "Les grandes unités de temps (H4, jour, semaine, mois) servent à lire le contexte, les petites (M1 à M30) servent à affiner l'entrée.",
+   "explication": "Un trader swing regarde la semaine et le jour, puis entre en H1 ou M15. Un trader journalier regarde H4 et H1 et entre en M15 ou M5. Tu repères les zones sur la grande unité de temps, tu les reportes sur la petite pour placer un stop plus court.",
+   "source": "ict_reformule",
+   "pages": [
+    402,
+    403
+   ],
+   "origine": "Market Structure and Powerful Setup"
+  },
+  {
+   "terme": "Pivot Point",
+   "synonymes": [
+    "Pivots",
+    "Pivot central",
+    "R1",
+    "S1"
+   ],
+   "anglais": "Pivot Point",
+   "definition": "Niveau central calculé à partir du haut, du bas et de la clôture de la période précédente, autour duquel on place des résistances et des supports.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    225
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Trader's Trinity",
+   "synonymes": [
+    "TT",
+    "No Man's Land",
+    "Fair Value"
+   ],
+   "anglais": "Trader's Trinity",
+   "definition": "Découpage d'un range journalier, hebdomadaire ou mensuel en quarts : le quart bas est survendu, le quart haut surévalué, et le milieu est la zone de juste valeur.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Figure ronde et niveaux institutionnels",
+   "synonymes": [
+    "Big Figure",
+    "Handle",
+    "Niveau 00",
+    "Niveau 20",
+    "Niveau 50",
+    "Niveau 80"
+   ],
+   "anglais": "Figure / Institutional Level",
+   "definition": "Les prix ronds (x.xx00), leurs quarts (20, 50, 80) et la partie entière du prix (le handle) servent de repères psychologiques et institutionnels.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Moving Average",
+   "synonymes": [
+    "Moyenne mobile",
+    "MA",
+    "SMA"
+   ],
+   "anglais": "Moving Average",
+   "definition": "Moyenne du prix sur les n dernières périodes, qui lisse le bruit.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    599,
+    858,
+    859,
+    864,
+    869
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Exponential Moving Average",
+   "synonymes": [
+    "EMA",
+    "Moyenne mobile exponentielle"
+   ],
+   "anglais": "Exponential Moving Average",
+   "definition": "Moyenne mobile qui donne plus de poids aux prix récents.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    861,
+    862,
+    867,
+    877,
+    909
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "MACD",
+   "synonymes": [
+    "Moving Average Convergence Divergence"
+   ],
+   "anglais": "MACD",
+   "definition": "Indicateur de momentum construit sur trois moyennes exponentielles, représenté par un histogramme.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    599
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Stochastique",
+   "synonymes": [
+    "Stochastics",
+    "Stoch",
+    "Williams %R"
+   ],
+   "anglais": "Stochastics",
+   "definition": "Oscillateur qui situe le prix dans sa fourchette récente, utilisé comme le RSI.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Oscillator",
+   "synonymes": [
+    "Oscillateur"
+   ],
+   "anglais": "Oscillator",
+   "definition": "Indicateur qui situe le prix en pourcentage (de 0 à 100) par rapport à une variable, comme le RSI ou le stochastique.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    854,
+    855,
+    871,
+    876,
+    877
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Momentum Indicator",
+   "synonymes": [
+    "Indicateur de momentum"
+   ],
+   "anglais": "Momentum Indicator",
+   "definition": "Indicateur qui mesure la force d'une tendance en cours.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    866
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Short-Term Trade",
+   "synonymes": [
+    "Trade court terme"
+   ],
+   "anglais": "Short-Term Trade",
+   "definition": "Trade qui dure de 2 à 5 jours de bourse, avec un objectif de 100 à 300 pips.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Position Trade",
+   "synonymes": [
+    "Trade de position"
+   ],
+   "anglais": "Position Trade",
+   "definition": "Trade qui se compte en semaines, en mois ou même en années, avec un objectif d'au moins 1 000 pips.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    341,
+    342
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Drawdown",
+   "synonymes": [
+    "DD",
+    "Rabattement"
+   ],
+   "anglais": "Drawdown",
+   "definition": "Mesure de ce que ton compte a perdu à cause des pertes accumulées.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    318
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Trade Management",
+   "synonymes": [
+    "Gestion du trade"
+   ],
+   "anglais": "Trade Management",
+   "definition": "Gestion d'un trade ouvert : ramener le risque à zéro pour protéger les gains, ou couper vite les pertes.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "Pyramidage",
+   "synonymes": [
+    "Pyramiding",
+    "Ajout à la position"
+   ],
+   "anglais": "Pyramiding",
+   "definition": "Tu ajoutes des positions dans le sens de ton trade quand il est déjà gagnant.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Win Rate",
+   "synonymes": [
+    "Taux de réussite",
+    "Taux de gain"
+   ],
+   "anglais": "Win Rate",
+   "definition": "Part de trades gagnants sur le nombre total de trades.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Prop Firm",
+   "synonymes": [
+    "Société de financement",
+    "Funded account"
+   ],
+   "anglais": "Proprietary Trading Firm",
+   "definition": "Entreprise qui te prête un compte financé si tu réussis une évaluation, et te reverse une part des gains.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "DCA",
+   "synonymes": [
+    "Dollar Cost Averaging",
+    "Moyenne à la baisse"
+   ],
+   "anglais": "Dollar Cost Averaging",
+   "definition": "Investir une somme fixe à intervalle régulier plutôt qu'en une fois.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Revenge Trading",
+   "synonymes": [
+    "Trading de vengeance"
+   ],
+   "anglais": "Revenge Trading",
+   "definition": "Reprendre un trade sur-le-champ après une perte, pour se refaire, sans respecter son plan.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Tilt",
+   "synonymes": [
+    "Perte de contrôle émotionnelle"
+   ],
+   "anglais": "Tilt",
+   "definition": "État émotionnel où tu enchaînes des décisions impulsives après une série de pertes ou une frustration.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Non-Farm Payrolls",
+   "synonymes": [
+    "NFP",
+    "Rapport sur l'emploi américain"
+   ],
+   "anglais": "Non-Farm Payrolls",
+   "definition": "Rapport américain sur l'emploi, publié le premier vendredi du mois ; il fait souvent bouger le marché.",
+   "explication": null,
+   "source": "ict_reformule",
+   "pages": [
+    779
+   ],
+   "origine": "Glossary of ICT Terms"
+  },
+  {
+   "terme": "FOMC",
+   "synonymes": [
+    "Federal Open Market Committee",
+    "Réunion de la Fed"
+   ],
+   "anglais": "FOMC",
+   "definition": "Réunion du comité de la Fed qui décide de la politique monétaire américaine, très suivie par le marché.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "CPI",
+   "synonymes": [
+    "Consumer Price Index",
+    "Indice des prix à la consommation"
+   ],
+   "anglais": "Consumer Price Index",
+   "definition": "Indice d'inflation publié chaque mois, qui provoque souvent de fortes réactions du marché.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Opening Range",
+   "synonymes": [
+    "OPR",
+    "Range d'ouverture"
+   ],
+   "anglais": "Opening Range",
+   "definition": "Le range formé pendant les premières minutes d'une session, utilisé comme repère.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Midnight Open",
+   "synonymes": [
+    "Opening Price",
+    "Ouverture de minuit"
+   ],
+   "anglais": "Midnight Opening Price",
+   "definition": "Prix d'ouverture de minuit (heure de New York), utilisé comme niveau de référence pour dire si le prix est en premium ou en discount sur la journée.",
+   "explication": null,
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "RTH et ETH",
+   "synonymes": [
+    "Regular Trading Hours",
+    "Extended Trading Hours"
+   ],
+   "anglais": "Regular / Extended Trading Hours",
+   "definition": "Les heures régulières de la bourse américaine (9 h 30 à 16 h, heure de New York) et les heures étendues autour.",
+   "explication": null,
+   "source": "ia",
+   "pages": [
+    432
+   ],
+   "origine": "lexique-trading.txt"
+  },
+  {
+   "terme": "Silver Bullet",
+   "synonymes": [
+    "Balle d'argent"
+   ],
+   "anglais": "Silver Bullet",
+   "definition": "Fenêtre d'une heure où l'on cherche une entrée rapide sur un fair value gap, après une prise de liquidité, vers la liquidité opposée.",
+   "explication": "Trois fenêtres d'une heure reviennent : le début de matinée à Londres, le milieu de matinée à New York et le milieu d'après-midi. Dans chacune, tu attends le raid de liquidité, un shift de structure avec un gap, puis tu entres sur le retour dans ce gap. Ton objectif est le niveau de liquidité opposé.",
+   "source": "ia",
+   "pages": [],
+   "origine": "lexique-trading.txt"
+  }
+ ]
+}

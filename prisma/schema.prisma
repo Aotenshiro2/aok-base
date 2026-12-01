@@ -192,6 +192,30 @@ model ConceptFormation {
   @@index([moduleId])
 }
 
+// Glossaire (01/12/2026, migration 20261201150000_journal_glossaire) : un terme
+// technique par ligne, clé = nom normalisé comme ConceptLecon (ses leçons sont
+// celles de ConceptLecon / ConceptFormation pour ce nom). 'valide' seulement
+// montré aux membres. passages = ids de academie_passages (hors schéma).
+model GlossaireTerme {
+  id           String    @id @default(uuid())
+  terme        String
+  nomNormalise String    @unique
+  synonymes    String[]  @default([])
+  anglais      String?
+  definition   String
+  explication  String?
+  source       String                          // 'brice' | 'pdf_mdm' | 'ict_reformule' | 'ia' | 'equipe'
+  statut       String    @default("propose")   // 'propose' | 'valide' | 'ecarte'
+  passages     String[]  @default([])
+  origine      String?
+  validePar    String?
+  valideLe     DateTime? @db.Timestamptz(6)
+  creeLe       DateTime  @default(now()) @db.Timestamptz(6)
+  modifieLe    DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([statut])
+}
+
 model ConceptLecon {
   id           String    @id @default(uuid())
   nomNormalise String

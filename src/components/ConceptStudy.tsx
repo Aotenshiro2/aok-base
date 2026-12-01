@@ -33,12 +33,16 @@ import { ArrowLeft, Images, FileText, TrendingUp, Maximize2, AlertTriangle, Link
 import ImageLightbox from './ImageLightbox'
 import CoursDuConcept from './CoursDuConcept'
 import type { LeconDuConcept } from '@/lib/cours-liens'
+import type { TermeGlossaire } from '@/lib/glossaire-pur'
+import CarteGlossaire from './CarteGlossaire'
 import MesSyntheses, { type SyntheseFiche } from './MesSyntheses'
 
 export type DonneesConcept = {
   /** Base des cours, étape 3 : les leçons validées par l'équipe qui enseignent ce
    *  concept, montrées APRÈS ses notes (ordre voulu par Brice, 30/11/2026). */
   cours: LeconDuConcept[]
+  /** Glossaire, V2 (01/12/2026) : le terme validé qui correspond au nom du concept. */
+  glossaire: TermeGlossaire | null
   tag: { id: string; name: string; color: string; category: string | null }
   /** Table d'étude, brique C : ses « 1 + 1 = 3 » rangés ici, dans son ordre. */
   syntheses: SyntheseFiche[]
@@ -434,6 +438,9 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
 
         {/* ── Les cours qui l'enseignent : après ses notes, jamais avant ── */}
         <CoursDuConcept cours={donnees.cours} />
+
+        {/* ── Dans le glossaire : la définition de l'Académie, si le nom y est ── */}
+        <CarteGlossaire terme={donnees.glossaire} />
 
         {/* ── Où aller ensuite ────────────────────────────────────────────── */}
         {voisins.length > 0 && (

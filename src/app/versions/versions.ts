@@ -18,8 +18,8 @@
 // MISE_A_JOUR à la date du jour. Les versions du Carnet vivent dans son Guide :
 // ici, seulement la version publiée sur le Chrome Web Store (lue par
 // publier_carnet_store.py --etat).
-export const VERSION_JOURNAL = '0.2'
-export const MISE_A_JOUR = '13 novembre 2026'
+export const VERSION_JOURNAL = '0.2.1'
+export const MISE_A_JOUR = '1er décembre 2026'
 
 export type EntreeFeuilleDeRoute = { titre: string; detail: string }
 export type EntreeVersion = { version: string; titre: string; quand: string; items: string[] }
@@ -63,6 +63,16 @@ export const APPS_LIEES: AppLiee[] = [
 ]
 
 export const HISTORIQUE: EntreeVersion[] = [
+  {
+    version: '0.2.1',
+    titre: 'Le glossaire',
+    quand: '1er décembre 2026',
+    items: [
+      'Le glossaire, dans les liens du haut : tous les termes techniques de l\'Académie, de A à Z, avec une petite explication. La recherche trouve aussi les sigles et les noms anglais. Ouvre un terme pour voir les pages du PDF Maîtrise des Marchés et les leçons qui l\'expliquent, quand tu as accès à leur formation.',
+      'Quand tu tapes un concept sur le canvas et qu\'il est dans le glossaire, sa définition apparaît sous ta saisie. Rien n\'est ajouté sans ton clic.',
+      'Sur la page d\'un concept, la carte « Dans le glossaire » quand son nom y est.',
+    ],
+  },
   {
     version: '0.2',
     titre: 'Observer les concepts',

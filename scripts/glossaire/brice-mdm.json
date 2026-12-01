@@ -1,0 +1,2993 @@
+{
+ "termes": [
+  {
+   "terme": "Trade",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Lorsque je passe un trade, je m'engage à acheter un actif (produit) à un prix précis.",
+   "explication": "« Trade » est un mot anglais qui signifie échange. Exemple : aujourd'hui je passe un contrat d'achat pour une voiture valant 1000€ ce jour. Si dans 2 mois sa valeur a augmenté à 1500€, je la paierai tout de même 1000€, je serai alors gagnant. Si au contraire sa valeur a chuté jusqu'à 500€, je serai perdant.",
+   "source": "brice",
+   "pages": [
+    38,
+    403,
+    404
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Market maker",
+   "synonymes": [
+    "MM",
+    "Markets makers"
+   ],
+   "anglais": "Market Maker",
+   "definition": "Ils décident des fluctuations du marché.",
+   "explication": "Les institutions (banques centrales) possèdent les monnaies et décident de leur valeur. Pour faire cela, elles ont des personnes appelées Market Makers agissant pour contrôler le prix, en fonction d'un agenda et des objectifs à atteindre.",
+   "source": "brice",
+   "pages": [
+    144,
+    145,
+    544,
+    545,
+    546
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Forex",
+   "synonymes": [],
+   "anglais": "Foreign Exchange",
+   "definition": "« Forex » est la contraction des mots anglais FOReign et EXchange, qui désigne l'échange de monnaies étrangères.",
+   "explication": "Grâce aux plateformes de trading nous avons la possibilité d'échanger par exemple 1 dollar américain contre 1 canadien sans avoir à en posséder. Pour que cela fonctionne, chaque devise aura une autre devise utilisée en guise de référentiel pour son prix.",
+   "source": "brice",
+   "pages": [
+    39,
+    98
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Stratégie",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "La stratégie est un ensemble de règles servant à profiter des mouvements provoqués par les banques pour pouvoir aller dans leur sens. Votre stratégie définit quand et comment vous allez prendre et sortir de positions.",
+   "explication": "Le pourquoi vous devez ou non être présent sur les marchés financiers se trouve dans un plan de trading.",
+   "source": "brice",
+   "pages": [
+    37,
+    41
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Plan de trading",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Le plan de trading est un ensemble de règles que l'on s'impose pour structurer notre journée de trading. Le plan de trading contient notre stratégie, mais aussi l'organisation de notre journée.",
+   "explication": "Cela nous aide à savoir quand, comment, par quoi commencer sa journée et surtout quand la terminer ! Pour être rentable le plus important est de savoir quand quitter les marchés ou un trade. Un plan de trading n'est pas une stratégie : c'est toute une méthodologie dans laquelle se greffe votre stratégie. Le plan de trading n'est pas un carnet de trading.",
+   "source": "brice",
+   "pages": [
+    42,
+    696,
+    697,
+    698,
+    699,
+    888,
+    889,
+    890
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Marché",
+   "synonymes": [
+    "Niveau du marché"
+   ],
+   "anglais": null,
+   "definition": "Niveau actuel d'un actif / symbole.",
+   "explication": "Le niveau affiché est de 1.19360. Il faut comprendre ici que 1 euro = 1,19360 US-Dollar.",
+   "source": "brice",
+   "pages": [
+    100
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Symbole",
+   "synonymes": [
+    "Actif",
+    "Symbole boursier",
+    "Produit financier"
+   ],
+   "anglais": null,
+   "definition": "Un symbole boursier est une combinaison unique de lettres ou de chiffres, utilisée pour identifier un produit sur les marchés financiers.",
+   "explication": "Actif / symbole : paire de devises, action, indice, matière première etc. Selon que ce soit des indices, actions ou forex les symboles auront leurs propres appellations. Exemples : EURUSD, GBPCAD pour le Forex ; DJI, CAC40, Dax pour les indices ; MSFT, NFLX pour les actions.",
+   "source": "brice",
+   "pages": [
+    99,
+    115,
+    116,
+    117,
+    118
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Cotation",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "La cotation représente l'avancée de la bougie point par point.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    108
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Pips",
+   "synonymes": [
+    "Pip",
+    "Graduation",
+    "Point",
+    "Tick",
+    "Micropip"
+   ],
+   "anglais": null,
+   "definition": "Unité de mesure.",
+   "explication": "Les pips sont la graduation du trading. C'est l'unité de mesure permettant de calculer la distance parcourue par le cours du marché. Attention, les graphiques sont affichés en micro pips : 1 Pip = 10 micropips / points ou ticks.",
+   "source": "brice",
+   "pages": [
+    107,
+    108
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Timeframe",
+   "synonymes": [
+    "Unité de temps",
+    "Unité temporelle",
+    "TF"
+   ],
+   "anglais": null,
+   "definition": "Il représente l'unité temporelle affichée sur votre graphique. Plage horaire du graphique.",
+   "explication": "Dans cet exemple la plage choisie est de 1h. Le graphique évolue donc d'heure en heure. Avec un timeframe 4h chaque bougie aurait une période de 4h avant de se clôturer.",
+   "source": "brice",
+   "pages": [
+    101,
+    102,
+    167,
+    168,
+    169
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Devise",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Monnaie d'un pays.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    98,
+    614,
+    615
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Paire de devises",
+   "synonymes": [
+    "Paires",
+    "Paire"
+   ],
+   "anglais": null,
+   "definition": "Paires de devises utilisées dans le trading forex.",
+   "explication": "Les marchés forex sont toujours affichés par paire de devises : 1 devise de référence et 1 devise de comparaison. Ici l'euro est comparé au dollar, on peut aussi le lire : 1 euro = « x » dollar.",
+   "source": "brice",
+   "pages": [
+    39,
+    98
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Bougie",
+   "synonymes": [
+    "Chandelier japonais",
+    "Chandelle"
+   ],
+   "anglais": "Candlestick",
+   "definition": "Objet graphique, représentant l'avancée du niveau des marchés. Chaque bougie a la même durée.",
+   "explication": "Peu importe sa taille, elle se clôture au bout d'une heure (en timeframe 1h). Sa couleur change en fonction de l'évolution du marché : si la bougie descend elle est rouge, et si elle monte, elle est verte. La durée d'une bougie change uniquement en fonction du timeframe choisi pour l'affichage du graphique. Les bougies que nous utilisons sont du type « chandelier japonais ».",
+   "source": "brice",
+   "pages": [
+    104,
+    106,
+    109,
+    110,
+    111,
+    112,
+    113
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Mèche",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Plus la mèche est importante plus le rejet est intéressant, il représente une force des acheteurs ou vendeurs.",
+   "explication": "Une mèche en bas de la chandelle signifie un rejet des acheteurs. Une mèche en haut de la chandelle signifie un rejet des vendeurs. Une mèche équivalente des deux côtés signifie un équilibre. De grandes bougies indiquent une forte liquidité donnant lieu à un mouvement important alors que de petites bougies indiquent une faiblesse dans le mouvement actuel.",
+   "source": "brice",
+   "pages": [
+    112,
+    113,
+    847,
+    848,
+    849
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Doji",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Un Doji est le nom donné à une chandelle, avec une signification correspondante à sa forme et sa position sur le marché.",
+   "explication": "Les éléments à observer pour distinguer un doji d'une chandelle ne sont pas ses niveaux « OHBC » mais son corps, sa mèche et la proximité d'un niveau clé.",
+   "source": "brice",
+   "pages": [
+    844,
+    846,
+    847,
+    848,
+    849,
+    850,
+    851
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Gap",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Trou visible sur un graphique entre deux bougies.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    326,
+    327,
+    328,
+    329,
+    330
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Swing point",
+   "synonymes": [
+    "Swing",
+    "Swing haut",
+    "Swing bas"
+   ],
+   "anglais": "Swing point",
+   "definition": "Le swing est une configuration de 3 bougies formant un point de renversement. Pour un swing haut : une bougie centrale formant un haut avec sa mèche, entourée de deux bougies plus basses ne dépassant pas le niveau le plus haut de la bougie centrale avec leurs mèches respectives.",
+   "explication": "Pour un swing bas appliquer l'inverse. Un swing ne marque pas nécessairement la fin d'une tendance, mais il est important de les repérer visuellement car ils sont des niveaux clés sur lesquels les MM ont injecté de la liquidité, qui deviendra un de leurs points d'intérêt plus tard.",
+   "source": "brice",
+   "pages": [
+    181,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Fractal",
+   "synonymes": [
+    "Principe fractal"
+   ],
+   "anglais": null,
+   "definition": "Un principe fractal est un principe qui se répète sur toutes les unités de temps.",
+   "explication": "Vous pouvez observer vos swings de monthly à 1min, leur comportement sera identique. Mettez-vous sur l'unité de temps qui vous convient pour faire vos essais et analyses.",
+   "source": "brice",
+   "pages": [
+    188,
+    306,
+    307,
+    308
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Swing court, intermédiaire et long",
+   "synonymes": [
+    "Swing intermédiaire",
+    "Swing long",
+    "STH",
+    "ITH",
+    "LTH",
+    "STL",
+    "ITL",
+    "LTL"
+   ],
+   "anglais": null,
+   "definition": "Swing intermédiaire : swing haut entouré de deux swings hauts plus bas. Un swing long est un swing haut intermédiaire entouré de deux swings hauts intermédiaires plus bas.",
+   "explication": "Trouver vos swings longs vous permet de vous projeter sur une plus grande distance. STH = Short Term High, ITH = Intermédiaire Term High, LTH = Long Term High, STL = Short Term Low, ITL = Intermédiaire Term Low, LTL = Long Term Low. Les swings « courts » (swing simple) se repèrent principalement en H1.",
+   "source": "brice",
+   "pages": [
+    335,
+    336,
+    337,
+    338,
+    339
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Swing projection",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Une fois que votre ancien swing bas important est cassé, vous pourrez utiliser le swing projection pour définir un objectif sans avoir à utiliser de fibonacci. Reportez simplement la hauteur du mouvement de l'autre côté du swing pour avoir votre objectif.",
+   "explication": "Après la cassure de votre swing le retracement peut être important comme court, soyez donc flexible et prêt à entrer sur votre position en fonction de ce que montre le marché. Ensuite chaque petit retracement vous offrira une opportunité pour vendre.",
+   "source": "brice",
+   "pages": [
+    349,
+    350,
+    351,
+    352,
+    353
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Point de pression",
+   "synonymes": [
+    "PP"
+   ],
+   "anglais": null,
+   "definition": "Certains niveaux de prix clé représentent des niveaux sur lesquels le marché a de fortes chances d'être attiré (ex. swing, order bloc). Certains niveaux sont connus sous le nom de « points de pressions », ils sont aussi utilisés pour placer des dessins graphiques appelés « supports » ou « résistances ».",
+   "explication": "Forte zone de vente ou d'achat des markets makers. C'est un niveau du prix où les banques viennent régulièrement. Un point de pression agit dans un premier temps comme un aimant pour le marché. Une fois que le marché atteint notre point de pression il n'a pas beaucoup de choix : soit il sera rejeté et repartira dans le sens contraire, soit il cassera celui-ci et le prix continuera dans le même sens.",
+   "source": "brice",
+   "pages": [
+    182,
+    195,
+    196,
+    197,
+    198,
+    199,
+    200,
+    201
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Support",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Ligne horizontale placée sous le niveau du marché.",
+   "explication": "Le point de pression sous le prix sera généralement appelé « Support ».",
+   "source": "brice",
+   "pages": [
+    197,
+    213,
+    214,
+    215,
+    216
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Résistance",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Ligne horizontale placée au-dessus du niveau du marché.",
+   "explication": "Le point de pression au-dessus du prix sera généralement appelé « Résistance ».",
+   "source": "brice",
+   "pages": [
+    197,
+    213,
+    214,
+    215,
+    216
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Support et résistance",
+   "synonymes": [
+    "S/R",
+    "S&R"
+   ],
+   "anglais": null,
+   "definition": "Dessin visuel placé sur votre graphique pour représenter les points de pressions du marché.",
+   "explication": "Qu'est-ce qu'un support ou une résistance ? Une ligne que l'on trace sur notre graphique ? Non ! L'algorithme se fiche de nos lignes ! Chaque ligne doit correspondre à un prix précis et c'est ça que les banques surveillent. Les supports et résistances peuvent aussi bien rejeter le prix que le casser.",
+   "source": "brice",
+   "pages": [
+    199,
+    200,
+    201,
+    213,
+    214,
+    215
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Rejet",
+   "synonymes": [
+    "Big Bounce",
+    "Grand rebond"
+   ],
+   "anglais": "Big Bounce",
+   "definition": "Quand le marché atteint un point de pression, soit il sera rejeté et repartira dans le sens contraire, soit il cassera celui-ci et le prix continuera dans le même sens.",
+   "explication": "Simple rejet ; ou le marché a dépassé la résistance mais a quand même été rejeté ; ou, après avoir été rejeté une première fois, le marché a effectué ce qu'on appelle un re-test.",
+   "source": "brice",
+   "pages": [
+    195,
+    196,
+    197,
+    200
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Pullback",
+   "synonymes": [
+    "Pull-back",
+    "Break-Hook-Go",
+    "Cassure-Crochet-Départ",
+    "Inversion des rôles"
+   ],
+   "anglais": "Break-Hook-Go",
+   "definition": "Le marché a dépassé la résistance mais est revenu la tester juste après. La résistance réagit cette fois en repoussant le marché à la hausse se transformant ainsi en support.",
+   "explication": "Cela s'appelle un pull-back (Pullback = Break-Hook-Go = Cassure-Crochet-Départ). C'est la cassure et l'inversion des rôles.",
+   "source": "brice",
+   "pages": [
+    292,
+    305,
+    789
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Cassure",
+   "synonymes": [
+    "Cassure du marché",
+    "Breakout"
+   ],
+   "anglais": "Breakout",
+   "definition": "Point de confirmation d'une nouvelle tendance.",
+   "explication": "Cassure franche du marché, ou plusieurs tests suivis d'une forte baisse avant de pouvoir passer la résistance.",
+   "source": "brice",
+   "pages": [
+    563,
+    564,
+    790
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Ligne de cœur",
+   "synonymes": [
+    "Heart line",
+    "Ligne de coeur"
+   ],
+   "anglais": "Heart line",
+   "definition": "Point de pression psychologique.",
+   "explication": "La ligne de cœur est le centre de votre range, elle est aussi considérée comme un point de pression psychologique. C'est-à-dire un niveau qui ne sera pas défini par des rebonds du marché. Ce point de rebond naturel apparaît automatiquement à la médiane de toute figure chartiste.",
+   "source": "brice",
+   "pages": [
+    797,
+    798,
+    799,
+    800,
+    801
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Ligne de tendance",
+   "synonymes": [
+    "Trendline",
+    "Ligne de contre-tendance",
+    "Counter-Trendline",
+    "Ligne de tendance de niveau clé",
+    "Key level Trendline"
+   ],
+   "anglais": "Trendline",
+   "definition": "Ligne de tendance = Trendline.",
+   "explication": "Ligne de contre-tendance = Counter-Trendline. Ligne de tendance de niveau clé = Key level Trendline. La Trendline est le seul outil nécessaire pour l'analyse des graphiques.",
+   "source": "brice",
+   "pages": [
+    783,
+    784,
+    838
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Institutionnel",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Point de pression utilisé par les institutions financières pour placer leurs ordres d'achats / ventes.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    225,
+    277,
+    936
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Sweetspot",
+   "synonymes": [
+    "Sweet spot"
+   ],
+   "anglais": null,
+   "definition": "Indicateur permettant de placer vos S/R institutionnels automatiquement sur vos graphiques.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    936,
+    937,
+    938
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Volatilité",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Ampleur des variations du cours d'un actif financier.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    549,
+    550,
+    551,
+    866
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Session",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Période définissant le temps d'ouverture d'une bourse.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    547,
+    548,
+    549,
+    550,
+    567
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Session asiatique",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "La session « asiatique » comprend deux bourses : Tokyo et Sydney.",
+   "explication": "La bourse de Tokyo a naturellement un impact important sur la liquidité injectée dans sa monnaie nationale, il en va de même pour la Nouvelle-Zélande. De ce fait les paires en JPY et NZD ont plus de chances de bouger durant la nuit en comparaison aux autres, bien que ce ne soit pas systématique.",
+   "source": "brice",
+   "pages": [
+    568,
+    569
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Direction du jour",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Tendance finale de la journée. Elle peut être haussière ou baissière.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    550
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Sens de la semaine",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Stratégie à ne pas confondre avec les plus hauts et plus bas de semaine.",
+   "explication": "Les sens de la semaine vous aideront à anticiper votre tendance durant celle-ci, tandis que les plus hauts et plus bas de semaine représentent les niveaux les plus éloignés qui auront été atteints durant cette période.",
+   "source": "brice",
+   "pages": [
+    897
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Pattern",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Mot anglais pour désigner une structure.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    747,
+    782
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Set up",
+   "synonymes": [
+    "Setup"
+   ],
+   "anglais": null,
+   "definition": "Mot anglais pour désigner une configuration (utilisation similaire à pattern).",
+   "explication": null,
+   "source": "brice",
+   "pages": [],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Annonce économique",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Annonce d'un gouvernement impactant sur les marchés financiers.",
+   "explication": "Avant une annonce économique énormément de tradeurs se manifestent sur les marchés. Certains tradeurs aiment ouvrir des positions dans les deux sens (trader en carré), ne sachant pas prédire la direction qu'aura l'annonce. Il faut un SL court surpassé par un TP éloigné pour que le ratio généré dépasse le déficit engendré par la position du mauvais sens.",
+   "source": "brice",
+   "pages": [
+    552,
+    554,
+    578,
+    579,
+    580,
+    601,
+    603,
+    604
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Faux mouvement",
+   "synonymes": [
+    "Judas Swing",
+    "Judas"
+   ],
+   "anglais": "Judas Swing",
+   "definition": "Aussi appelé Judas Swing, le faux mouvement du marché est destiné à induire les tradeurs en erreur.",
+   "explication": "Tous les jours vous avez un ou plusieurs faux mouvements visibles avec différents impacts sur différents timeframes. Le faux mouvement de session correspond à un début de session baissier suivi d'une forte hausse. Les faux mouvements de journée : début de journée baissière vous incitant à vendre pour ensuite constater que la journée sera haussière. Sur les bougies Daily ce mouvement correspond à la mèche du bas de la bougie.",
+   "source": "brice",
+   "pages": [
+    557,
+    558,
+    559,
+    560,
+    561,
+    563,
+    564,
+    566
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Manipulation de marché",
+   "synonymes": [
+    "Manipulation"
+   ],
+   "anglais": null,
+   "definition": "Mouvement créé par les markets makers pour aller chercher de la liquidité.",
+   "explication": "Le marché peut sembler aléatoire à première vue, mais il est toujours structuré et organisé, rien n'est vraiment laissé au hasard, il y a trop d'argent en jeu. Deux catégories de manipulation entrent dans le programme de l'algorithme connu : les faux mouvements (Judas Swing) et les chasses aux stops (Stop hunt).",
+   "source": "brice",
+   "pages": [
+    144,
+    145,
+    544,
+    545,
+    546
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Chasse aux stops",
+   "synonymes": [
+    "Chasse aux ordres",
+    "Chasse aux stop",
+    "Stop hunt"
+   ],
+   "anglais": "Stop Hunt",
+   "definition": "Régulièrement sur le marché de la bourse des explosions du prix viendront vous surprendre. Ces mouvements provoqués par les markets makers ont pour objectif de forcer la clôture de vos positions en allant chercher vos stop loss.",
+   "explication": "Cette chasse aux stops ne doit pas être confondue avec le faux mouvement. La chasse aux stops est un mouvement franc et brusque de forte ampleur, une forte explosion du prix capable de franchir plusieurs niveaux clés. Son but n'est pas de vous induire en erreur, mais de clôturer vos positions pour faire entrer de la liquidité sur le marché. C'est une manipulation de marché visant à déclencher le maximum d'ordres.",
+   "source": "brice",
+   "pages": [
+    570,
+    571,
+    572,
+    573,
+    574,
+    575,
+    576,
+    577
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Liquidité",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "La liquidité représente les niveaux où les tradeurs particuliers, fonds d'investissements, ou toute entité gérant de l'argent auront des sell stop ou buy stop positionnés sur le marché.",
+   "explication": "Baromètre du volume d'échange sur le marché financier. Plus le marché est liquide, plus l'exécution des ordres sera rapide entre acheteurs et vendeurs. Les anciens hauts / bas correspondent principalement à des ordres de ventes ou d'achats laissés ouverts par les banques. Naturellement ces niveaux seront vos objectifs lors de votre entrée en position, car vous savez que les banques sont attirées par eux.",
+   "source": "brice",
+   "pages": [
+    263,
+    264,
+    265,
+    266,
+    267,
+    268,
+    269,
+    272
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Liquidité interne et externe",
+   "synonymes": [
+    "Liquidité interne",
+    "Liquidité externe"
+   ],
+   "anglais": null,
+   "definition": "La liquidité externe se trouve sur les hauts et bas d'un mouvement composé d'un range important. La liquidité interne sera les hauts / bas à l'intérieur de ce range.",
+   "explication": "Il va premièrement falloir dissocier la liquidité interne de la liquidité externe pour choisir les bons objectifs.",
+   "source": "brice",
+   "pages": [
+    266,
+    267,
+    268
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Buy side liquidity",
+   "synonymes": [
+    "Buyside",
+    "Buy-side liquidity",
+    "BSL"
+   ],
+   "anglais": "Buy side liquidity",
+   "definition": "Buy side liquidity = BUY STOP = ordres de vente en attendant d'être achetés / clôturés.",
+   "explication": "Pour fermer un ordre de vente il faut l'acheter, donc placer un « buy stop » que nous nommons Stop Loss, c'est ce que les banques feront en revenant dans cette zone de buy side liquidity plus tard. Anciens hauts : stops acheteurs (buy stops) ou côté d'achat toujours ouvert.",
+   "source": "brice",
+   "pages": [
+    127,
+    241,
+    264,
+    265
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Jeu à somme nulle",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Le trading est un jeu à somme nulle. Pour qu'il y ait des gagnants, il doit y avoir des perdants.",
+   "explication": "Pour gagner 10€, une autre personne doit perdre 10€.",
+   "source": "brice",
+   "pages": [
+    33,
+    679
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Consolidation",
+   "synonymes": [
+    "Stabilisation",
+    "Zone de consolidation",
+    "Accumulation"
+   ],
+   "anglais": "Consolidation",
+   "definition": "La consolidation est une période de stabilisation du prix, on dit que le marché « consolide » quand il atteint une certaine limite de prix qui semble infranchissable.",
+   "explication": "Cela peut être une phase de pause avant la reprise d'une tendance dans un sens ou dans l'autre, il ne s'agit pas nécessairement de la fin de la tendance actuelle. La consolidation peut aussi être appelée stabilisation et accumulation.",
+   "source": "brice",
+   "pages": [
+    238,
+    785,
+    786,
+    787,
+    788,
+    789
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Canal",
+   "synonymes": [
+    "Channel",
+    "Canal de contre-tendance",
+    "Counter-Trend Channel"
+   ],
+   "anglais": "Channel",
+   "definition": "2 supports et résistances parallèles annonçant une continuation de tendance.",
+   "explication": "Canal de contre-tendance = Counter-Trend Channel.",
+   "source": "brice",
+   "pages": [
+    791,
+    792,
+    793,
+    794
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Range",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "La zone intérieure de toute figure chartiste.",
+   "explication": "C'est le nom donné à une zone pouvant être l'intérieur d'une figure chartiste. Exemple : si vous prenez un support et résistance, vous pouvez considérer que la zone séparant ces deux lignes sera votre range. Lorsqu'on repère un range (ou une zone de consolidation), on peut éventuellement trouver des opportunités en travaillant simplement sur ses zones de supports / résistances. Il suffit d'y trader les rebonds / rejets.",
+   "source": "brice",
+   "pages": [
+    795,
+    796,
+    797
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Triangle",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Figure composée de deux trendlines se rapprochant et enfermant le prix par la même occasion. Cette figure est à la fois une figure d'essoufflement et une figure de continuation de tendance.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    802,
+    803,
+    804
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Biseau",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Un triangle non fini qui a la particularité de pouvoir être directionnel (haussier / baissier).",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    805,
+    806,
+    807
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Diamant",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Figure de retournement à long terme.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    808,
+    809,
+    833
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Ligne de cou",
+   "synonymes": [
+    "Neckline"
+   ],
+   "anglais": null,
+   "definition": "Support ou résistance principale de votre figure chartiste.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    790,
+    813,
+    820
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Double top",
+   "synonymes": [
+    "Double bottom",
+    "XABCD",
+    "Double top / bottom",
+    "M et W"
+   ],
+   "anglais": null,
+   "definition": "XABCD : nom technique du Double top / bottom.",
+   "explication": "Les figures chartistes de type double top et bottom apparaissent majoritairement lors d'un renversement du prix. Plusieurs noms leur sont attribués, le plus connu est certainement le M et le W car cela reprend leur forme générale. On entend aussi parler de figure en XABCD et Butterfly.",
+   "source": "brice",
+   "pages": [
+    810,
+    811,
+    812,
+    813,
+    814,
+    815,
+    816,
+    819
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Indicateur",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Une série de calculs informatiques utilisés pour analyser un symbole boursier, vous offrant un retour technique. Outil technique destiné à vous aider dans vos analyses.",
+   "explication": "Les indicateurs servent à identifier : les situations d'excès de hausse ou de baisse avant leurs retournements, grâce à des niveaux de surachat ou de sur-vente ; l'essoufflement d'une tendance ; l'état du marché et des investissements en cours. Les indicateurs sont généralement utilisés comme des outils complémentaires, ils ne doivent pas représenter plus de 20% dans votre prise de décision.",
+   "source": "brice",
+   "pages": [
+    853,
+    854,
+    855,
+    856
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Indicateur technique",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Résultent de l'analyse de données et graphiques des marchés financiers.",
+   "explication": "Les indicateurs techniques ont deux usages distincts : la lecture de tendance (identifier une tendance qui peut être haussière, neutre ou baissière) et la lecture du momentum (identifier l'état actuel d'une tendance, nous aidant ainsi à anticiper une prolongation de celle-ci ou un changement de sens).",
+   "source": "brice",
+   "pages": [
+    853,
+    854,
+    855
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Indicateur de sentiment",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Résultat de l'analyse de données et des volumes financiers.",
+   "explication": "Sur le Forex, qui est un marché d'échange constant, les indicateurs de sentiment ont pour objet de mesurer l'équilibre du marché : la quantité de tradeurs qui sont haussiers ou baissiers sur un symbole, ainsi que leurs volumes investis. Ils appartiennent à l'analyse contrarienne : le principe est de considérer que la majorité a toujours tort et d'en prendre le contre-pied.",
+   "source": "brice",
+   "pages": [
+    679,
+    680,
+    853,
+    854
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Indicateur chartiste",
+   "synonymes": [
+    "Indicateur graphique",
+    "Utilitaires"
+   ],
+   "anglais": null,
+   "definition": "Habille votre graphique.",
+   "explication": "Leur but est avant tout esthétique, et auront pour tâche de faire ressortir certaines zones de prix ou périodes de votre graphique visuellement. Ils n'ont pas plus de valeur qu'un outil de dessin, tel qu'une ligne verticale ou horizontale. Exemples : séparateur de période, retracement de Fibonacci, affichage d'horaires clés.",
+   "source": "brice",
+   "pages": [
+    853,
+    854
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Oscillateur",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Indicateur qui fluctue entre deux niveaux extrêmes. Les oscillateurs ont été élaborés pour identifier des retournements de tendance.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    868,
+    869,
+    870,
+    871,
+    872
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Momentum",
+   "synonymes": [
+    "Élan"
+   ],
+   "anglais": null,
+   "definition": "Momentum = élan.",
+   "explication": "La lecture du momentum permet d'identifier l'état actuel d'une tendance, nous aidant ainsi à anticiper une prolongation de celle-ci ou un changement de sens. En d'autres termes, savoir si nous pouvons aller chercher des objectifs plus éloignés en repérant si nous sommes en début, milieu ou fin de tendance.",
+   "source": "brice",
+   "pages": [
+    855,
+    864,
+    873
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Lag",
+   "synonymes": [
+    "Latence",
+    "Décalage"
+   ],
+   "anglais": null,
+   "definition": "Latence ou décalage.",
+   "explication": "Latence : terme utilisé dans le milieu informatique.",
+   "source": "brice",
+   "pages": [],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Sur-achat",
+   "synonymes": [
+    "Surachat"
+   ],
+   "anglais": null,
+   "definition": "Niveau d'achat trop fort pour une continuation de tendance haussière.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    864,
+    865,
+    869,
+    870,
+    873
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Sur-vente",
+   "synonymes": [
+    "Survente"
+   ],
+   "anglais": null,
+   "definition": "Niveau de vente trop fort pour une continuation de tendance baissière.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    864,
+    865,
+    869,
+    870,
+    873
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Divergence",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Une divergence survient lorsqu'une des deux paires va récupérer un niveau de liquidité que l'autre ne récupère pas !",
+   "explication": "EURUSD et GBPUSD sont deux paires corrélées, c'est-à-dire qui suivent les mêmes mouvements. Observez à quel instant un niveau clé se forme (Liquidity pool), puis veillez à ce que les deux actifs le récupèrent dans une même temporalité. Ce principe est fractal et peut être observé sur tous les timeframes, attention à comparer des graphiques d'un même timeframe !",
+   "source": "brice",
+   "pages": [
+    388,
+    389,
+    390,
+    391,
+    392,
+    856,
+    871
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Horizon de temps",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "L'horizon de temps en bourse représente votre perspective d'investissement. Il peut être court terme, moyen terme ou même long terme.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    478
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Trading fondamental",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Trading basé sur l'analyse des annonces économiques.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    591,
+    592,
+    593,
+    600
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Broker",
+   "synonymes": [
+    "Courtier"
+   ],
+   "anglais": null,
+   "definition": "Un broker est un opérateur faisant le lien entre le tradeur et le marché.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    430,
+    438,
+    504,
+    508,
+    509
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Money management",
+   "synonymes": [
+    "Gestion d'argent",
+    "Gestion de fonds"
+   ],
+   "anglais": "Money Management",
+   "definition": "Gestion de vos fonds, risques et objectifs.",
+   "explication": "Le money management correspond à la gestion de vos fonds dans son ensemble. Être rigoureux sur ce point est primordial pour arriver à une rentabilité dans le trading.",
+   "source": "brice",
+   "pages": [
+    450,
+    451,
+    452,
+    453
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Appât du gain",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Désir de faire de l'argent rapidement poussant à la faute.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    59,
+    146,
+    887
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Effet de levier",
+   "synonymes": [
+    "Levier"
+   ],
+   "anglais": null,
+   "definition": "Effet multiplicateur de capital appliqué au compte.",
+   "explication": "Le levier multiplie « virtuellement » votre capital sur votre compte de trading pour vous permettre d'entrer sur des trades avec plus d'impact.",
+   "source": "brice",
+   "pages": [
+    501,
+    502,
+    513,
+    514
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Lot",
+   "synonymes": [
+    "Lots"
+   ],
+   "anglais": null,
+   "definition": "Effet multiplicateur appliqué au trade.",
+   "explication": "Le lot représente le nombre de fois que vous prenez position sur un ordre d'achat ou de vente. La position la plus petite correspond « généralement » au lot de 0.01. Exemples : 0.10 lot = 10 x 0.01 ; 1 lot = 100 x 0.01.",
+   "source": "brice",
+   "pages": [
+    460,
+    501,
+    503,
+    513,
+    514
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Spread",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Commission appliquée sur un ordre d'achat / vente.",
+   "explication": "Il est la différence entre l'offre et la demande montrée par deux lignes distinctes sur le marché.",
+   "source": "brice",
+   "pages": [
+    504,
+    505,
+    506,
+    507,
+    508,
+    509,
+    510
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Swap",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Commission appliquée sur la durée d'un trade.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    504,
+    505,
+    511,
+    512
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Capital",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Fonds total sur votre compte de trading.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    451,
+    454,
+    456,
+    457,
+    525
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Ordre",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "C'est une tâche à effectuer par le broker à l'instant t.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    444,
+    445,
+    446
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Ordre différé",
+   "synonymes": [
+    "Ordres différés"
+   ],
+   "anglais": null,
+   "definition": "Ce sont des ordres différés de vente ou d'achat qui se déclenchent quand un prix fixé est atteint par le marché. Une tâche à effectuer par le broker quand une condition sera atteinte (exemple : acheter un actif lorsqu'un prix précis sera atteint).",
+   "explication": "Ces types d'ordres différés permettent de s'absenter des graphiques et de se positionner en avance sur les marchés. Malgré ces 8 termes connus, il n'y a que 2 actions effectuées sur le marché : la vente et l'achat.",
+   "source": "brice",
+   "pages": [
+    581,
+    582,
+    583,
+    585,
+    586
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Buy stop",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Ordre placé au-dessus du prix, et le prix continue de monter.",
+   "explication": "Suite à la cassure d'un ancien haut en tendance baissière, on souhaite s'assurer que le marché se retourne réellement avant d'entrer en position. On place alors un ordre « buy stop » plus haut que le niveau actuel, et l'ordre d'achat se déclenche une fois que ce prix est atteint.",
+   "source": "brice",
+   "pages": [
+    583,
+    584,
+    587,
+    588
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Sell stop",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Ordre placé en dessous du prix, et le prix continue de descendre.",
+   "explication": "Inversement pour un Sell stop, dans le sens de la vente.",
+   "source": "brice",
+   "pages": [
+    583,
+    584,
+    587,
+    588
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Buy limit",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Ordre placé sous le prix, puis le prix remonte.",
+   "explication": "On anticipe que le marché retrace sur un prix clé pour rebondir et repartir à la hausse. On place un Buy limit, dès que ce prix sera atteint l'ordre d'achat se déclenche.",
+   "source": "brice",
+   "pages": [
+    585,
+    586
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Sell limit",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Ordre placé au-dessus du prix, puis le prix redescend.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    585,
+    586
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Stop loss",
+   "synonymes": [
+    "SL",
+    "Stop-loss"
+   ],
+   "anglais": "Stop Loss",
+   "definition": "Stop Loss = niveau de sortie d'un trade contraire au sens de notre spéculation.",
+   "explication": "Si vous êtes sur une position vendeuse, votre stop loss n'est rien de plus qu'un ordre d'achat différé (Stop loss = Buy Stop). Il sert à minimiser votre perte. Une fois fixé, votre stop loss ne doit plus bouger. Il ne peut bouger que dans un seul sens, celui du profit.",
+   "source": "brice",
+   "pages": [
+    523,
+    524,
+    525,
+    526,
+    587,
+    588
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Take profit",
+   "synonymes": [
+    "TP",
+    "Take-profit"
+   ],
+   "anglais": "Take Profit",
+   "definition": "Take Profit = niveau de sortie d'un trade conforme au sens de notre spéculation.",
+   "explication": "Dans le trading, les take profits sont avant tout un moyen de gérer le risque. Les TP ne sont pas des objectifs devant être atteints à tout prix et leurs valeurs ne doivent pas être définies au hasard, ils doivent être choisis avant d'entrer en position.",
+   "source": "brice",
+   "pages": [
+    394,
+    446,
+    447
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Position longue",
+   "synonymes": [
+    "Long",
+    "Bull",
+    "Position long"
+   ],
+   "anglais": null,
+   "definition": "Position d'achat également appelée bull.",
+   "explication": "L'outil position long sert à spéculer à la hausse.",
+   "source": "brice",
+   "pages": [
+    80,
+    489
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Position short",
+   "synonymes": [
+    "Short",
+    "Bear",
+    "Position courte"
+   ],
+   "anglais": null,
+   "definition": "Position de vente également appelée bear.",
+   "explication": "L'outil position short sert à spéculer à la baisse.",
+   "source": "brice",
+   "pages": [
+    80
+   ],
+   "origine": "Lexique Essentiel + Glossaire V3"
+  },
+  {
+   "terme": "Position",
+   "synonymes": [
+    "Prise de position"
+   ],
+   "anglais": null,
+   "definition": "Si le trade part je prends position. Il n'est pas nécessaire que chaque position vise la fin de notre trade.",
+   "explication": "L'objectif est d'accompagner le trade par des positions, avec des SL et TP cohérents. Chaque niveau clé, structure ou modèle d'achat sera l'opportunité d'une nouvelle position. Segmenter un trade = segmenter son risque = réduction du risque = money management.",
+   "source": "brice",
+   "pages": [
+    400,
+    405,
+    406
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Overnight",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Garder une position ouverte durant la nuit.",
+   "explication": null,
+   "source": "brice",
+   "pages": [],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Overweek",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Garder une position ouverte durant le week-end.",
+   "explication": null,
+   "source": "brice",
+   "pages": [],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "Cycle de trading",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Structure de marché, qui se répète sans cesse et apparaît sur tous les timeframes.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    367,
+    368,
+    817
+   ],
+   "origine": "Glossaire V3"
+  },
+  {
+   "terme": "CFD",
+   "synonymes": [
+    "Contrat pour la différence"
+   ],
+   "anglais": "Contract For Difference",
+   "definition": "Les CFD n'ont pas de date d'échéance. Lorsque vous tradez les CFD, vous procédez toujours à un règlement en espèces. Vous n'êtes jamais propriétaire de l'actif.",
+   "explication": "Les CFD se négocient de gré à gré (OTC, over the counter) directement entre vous et votre courtier. Les CFD sont uniquement réglés comptant.",
+   "source": "brice",
+   "pages": [
+    119,
+    120,
+    121,
+    122,
+    123
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Future",
+   "synonymes": [
+    "Futures",
+    "Contrat à terme"
+   ],
+   "anglais": "Futures",
+   "definition": "Les contrats futures ont une date d'échéance, date à laquelle l'actif en question doit être livré. Lorsqu'un contrat expire, il ne peut plus être négocié et est réglé.",
+   "explication": "Les futures sont le marché réel. Ce n'est pas un marché simulé où les brokers peuvent tricher pour faciliter vos transactions. Pour vendre une autre entité doit forcément acheter à votre prix.",
+   "source": "brice",
+   "pages": [
+    120,
+    121,
+    122,
+    123
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Indices",
+   "synonymes": [
+    "Indice",
+    "Index",
+    "Indices boursiers"
+   ],
+   "anglais": "Index",
+   "definition": "En matière de trading, un indice est un groupement d'actifs financiers utilisé pour donner un indicateur de performance d'un secteur particulier. On parle également d'indices boursiers ou d'index en anglais.",
+   "explication": "On y retrouve le CAC40, Dow Jones, Nasdaq etc.",
+   "source": "brice",
+   "pages": [
+    40,
+    116,
+    120
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "MetaTrader",
+   "synonymes": [
+    "MT4",
+    "MT5"
+   ],
+   "anglais": null,
+   "definition": "Metatrader est un logiciel (plateforme de trading) qui se connecte aux différents brokers et permet de négocier via un ordinateur ou un portable. En d'autres termes, Metatrader est le lien entre votre broker et vous.",
+   "explication": "Sa gratuité est aussi une composante de son succès. Tous ces logiciels sont des plateformes et non des brokers !",
+   "source": "brice",
+   "pages": [
+    429,
+    437,
+    438,
+    440
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Compte démo",
+   "synonymes": [
+    "Démo"
+   ],
+   "anglais": null,
+   "definition": "Le capital de votre compte démo ne doit pas être plus grand que votre dépôt prévu pour votre départ en réel. Votre compte démo n'est pas un terrain de jeu.",
+   "explication": "Il vous faudra respecter la gestion des risques en toute circonstance. Même après votre début en réel il faut continuer de trader avec son compte démo pour augmenter l'expérience acquise.",
+   "source": "brice",
+   "pages": [
+    429,
+    430,
+    433,
+    434,
+    439
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Price action",
+   "synonymes": [
+    "Action du prix",
+    "PA"
+   ],
+   "anglais": "Price Action",
+   "definition": "Le Price Action est une méthode de trading qui consiste à analyser vos graphiques sans indicateurs.",
+   "explication": "Le Price Action est un terme anglais qui se traduit littéralement par « action du prix », il faut comprendre qu'en appliquant le price action nos seuls centres d'intérêt sont les niveaux de prix affichés par les graphiques. Le prix est la base de tout marché financier, si vous ne savez pas comment lire et exploiter les prix, vous ne savez pas comment « réellement » lire un graphique boursier.",
+   "source": "brice",
+   "pages": [
+    595,
+    782,
+    784,
+    830,
+    831
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Théorie du temps et du prix",
+   "synonymes": [
+    "Time & Price",
+    "Time Then Price",
+    "Temps et prix"
+   ],
+   "anglais": "Time Then Price",
+   "definition": "Sur les graphiques les deux éléments les plus importants sont le temps puis le prix.",
+   "explication": "Avant toute analyse vous devez savoir quand vous présenter, et où agir ! Le prix bouge en fonction de l'heure correspondant à l'ouverture et fermeture des établissements financiers tels que la bourse de Chicago, et se dirige ou s'éloigne de certains niveaux clés. La compréhension de ces deux éléments vous permet de comprendre les mouvements du marché pour éviter de forcer un trade ayant la mauvaise direction ou le mauvais timing.",
+   "source": "brice",
+   "pages": [
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    196
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Horaires clés",
+   "synonymes": [
+    "Horaire clé"
+   ],
+   "anglais": null,
+   "definition": "Il s'agit de nos horaires clés, pas de durée d'ouverture d'une session / bourse. L'horaire clé est le timing durant lequel vous voulez trouver votre pattern d'entrée en position.",
+   "explication": "En dehors de ces horaires, peu importe ce qu'il se passe sur vos graphiques, ne cherchez pas de position. Le créneau de trading est respecté sur le fuseau horaire new-yorkais (UTC -4/-5). Horaires indices : Londres 2:00 - 5:00, New-York matin 9:30 - 11h, New-York soir 13:30 - 15h30. Horaires Forex : London 2:00 - 5:00, New-York 7:00 - 10:00, London close 10:00 - 12:00.",
+   "source": "brice",
+   "pages": [
+    174,
+    176,
+    177,
+    178,
+    192,
+    193,
+    194,
+    373
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Jours clés",
+   "synonymes": [
+    "Jour clé"
+   ],
+   "anglais": null,
+   "definition": "Lundi : le lundi continue majoritairement le sens du vendredi. Mardi : forme généralement le premier point de retournement de la semaine.",
+   "explication": "Mercredi : peut former le premier point de retournement de la semaine s'il n'a pas eu lieu mardi ou lundi. Jeudi / Vendredi : clôture la semaine et forme généralement le deuxième point de retournement.",
+   "source": "brice",
+   "pages": [
+    165,
+    556
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Vision du graphique",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Pour avoir une vision plus globale du marché, il faut avoir assez d'informations sur votre écran.",
+   "explication": "Voici les temps de référence à retenir : pour un affichage en Daily, entre 9 mois minimum et 12 mois de marché ; en H4, 3 mois minimum ; en H1, 3 semaines minimum ; en M15, entre 3 et 4 jours minimum.",
+   "source": "brice",
+   "pages": [
+    166,
+    167,
+    168,
+    169,
+    170,
+    171
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Backtest",
+   "synonymes": [
+    "Back test"
+   ],
+   "anglais": "Backtest",
+   "definition": "Le back test est l'action d'aller sur une date antérieure de votre graphique et de rechercher tout principe de trading appris ou entendu avant de l'intégrer à votre stratégie.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    162,
+    163,
+    164,
+    165,
+    913,
+    914,
+    915
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Replay",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Le Replay est une fonction disponible sur TradingView qui consiste à simuler le marché, à partir d'une date passée, pour tester votre approche d'application d'un principe sur un marché qui avance.",
+   "explication": "Sur TradingView la fonction replay est disponible pour les comptes « gratuits » sur les timeframes Daily / Weekly / Monthly, en dessous de ces timeframes il vous faudra acquérir un compte premium.",
+   "source": "brice",
+   "pages": [
+    300,
+    301,
+    302,
+    303,
+    304,
+    305
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Forward test",
+   "synonymes": [
+    "Forward testing"
+   ],
+   "anglais": "Forward test",
+   "definition": "Le forward test est l'action d'analyser le marché à la date actuelle, et de surveiller l'avancée du marché en temps réel sans prendre de position ni en démo, ni en réel, simplement de l'analyse de marché.",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    162,
+    163,
+    164
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Journal d'étude",
+   "synonymes": [
+    "Journal de trading"
+   ],
+   "anglais": null,
+   "definition": "Le journal d'étude est finalement l'endroit où vous rangez vos tests et leurs conclusions.",
+   "explication": "L'usage d'un journal d'étude est la fondation la plus importante de la SMART MONEY. Chaque principe appris devrait être testé une centaine de fois au minimum avant de pouvoir vous projeter, ou de pouvoir estimer en avoir une compréhension convenable pour avoir un avis fiable sur vos capacités à utiliser cette information.",
+   "source": "brice",
+   "pages": [
+    136,
+    137,
+    139,
+    140,
+    141,
+    142
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Carnet de trading",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Le carnet de trading est le moteur de votre développement dans le trading, ce document permet d'avoir un suivi sur votre avancée. Il faut y noter ses erreurs, réflexions (bonnes ou mauvaises), autres intuitions et idées qui s'accumulent avec l'expérience.",
+   "explication": "Votre carnet doit regrouper votre plan de trading et votre stratégie. Même en démo il est important d'avoir une trace sur vos trades et de savoir apprendre de ses erreurs.",
+   "source": "brice",
+   "pages": [
+    700,
+    701,
+    702,
+    703,
+    704,
+    705,
+    882,
+    883
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Stratégie multi-écrans",
+   "synonymes": [
+    "Multi-écrans",
+    "Stratégie multi écran"
+   ],
+   "anglais": null,
+   "definition": "Tout type de trading et d'analyse se compose de plusieurs timeframes : 1 timeframe pour observer la tendance, 1 timeframe pour faire l'analyse technique, 1 timeframe d'entrée en position optimale.",
+   "explication": "Premier écran : définir votre tendance vous permet d'avoir une idée de trading. Deuxième écran : analyser le marché et faire votre plan d'action. Troisième écran : permet d'entrer précisément dans une zone d'attaque, et d'accompagner un trade en cours. Scalping : M15-M5-M1. Intraday : H4-H1-M30. Swing : W-D1-H4. Moyen terme : M-W-D/H4. Long terme : M-W-D1.",
+   "source": "brice",
+   "pages": [
+    354,
+    355,
+    356,
+    357,
+    361,
+    362,
+    363,
+    369
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Idée de trading",
+   "synonymes": [
+    "Idée fondamentale"
+   ],
+   "anglais": null,
+   "definition": "L'idée de trading peut être fondamentale ou technique. Il s'agit d'un biais, autrement dit d'un avis sur où va se diriger la suite du marché.",
+   "explication": "Elle sert à définir l'état actuel du marché : est-on en début ou fin de tendance ? Devons-nous chercher un retournement ? Il faut dissocier l'idée de trading (biais), d'un trade, d'une position, car une analyse est composée de différentes phases qui ont chacune leur utilité.",
+   "source": "brice",
+   "pages": [
+    400,
+    401,
+    402,
+    403
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "IPDA",
+   "synonymes": [
+    "Interbank Price Delivery Algorithm",
+    "Algo",
+    "Algorithme"
+   ],
+   "anglais": "Interbank Price Delivery Algorithm",
+   "definition": "Les institutions (banques centrales) possèdent les monnaies et décident de leur valeur. Pour faire cela, ils ont des personnes appelées Market Makers agissant pour contrôler le prix, en fonction d'un agenda et des objectifs à atteindre qu'ils réaliseront en livrant le prix sur les marchés financiers grâce à un Algorithme que l'on appellera IPDA.",
+   "explication": "Son travail consiste à structurer et livrer les prix du marché de manière logique et structurée, sans le laisser devenir aléatoire et chaotique, il est l'architecte du marché. L'algorithme fonctionne de façon « Fractal », tous ces concepts s'imbriquent l'un dans l'autre, dans tous les timeframes possibles et imaginables.",
+   "source": "brice",
+   "pages": [
+    133,
+    143,
+    144,
+    146,
+    147,
+    190
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "ICT",
+   "synonymes": [
+    "Inner Circle Trader",
+    "Michael J. Huddleston"
+   ],
+   "anglais": "Inner Circle Trader",
+   "definition": "Michael J. Huddleston, fondateur du ICT (Inner Circle Trader), trade depuis 30 ans et enseigne depuis plus de 20 ans. Il est le créateur de la Smart Money Technique/Tool (SMT), et s'auto-qualifie comme le mentor de vos mentors.",
+   "explication": "Son enseignement est l'un des plus complets à ce jour sur les manipulations des banques centrales et leurs algorithmes qu'il nomme IPDA (Interbank Price Delivery Algorithm).",
+   "source": "brice",
+   "pages": [
+    124,
+    125,
+    146,
+    370,
+    371
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Seek of liquidity",
+   "synonymes": [
+    "Recherche de liquidité"
+   ],
+   "anglais": "Seek of Liquidity",
+   "definition": "Durant une période de baisse, l'IPDA court après les anciens swings bas, tout en laissant des swings hauts derrière lui. Ce principe est ce qu'on appelle « Seek of Liquidity » (recherche de liquidité).",
+   "explication": "Une fois qu'il change de sens il se met à courir après les swings hauts qu'il a laissés et laisse désormais derrière lui des swings bas.",
+   "source": "brice",
+   "pages": [
+    189,
+    190,
+    191
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Sell program",
+   "synonymes": [
+    "Programme de vente"
+   ],
+   "anglais": "Sell Program",
+   "definition": "Durant une période de baisse, l'IPDA court après les anciens swings bas, tout en laissant des swings hauts derrière lui. C'est ce qu'on appelle un Sell Program (programme de vente).",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    189,
+    190,
+    191,
+    385
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Buy program",
+   "synonymes": [
+    "Programme d'achat",
+    "Buyprogram"
+   ],
+   "anglais": "Buy Program",
+   "definition": "Une fois qu'il change de sens il se met à courir après les swings hauts qu'il a laissés et laisse désormais derrière lui des swings bas. C'est ce qu'on appelle un Buy Program (programme d'achat).",
+   "explication": null,
+   "source": "brice",
+   "pages": [
+    189,
+    190,
+    191,
+    385
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Market shift",
+   "synonymes": [
+    "MS"
+   ],
+   "anglais": "Market Shift",
+   "definition": "Le market shift est en lien direct avec la manière dont l'algorithme effectue la livraison des prix, sur les marchés financiers. Il est le signe que l'algorithme change de sens dans sa recherche de liquidité.",
+   "explication": "Si l'algorithme était en train de récupérer des anciens swings hauts il se met alors à la poursuite de swings bas. Le market shift n'est pas nécessairement le signe d'un changement de sens à long terme. Pour nous attendre à un changement de sens plus important, deux règles doivent être respectées : 1) il doit se former après la prise d'un side of liquidity ; 2) le swing de changement de sens est récupéré par un mouvement franc comprenant un déséquilibre.",
+   "source": "brice",
+   "pages": [
+    332,
+    333,
+    334,
+    378,
+    383,
+    384,
+    385
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Order block",
+   "synonymes": [
+    "Orderblock",
+    "Bloc de contrat",
+    "Bloc d'ordres",
+    "OB"
+   ],
+   "anglais": "Order Block",
+   "definition": "Un Order block est un changement dans l'état de livraison du marché. Autrement dit un changement de direction alternant entre vente et achat.",
+   "explication": "C'est pour cela que l'Orderblock vous donnera l'un des biais à long terme les plus puissants. Forme la plus connue : dernière bougie vendeuse avant une remontée du prix aux abords d'un support. Après le swing vient un élan : l'ensemble de ces bougies est considéré comme un seul et même bloc nommé bloc de contrat. Pour être validée, cette bougie doit être « cassée » par une bougie ou un groupe de bougies avec un imbalance à l'intérieur (déséquilibre / FVG).",
+   "source": "brice",
+   "pages": [
+    407,
+    408,
+    409,
+    411,
+    412,
+    418,
+    426,
+    427
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Mean Threshold",
+   "synonymes": [
+    "Seuil moyen"
+   ],
+   "anglais": "Mean Threshold",
+   "definition": "Mean Threshold (seuil moyen) : niveau correspondant au milieu du corps de la bougie. Les meilleurs orderblock ne verront pas ce niveau être atteint.",
+   "explication": "Dans certains contextes précis le milieu du corps d'une bougie devient aussi un niveau clé.",
+   "source": "brice",
+   "pages": [
+    417
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Livraison imparfaite",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Dans un mouvement haussier ou baissier, l'algorithme n'équilibre pas correctement sa livraison du prix entre vente et achat, ce qui la rend imparfaite. Le résultat de cette imperfection est un trou que l'on constatera en observant 3 bougies (mèches comprises).",
+   "explication": "Ce trou correspond à des positions qui restent ouvertes jusqu'à un passage futur du prix sur ces niveaux.",
+   "source": "brice",
+   "pages": [
+    319,
+    320,
+    321,
+    323,
+    324,
+    325
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Livraison parfaite",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Dans un mouvement haussier ou baissier le prix équilibre parfaitement le taux de vente et d'achat, retrace pour ne pas laisser de trou avant de continuer.",
+   "explication": "Notion très pratique dans l'étude des ranges de vos bougies pour ne pas se faire avoir par le faux mouvement de début de bougie. Régulièrement le début de votre bougie s'assure simplement d'une livraison parfaite avant de continuer dans le sens des objectifs de l'algo.",
+   "source": "brice",
+   "pages": [
+    319,
+    322,
+    323,
+    324,
+    325
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Déséquilibre",
+   "synonymes": [
+    "Imbalance",
+    "Déséquilibre / Équilibre"
+   ],
+   "anglais": "Imbalance",
+   "definition": "« Imbalance » (déséquilibre) est l'appellation globale d'un espace laissé ouvert sur une bougie. Les laisser ouverts équivaut à laisser des ordres de vente ou achat non clôturés sur le marché.",
+   "explication": "Ces trous agissent comme des aimants pour le prix car le marché a besoin de les combler pour les clôturer et s'assurer d'une livraison parfaite du prix. Le Fair Value Gap est une variété des déséquilibres du prix, nous pouvons aussi y trouver les displacements, Voids et « simples » Gap. Conséquence principale d'une livraison imparfaite du prix par l'IPDA.",
+   "source": "brice",
+   "pages": [
+    127,
+    128,
+    326,
+    327,
+    328
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Fair Value Gap",
+   "synonymes": [
+    "FVG",
+    "Écart de valeur correct"
+   ],
+   "anglais": "Fair Value Gap",
+   "definition": "Fair Value Gap = trou de valeur correct. Il s'agit d'une variété d'imbalance.",
+   "explication": "La particularité de ce trou est qu'il est placé du bon côté de notre PD Array. Cela fait de cette zone un prix idéal pour définir un objectif de sortie ou d'entrée en position.",
+   "source": "brice",
+   "pages": [
+    329,
+    330,
+    331,
+    379,
+    380
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Biais",
+   "synonymes": [
+    "Bias"
+   ],
+   "anglais": "Bias",
+   "definition": "Pour définir un biais / idée Weekly il s'agit de se demander ce qui est susceptible d'attirer notre bougie weekly dès le début de la semaine. Votre biais peut être différent d'une idée à plus long terme ou court terme.",
+   "explication": "Le biais n'est pas soumis à une temporalité, il peut être soumis à n'importe quel range. Demandez-vous au début de chaque mois, semaine, journée, session, range : quels niveaux sont les plus susceptibles d'attirer le prix.",
+   "source": "brice",
+   "pages": [
+    259,
+    341,
+    361,
+    362,
+    367,
+    401,
+    402
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Premium et discount",
+   "synonymes": [
+    "Premium",
+    "Discount",
+    "Équilibre",
+    "Remise"
+   ],
+   "anglais": "Premium & Discount",
+   "definition": "L'équilibre se trouve à mi-chemin (50% fibo) entre notre ancien plus bas et plus haut (range). En dessous de ce point il convient de chercher une hausse. Au-dessus de ce point il convient de chercher une baisse.",
+   "explication": "L'algorithme de l'interbank raisonne en tant que marché Premium ou Discount (remise). Quand nous regardons le prix nous voulons premièrement savoir si nous sommes dans un marché Premium ou Discount.",
+   "source": "brice",
+   "pages": [
+    250,
+    253,
+    254,
+    255,
+    256,
+    258,
+    259
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "PD Array",
+   "synonymes": [
+    "Premium & Discount Array",
+    "Premium Discount Array"
+   ],
+   "anglais": "Premium & Discount Array",
+   "definition": "La liste montre l'ordre de priorité dans lequel vous devez considérer les obstacles sur votre chemin en partant du point d'équilibre. Ce tableau est votre PD Array.",
+   "explication": "Les hauts / bas sont les obstacles / objectifs les plus forts mais aussi les derniers à prendre en compte. Les blocs d'atténuation seront les premiers, mais ceux avec le moins d'impact sur le marché.",
+   "source": "brice",
+   "pages": [
+    253,
+    254,
+    255,
+    256
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Institutional Order Flow",
+   "synonymes": [
+    "IOF"
+   ],
+   "anglais": "Institutional Order Flow",
+   "definition": "Dans un mouvement haussier, les bougies baissières agissent comme support et ne seront pas cassées par le bas. Dès lors qu'une bougie ou un groupe de bougies baissières est cassé par le bas, l'IOF ne tient plus, il faut alors revoir son biais.",
+   "explication": "Généralement les IOF sont regardés en grandes unités de temps. Dans l'IOF il faut s'attendre à ce que le mouvement de rappel (retracement) clôture dans la zone « IOF », la mèche peut tomber plus bas, voire récupérer complètement le swing, mais le corps doit clôturer dans le bloc.",
+   "source": "brice",
+   "pages": [
+    273,
+    274,
+    275,
+    276,
+    277,
+    278
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Structure de marché",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Si un prix monte vers une résistance majeure, il ne se déplace pas linéairement. Il fera plutôt quelque chose comme consolidation, déplacement, consolidation, déplacement.",
+   "explication": "Lorsque le prix atteindra finalement le niveau de résistance il faut alors anticiper votre renversement (anticiper ne veut pas dire forcer ou devancer les mouvements du prix). La seule nécessité est d'avoir 3 unités de temps pour décomposer vos analyses.",
+   "source": "brice",
+   "pages": [
+    340,
+    341,
+    342,
+    343,
+    344,
+    345,
+    346,
+    347
+   ],
+   "origine": "Lexique Essentiel"
+  },
+  {
+   "terme": "Expansion",
+   "synonymes": [
+    "Extension"
+   ],
+   "anglais": "Expansion",
+   "definition": "On parle d'expansion lorsque le prix se déplace rapidement à partir d'un niveau d'équilibre.",
+   "explication": "Quand le prix quitte rapidement un niveau, cela indique une volonté de la part des Market Makers de révéler leur intention de refixer le prix. Dans le prix, tu cherches l'Orderblock que les Market Makers laissent à ou à proximité de l'équilibre.",
+   "source": "pdf_mdm",
+   "pages": [
+    227,
+    228,
+    229,
+    230
+   ],
+   "origine": "MdM p. 227"
+  },
+  {
+   "terme": "Retracement",
+   "synonymes": [
+    "Reculement",
+    "Retour en arrière"
+   ],
+   "anglais": "Retracement",
+   "definition": "On parle de retracement lorsque le prix revient à l'intérieur de la zone de prix récemment créée.",
+   "explication": "Quand le prix revient à l'intérieur d'une zone de prix récente, cela indique une volonté de la part des Market Makers de réévaluer le prix à des niveaux qui ne sont pas tradés de manière efficace pour un prix correct. Dans le prix, tu cherches les écarts de prix corrects (Fair Value Gaps) et les vides de liquidité (Liquidity Voids).",
+   "source": "pdf_mdm",
+   "pages": [
+    227,
+    228,
+    231,
+    232,
+    233
+   ],
+   "origine": "MdM p. 227"
+  },
+  {
+   "terme": "Retournement",
+   "synonymes": [
+    "Reversal",
+    "Renversement",
+    "Inversion"
+   ],
+   "anglais": "Reversal",
+   "definition": "On parle de retournement lorsque le prix évolue dans la direction opposée à la direction actuelle.",
+   "explication": "Quand le prix change de direction, cela indique que les Market Makers ont dépassé le niveau des Stops et qu'un mouvement significatif devrait se produire dans la nouvelle direction. Dans le prix, tu cherches les réserves de liquidité juste au-dessus d'un ancien prix haut et juste en dessous d'un ancien prix bas.",
+   "source": "pdf_mdm",
+   "pages": [
+    227,
+    228,
+    234,
+    235,
+    236
+   ],
+   "origine": "MdM p. 227"
+  },
+  {
+   "terme": "Displacement",
+   "synonymes": [],
+   "anglais": "Displacement",
+   "definition": "Les mouvements non communs qui sont le résultat d'un déplacement de volume financier par les market makers, nous les nommons « Displacement ».",
+   "explication": "Lors du premier déplacement du prix (le premier rejet violent), tu sais qu'une institution veut pousser le prix à s'éloigner du support. Mais le volume d'argent à acheter est très important, au point qu'un market maker ne peut le faire d'un seul coup.",
+   "source": "pdf_mdm",
+   "pages": [
+    283,
+    284,
+    286,
+    287,
+    288,
+    291,
+    297
+   ],
+   "origine": "MdM p. 283"
+  },
+  {
+   "terme": "Fibonacci",
+   "synonymes": [
+    "Fibo",
+    "Retracement de Fibonacci"
+   ],
+   "anglais": "Fibonacci",
+   "definition": "Le fibonacci est un indicateur, agissant comme un instrument de mesure entre un haut et un bas. Il permet de définir « visuellement » tes niveaux de Discount et Premium.",
+   "explication": "Pour régler ton Fibo, les niveaux sont très simples : 0, 0,5, 1. Un Fibonacci peut avoir plusieurs utilisations : mettre en avant ton Premium & Discount Array (0 ; 0,5 ; 1), ton Optimal Trade Entry (0 ; 0,5 ; 0,62 ; 0,705 ; 0,79 ; 1), ou ta Standard deviation (0 ; 1 ; 2 ; 3 ; 4 ; 5 etc.).",
+   "source": "pdf_mdm",
+   "pages": [
+    257,
+    258,
+    259,
+    260,
+    262,
+    279,
+    280,
+    399
+   ],
+   "origine": "MdM p. 257"
+  },
+  {
+   "terme": "OTE",
+   "synonymes": [
+    "Optimal Trade Entry"
+   ],
+   "anglais": "Optimal Trade Entry",
+   "definition": "L'Optimal Trade Entry se met en avant avec un Fibonacci réglé sur les valeurs 0 ; 0,5 ; 0,62 ; 0,705 ; 0,79 ; 1 (soit 0% ; 50% ; 62% ; 70,5% ; 79% ; 100%).",
+   "explication": "Un placement de point de pression à l'entrée de l'OTE (62%) permet de trouver diverses entrées.",
+   "source": "pdf_mdm",
+   "pages": [
+    314,
+    315,
+    399
+   ],
+   "origine": "MdM p. 314"
+  },
+  {
+   "terme": "Standard deviation",
+   "synonymes": [
+    "Déviation standard",
+    "Déviations standard"
+   ],
+   "anglais": "Standard deviation",
+   "definition": "Les déviations standard sont le fait de faire évoluer ton range d'observation par sa propre taille pour chaque étape de continuation.",
+   "explication": "En te servant de ton analyse des swings ou d'un range, tu peux alors viser des objectifs lointains. Pour calculer la déviation standard, on se base sur les corps de bougie.",
+   "source": "pdf_mdm",
+   "pages": [
+    393,
+    394,
+    395,
+    396,
+    397,
+    398,
+    399
+   ],
+   "origine": "MdM p. 393"
+  },
+  {
+   "terme": "Draw on liquidity",
+   "synonymes": [
+    "DOL",
+    "Attrait de liquidité"
+   ],
+   "anglais": "Draw on Liquidity",
+   "definition": "Le Draw on liquidity (attrait de liquidité) se définit avant l'ouverture de 8:30 en cherchant 5 points sur ton graphique M15 : l'opening price, le swing bas et le swing haut les plus proches du niveau d'ouverture, le haut et le bas de la journée en cours ou de la session précédente.",
+   "explication": "Le marché n'est attiré que par deux choses : les stops, qui sont de la liquidité (au-dessus des anciens hauts, les Buy Stop, sous les anciens bas, les Sell stop), et le déséquilibre (Imbalance).",
+   "source": "pdf_mdm",
+   "pages": [
+    127,
+    355,
+    375,
+    396
+   ],
+   "origine": "MdM p. 127"
+  },
+  {
+   "terme": "Modèle de position ICT 2022",
+   "synonymes": [
+    "Modèle ICT 2022"
+   ],
+   "anglais": null,
+   "definition": "En 2022 ICT a partagé lors d'une série de vidéos un modèle de positions « épuré », ce modèle s'appuie sur une petite partie de son savoir.",
+   "explication": "Ce modèle a vocation à pouvoir être appliqué sans avoir un niveau très avancé de trading. Cette formation n'est pas une traduction de son mentorat 2022, et n'a pas vocation à couvrir tous les sujets abordés par ICT. Le modèle te permet d'entrer en haut d'un mouvement et de sortir de l'autre côté facilement.",
+   "source": "pdf_mdm",
+   "pages": [
+    124,
+    125,
+    126,
+    130,
+    131,
+    132,
+    370,
+    371
+   ],
+   "origine": "MdM p. 124"
+  },
+  {
+   "terme": "Market Structure Shift",
+   "synonymes": [
+    "MSS"
+   ],
+   "anglais": "Market Structure Shift",
+   "definition": "Le Market Structure Shift est synonyme de changement dans la « structure » du marché de l'algorithme, montrant un changement de sens à plus long terme.",
+   "explication": "Tu observes cette fois le niveau du swing bas ayant permis au prix de s'élancer vers la récupération de sa side of liquidity. Il ne s'agit pas forcément du premier swing récupéré mais de celui à la base du mouvement provoquant ton retournement.",
+   "source": "pdf_mdm",
+   "pages": [
+    383,
+    384,
+    386
+   ],
+   "origine": "MdM p. 383"
+  },
+  {
+   "terme": "Break of Structure",
+   "synonymes": [
+    "BOS"
+   ],
+   "anglais": "Break of Structure",
+   "definition": "Il s'agit d'une toute autre catégorie d'observation : cette fois nous voulons qu'une structure de marché soit cassée.",
+   "explication": "Selon notre classification de swing, un intermédiaire doit au moins être récupéré. Cela nous offre une autre catégorie d'analyse et de projection (ex : swing point projection). Tu peux voir la différence avec le Market Shift et le Market Structure Shift dans la page « MS vs MSS vs BOS ».",
+   "source": "pdf_mdm",
+   "pages": [
+    383,
+    384,
+    387
+   ],
+   "origine": "MdM p. 383"
+  },
+  {
+   "terme": "Breakeven",
+   "synonymes": [
+    "BE",
+    "Seuil de rentabilité"
+   ],
+   "anglais": "Breakeven",
+   "definition": "Le breakeven permet de sécuriser ton trade en positif pour t'assurer qu'aucun déficit ne puisse se produire.",
+   "explication": "Pour réaliser un breakeven il faut juste décaler ton stop-loss au niveau de l'entrée du trade, ou plus loin si le trade est en positif large. N'oublie pas : on ne déplace un stop-loss que dans le sens du bénéfice. Un breakeven touché est tout de même plus favorable qu'un Stop Loss. Attention à ne pas breakeven trop tôt, car un retracement ou une chasse pourrait t'empêcher d'atteindre ton Take Profit.",
+   "source": "pdf_mdm",
+   "pages": [
+    527,
+    528,
+    529,
+    530,
+    531,
+    532,
+    899,
+    900
+   ],
+   "origine": "MdM p. 527"
+  },
+  {
+   "terme": "Clôture partielle",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "La clôture partielle permet de verrouiller une partie de ton profit en cours.",
+   "explication": "Le but est d'alléger ta psychologie et tes risques en récupérant une partie de tes bénéfices avant la clôture finale de ton trade. Tu peux ensuite rester serein concernant l'avancée du marché, car tu as déjà verrouillé une partie de tes profits.",
+   "source": "pdf_mdm",
+   "pages": [
+    899,
+    906
+   ],
+   "origine": "MdM p. 899"
+  },
+  {
+   "terme": "Stop loss suiveur",
+   "synonymes": [
+    "Trailing stop"
+   ],
+   "anglais": "Trailing stop",
+   "definition": "Pour les trades à long terme, l'usage des breakeven peut être combiné à un stop loss suiveur (trailing stop automatique).",
+   "explication": "En cas de trailing stop, mesure la moyenne de retracement des mouvements du timeframe supérieur sur ton actif. Si tu le fais manuellement, évite de te baser sur les timeframes inférieurs, sauf si tu désires sortir rapidement du trade.",
+   "source": "pdf_mdm",
+   "pages": [
+    540,
+    541
+   ],
+   "origine": "MdM p. 540"
+  },
+  {
+   "terme": "Gestion des risques",
+   "synonymes": [
+    "Gestion du risque"
+   ],
+   "anglais": null,
+   "definition": "Gagner pendant quelques mois ne signifie rien, le but est de gagner pendant le reste de ta vie. Pour y arriver, rigueur et patience ne peuvent pas être mises de côté.",
+   "explication": "Ton stop-loss ne doit jamais dépasser 2% de ton capital pour un trade unique. Une gestion de risque contrôlée ne t'empêchera pas de faire des gains importants : le bénéfice ne doit pas être recherché au détriment du risque. Se baser uniquement sur le tableau des lots n'est pas suffisant. La gestion de tes fonds commence avant de trader : dépôts, risques.",
+   "source": "pdf_mdm",
+   "pages": [
+    461,
+    462,
+    515,
+    516,
+    517,
+    518,
+    520,
+    522
+   ],
+   "origine": "MdM p. 461"
+  },
+  {
+   "terme": "Ratio risque / gain",
+   "synonymes": [
+    "Ratio perte et gain",
+    "Ratio"
+   ],
+   "anglais": null,
+   "definition": "Le ratio est le calcul entre la taille de ton SL et de ton TP.",
+   "explication": "Avant d'entrer en position, il faut toujours vérifier que tes objectifs de gains par rapport à tes pertes potentielles méritent d'être pris. Si le ratio est inférieur à 1 (ou 1:1) et que ton Stop Loss engendre plus de pips que ton Take Profit, passe ton chemin. 1:1 = 50€ de gain potentiel pour un risque de 50€ de perte potentielle ; 2:1 = 100€ de gain potentiel pour un risque de 50€.",
+   "source": "pdf_mdm",
+   "pages": [
+    485,
+    486,
+    487,
+    488,
+    489,
+    490,
+    491,
+    492
+   ],
+   "origine": "MdM p. 485"
+  },
+  {
+   "terme": "Profit Factor",
+   "synonymes": [
+    "PF"
+   ],
+   "anglais": "Profit Factor",
+   "definition": "Le Profit Factor est un indicateur de performance. Il évalue le rapport entre les profits réalisés sur un portefeuille de trading et les risques pris par le tradeur pour dégager un rendement, il permet donc d'apprécier la qualité de son trading.",
+   "explication": "Profit Factor = somme des gains / somme des pertes. Exemple : deux trades gagnants de 45 et 135€ et un trade perdant de 60€, PF = (45 + 135) / 60 = 3. C'est une sorte de ratio calculé non pas sur une position mais sur l'ensemble de tes gains et pertes.",
+   "source": "pdf_mdm",
+   "pages": [
+    495,
+    496,
+    497,
+    498
+   ],
+   "origine": "MdM p. 495"
+  },
+  {
+   "terme": "Intérêts composés",
+   "synonymes": [
+    "Composer ses intérêts",
+    "Croissance exponentielle"
+   ],
+   "anglais": null,
+   "definition": "Pas besoin de parcourir des milliers de pips par mois : il faut adopter un rythme constant et garder ton objectif à long terme en vue.",
+   "explication": "Le temps et les petits gains vont générer un effet boule de neige naturel sur ton capital, qui ne peut être atteint en brûlant les étapes. Brûler les étapes équivaut à augmenter tes risques plus rapidement que ton capital ne grandit et freinera grandement la croissance de tes gains.",
+   "source": "pdf_mdm",
+   "pages": [
+    454,
+    455,
+    456,
+    457,
+    458
+   ],
+   "origine": "MdM p. 454"
+  },
+  {
+   "terme": "Parachute",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Pour avoir un rendement positif en trading, réussir tes trades ne suffit pas. La réussite dans le trading commence par le fait de ne pas devoir réinjecter d'argent dans ton compte de trading.",
+   "explication": "À chaque trade, semaine ou mois réussi, il faut mettre de l'argent de côté : après une journée de trading, une semaine ou un mois, tu devrais retirer 40% de tes bénéfices. En faisant cela tu crées un « parachute ». Si tu brûles ton compte, ce parachute te permet de réinjecter de l'argent sur ton compte de trading. Le parachute peut devenir plus gros que ton compte principal, et ce n'est pas un problème.",
+   "source": "pdf_mdm",
+   "pages": [
+    907,
+    908,
+    909,
+    910,
+    911
+   ],
+   "origine": "MdM p. 907"
+  },
+  {
+   "terme": "Spread fixe",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Les brokers appliquant un spread fixe t'offrent un taux stable prédéfini par le broker sur ses paires et actifs proposés.",
+   "explication": "Les brokers proposant des spreads fixes sont généralement des Dealing Desk ou Market maker. En cas de trop forte volatilité, tel qu'une annonce économique, le broker réévalue le spread.",
+   "source": "pdf_mdm",
+   "pages": [
+    508
+   ],
+   "origine": "MdM p. 508"
+  },
+  {
+   "terme": "Spread flottant",
+   "synonymes": [
+    "Spread variable"
+   ],
+   "anglais": null,
+   "definition": "Les brokers proposant des spreads flottants sont généralement des No Dealing Desk, appliquant les procédés STP ou ECN.",
+   "explication": "L'écart entre l'offre et la demande augmente généralement au moment des annonces économiques, ou les périodes avec une diminution de liquidité telles que les vacances publiques ou lorsque le marché est sur le point de se fermer. Les spreads sont très faibles durant la journée, ce qui permet de faire plus de profit.",
+   "source": "pdf_mdm",
+   "pages": [
+    509
+   ],
+   "origine": "MdM p. 509"
+  },
+  {
+   "terme": "Compte zéro spread",
+   "synonymes": [
+    "Compte Zéro",
+    "Compte sans spread"
+   ],
+   "anglais": null,
+   "definition": "Les brokers proposant des comptes sans spread n'ont pas réellement des spreads inexistants : une commission est prise à chaque fois que tu ouvres une position, qu'elle soit gagnante ou perdante.",
+   "explication": "Le principal atout d'un compte zéro spread est qu'il te permet d'entrer et de sortir à un niveau très précis du marché. Malheureusement les dépôts demandés pour entrer en position seront plus élevés.",
+   "source": "pdf_mdm",
+   "pages": [
+    510
+   ],
+   "origine": "MdM p. 510"
+  },
+  {
+   "terme": "Scalping",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Le scalping consiste à spéculer sur de petites variations des cours des devises, généralement de 3 à 10 pips, parfois 20 ou 30.",
+   "explication": "Le scalping est considéré comme le type de trading le plus stressant sur le marché des devises. Il demande beaucoup de réactivité et d'attention. C'est le type de trading par lequel devraient commencer les débutants (timeframes M15-M5-M1).",
+   "source": "pdf_mdm",
+   "pages": [
+    463,
+    465,
+    467,
+    468,
+    471,
+    473,
+    474,
+    475
+   ],
+   "origine": "MdM p. 463"
+  },
+  {
+   "terme": "Day trading",
+   "synonymes": [
+    "Intraday",
+    "Trading intraday"
+   ],
+   "anglais": "Day trading",
+   "definition": "Le day trading consiste à conserver ses positions entre 15 minutes et 1 journée.",
+   "explication": "Le trading intraday est strictement réalisé au cours d'une journée et les transactions y sont toujours fermées avant la fin du marché de ce même jour. Les timeframes étudiés seront différents en fonction de tes objectifs.",
+   "source": "pdf_mdm",
+   "pages": [
+    463,
+    465,
+    469,
+    471,
+    478
+   ],
+   "origine": "MdM p. 463"
+  },
+  {
+   "terme": "Swing trading",
+   "synonymes": [],
+   "anglais": "Swing trading",
+   "definition": "Dans le swing trading, on cherche à conserver les positions de plusieurs jours à quelques semaines.",
+   "explication": "Si l'analyse technique intervient comme toujours dans le processus de décision, le tradeur accorde une grande importance à l'analyse fondamentale. Les patterns mettant plus de temps à se former, tu as le temps de voir tes entrées optimales arriver.",
+   "source": "pdf_mdm",
+   "pages": [
+    463,
+    465,
+    470,
+    471,
+    472,
+    474
+   ],
+   "origine": "MdM p. 463"
+  },
+  {
+   "terme": "Analyse fondamentale",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "L'analyse fondamentale est l'étude de l'état général d'une économie donnée. Nous regardons également les nouvelles sociales et politiques qui pourraient influencer la monnaie.",
+   "explication": "Elle repose sur 4 piliers : l'analyse fondamentale, le sentiment du marché, le price action et l'analyse technique.",
+   "source": "pdf_mdm",
+   "pages": [
+    591,
+    592,
+    593,
+    600
+   ],
+   "origine": "MdM p. 591"
+  },
+  {
+   "terme": "Analyse technique",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "L'analyse technique consiste à trouver le meilleur prix pour entrer dans la transaction, pour exécuter ton idée fondamentale et optimiser ton trade. C'est toujours la dernière étape.",
+   "explication": null,
+   "source": "pdf_mdm",
+   "pages": [
+    592,
+    596,
+    597,
+    598,
+    599
+   ],
+   "origine": "MdM p. 592"
+  },
+  {
+   "terme": "Sentiment du marché",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Il s'agit de la façon dont les institutions financières et les traders indépendants se positionnent sur le marché. En général, ils vont s'opposer l'un contre l'autre.",
+   "explication": "Le marché est un jeu à somme nulle : pour avoir un gagnant, tu dois avoir un perdant équivalent.",
+   "source": "pdf_mdm",
+   "pages": [
+    592,
+    594,
+    675,
+    676,
+    677,
+    678,
+    679,
+    680
+   ],
+   "origine": "MdM p. 592"
+  },
+  {
+   "terme": "Calendrier économique",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Le calendrier économique couvre tous les événements fondamentaux importants qui affectent le marché du forex.",
+   "explication": "Évite de trader les devises concernées par les annonces économiques du jour si tu n'es pas formé sur le trading fondamental. Quand le chiffre réel est publié, le marché réagit en 2 parties : la tempête, puis le calme.",
+   "source": "pdf_mdm",
+   "pages": [
+    552,
+    601,
+    602,
+    603,
+    604,
+    605
+   ],
+   "origine": "MdM p. 552"
+  },
+  {
+   "terme": "Headline",
+   "synonymes": [
+    "Nouvelles à la une"
+   ],
+   "anglais": "Headline",
+   "definition": "Ce qui nous importe, ce sont les nouvelles forex en temps réel sur les différents événements fondamentaux dans le monde (nouvelles de la banque centrale, problèmes politiques, guerres en cours, en fait tout événement pouvant affecter une devise).",
+   "explication": "Il s'agira de la majorité de notre travail fondamental et c'est le principal outil pour créer notre idée fondamentale.",
+   "source": "pdf_mdm",
+   "pages": [
+    611,
+    612,
+    613
+   ],
+   "origine": "MdM p. 611"
+  },
+  {
+   "terme": "Paires majeures",
+   "synonymes": [
+    "Paire majeure"
+   ],
+   "anglais": null,
+   "definition": "Les paires majeures sont les paires comportant la devise la plus importante en bourse, qui est le dollar américain, et une autre devise d'une économie majeure mondiale.",
+   "explication": "La raison est la taille de l'économie américaine, qui est la plus grande économie du monde. Le dollar est la devise qui a le plus de liquidité. Les paires de devises majeures ont les meilleurs spreads.",
+   "source": "pdf_mdm",
+   "pages": [
+    614,
+    615
+   ],
+   "origine": "MdM p. 614"
+  },
+  {
+   "terme": "Paires mineures",
+   "synonymes": [
+    "Paires croisées",
+    "Paires cross",
+    "Paire mineure"
+   ],
+   "anglais": null,
+   "definition": "Les paires mineures sont constituées de deux devises n'étant pas le dollar américain. Toutefois ces devises restent des piliers majeurs de l'économie mondiale, à la différence des paires « exotiques ».",
+   "explication": "Les paires mineures sont intéressantes à trader si tu es un tradeur fondamental, ou que tu fais des analyses plus moyen et long terme. Le scalping sur les paires mineures est plus compliqué, car les frais d'entrée en position (spread) sont plus importants.",
+   "source": "pdf_mdm",
+   "pages": [
+    614,
+    616,
+    638,
+    639,
+    640,
+    641,
+    642,
+    643
+   ],
+   "origine": "MdM p. 614"
+  },
+  {
+   "terme": "Paires exotiques",
+   "synonymes": [
+    "Paire exotique"
+   ],
+   "anglais": null,
+   "definition": "Toutes les paires exotiques ne sont pas les mêmes, il y a deux catégories : les paires composées d'une majeure et d'un pays déjà imposé sur le plan international, tel que la Suède, la Norvège etc., mais qui n'est pas un pilier de l'économie mondiale.",
+   "explication": "Et les paires composées d'un pays en voie de développement avec une économie plus fragile.",
+   "source": "pdf_mdm",
+   "pages": [
+    614,
+    617
+   ],
+   "origine": "MdM p. 614"
+  },
+  {
+   "terme": "Corrélation",
+   "synonymes": [
+    "Corrélation positive",
+    "Corrélation négative",
+    "Corrélation technique"
+   ],
+   "anglais": null,
+   "definition": "Les corrélations techniques sont des « paires de paires » (ou grossièrement des duos de graphiques). Ces duos se déplacent dans une même direction similaire ou opposée.",
+   "explication": "La corrélation positive : se déplace dans la même direction. La corrélation négative : se déplace dans la direction opposée. Des trades corrélés peuvent s'annuler.",
+   "source": "pdf_mdm",
+   "pages": [
+    645,
+    646,
+    647,
+    648,
+    649,
+    650,
+    651
+   ],
+   "origine": "MdM p. 645"
+  },
+  {
+   "terme": "Indice de devise",
+   "synonymes": [
+    "DXY"
+   ],
+   "anglais": "DXY",
+   "definition": "Une devise a un indice qui reflète la santé de l'économie d'un pays lié à la devise observée. Le graphique nommé « DXY » nous informe de la santé de la devise du dollar.",
+   "explication": "Sa tendance permet d'observer son inflation et sa dévaluation, sans comparant extérieur à la différence des paires de devises.",
+   "source": "pdf_mdm",
+   "pages": [
+    652,
+    653,
+    654,
+    655,
+    656
+   ],
+   "origine": "MdM p. 652"
+  },
+  {
+   "terme": "Inflation et dévaluation",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Tant qu'une devise l'emporte face à une autre, nous sommes en capacité d'en déduire une idée pour la paire finale. Le seul cas où nous évitons de nous projeter est lorsque deux devises ont la même direction.",
+   "explication": null,
+   "source": "pdf_mdm",
+   "pages": [
+    657,
+    658,
+    659,
+    660,
+    665,
+    666,
+    667
+   ],
+   "origine": "MdM p. 657"
+  },
+  {
+   "terme": "Paire dominante et dominée",
+   "synonymes": [
+    "Dominante vs dominée"
+   ],
+   "anglais": null,
+   "definition": "Une paire mineure se déplace dans la direction de son parent dominant (qui ne consolide pas).",
+   "explication": "Cette lecture ne nous apprend rien d'utile pour trader, c'est simplement la compréhension des mouvements du marché.",
+   "source": "pdf_mdm",
+   "pages": [
+    642,
+    643,
+    644
+   ],
+   "origine": "MdM p. 642"
+  },
+  {
+   "terme": "Figure chartiste",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "« Chart » est un terme anglo-saxon désignant un « graphique ». De ce fait le terme « chartism » équivaut à « l'analyse graphique ».",
+   "explication": "Ces analyses de graphiques sont possibles grâce au Price action, qui permet de détecter « les figures chartistes », aussi appelées patterns. Une figure n'est que la simplification graphique de mouvements du marché qui n'auraient aucun sens pour nos yeux sans ces repères visuels.",
+   "source": "pdf_mdm",
+   "pages": [
+    781,
+    782,
+    783,
+    784,
+    830,
+    831,
+    839,
+    840
+   ],
+   "origine": "MdM p. 781"
+  },
+  {
+   "terme": "Rectangle",
+   "synonymes": [],
+   "anglais": null,
+   "definition": "Le rectangle est une figure chartiste, tu peux donc le trader.",
+   "explication": "Ton stop loss sera placé à proximité de la droite de breakout (ligne de cou) après un niveau clé, ancien plus haut par exemple. Si le marché revient dans le rectangle c'est que l'opportunité était mauvaise, ou trop anticipée.",
+   "source": "pdf_mdm",
+   "pages": [
+    790
+   ],
+   "origine": "MdM p. 790"
+  },
+  {
+   "terme": "Pin bar",
+   "synonymes": [],
+   "anglais": "Pin bar",
+   "definition": "Pin bar = longue mèche et petit corps. Plus la mèche est longue, meilleur est le signal.",
+   "explication": "Une petite mèche peut apparaître du côté inverse à la grande. C'est une variété de doji.",
+   "source": "pdf_mdm",
+   "pages": [
+    848,
+    849
+   ],
+   "origine": "MdM p. 848"
+  },
+  {
+   "terme": "Englobante",
+   "synonymes": [
+    "Bougie englobante"
+   ],
+   "anglais": null,
+   "definition": "Englobante = fort indice de renversement. Le marché doit être en tendance et non en consolidation.",
+   "explication": "La 1ère bougie doit être de la couleur correspondant à la tendance et la seconde de la couleur inverse. La seconde « englobe entièrement » la 1ère (on ignore les mèches). Plus elle englobe de bougies, plus elle est puissante.",
+   "source": "pdf_mdm",
+   "pages": [
+    848,
+    850
+   ],
+   "origine": "MdM p. 848"
+  },
+  {
+   "terme": "Étoile du matin et du soir",
+   "synonymes": [
+    "Étoile du matin",
+    "Étoile du soir"
+   ],
+   "anglais": null,
+   "definition": "Étoile du matin et du soir = fort indice de renversement. Configuration composée de 3 bougies.",
+   "explication": "Une grande bougie de la tendance actuelle, une petite bougie centrale (haussière ou baissière), et la 3ème de couleur opposée à la 1ère, qui clôture à au moins 50% de celle-ci.",
+   "source": "pdf_mdm",
+   "pages": [
+    848,
+    851
+   ],
+   "origine": "MdM p. 848"
+  },
+  {
+   "terme": "Moyenne mobile",
+   "synonymes": [
+    "Moyennes mobiles"
+   ],
+   "anglais": "Moving Average",
+   "definition": "Une moyenne mobile est un repère visuel glissant sur le cours du marché. Elle représente simplement la somme des dernières bougies pour une période choisie.",
+   "explication": "Elles peuvent jouer un rôle chartiste en faisant office de droite de tendance ou de point de pression dynamique. Exemple : MM 10 sera calculée avec les 10 dernières bougies du timeframe affiché.",
+   "source": "pdf_mdm",
+   "pages": [
+    857,
+    858,
+    859,
+    860,
+    861,
+    862
+   ],
+   "origine": "MdM p. 857"
+  },
+  {
+   "terme": "Bollinger",
+   "synonymes": [
+    "Bandes de Bollinger"
+   ],
+   "anglais": "Bollinger Bands",
+   "definition": "Le bollinger est certainement l'indicateur graphique le plus complet. Indicateur graphique servant à mesurer l'élan et la volatilité.",
+   "explication": "Grâce à lui tu as la possibilité de déterminer les situations de sous / sur-achat, déterminer la volatilité, mesurer la dynamique du marché, et tu peux t'en servir en tant que moyenne mobile.",
+   "source": "pdf_mdm",
+   "pages": [
+    863,
+    864,
+    865,
+    866,
+    867
+   ],
+   "origine": "MdM p. 863"
+  },
+  {
+   "terme": "RSI",
+   "synonymes": [
+    "Relative Strength Index"
+   ],
+   "anglais": "Relative Strength Index",
+   "definition": "Cet indicateur compare la force des mouvements haussiers et baissiers sur une période définie. Puis il exprime le résultat au travers d'une moyenne mobile oscillant entre 0 et 100.",
+   "explication": "Il est utilisé par les tradeurs pour repérer des signes de fin de tendance et anticiper les corrections à venir. Autour du niveau 70, on est en sur-achat. Le RSI permet aussi de repérer les divergences.",
+   "source": "pdf_mdm",
+   "pages": [
+    868,
+    869,
+    870,
+    871
+   ],
+   "origine": "MdM p. 868"
+  },
+  {
+   "terme": "TDI",
+   "synonymes": [
+    "Trader Dynamic Index"
+   ],
+   "anglais": "Trader Dynamic Index",
+   "definition": "Le Trader Dynamic Index est un indicateur composé de deux moyennes mobiles, un RSI et un Bollinger.",
+   "explication": "Les signaux qui nous intéressent sont : le sur-achat / sur-vente, le croisement des MM, l'élan. La situation voulue est une situation de sur / sous-achat montrée par le bollinger.",
+   "source": "pdf_mdm",
+   "pages": [
+    872,
+    873,
+    874,
+    875
+   ],
+   "origine": "MdM p. 872"
+  },
+  {
+   "terme": "FOMO",
+   "synonymes": [
+    "Fear Of Missing Out",
+    "Peur de passer à côté"
+   ],
+   "anglais": "Fear Of Missing Out",
+   "definition": "Le FOMO est l'acronyme des mots anglais « Fear of missing out » que tu peux traduire par la « peur de passer à côté ».",
+   "explication": "C'est une émotion que l'on a tendance à ressentir lorsqu'un actif que l'on observe gagne ou perd de la valeur rapidement. On a envie de se positionner sans prendre le temps d'analyser correctement l'actif observé.",
+   "source": "pdf_mdm",
+   "pages": [
+    152,
+    153,
+    191,
+    564,
+    742,
+    743
+   ],
+   "origine": "MdM p. 152"
+  },
+  {
+   "terme": "Sur-trading",
+   "synonymes": [
+    "Surtrading",
+    "Tradeur hyper actif"
+   ],
+   "anglais": null,
+   "definition": "Le tradeur hyper actif souffre de sur-trading : il prend trop de trades en simultané, ce qui augmente les chances de faire une erreur onéreuse.",
+   "explication": "N'oublie jamais qu'il suffit d'une seule position pour cramer un compte, ne multiplie pas les risques inutilement.",
+   "source": "pdf_mdm",
+   "pages": [
+    744,
+    745
+   ],
+   "origine": "MdM p. 744"
+  },
+  {
+   "terme": "Fuseau horaire",
+   "synonymes": [
+    "New-York time zone"
+   ],
+   "anglais": null,
+   "definition": "Le choix du bon fuseau horaire est primordial pour toute analyse du marché ! Il faut choisir la New-York time zone.",
+   "explication": "Tous les horaires communiqués dans la formation sont liés à ce fuseau horaire, cela est très important.",
+   "source": "pdf_mdm",
+   "pages": [
+    105
+   ],
+   "origine": "MdM p. 105"
+  },
+  {
+   "terme": "Projections",
+   "synonymes": [
+    "Projection",
+    "Prévisions"
+   ],
+   "anglais": null,
+   "definition": "Quand tu veux prévoir ta semaine de trading, il te faut avoir un nombre de paires de trading déjà choisies au préalable. Fais entre 2 et 5 projections.",
+   "explication": "N'oublie pas d'inclure une projection allant à l'opposé de tes croyances, car l'inverse de ton ressenti est toujours possible.",
+   "source": "pdf_mdm",
+   "pages": [
+    893,
+    894,
+    895,
+    896,
+    897,
+    898
+   ],
+   "origine": "MdM p. 893"
+  }
+ ],
+ "doublons": [
+  {
+   "terme": "Pips",
+   "decision": "garde « Unité de mesure » (avec le texte du Lexique Essentiel qui la précise), écarte « Point In Pourcentage » (bloc 13 du Glossaire V3) ; « Graduation : Pips » (bloc 1) fondu dans les synonymes"
+  },
+  {
+   "terme": "Gap",
+   "decision": "défini deux fois dans le V3 (« Espace entre deux bougies » au bloc 9, « Trou visible sur un graphique entre deux bougies » au bloc 14) ; garde la seconde, plus précise"
+  },
+  {
+   "terme": "Bougie",
+   "decision": "défini deux fois dans le V3 (blocs 1 et 9) ; garde le texte du Lexique Essentiel (plus récent), la précision « chandelier japonais » du V3 passe en synonyme et dans l'explication"
+  },
+  {
+   "terme": "Faux mouvement",
+   "decision": "défini deux fois dans le V3 (blocs 3 et 10) ; garde le Lexique Essentiel (plus récent, avec « Judas Swing »), qui couvre déjà les faux mouvements de session et de journée de la seconde définition du V3"
+  },
+  {
+   "terme": "Stabilisation / Consolidation",
+   "decision": "le V3 dit seulement « équivalent du terme consolidation » ; une seule entrée « Consolidation », Stabilisation en synonyme, définition prise dans le MdM (p. 786)"
+  },
+  {
+   "terme": "Support / Résistance / Support et résistance",
+   "decision": "trois lignes du V3 (bloc 2) gardées en trois entrées ; la précision du Lexique Essentiel sur l'algorithme qui « se fiche de nos lignes » est portée dans l'entrée combinée"
+  },
+  {
+   "terme": "Indicateur technique / de sentiment / graphique",
+   "decision": "définis par le V3 et par le Lexique Essentiel ; garde le Lexique (plus récent) ; « Indicateur graphique » du V3 devient synonyme d'« Indicateur chartiste » du Lexique"
+  },
+  {
+   "terme": "Stratégie, Plan de trading, Forex, Marché, Cotation, Timeframe",
+   "decision": "présents dans le V3 et dans le Lexique Essentiel : garde la formulation du Lexique, la phrase du V3 est reprise quand elle ajoute quelque chose"
+  },
+  {
+   "terme": "Spread, Swap, Lot, Effet de levier, Money management",
+   "decision": "seulement dans le V3 : phrase du V3 en définition, texte du MdM en explication quand il précise"
+  }
+ ]
+}

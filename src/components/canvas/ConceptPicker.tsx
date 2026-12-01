@@ -17,7 +17,8 @@
    ───────────────────────────────────────────────────────────────────────────── */
 
 import { useCallback, useEffect, useState } from 'react'
-import { Hash } from 'lucide-react'
+import { Hash, BookA } from 'lucide-react'
+import { plier, trouverTerme, type TermeIndex } from '@/lib/glossaire-pur'
 
 export type Concept = { id: string; name: string; color: string }
 
@@ -33,6 +34,10 @@ export function ConceptPicker({
 }) {
   const [tags, setTags] = useState<Concept[] | null>(null)
   const [recherche, setRecherche] = useState('')
+  // Glossaire, V2 (01/12/2026) : chargé une fois, à la première ouverture ; la
+  // saisie qui correspond à un terme validé fait apparaître sa définition, rien
+  // n'est ajouté sans un geste du membre.
+  const [glossaire, setGlossaire] = useState<TermeIndex[] | null>(null)
 
   // Chargé une seule fois, à la première ouverture.
   useEffect(() => {
@@ -44,6 +49,14 @@ export function ConceptPicker({
   }, [ouvert, tags])
 
   useEffect(() => { if (ouvert) setRecherche('') }, [ouvert])
+
+  useEffect(() => {
+    if (!ouvert || glossaire !== null) return
+    fetch('/api/glossaire')
+      .then(r => (r.ok ? r.json() : []))
+      .then(setGlossaire)
+      .catch(() => setGlossaire([]))
+  }, [ouvert, glossaire])
 
   const creerEtPoser = useCallback(async () => {
     const name = recherche.trim()
@@ -64,6 +77,9 @@ export function ConceptPicker({
   const q = recherche.trim().toLowerCase()
   const filtres = (tags ?? []).filter(t => t.name.toLowerCase().includes(q)).slice(0, 12)
   const dejaPresent = (tags ?? []).some(t => t.name.toLowerCase() === q)
+  const terme = q.length >= 2 ? trouverTerme(recherche, glossaire ?? []) : null
+  // Saisie par sigle ou synonyme (« fvg ») : on propose le nom du glossaire, sans l'imposer.
+  const autreNom = terme && plier(terme.terme) !== plier(recherche) ? terme.terme : null
 
   return (
     <div
@@ -91,6 +107,25 @@ export function ConceptPicker({
           style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--node-meta)', fontSize: 13, padding: 0 }}
         >×</button>
       </div>
+
+      {terme && (
+        <div style={{ padding: '6px 8px', borderRadius: 8, background: 'var(--canvas-bg)', fontSize: 11, lineHeight: 1.45, color: 'var(--node-preview)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 600, color: 'var(--node-title)', marginBottom: 2 }}>
+            <BookA size={11} style={{ color: '#8B5CF6', flexShrink: 0 }} /> {terme.terme}
+          </div>
+          <div style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{terme.definition}</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+            <a href={`/glossaire?t=${terme.id}`} target="_blank" rel="noopener noreferrer" style={{ color: '#8B5CF6', fontWeight: 600 }}>
+              {terme.nbPages > 0 ? 'Explication et pages' : 'Dans le glossaire'}
+            </a>
+            {autreNom && (
+              <button onClick={() => setRecherche(autreNom)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#8B5CF6', fontSize: 11 }}>
+                Écrire « {autreNom} »
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <div style={{ maxHeight: 240, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
         {filtres.map(t => (

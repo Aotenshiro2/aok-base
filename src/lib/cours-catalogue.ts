@@ -41,7 +41,7 @@ async function lignes(moduleId?: string): Promise<Ligne[]> {
 /** Formations ouvertes au membre : toutes pour un admin de l'Académie
  *  (profiles.role), sinon un accès en cours (non retiré, non échu) par une
  *  offre qui ouvre tout, ou qui contient la formation ou une de ses sections. */
-async function formationsAccessibles(userId: string, email: string | null): Promise<Set<string>> {
+export async function formationsAccessibles(userId: string, email: string | null): Promise<Set<string>> {
   try {
     const rows = await prisma.$queryRaw<{ id: string }[]>`
       select m.id::text as id
