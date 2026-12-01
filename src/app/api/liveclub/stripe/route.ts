@@ -51,8 +51,8 @@ export async function POST(req: NextRequest) {
   try { evenement = JSON.parse(corps) } catch { return NextResponse.json({ ok: false, erreur: 'corps' }, { status: 400 }) }
 
   const facture = lireFacturePayee(evenement)
-  // (05/11) Un premier paiement avec une remise : peut-etre un filleul (aucun appel tant que ce n'est pas le cas).
-  const filleulPossible = lireFactureFilleul(evenement) !== null
+  // (05/11) Un premier paiement avec une remise, ou (01/12) une mensualite (code recurrent) : peut-etre un filleul.
+  const filleulPossible = lireFactureFilleul(evenement, { mensualites: true }) !== null
   // (05/11) Un remboursement (charge.refunded) : les filleuls de ce client relus (commission annulee).
   const remboursement = lireRemboursement(evenement)
   if (!facture && !filleulPossible && !remboursement) return NextResponse.json({ ok: true, ignore: true })

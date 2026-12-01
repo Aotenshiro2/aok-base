@@ -331,7 +331,7 @@ export async function membres(c: Ctx): Promise<Sortie> {
         membres: pausesDepot,
       },
       parrainages: {
-        regle: "Parrainage par code (05/11) : un membre a un code promo Stripe à lui ; un nouveau qui s'abonne avec ce code paie 99 € par mois au lieu de 139, et le parrain touche 20 % du PREMIER paiement de son filleul (30 % à partir du 11e), à verser à la fin du mois. MELMOM2 (le code de Mélanie) n'est pas un parrainage. Le parrain est prévenu en privé par le bot avec le prénom du filleul ; parrain_prevenu : parrain (prévenu), equipe (phrase envoyée à Brice et Mélanie), a_reprendre, incertain.",
+        regle: "Parrainage par code (05/11) : un membre a un code promo Stripe à lui ; un nouveau qui s'abonne avec ce code paie 99 € par mois au lieu de 139, et le parrain touche 10 % du PREMIER paiement de son filleul (20 % à partir de sa 11e vente du mois ; le compte repart à zéro chaque mois civil), à verser à la fin du mois. Exception (01/12) : YES10, le code d'Adrien, est récurrent, 20 % de chaque paiement mensuel de ses filleuls, sans palier (une ligne par mensualité). MELMOM2 (le code de Mélanie) n'est pas un parrainage. Le parrain est prévenu en privé par le bot avec le prénom du filleul ; parrain_prevenu : parrain (prévenu), equipe (phrase envoyée à Brice et Mélanie), a_reprendre, incertain.",
         codes: codesParrainage,
         filleuls_de_la_periode: filleuls,
       },

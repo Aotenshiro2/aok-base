@@ -26,6 +26,16 @@ const RS = await import('../src/lib/liveclub/resume-pur.ts')
 let n = 0
 const bloc = async (nom, f) => { await f(); n++; console.log(`ok  ${nom}`) }
 const lire = (chemin) => readFileSync(new URL(`../${chemin}`, import.meta.url), 'utf8')
+/**
+ * (01/12) Une migration du workspace : a cote du depot (apps/journal-d-etude),
+ * sinon dans ~/Projects/Aoknowledge (un worktree sous ~/Projects/_worktrees).
+ */
+function lireMigration(nom) {
+  const relatif = `../../sites/Aoknowledgecom/supabase/migrations/${nom}`
+  try { return lire(relatif) } catch {
+    return readFileSync(`${process.env.HOME}/Projects/Aoknowledge/sites/Aoknowledgecom/supabase/migrations/${nom}`, 'utf8')
+  }
+}
 
 /** Les caracteres hors clavier, construits par leur code : ce fichier n'en contient aucun. */
 const classe = (codes) => new RegExp(`[${codes.map(c => String.fromCharCode(c)).join('')}]`)
@@ -84,15 +94,24 @@ function monde(o = {}) {
     codesParrainage: async () => etat.codes,
     codesDeLaFacture: async () => { etat.stripe++; if (o.stripeEnPanne) throw new Error('panne'); return o.codesStripe ?? ['barbu17'] },
     dejaNote: async (sub) => etat.lignes.has(sub),
+    // (01/12) Les mensualites (code recurrent) : cle = la facture.
+    dejaNoteFacture: async (id) => etat.lignes.has(`mensuel:${id}`),
+    codeRecurrentDeLAbonnement: async (sub) => {
+      const l = etat.lignes.get(sub)
+      return l && l.entree.code.recurrent && l.entree.code.actif ? l.entree.code : null
+    },
     estLiveClub: async () => { etat.stripe++; return o.liveClub ?? true },
     prenomFiche: async () => o.prenomFiche ?? null,
     noter: async (e, calcul) => {
       // Une insertion « on conflict do nothing » : le second ne note rien.
       await new Promise(r => setTimeout(r, 1))
-      if (etat.lignes.has(e.facture.abonnementId)) return null
-      const k = calcul(etat.deja + [...etat.lignes.values()].length)
+      const cle = e.paiement === 'mensuel' ? `mensuel:${e.facture.factureId}` : e.facture.abonnementId
+      if (etat.lignes.has(cle)) return null
+      // (01/12) Le rang : les ventes deja notees DU MOIS (le compte repart a zero chaque mois).
+      const duMois = [...etat.lignes.values()].filter(l => l.entree.mois === e.mois && (l.entree.paiement !== 'mensuel' || e.code.recurrent)).length
+      const k = calcul(etat.deja + duMois)
       const ligne = { filleulId: `f${suivant++}`, ...k, entree: e, notification: null, tentee: false, notifie: false }
-      etat.lignes.set(e.facture.abonnementId, ligne)
+      etat.lignes.set(cle, ligne)
       etat.notes++
       return { filleulId: ligne.filleulId, rang: k.rang, tauxPct: k.tauxPct, commission: k.commission }
     },
@@ -240,7 +259,7 @@ await bloc('palier : 20 % jusqu au 10e filleul, 30 % a partir du 11e, annonce un
   assert.equal(r.commission, 2970)
   const t = onzieme.etat.messages[0].texte
   assert.match(t, /Ta commission de 29,70 € \(30 % de son premier paiement\)/)
-  assert.match(t, /C'est ton 11e filleul : à partir de lui, ta commission passe à 30 %\./)
+  assert.match(t, /C'est ta 11e vente du mois : à partir d'elle et jusqu'à la fin du mois, ta commission passe à 30 %\./)
   texteMembre(t, 'message du 11e')
 
   const douzieme = monde({ deja: 11 })
@@ -301,7 +320,7 @@ await bloc('date : un paiement d un autre jour (filet du matin) est date, un aut
     payeLe: '2026-10-25T10:00:00.000Z', maintenant: '2026-11-06T07:00:00.000Z',
     parrain: 'Fab', pseudo: 'Nyfab34', montant: 9900, email: null, raison: 'refus', texte: 'x',
   })
-  assert.match(a, /commission 19,80 € \(20 %, 2e filleul\), comptée avec les commissions d'octobre\./)
+  assert.match(a, /commission 19,80 € \(20 %, 2e vente du mois\), comptée avec les commissions d'octobre\./)
 })
 
 // ---------------------------------------------------------------------------
@@ -317,7 +336,7 @@ await bloc('parrain injoignable : compte inconnu, puis envoi refuse, alerte a l 
   assert.equal(inconnu.etat.alertes.length, 1)
   const a = inconnu.etat.alertes[0]
   assert.match(a, /^Nouveau filleul du Live Club : Thomas \(thomas\.essai@exemple\.fr\), abonnement payé le 5 novembre avec le code SAUCISSON de Fab \(@Nyfab34\)\./)
-  assert.match(a, /Premier paiement 99 €, commission 19,80 € \(20 %, 1er filleul\), à verser fin novembre\./)
+  assert.match(a, /Premier paiement 99 €, commission 19,80 € \(20 %, 1re vente du mois\), à verser fin novembre\./)
   assert.match(a, /son compte Telegram n'est pas connu \(@Nyfab34 introuvable dans le groupe\)\. Pas d'email sans son accord\./)
   assert.match(a, /Phrase à lui transmettre :\n« Bonne nouvelle : Thomas vient de rejoindre le Live Club grâce à ton code SAUCISSON\./)
   texteClavier(a, 'alerte a l equipe')
@@ -429,13 +448,13 @@ await bloc('carte : parametres stricts, MELMOM2 refuse, nouveau code, modificati
   const AUJ = '2026-11-05'
   const nouveau = P.carteCodeParrainage(P.lireParamsCodeParrainage({ code: 'SAUCISSON', parrain: 'Fab', pseudo: 'Nyfab34' }), null, AUJ)
   assert.match(nouveau, /^Enregistrer le code de parrainage SAUCISSON de Fab \(@Nyfab34, compte Telegram pas encore trouvé/)
-  assert.match(nouveau, /20 % du premier paiement de chaque filleul, 30 % à partir du 11e, depuis le 05\/11\/2026\./)
+  assert.match(nouveau, /10 % du premier paiement de chaque filleul, 20 % à partir de la 11e vente du mois \(le compte repart à zéro chaque mois\), depuis le 05\/11\/2026\./)
   texteClavier(nouveau, 'carte nouveau code')
 
   const existant = CODES[0]
   const modif = P.carteCodeParrainage(P.lireParamsCodeParrainage({ code: 'barbu17', taux_pct: 25, code_id: existant.codeId }), existant, AUJ)
-  assert.equal(modif, 'Modifier le code de parrainage BARBU17 : règle 20 % du premier paiement de chaque filleul, 30 % à partir du 11e -> '
-    + '25 % du premier paiement de chaque filleul, 30 % à partir du 11e. Les filleuls déjà notés gardent leur commission.')
+  assert.equal(modif, 'Modifier le code de parrainage BARBU17 : règle 20 % du premier paiement de chaque filleul, 30 % à partir de la 11e vente du mois (le compte repart à zéro chaque mois) -> '
+    + '25 % du premier paiement de chaque filleul, 30 % à partir de la 11e vente du mois (le compte repart à zéro chaque mois). Les filleuls déjà notés gardent leur commission.')
   const off = P.carteCodeParrainage(P.lireParamsCodeParrainage({ code: 'BARBU17', actif: false }), existant, AUJ)
   assert.match(off, /^Désactiver le code de parrainage BARBU17 d'Alex/)
   const pareil = P.carteCodeParrainage(P.lireParamsCodeParrainage({ code: 'BARBU17', parrain: 'Alex' }), existant, AUJ)
@@ -454,8 +473,8 @@ await bloc('code promo avec parrain : lu strictement, phrase de la carte, sans p
   assert.match(P.lireParrainCodePromo({ code: 'BARBU17', parrain_pseudo: 'Alex17310' }), /^parrain :/)
   assert.match(P.lireParrainCodePromo({ code: 'MELMOM2', parrain: 'Mel' }), /code de Mélanie/)
   const c = P.complementCodePromo(p)
-  assert.equal(c, "Puis l'enregistrer comme code de parrainage d'Alex (@Alex17310) : 20 % du premier paiement de chaque filleul, "
-    + '30 % à partir du 11e, chaque filleul noté à son premier paiement.')
+  assert.equal(c, "Puis l'enregistrer comme code de parrainage d'Alex (@Alex17310) : 10 % du premier paiement de chaque filleul, "
+    + '20 % à partir de la 11e vente du mois (le compte repart à zéro chaque mois), chaque filleul noté à son premier paiement.')
 })
 
 // ---------------------------------------------------------------------------
@@ -467,7 +486,7 @@ await bloc('resume du matin et repartition : une ligne par filleul, ce qui reste
   const cles = RS.RUBRIQUES_RESUME.map(r => r.cle)
   assert.equal(cles.indexOf('nouveaux') + 1, cles.indexOf('parrainages'), 'juste apres les arrivees')
   const d = P.detailResumeParrainage({ code: 'BARBU17', parrain: 'Alex', pseudo: 'Alex17310', montant: 9900, devise: 'eur', commission: 1980, tauxPct: 20, rang: 1, mois: '2026-11', notification: 'parrain' })
-  assert.equal(d, "filleul d'Alex (@Alex17310) avec le code BARBU17 : premier paiement 99 €, commission 19,80 € (20 %, 1er filleul) à verser fin novembre, Alex prévenu en privé par le bot")
+  assert.equal(d, "filleul d'Alex (@Alex17310) avec le code BARBU17 : premier paiement 99 €, commission 19,80 € (20 %, 1re vente du mois) à verser fin novembre, Alex prévenu en privé par le bot")
   assert.match(P.detailResumeParrainage({ code: 'SAUCISSON', parrain: 'Fab', pseudo: null, montant: 9900, devise: 'eur', commission: 1980, tauxPct: 20, rang: 2, mois: '2026-11', notification: 'equipe' }),
     /Fab à prévenir à la main \(phrase envoyée dans Agent AOK\)$/)
   const texte = RS.composerResume(
@@ -528,7 +547,7 @@ await bloc('cablage : Agent AOK (outil, prompt, controle, bouton, filet sansNoms
 await bloc('cablage : webhook signe, filet du passage, resume, Tab, repartition', () => {
   const route = lire('src/app/api/liveclub/stripe/route.ts')
   assert.match(route, /verifierSignature\(corps/)
-  assert.match(route, /lireFactureFilleul\(evenement\)/)
+  assert.match(route, /lireFactureFilleul\(evenement, \{ mensualites: true \}\)/)
   assert.match(route, /parrainageApresPaiement\(evenement\)/)
   const passage = lire('src/lib/liveclub/passage.ts')
   assert.match(passage, /await etape\('parrainages', async \(\) => \{\n\s+const b = await filetParrainages\(maintenant\)/)
@@ -545,12 +564,16 @@ await bloc('cablage : webhook signe, filet du passage, resume, Tab, repartition'
   for (const m of serveur.matchAll(/console\.(log|info|warn|error)\(([^\n]+)\)/g)) {
     assert.ok(!/texte|email|prenom|parrain\b|pseudo/.test(m[2].replace(/\[liveclub\/parrainage\][^`]*/, '')), `log suspect : ${m[2]}`)
   }
-  assert.match(serveur, /on conflict \(abonnement_id\) do nothing/)
+  // (01/12) Un premier paiement par abonnement, une mensualite par facture (index uniques partiels).
+  assert.match(serveur, /on conflict \(abonnement_id\) where paiement = 'premier' do nothing/)
+  assert.match(serveur, /on conflict \(facture_id\) where paiement = 'mensuel' do nothing/)
+  // (01/12) Le rang se compte dans le mois du paiement.
+  assert.match(serveur, /where fi\.statut <> 'annulee' and fi\.mois = \$\{mois\}/)
   assert.match(serveur, /pg_advisory_xact_lock\(hashtextextended\('liveclub:parrainage', 0\)\)/)
 })
 
 await bloc('migration : tables, droits, trois codes, MELMOM2 refuse, aucun point-virgule hors fin d ordre', () => {
-  const m = lire('../../sites/Aoknowledgecom/supabase/migrations/20261105120000_cockpit_liveclub_parrainage.sql')
+  const m = lireMigration('20261105120000_cockpit_liveclub_parrainage.sql')
   assert.match(m, /create table if not exists public\.cockpit_liveclub_parrains/)
   assert.match(m, /create table if not exists public\.cockpit_liveclub_filleuls/)
   assert.match(m, /create unique index if not exists cockpit_liveclub_filleuls_abonnement_idx\s+on public\.cockpit_liveclub_filleuls \(abonnement_id\)/)
@@ -650,7 +673,8 @@ await bloc('rattrapage : les factures depuis le 22/10, les plus anciennes d abor
   assert.equal(b.notees, 2)
   assert.equal(b.prevenus, 2)
   assert.equal(etat.lignes.get('sub_EssaiAncien01').rang, 1)
-  assert.equal(etat.lignes.get('sub_EssaiRecent01').rang, 2)
+  // (01/12) Novembre : le compte repart a zero, 1re vente du mois.
+  assert.equal(etat.lignes.get('sub_EssaiRecent01').rang, 1)
   assert.equal(etat.lignes.get('sub_EssaiAncien01').entree.mois, '2026-10')
   // (05/11) UN message pour les deux filleuls du meme parrain.
   assert.equal(etat.messages.length, 1)
@@ -768,7 +792,10 @@ await bloc('cartes de fin de mois : proposees par le passage, jamais ecrites san
   // Revenus : l'avertissement lit l'etat de la declaration (il disparait une fois a jour).
   assert.match(lire('src/lib/repartition/serveur.ts'), /await phraseParrainagesDuMois\(mois, moisCourant\)/)
   // L'ecran du cockpit : les lives reperes a cote de « Aucun live déclaré ».
-  const cockpit = lire('../cockpit/src/views/revenus/DetailMois.tsx')
+  let cockpit
+  try { cockpit = lire('../cockpit/src/views/revenus/DetailMois.tsx') } catch {
+    cockpit = readFileSync(`${process.env.HOME}/Projects/Aoknowledge/apps/cockpit/src/views/revenus/DetailMois.tsx`, 'utf8')
+  }
   // (05/11) select('*') : la colonne annonces (migration 20261105240000) donne la liste des lives, une ligne chacun.
   assert.match(cockpit, /supabase\.from\('cockpit_lives_detectes'\)\.select\('\*'\)\.eq\('mois', d\.mois\)/)
   assert.match(cockpit, /Lives repérés dans Annonce/)
@@ -776,7 +803,7 @@ await bloc('cartes de fin de mois : proposees par le passage, jamais ecrites san
 })
 
 await bloc('migration de la declaration : colonnes, index d une declaration vivante, memoire, points-virgules', () => {
-  const m = lire('../../sites/Aoknowledgecom/supabase/migrations/20261105190000_cockpit_parrainage_declaration.sql')
+  const m = lireMigration('20261105190000_cockpit_parrainage_declaration.sql')
   assert.match(m, /add column if not exists depense_id uuid references public\.cockpit_depenses \(depense_id\)/)
   assert.match(m, /check \(statut in \('a_verser', 'declaree', 'versee', 'annulee'\)\)/)
   assert.match(m, /add column if not exists parrainage_mois text/)
@@ -821,7 +848,7 @@ await bloc('rattrapage groupe : 4 filleuls d Alex, UN message (le cas du 05/11),
   assert.equal(etat.messages[0].tg, 2110821350)
   assert.equal(etat.messages[0].texte, MESSAGE_GROUPE)
   texteMembre(etat.messages[0].texte, 'message groupe')
-  assert.deepEqual([...etat.lignes.values()].map(l => `${l.entree.prenom}:${l.rang}`), ['Tom:1', 'Sébastien:2', 'Flavien:3', 'Raiarii:4'])
+  assert.deepEqual([...etat.lignes.values()].map(l => `${l.entree.prenom}:${l.rang}`), ['Tom:1', 'Sébastien:2', 'Flavien:1', 'Raiarii:2'])
   for (const l of etat.lignes.values()) assert.equal(l.notification, 'parrain')
   // Relance du rattrapage : rien de plus (idempotence par filleul).
   const b2 = await P.traiterFactures(quatre, outils)
@@ -853,7 +880,7 @@ await bloc('rattrapage groupe : deux parrains = deux messages ; tout dans le moi
     facture({ sub: 'sub_EssaiOnzieme01', nom: 'Lou P', discounts: [remise('BARBU17')], payeSec: paye('2026-11-03') }),
   ], palier.outils)
   const t = palier.etat.messages[0].texte
-  assert.match(t, /Tes commissions : 49,50 € à la fin de ce mois-ci \(20 % et 30 % de leur premier paiement\)\. Avec Lou, ton 11e filleul, ta commission passe à 30 %\. Merci à toi !$/)
+  assert.match(t, /Tes commissions : 49,50 € à la fin de ce mois-ci \(20 % et 30 % de leur premier paiement\)\. Avec Lou, ta 11e vente du mois de novembre, ta commission passe à 30 % jusqu'à la fin de ce mois-là\. Merci à toi !$/)
   texteMembre(t, 'message groupe au palier')
 })
 
@@ -866,8 +893,8 @@ await bloc('rattrapage groupe : parrain injoignable, UNE alerte qui les nomme to
   assert.equal(etat.alertes.length, 1, 'une seule alerte')
   const a = etat.alertes[0]
   assert.match(a, /^4 nouveaux filleuls du Live Club avec le code SAUCISSON de Fab \(@Nyfab34\) :\n/)
-  assert.match(a, /- Tom \(thomas\.essai@exemple\.fr\), payé le 23 octobre : 99 €, commission 19,80 € \(20 %, 1er filleul\)\n/)
-  assert.match(a, /- Flavien \(thomas\.essai@exemple\.fr\), payé le 1er novembre : 99 €, commission 19,80 € \(20 %, 3e filleul\)\n/)
+  assert.match(a, /- Tom \(thomas\.essai@exemple\.fr\), payé le 23 octobre : 99 €, commission 19,80 € \(20 %, 1re vente du mois\)\n/)
+  assert.match(a, /- Flavien \(thomas\.essai@exemple\.fr\), payé le 1er novembre : 99 €, commission 19,80 € \(20 %, 1re vente du mois\)\n/)
   assert.match(a, /Commissions : 39,60 € comptés avec celles d'octobre et 39,60 € à verser fin novembre\./)
   assert.match(a, /son compte Telegram n'est pas connu \(@Nyfab34 introuvable dans le groupe\)/)
   assert.ok(a.includes(`Phrase à lui transmettre (un seul message pour tous) :\n« ${MESSAGE_GROUPE.replace('BARBU17', 'SAUCISSON')} »`))
@@ -916,6 +943,104 @@ await bloc('dates : « le 1er novembre », jamais « le 1 novembre », partout d
     const src = lire(f)
     assert.ok(!/Number\(j(our)?\.slice\(8, 10\)\)\)?\s*\}?`|map\(j => Number\(j\.slice\(8, 10\)\)\)/.test(src), `${f} : numero de jour sans « 1er »`)
   }
+})
+
+// ---------------------------------------------------------------------------
+// (01/12) Les taux corriges par Brice : 10 %, 20 % a partir de la 11e vente DU
+// MOIS (le compte repart a zero chaque mois civil), et YES10 recurrent a 20 %.
+// ---------------------------------------------------------------------------
+
+const BARBU_0112 = { ...CODES[0], tauxPct: 10, tauxPalierPct: 20, palier: 10 }
+const YES10 = {
+  codeId: '44444444-4444-4444-8444-444444444444', code: 'YES10', parrain: 'Adrien', pseudo: null, telegramId: 987654321, email: null,
+  tauxPct: 20, tauxPalierPct: 20, palier: 10, depuis: '2026-11-26', actif: true, recurrent: true,
+}
+const sec = (iso) => Math.floor(Date.parse(iso) / 1000)
+const n2 = (i) => String(i).padStart(2, '0')
+
+await bloc('01/12 : 10 ventes dans un mois a 10 %, la 11e a 20 %, le mois suivant repart a 10 %', async () => {
+  assert.equal(P.TAUX_PARRAINAGE_PCT, 10)
+  assert.equal(P.TAUX_PALIER_PCT, 20)
+  assert.equal(P.PALIER_FILLEULS, 10)
+  assert.deepEqual(P.calculerCommission(9, BARBU_0112, 9900), { rang: 10, tauxPct: 10, commission: 990 })
+  assert.deepEqual(P.calculerCommission(10, BARBU_0112, 9900), { rang: 11, tauxPct: 20, commission: 1980 })
+  assert.deepEqual(P.calculerCommission(4, BARBU_0112, 8910), { rang: 5, tauxPct: 10, commission: 891 })
+  const { etat, outils } = monde({ codes: [BARBU_0112], maintenant: '2026-11-30T10:00:00.000Z' })
+  const novembre = Array.from({ length: 11 }, (_, i) => facture({
+    id: `in_EssaiNov0000${n2(i + 1)}`, sub: `sub_EssaiNov0000${n2(i + 1)}`, client: `cus_EssaiNov0000${n2(i + 1)}`,
+    nom: 'Lou B', discounts: [remise('BARBU17')], payeSec: sec(`2026-11-10T10:${n2(i)}:00Z`),
+  }))
+  const b = await P.traiterFactures(novembre, outils)
+  assert.equal(b.notees, 11)
+  const lignes = novembre.map(f => etat.lignes.get(f.parent.subscription_details.subscription))
+  assert.deepEqual(lignes.map(l => l.rang), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+  assert.deepEqual(lignes.map(l => l.tauxPct), [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 20])
+  assert.equal(lignes.reduce((s, l) => s + l.commission, 0), 10 * 990 + 1980)
+  // Un seul message (groupe), qui annonce le palier du mois.
+  assert.equal(etat.messages.length, 1)
+  assert.match(etat.messages[0].texte, /\(10 % et 20 % de leur premier paiement\)/)
+  assert.match(etat.messages[0].texte, /ta 11e vente du mois de novembre, ta commission passe à 20 % jusqu'à la fin de ce mois-là\./)
+  texteMembre(etat.messages[0].texte, 'message groupe du palier mensuel')
+  // Decembre : le compte repart a zero, 1re vente du mois a 10 %.
+  const dec = await P.traiterFactureFilleul(facture({ id: 'in_EssaiDec00001', sub: 'sub_EssaiDec00001', client: 'cus_EssaiDec00001', discounts: [remise('BARBU17')], payeSec: sec('2026-12-01T10:00:00Z') }), 'passage', outils, { differer: true })
+  assert.equal(dec.etat, 'note')
+  assert.equal(dec.rang, 1)
+  assert.equal(dec.tauxPct, 10)
+  assert.equal(dec.commission, 990)
+  // Le 11e du mois seul : le message le dit.
+  const t = P.texteParrain({ prenom: 'Lou', code: 'BARBU17', commission: 1980, devise: 'eur', tauxPct: 20, rang: 11, palier: 10, payeLe: '2026-11-30T10:00:00.000Z', maintenant: '2026-11-30T10:00:05.000Z' })
+  assert.equal(t, "Bonne nouvelle : Lou vient de rejoindre le Live Club grâce à ton code BARBU17. Ta commission de 19,80 € (20 % de son premier paiement) sera comptée à la fin du mois. C'est ta 11e vente du mois : à partir d'elle et jusqu'à la fin du mois, ta commission passe à 20 %. Merci à toi !")
+  texteMembre(t, 'message de la 11e vente')
+  assert.equal(P.venteDuMois(1), '1re vente du mois')
+})
+
+await bloc('01/12 : YES10 recurrent, 20 % du premier paiement puis de chaque mensualite, sans palier ni message', async () => {
+  assert.equal(P.lireFactureFilleul(facture({ autre: { billing_reason: 'subscription_cycle' } })), null)
+  const cycle = (o) => facture({ ...o, discounts: [], autre: { billing_reason: 'subscription_cycle', total_discount_amounts: [] } })
+  assert.equal(P.lireFactureFilleul(cycle({}), { mensualites: true }).premiere, false)
+  const { etat, outils } = monde({ codes: [BARBU_0112, YES10], maintenant: '2026-12-27T10:00:00.000Z' })
+  // Un paiement d'avant le code (19/08) : rien.
+  const vieux = await P.traiterFactureFilleul(facture({ id: 'in_EssaiVieux0001', sub: 'sub_EssaiVieux0001', discounts: [remise('YES10')], payeSec: sec('2026-08-19T15:27:00Z') }), 'passage', outils)
+  assert.deepEqual(vieux, { etat: 'ignore', raison: 'avant_le_code' })
+  // Le premier paiement : 20 %, le parrain prevenu.
+  const premier = await P.traiterFactureFilleul(facture({ id: 'in_EssaiAdrien001', sub: 'sub_EssaiAdrien001', client: 'cus_EssaiAdrien001', nom: 'Georges P', discounts: [remise('yes10')], montant: 9900, payeSec: sec('2026-11-27T10:00:00Z') }), 'webhook', outils)
+  assert.equal(premier.etat, 'note')
+  assert.equal(premier.tauxPct, 20)
+  assert.equal(premier.commission, 1980)
+  assert.equal(etat.messages.length, 1)
+  assert.match(etat.messages[0].texte, /20 % de chacun de ses paiements mensuels/)
+  assert.ok(!/vente du mois/.test(etat.messages[0].texte))
+  texteMembre(etat.messages[0].texte, 'message YES10')
+  // La mensualite suivante (sans remise) : une ligne de plus, 20 %, aucun message.
+  const m1 = cycle({ id: 'in_EssaiCycle0001', sub: 'sub_EssaiAdrien001', client: 'cus_EssaiAdrien001', montant: 9900, payeSec: sec('2026-12-27T10:00:00Z') })
+  const r1 = await P.traiterFactureFilleul(m1, 'passage', outils)
+  assert.equal(r1.etat, 'note')
+  assert.equal(r1.notification, 'sans')
+  assert.equal(r1.tauxPct, 20)
+  assert.equal(r1.commission, 1980)
+  assert.equal(etat.lignes.get('mensuel:in_EssaiCycle0001').entree.paiement, 'mensuel')
+  assert.equal(etat.lignes.get('mensuel:in_EssaiCycle0001').entree.mois, '2026-12')
+  assert.equal(etat.messages.length, 1)
+  // Rejeu de la meme mensualite : rien de plus.
+  assert.deepEqual(await P.traiterFactureFilleul(m1, 'webhook', outils), { etat: 'deja' })
+  // Plus de dix mensualites dans un mois : toujours 20 % (aucun palier).
+  assert.equal(P.calculerCommission(15, YES10, 9900).tauxPct, 20)
+  // La mensualite d'un filleul d'un code NON recurrent : rien (seul le premier paiement compte).
+  await P.traiterFactureFilleul(facture({ id: 'in_EssaiBarbu0001', sub: 'sub_EssaiBarbu0001', discounts: [remise('BARBU17')], payeSec: sec('2026-11-28T10:00:00Z') }), 'passage', outils)
+  const autre = await P.traiterFactureFilleul(cycle({ id: 'in_EssaiCycle0002', sub: 'sub_EssaiBarbu0001', payeSec: sec('2026-12-28T10:00:00Z') }), 'passage', outils)
+  assert.deepEqual(autre, { etat: 'ignore', raison: 'pas_un_premier_paiement' })
+  // Sans code recurrent actif : aucune lecture de l'abonnement.
+  const sans = monde({ codes: [BARBU_0112] })
+  sans.outils.codeRecurrentDeLAbonnement = async () => { throw new Error('ne doit pas etre lu') }
+  assert.deepEqual(await P.traiterFactureFilleul(cycle({ id: 'in_EssaiCycle0003' }), 'passage', sans.outils), { etat: 'ignore', raison: 'pas_un_premier_paiement' })
+  // La migration du 01/12 : taux, YES10, index partiels, recalcul, depense d'octobre.
+  const mig = lireMigration('20261201120000_cockpit_parrainage_taux_mensuel_yes10.sql')
+  assert.match(mig, /taux_pct = 10, taux_palier_pct = 20/)
+  assert.match(mig, /'YES10', 'Adrien'/)
+  assert.match(mig, /where paiement = 'premier'/)
+  assert.match(mig, /where paiement = 'mensuel'/)
+  assert.match(mig, /partition by [^\n]*\n?\s*fi\.mois|partition by .*fi\.mois/)
+  texteClavier(mig, 'migration du 01/12')
 })
 
 console.log(`\n${n} blocs ok`)
