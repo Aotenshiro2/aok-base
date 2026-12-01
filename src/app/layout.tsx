@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Serif, Space_Grotesk, Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/contexts/ThemeContext";
-import LaboSurfaces from "@/components/LaboSurfaces"; // À SUPPRIMER avec le labo surfaces
+// Surfaces des écrans posés sur le canvas : piste 3 du labo, choisie par Brice le 01/12/2026.
+import "./surfaces.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -62,8 +63,6 @@ export default function RootLayout({
       <body className="antialiased">
         <ThemeProvider>
           {children}
-          {/* Labo surfaces sur TOUS les écrans, carte d'accueil comprise (30/11). À SUPPRIMER une fois la piste choisie. */}
-          <LaboSurfaces />
         </ThemeProvider>
       </body>
     </html>

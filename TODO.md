@@ -26,7 +26,7 @@ Page : https://claude.ai/artifact/6gFnZujBMJVqAyJfCZLdez (collection « retours 
 - [ ] Fiche pattern : pouvoir y mettre des captures d'écran (le déclencheur montré, pas seulement écrit).
 - [ ] Relecture : vérifier que les traits de prix et ajouts récents s'y affichent (106 notes à organiser chez lui).
 - [ ] Cours : le dist du Carnet 1.12 n'était pas à jour, non testé (transmis à carnet-roadmap).
-- [ ] Design (en cours) : cartes sans contraste avec le fond ; labo surfaces en ligne (?labo=surfaces, pistes 0 à 3), à supprimer après son choix.
+- [x] Design (01/12) : cartes sans contraste avec le fond. Brice a choisi la piste 3 du labo surfaces (feuille teintée posée sur le canvas, cartes blanches en relief, liseré de couleur par type de concept) : src/app/surfaces.css, sur les écrans posés (.ecran-pose), pas sur la carte d'accueil. Labo supprimé (LaboSurfaces.tsx, labo-surfaces.css).
 
 ## ✅ Brique IA de la capture — EN PRODUCTION (31/08/2026)
 

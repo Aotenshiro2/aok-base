@@ -1,0 +1,92 @@
+/* SURFACES (piste 3 du labo, choisie par Brice le 01/12/2026) : feuille teintée
+   posée sur le canvas, cartes blanches en relief, liseré de couleur par type de
+   concept. Ne touche que les écrans posés sur le canvas (.ecran-pose), jamais
+   la carte d'accueil. Toutes les cartes de ces écrans passent par --node-bg /
+   --node-border : les surcharger ici suffit à les changer partout. */
+
+/* La feuille */
+.ecran-pose {
+  inset: 58px max(16px, calc((100% - 1120px) / 2)) 16px !important;
+  padding-top: 0 !important;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #f7f8fa;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 18px 50px -12px rgba(15, 23, 42, 0.18);
+  animation: surfaces-pose 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --node-bg: #ffffff;
+  --node-border: rgba(15, 23, 42, 0.08);
+}
+
+/* Relief des cartes (tout bloc au fond des nœuds, sauf les pastilles) */
+.ecran-pose [style*="var(--node-bg)"]:not(.rounded-full) {
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 8px 24px -10px rgba(15, 23, 42, 0.14) !important;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms;
+}
+.ecran-pose a[style*="var(--node-bg)"]:not(.rounded-full):hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.06),
+    0 16px 36px -12px rgba(15, 23, 42, 0.22) !important;
+}
+/* Pastilles : un bord net suffit */
+.ecran-pose .rounded-full[style*="var(--node-bg)"] {
+  box-shadow: 0 1px 1px rgba(15, 23, 42, 0.04);
+}
+
+/* Couleur par type de concept : un liseré à gauche */
+.ecran-pose [data-cat] { position: relative; overflow: hidden; }
+.ecran-pose [data-cat]::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--cat, #94a3b8);
+}
+[data-cat="concept"] { --cat: #6366f1; }
+[data-cat="source"] { --cat: #0ea5e9; }
+[data-cat="instrument"] { --cat: #14b8a6; }
+[data-cat="moment"] { --cat: #f59e0b; }
+[data-cat="execution"] { --cat: #22c55e; }
+[data-cat="mental"] { --cat: #f43f5e; }
+[data-cat="activite"] { --cat: #a855f7; }
+[data-cat="a-trier"] { --cat: #94a3b8; }
+
+/* Thème sombre */
+html.dark .ecran-pose {
+  background: #232428;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 24px 60px -16px rgba(0, 0, 0, 0.7);
+  --node-bg: #2f3036;
+  --node-border: rgba(255, 255, 255, 0.09);
+}
+html.dark .ecran-pose [style*="var(--node-bg)"]:not(.rounded-full) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 28px -12px rgba(0, 0, 0, 0.6) !important;
+}
+html.dark .ecran-pose a[style*="var(--node-bg)"]:not(.rounded-full):hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 18px 40px -14px rgba(0, 0, 0, 0.75) !important;
+}
+
+/* Téléphone : la feuille garde 8 px de canvas autour */
+@media (max-width: 640px) {
+  .ecran-pose {
+    inset: 56px 8px 8px !important;
+    border-radius: 16px;
+  }
+}
+
+@keyframes surfaces-pose {
+  from { opacity: 0; transform: translateY(12px) scale(0.995); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ecran-pose { animation: none; }
+  .ecran-pose a { transition: none; }
+}
