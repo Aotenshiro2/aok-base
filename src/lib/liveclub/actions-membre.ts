@@ -26,7 +26,7 @@
 // reconnait avant tout parcours « non rattache », et la situation, les
 // montants et les gestes lui repondent (rien a payer, rien a mettre en pause).
 
-import { journaliserGesteLiveClub, type GesteJournal } from '@/lib/stripe-actions'
+import { ErreurStripe, journaliserGesteLiveClub, type GesteJournal } from '@/lib/stripe-actions'
 import { prisma } from '@/lib/db'
 import { SUPPORT, URLS_ABONNEMENT, URL_PORTAIL_CARTE, texteAbonnement } from './config'
 import { droitLiveClub, type Droit } from './droits'
@@ -34,7 +34,7 @@ import { rattachementActif, type Rattachement } from './rattacher'
 import {
   abonnementsLiveClubDuClient, clientsStripeParEmail, lireAbonnement,
   pauser, programmerArret, annulerArret, apercuProchaineFacture, facturesOuvertesAbonnement,
-  programmerChangementFormule, annulerChangementFormule,
+  programmerChangementFormule, annulerChangementFormule, reprendreApresPause, RepriseImpossible,
   type AbonnementResume,
 } from './stripe'
 // (27/11) Le changement de formule (forfait de 3 mois vers mensuel ; le sens montant est coupe).
@@ -45,7 +45,7 @@ import {
 } from './changement-formule-pur'
 import {
   abonnementOuvreLeGroupe, accesSansAbonnement, calculerReprisePause, enRetardDePaiement, etatImpaye, faitsImpaye, faitsMontants,
-  formaterDateFr, messageErreur, nbMoisPauseValide, parcoursSansRattachement, peutAvoirUnImpaye, phraseImpaye, statutDonneDroit,
+  formaterDateFr, messageErreur, montantsDeLaPeriode, nbMoisPauseValide, parcoursSansRattachement, peutAvoirUnImpaye, phraseImpaye, statutDonneDroit,
   statutTermine, PHRASE_AUTRE_ADRESSE, ligneAdresses, normaliserEmail, SENS_CHANGEMENT,
   type AccesSansAbonnement, type EntreeImpaye, type EntreeMontants, type FaitsMontants,
 } from './pur'
@@ -57,6 +57,10 @@ import { BOUTON_BESOIN } from './besoin-etape-pur'
 // (01/11) La pause de l'abonnement + acces par depot broker.
 import { pauseDepotPourAgentMembre } from './pause-depot'
 import { ligneSituationPauseDepot } from './pause-depot-pur'
+// (01/12) La reprise d'une pause par le membre lui-meme.
+import {
+  BOUTON_REPRENDRE, RAISON_PAS_DE_PAUSE, decisionReprise, estRefusDePaiement, repriseVisible, texteRepriseCarteRefusee, texteRepriseFaite,
+} from './reprise-pause-pur'
 
 /** Signature des gestes faits par un membre depuis le bot. */
 export const ACTEUR_BOT_MEMBRE = 'bot:membre'
@@ -182,6 +186,21 @@ function statutDesFaits(a: AbonnementResume): string {
   if (e === 'fenetre_depassee') return 'paiement_non_regle_depuis_plus_de_30_jours'
   if (statutDonneDroit(a.statut)) return a.statut
   return a.statut === 'unpaid' ? 'paiement_en_retard' : 'resilie_mais_paye'
+}
+
+/**
+ * (01/12) Le menu du membre porte-t-il « Reprendre » ? Vrai seulement pendant
+ * une pause posee sur son seul abonnement vivant (repriseVisible). Lecture
+ * Stripe ratee ou compte non rattache : false, le menu d'avant. Ne jette pas.
+ */
+export async function repriseVisibleDuMembre(r: Rattachement | null | 'illisible'): Promise<boolean> {
+  if (!r || r === 'illisible') return false
+  try {
+    return repriseVisible(await abonnementsDuPayeur(r))
+  } catch (err) {
+    console.warn(`[liveclub/bot] abonnement illisible pour le menu : ${messageErreur(err)}`)
+    return false
+  }
 }
 
 export type Situation =
@@ -448,6 +467,32 @@ export async function preparerAction(
   const base = { abonnementId: a.id, clientStripe: a.clientStripe }
   const maintenant = Date.now()
 
+  // (01/12) La reprise d'une pause par le membre (reprise-pause-pur.ts) : la
+  // carte annonce la date et le montant du prochain prelevement, lus sur SON
+  // abonnement (apercu de la prochaine facture, sinon le prix des items sans
+  // remise). Les factures ouvertes sont lues ici : un impaye = l'equipe.
+  if (type === 'reprise') {
+    if (!a.pauseActive) return { ok: false, raison: RAISON_PAS_DE_PAUSE }
+    let facturesOuvertes: number
+    try {
+      facturesOuvertes = (await facturesOuvertesAbonnement(a.id)).length
+    } catch {
+      return { ok: false, raison: PANNE, panne: true }
+    }
+    let apercu: Record<string, unknown> | null = null
+    try {
+      apercu = await apercuProchaineFacture(a.id)
+    } catch (err) {
+      console.warn(`[liveclub/bot] apercu de facture illisible (reprise) pour u${telegramId} : ${messageErreur(err)}`)
+    }
+    const d = decisionReprise(a, { facturesOuvertes, montant: montantsDeLaPeriode(a, apercu).prelevement, maintenantMs: maintenant })
+    if (!d.ok) {
+      if (d.panne) return { ok: false, raison: PANNE, panne: true }
+      return d.equipe ? { ok: false, equipe: true, raison: d.raison } : { ok: false, raison: d.raison }
+    }
+    return { ok: true, action: { ...base, type: 'reprise' }, resume: d.resume }
+  }
+
   // (27/11) Le changement de formule (changement-formule-pur.ts) : la regle
   // pure decide, le bouton dit la date d'effet (et le prix pour le mensuel).
   if (type === 'changement_formule') {
@@ -530,6 +575,8 @@ const GESTE_PAR_ACTION: Record<ActionMembre['type'], GesteJournal> = {
   // (27/11) Les deux sens du changement de formule et son annulation : un seul geste, details.etape.
   changement_formule: 'changement_formule',
   annuler_changement: 'changement_formule',
+  // (01/12) La reprise d'une pause par le membre : geste 'reprise', regle 'demande_membre'.
+  reprise: 'reprise',
 }
 
 /**
@@ -539,13 +586,14 @@ const GESTE_PAR_ACTION: Record<ActionMembre['type'], GesteJournal> = {
  * Journalise le geste (pause, arret, arret_annule) et renvoie la phrase pour
  * le membre, et (15/10) `equipe` : joindre le bouton « Contacter l'equipe »
  * (un echec que l'equipe peut regler, plus de renvoi vers support@). Ne
- * jette pas.
+ * jette pas. (01/12) `retourAuGroupe` : une reprise faite, le bot lui redonne
+ * son lien du groupe (proposerRetourAuGroupe, bot-membre.ts).
  */
 export async function executerActionMembre(
   telegramId: number,
   action: ActionMembre,
   updateId: number | null,
-): Promise<{ texte: string; equipe: boolean }> {
+): Promise<{ texte: string; equipe: boolean; retourAuGroupe?: true }> {
   const geste = GESTE_PAR_ACTION[action.type]
   const contexte = {
     telegramId, acteur: ACTEUR_BOT_MEMBRE, abonnementId: action.abonnementId, updateId,
@@ -636,6 +684,22 @@ export async function executerActionMembre(
       )
       return { texte: texteAnnulationFaite(issue), equipe: false }
     }
+    // (01/12) La reprise : la regle est rejouee sur l'abonnement relu (stripe.ts, reprendreApresPause).
+    if (action.type === 'reprise') {
+      const issue = await reprendreApresPause(action.abonnementId)
+      await journaliserGesteLiveClub(
+        {
+          geste, resultat: 'fait', regle: 'demande_membre',
+          details: {
+            etape: issue.mode,
+            ...(issue.paye ? { montant_centimes: issue.paye.centimes, devise: issue.paye.devise } : {}),
+            prochaine_echeance: issue.date?.slice(0, 10) ?? null,
+          },
+        },
+        { ...contexte, membreId },
+      )
+      return { texte: texteRepriseFaite(issue), equipe: false, retourAuGroupe: true }
+    }
     const apres = await annulerArret(action.abonnementId)
     await journaliserGesteLiveClub(
       { geste, resultat: 'fait', regle: 'demande_membre', details: { fin_periode: apres.finPeriode?.slice(0, 10) ?? null } },
@@ -646,6 +710,25 @@ export async function executerActionMembre(
       equipe: false,
     }
   } catch (err) {
+    // (01/12) Reprise : une carte refusee (402, card_error) laisse la pause en
+    // place (error_if_incomplete) ; une relecture qui ne colle plus = l'equipe.
+    if (action.type === 'reprise' && err instanceof ErreurStripe && estRefusDePaiement(err)) {
+      await journaliserGesteLiveClub(
+        { geste, resultat: 'refuse', regle: 'paiement_refuse', details: { etape: 'immediat', erreur: messageErreur(err) } },
+        { ...contexte, membreId },
+      )
+      return { texte: texteRepriseCarteRefusee(URL_PORTAIL_CARTE), equipe: true }
+    }
+    if (action.type === 'reprise' && err instanceof RepriseImpossible) {
+      await journaliserGesteLiveClub(
+        { geste, resultat: 'refuse', regle: 'reprise_impossible', details: { erreur: messageErreur(err) } },
+        { ...contexte, membreId },
+      )
+      return {
+        texte: `Je ne peux pas reprendre ta pause d'ici, et rien n'a changé sur ton abonnement. Appuie sur « Contacter l'équipe » : elle s'en occupe et te répond ici.`,
+        equipe: true,
+      }
+    }
     await journaliserGesteLiveClub(
       { geste, resultat: 'echec', regle: 'stripe', details: { etape: action.type, erreur: messageErreur(err) } },
       { ...contexte, membreId },
@@ -661,10 +744,17 @@ export async function executerActionMembre(
 // Les claviers du menu sans IA. callback_data courts (<= 64 octets).
 // ---------------------------------------------------------------------------
 
-export function clavierMenu(): Bouton[][] {
+/**
+ * (01/12) `reprise` : le membre est en pause (repriseVisibleDuMembre) et le
+ * menu porte « Reprendre », a la place de « Mettre en pause ». Sans lui, le
+ * menu d'avant, a l'identique.
+ */
+export function clavierMenu(o: { reprise?: boolean } = {}): Bouton[][] {
   return [
     [{ texte: 'Mon abonnement', data: 'm:abo' }],
-    [{ texte: 'Mettre en pause', data: 'm:pause' }, { texte: 'Arrêter', data: 'm:arret' }],
+    o.reprise
+      ? [{ texte: BOUTON_REPRENDRE.texte, data: BOUTON_REPRENDRE.data }, { texte: 'Arrêter', data: 'm:arret' }]
+      : [{ texte: 'Mettre en pause', data: 'm:pause' }, { texte: 'Arrêter', data: 'm:arret' }],
     [{ texte: 'Annuler un arrêt prévu', data: 'm:annuler' }],
     // (05/11) L'indicateur TradingView d'Alex (indicateur.ts) : le droit est relu au clic.
     [{ texte: BOUTON_INDICATEUR.texte, data: BOUTON_INDICATEUR.data }],

@@ -530,6 +530,8 @@ const FAUX_RESUME = {
   // (27/11) Le changement de formule : une confirmation simulee (la regle est testee dans verifier-changement-formule.mjs).
   proposer_changement_formule: () => `Tu confirmes le changement de formule ? [SIMULE]`,
   proposer_annuler_changement: () => `Tu confirmes l'annulation du changement de formule ? [SIMULE]`,
+  // (01/12) La reprise d'une pause : pas de pause sur le faux abonnement (regle testee dans verifier-reprise-pause.mjs).
+  proposer_reprise: () => null,
 }
 const TEXTE_SANS_REPONSE = "[repli : l'agent n'a pas abouti, menu a boutons]"
 
@@ -699,7 +701,7 @@ async function jouerLiveClub(question, fil = [], variante = 'normal') {
       }
       const avant = nettoyer(texteDe(r))
       // (29/11) Comme agent-membre.ts : sur un changement de formule, le texte du modele tombe.
-      const seul = b.name === 'proposer_changement_formule' || b.name === 'proposer_annuler_changement'
+      const seul = b.name === 'proposer_changement_formule' || b.name === 'proposer_annuler_changement' || b.name === 'proposer_reprise'
       return { texte: avant.texte && !seul ? `${avant.texte}\n\n${phrase}` : phrase, brut: bruts.join('\n'), retraits: avant.retraits, outils, donnees, action: b.name, stop: 'proposition' }
     }
     messages.push({ role: 'user', content: resultats })

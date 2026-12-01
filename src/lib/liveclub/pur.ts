@@ -1538,6 +1538,14 @@ export function phraseGeste(g: GesteLu): string | null {
       return `Changement de formule programmé : ${versMois ? 'passage au mois' : 'passage au forfait de 3 mois'}${effet ? ` le ${effet}` : ''}.`
     }
     case 'reprise':
+      // (01/12) La reprise demandee par le membre lui-meme (reprise-pause-pur.ts).
+      if (regle === 'demande_membre') {
+        if (!fait) return 'Reprise de la pause non faite.'
+        if (d.etape === 'pause_prevue') return `Pause annulée avant son début à sa demande${date('prochaine_echeance') ? `, prochain prélèvement le ${date('prochaine_echeance')}` : ''}.`
+        return `Pause reprise à sa demande, prélèvement immédiat${date('prochaine_echeance') ? `, prochain renouvellement le ${date('prochaine_echeance')}` : ''}.`
+      }
+      if (regle === 'paiement_refuse') return 'Reprise de la pause demandée : paiement refusé, la pause continue.'
+      if (regle === 'reprise_impossible') return "Reprise de la pause demandée : refusée à la relecture, à l'équipe de voir."
       if (!fait) return regle === 'pause_sans_reprise' ? 'Pause sans date de reprise : pas de retour automatique.' : 'Retour après la pause non fait.'
       if (regle === 'pause_deja_revenu') return 'Retour après la pause : déjà revenu dans le groupe.'
       return 'Retour après la pause : lien de retour envoyé.'
@@ -1862,6 +1870,8 @@ const LIBELLES_BOUTONS: Record<string, string> = {
   'm:arret': 'Arrêter',
   'm:arret_ok': "J'arrête quand même",
   'm:annuler': 'Annuler un arrêt prévu',
+  // (01/12) = BOUTON_REPRENDRE (reprise-pause-pur.ts ; verifier-reprise-pause.mjs compare).
+  'm:reprise': 'Reprendre',
   'm:equipe': "Contacter l'équipe",
   'v:email': "J'ai payé : vérifier mon email",
   // (31/10) = BOUTON_LOTS (lots-pur.ts ; ce module n'importe rien, verifier-suivi-lots.mjs).

@@ -23,6 +23,7 @@ import {
   metadonneesChangement, phaseCouranteConforme, refusPendantChangement,
 } from './changement-formule-pur'
 import { lireCodePromo, type CodeLu } from './code-promo-cite-pur'
+import { impayePendantPause, type IssueReprise } from './reprise-pause-pur'
 
 export type { AbonnementResume }
 
@@ -582,6 +583,74 @@ export async function effacerMetadonneesPause(abonnementId: string): Promise<boo
   if (!(await resumeOuErreur(sub)).metaPauseRestante) return false
   await stripePost(cleEcriture(), `/v1/subscriptions/${abonnementId}`, effacementMetadonneesPause())
   return true
+}
+
+/**
+ * (01/12) Un refus de la reprise que l'equipe doit regler (relecture qui ne
+ * confirme plus la carte du membre) : rien n'a ete envoye a Stripe.
+ */
+export class RepriseImpossible extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'RepriseImpossible'
+  }
+}
+
+/**
+ * (01/12, Brice) La reprise d'une pause DEMANDEE PAR LE MEMBRE (bot, clic
+ * Confirmer). Relit l'abonnement EN DIRECT et rejoue la regle : la pause doit
+ * etre la, datee par nos metadonnees, sans arret, sans impaye. Puis UN appel
+ * POST /v1/subscriptions/{id} qui vide pause_collection et efface nos
+ * metadonnees de pause dans le meme appel (comme proposer_reprise_abonnement
+ * de l'equipe) :
+ * - pause commencee : billing_cycle_anchor=now, proration_behavior=none et
+ *   payment_behavior=error_if_incomplete. Stripe facture la periode entiere
+ *   tout de suite et la preleve ; si le paiement echoue (carte refusee, 3D
+ *   Secure demande), Stripe repond 402 et NE MODIFIE PAS l'abonnement : la
+ *   pause reste (ErreurStripe, l'appelant le dit au membre). Abonnement en
+ *   billing_mode flexible : refus (RepriseImpossible), car la doc Stripe dit
+ *   qu'un billing_cycle_anchor=now n'y cree pas de facture sans
+ *   proration_behavior=always_invoice, dont l'effet sur une periode annulee
+ *   par la pause n'est pas verifie ;
+ * - pause pas encore commencee : seulement pause_collection vide et les
+ *   metadonnees effacees ; le prelevement se fait a la fin de la periode payee.
+ * Jette sur une panne, un refus de Stripe ou une relecture qui ne colle plus.
+ */
+export async function reprendreApresPause(abonnementId: string): Promise<IssueReprise & { abonnement: AbonnementResume }> {
+  // (27/11) Un changement de formule prevu bloque ; un changement passe est relache d'abord (meme regle que la pause).
+  const sub = await libererChangementPasse(abonnementId, await abonnementVivant(abonnementId), 'pause')
+  const avant = await resumeOuErreur(sub)
+  if (!avant.pauseActive) throw new RepriseImpossible("Aucune pause n'est posee sur cet abonnement.")
+  if (avant.pauseADater) throw new RepriseImpossible('Pause posee hors du bot, sans fin payee datee : reprise par l equipe.')
+  if (avant.arretPrevu) throw new RepriseImpossible('Un arret est programme : reprise refusee.')
+  if (impayePendantPause(avant, (await facturesOuvertesAbonnement(abonnementId)).length)) {
+    throw new RepriseImpossible('Impaye pendant la pause : reprise par l equipe.')
+  }
+  const chemin = `/v1/subscriptions/${abonnementId}`
+  const base = { pause_collection: '', ...effacementMetadonneesPause(), 'expand[]': 'latest_invoice' }
+
+  if (!avant.pauseEffective) {
+    const apres = await resumeOuErreur(await stripePost(cleEcriture(), chemin, base))
+    if (apres.pauseActive) throw new Error('Stripe garde la pause sur cet abonnement.')
+    return { mode: 'pause_prevue', date: apres.finPeriode, paye: null, abonnement: apres }
+  }
+
+  const mode = (sub.billing_mode as { type?: unknown } | null | undefined)?.type
+  if (mode === 'flexible') throw new RepriseImpossible('Abonnement en billing_mode flexible : reprise immediate non verifiee, par l equipe.')
+  const brut = await stripePost(cleEcriture(), chemin, {
+    ...base,
+    billing_cycle_anchor: 'now',
+    proration_behavior: 'none',
+    payment_behavior: 'error_if_incomplete',
+  })
+  const apres = await resumeOuErreur(brut)
+  if (apres.pauseActive) throw new Error('Stripe garde la pause sur cet abonnement.')
+  const facture = brut.latest_invoice as { status?: unknown; amount_paid?: unknown; currency?: unknown } | null | undefined
+  const paye = facture && typeof facture === 'object' && facture.status === 'paid'
+    && typeof facture.amount_paid === 'number' && typeof facture.currency === 'string'
+    ? { centimes: facture.amount_paid, devise: facture.currency }
+    : null
+  return { mode: 'immediat', date: apres.finPeriode, paye, abonnement: apres }
 }
 
 export type SessionCheckoutResume = {

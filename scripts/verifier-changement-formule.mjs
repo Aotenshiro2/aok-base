@@ -269,7 +269,8 @@ await bloc('cablage : outils de l agent, consignes, ligne des remises ajustee, f
   assert.match(agent, /proposer_changement_formule: 'changement_formule'/)
   assert.match(agent, /proposer_annuler_changement: 'annuler_changement'/)
   const conv = lire('../src/lib/liveclub/conversations.ts')
-  assert.match(conv, /'changement_formule', 'annuler_changement'\]\.includes\(x\.type\)/)
+  // (01/12) La reprise d'une pause par le membre suit dans la meme liste (verifier-reprise-pause.mjs).
+  assert.match(conv, /'changement_formule', 'annuler_changement'(?:, 'reprise')?\]\.includes\(x\.type\)/)
   for (const x of [lire('../docs/connaissances/live-club.md'), lire('../src/lib/connaissances.generated.ts')]) {
     assert.ok(x.includes(C.LIEN_DIRECT_FORFAIT), 'meme lien direct que la fiche')
     assert.ok(x.includes('ne paie pas deux fois : son mensuel s\'arrête tout seul à la fin du mois déjà payé, et les jours restants s\'ajoutent à son forfait'))

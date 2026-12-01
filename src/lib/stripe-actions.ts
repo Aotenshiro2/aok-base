@@ -103,7 +103,24 @@ export async function stripeGet(cle: string, chemin: string): Promise<Record<str
   return json
 }
 
-/** POST Stripe en form-urlencoded (version epinglee). Jette si Stripe refuse. */
+/**
+ * (01/12) Le refus d'un POST Stripe, avec le statut HTTP et le type d'erreur
+ * (card_error, invalid_request_error...) en plus du message : la reprise d'une
+ * pause par le membre distingue une carte refusee (402) d'une panne. Reste
+ * une Error : les appelants existants n'y voient aucune difference.
+ */
+export class ErreurStripe extends Error {
+  statut: number
+  typeErreur: string | null
+  constructor(message: string, statut: number, typeErreur: string | null) {
+    super(message)
+    this.name = 'ErreurStripe'
+    this.statut = statut
+    this.typeErreur = typeErreur
+  }
+}
+
+/** POST Stripe en form-urlencoded (version epinglee). Jette (ErreurStripe) si Stripe refuse. */
 export async function stripePost(
   cle: string,
   chemin: string,
@@ -120,8 +137,12 @@ export async function stripePost(
   })
   const json = (await reponse.json()) as Record<string, unknown>
   if (!reponse.ok) {
-    const err = json?.error as { message?: string } | undefined
-    throw new Error(err?.message?.slice(0, 300) || `Stripe a répondu ${reponse.status}`)
+    const err = json?.error as { message?: string; type?: string } | undefined
+    throw new ErreurStripe(
+      err?.message?.slice(0, 300) || `Stripe a répondu ${reponse.status}`,
+      reponse.status,
+      typeof err?.type === 'string' ? err.type : null,
+    )
   }
   return json
 }

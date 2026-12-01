@@ -126,6 +126,8 @@ const TYPE_PAR_OUTIL: Record<string, ActionMembre['type']> = {
   // (27/11) Le changement de formule (changement-formule-pur.ts).
   proposer_changement_formule: 'changement_formule',
   proposer_annuler_changement: 'annuler_changement',
+  // (01/12) La reprise d'une pause par le membre (reprise-pause-pur.ts).
+  proposer_reprise: 'reprise',
 }
 
 export type ReponseAgentMembre = {
@@ -578,7 +580,8 @@ async function boucleAgentMembre(
       }
       // (29/11, eval CF11) Changement de formule : le serveur seul ecrit, le
       // texte du modele tombe (il demandait parfois « tu as un code promo ? »).
-      if (type === 'changement_formule' || type === 'annuler_changement') {
+      // (01/12) Reprise : la date et le montant sont ceux du serveur, le texte du modele tombe aussi.
+      if (type === 'changement_formule' || type === 'annuler_changement' || type === 'reprise') {
         return { texte: prep.resume, action: prep.action, ...drapeau() }
       }
       return { texte: avant ? `${avant}\n\n${prep.resume}` : prep.resume, action: prep.action, ...drapeau() }

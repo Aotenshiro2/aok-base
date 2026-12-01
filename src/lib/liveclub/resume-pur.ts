@@ -244,6 +244,13 @@ export function evenementDeGeste(
       return { rubrique: 'pauses', detail: `${qui}${reprise ? `, reprise le ${reprise}` : ''}` }
     }
     case 'reprise':
+      // (01/12) La reprise demandee par le membre depuis le bot (reprise-pause-pur.ts).
+      if (regle === 'demande_membre') {
+        const echeance = date(d, 'prochaine_echeance')
+        return d.etape === 'pause_prevue'
+          ? { rubrique: 'pauses', detail: `pause annulée avant son début à sa demande${echeance ? `, prochain prélèvement le ${echeance}` : ''}` }
+          : { rubrique: 'pauses', detail: `pause reprise à sa demande, prélevé aujourd'hui${echeance ? `, prochain renouvellement le ${echeance}` : ''}` }
+      }
       if (regle === 'pause_deja_revenu') return { rubrique: 'pauses', detail: 'fin de la pause : déjà revenu dans le groupe' }
       return { rubrique: 'pauses', detail: 'fin de la pause : lien de retour envoyé' }
     case 'arret': {

@@ -130,7 +130,7 @@ import {
   type ResultatTelegram,
 } from './telegram'
 import {
-  preparerAction, executerActionMembre, situationDuMembre, rattachementOuNull, profilSansRattachement,
+  preparerAction, executerActionMembre, situationDuMembre, rattachementOuNull, profilSansRattachement, repriseVisibleDuMembre,
   clavierMenu, clavierSansRattachement, clavierDureesPause, clavierConfirmation, clavierPauseAvantArret, clavierEquipe,
   clavierAccesOffert,
   TEXTE_EQUIPE_INDISPONIBLE, TEXTE_SECOURS_EQUIPE, TEXTE_NON_RATTACHE, TEXTE_PANNE,
@@ -435,7 +435,8 @@ async function envoyerMenu(
 ): Promise<void> {
   const r = dejaLu !== undefined ? dejaLu : await rattachementOuNull(telegramId)
   if (r && r !== 'illisible') {
-    await envoyer(chat, entete ?? 'Que veux-tu faire ?', clavierMenu(), r)
+    // (01/12) « Reprendre » seulement pendant une pause (repriseVisibleDuMembre, une lecture Stripe).
+    await envoyer(chat, entete ?? 'Que veux-tu faire ?', clavierMenu({ reprise: await repriseVisibleDuMembre(r) }), r)
     return
   }
   // (06/10) Sans rattachement lisible, le droit d'abord : un acces offert a
@@ -717,6 +718,8 @@ async function lienEnvoyeRecemment(telegramId: number): Promise<boolean> {
 type OptionsRetour = {
   /** D'ou vient la demande (details du journal). 'regle' : le bouton BOUTON_REGLE (22/10), voir revenirApresReglement. */
   declencheur: 'start' | 'menu' | 'jeton_invalide' | 'bouton' | 'verification' | 'texte' | 'regle'
+    // (01/12) Juste apres une reprise de pause faite par le membre : le lien, sans le delai des 10 minutes.
+    | 'reprise'
   /** Texte place avant l'explication (accueil, lien expire...). */
   entete?: string
   /** Boutons ajoutes sous le lien (le menu, sur /start et /menu). */
@@ -1916,7 +1919,7 @@ async function proposer(chat: number, telegramId: number, prep: Awaited<ReturnTy
  */
 async function boutonAccesOffert(chat: number, u: Utilisateur, updateId: number, data: string, p: ProfilAccesOffert): Promise<void> {
   const clavier = clavierAccesOffert({ lotsEnPause: p.droit.lots?.etat === 'en_retard' })
-  if (/^(?:m:pause|m:arret|m:arret_ok|m:annuler|p:[1-6])$/.test(data)) {
+  if (/^(?:m:pause|m:arret|m:arret_ok|m:annuler|m:reprise|p:[1-6])$/.test(data)) {
     await envoyer(chat, p.acces.rienAGerer, clavier)
     return
   }
@@ -2191,7 +2194,15 @@ export async function traiterBouton(bouton: BoutonTg, updateId: number): Promise
     // (13/10) Un tarif reserve pas encore paye : son abonnement, c'est SON lien.
     if (await proposerTarifReserve(chat, u, { emailVerifie: r.email })) return
     const s = await situationDuMembre(u.id)
-    await envoyer(chat, s.etat === 'ok' ? s.texte : s.etat === 'non_rattache' ? TEXTE_NON_RATTACHE : TEXTE_PANNE, clavierMenu())
+    await envoyer(chat, s.etat === 'ok' ? s.texte : s.etat === 'non_rattache' ? TEXTE_NON_RATTACHE : TEXTE_PANNE, clavierMenu({ reprise: await repriseVisibleDuMembre(r) }))
+    return
+  }
+  // (01/12) « Reprendre » (reprise-pause-pur.ts) : la carte avec la date et le
+  // montant du prochain prelevement, puis Confirmer. Pas de lien de retour
+  // avant : pendant la pause il n'a pas le droit, il le recoit apres le clic.
+  if (data === 'm:reprise') {
+    await repondreBouton(bouton.id)
+    await proposer(chat, u.id, await preparerAction(u.id, 'reprise'))
     return
   }
   if (data === 'm:pause') {
@@ -2262,6 +2273,8 @@ export async function traiterBouton(bouton: BoutonTg, updateId: number): Promise
     await repondreBouton(bouton.id, "Je m'en occupe.")
     const fin = await executerActionMembre(u.id, issue.action, updateId)
     await envoyer(chat, fin.texte, fin.equipe ? clavierEquipe() : undefined)
+    // (01/12) Reprise faite : le droit est revenu, son lien du groupe tout de suite (comme apres une reprise par l'equipe).
+    if (fin.retourAuGroupe) await proposerRetourAuGroupe(chat, u, updateId, { declencheur: 'reprise', reprendre: false })
     return
   }
 
