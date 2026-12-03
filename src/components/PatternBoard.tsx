@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Plus, Trash2, Shield, ChevronDown, Compass, AlertTriangle } from 'lucide-react'
+import { Plus, Trash2, Shield, ChevronDown, Compass, AlertTriangle, Image as ImageIcon, Loader2, X } from 'lucide-react'
+import { MAX_CAPTURES, MAX_OCTETS, TYPES_IMAGE } from '@/lib/pattern-captures-pur'
 
 export type PatternData = {
   id: string
@@ -17,6 +18,7 @@ export type PatternData = {
   perceptionShift: string | null
   mistake: string | null
   correction: string | null
+  captures?: string[]
 }
 
 type RungKey = 'trigger' | 'thoughts' | 'emotions' | 'behaviors' | 'actions' | 'decisionShift' | 'perceptionShift' | 'mistake'
@@ -42,7 +44,217 @@ function patch(id: string, field: string, value: string) {
   })
 }
 
-function PatternCard({ p, onDelete }: { p: PatternData; onDelete: () => void }) {
+export type CaptureDeNote = {
+  id: string
+  src: string
+  noteId: string
+  noteTitre: string | null
+  date: string
+}
+
+const TYPES_ACCEPTES = Object.keys(TYPES_IMAGE)
+
+function lireFichier(f: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(String(r.result))
+    r.onerror = () => reject(new Error('lecture'))
+    r.readAsDataURL(f)
+  })
+}
+
+async function messageErreur(res: Response): Promise<string> {
+  if (res.status === 401) return 'Ta session a expiré : reconnecte-toi puis réessaie.'
+  try {
+    const j = await res.json()
+    if (j && typeof j.error === 'string') return j.error
+  } catch { /* corps vide */ }
+  return `Ça n'a pas marché (erreur ${res.status}). Réessaie.`
+}
+
+// Captures d'une fiche (03/12/2026) : le déclencheur montré, pas seulement écrit.
+// Une écriture à la fois ; retirer une capture ne supprime aucun fichier.
+function CapturesFiche({ patternId, initial, capturesNotes }: { patternId: string; initial: string[]; capturesNotes: CaptureDeNote[] }) {
+  const [captures, setCaptures] = useState<string[]>(initial)
+  const [occupe, setOccupe] = useState<string | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const [choix, setChoix] = useState<null | 'menu' | 'notes' | 'nouvelle'>(null)
+  const [agrandie, setAgrandie] = useState<string | null>(null)
+  const zoneCollage = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (choix === 'nouvelle') zoneCollage.current?.focus()
+  }, [choix])
+
+  useEffect(() => {
+    if (!agrandie) return
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setAgrandie(null) }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [agrandie])
+
+  const plein = captures.length >= MAX_CAPTURES
+
+  const enregistrer = async (next: string[]): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/patterns', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: patternId, captures: next }),
+      })
+      if (!res.ok) { setErreur(await messageErreur(res)); return false }
+      setCaptures(next)
+      return true
+    } catch {
+      setErreur('Connexion impossible. Vérifie ta connexion et réessaie.')
+      return false
+    }
+  }
+
+  const ajouterDepuisNote = async (src: string) => {
+    if (occupe) return
+    if (captures.includes(src)) { setErreur('Cette capture est déjà sur la fiche.'); return }
+    if (plein) { setErreur(`${MAX_CAPTURES} captures au plus par fiche.`); return }
+    setOccupe('Ajout…'); setErreur(null)
+    try { if (await enregistrer([...captures, src])) setChoix(null) } finally { setOccupe(null) }
+  }
+
+  const ajouterFichier = async (f: Blob | null | undefined) => {
+    if (occupe || !f) return
+    if (!TYPES_ACCEPTES.includes(f.type)) { setErreur('Seules les images PNG, JPEG, WebP ou GIF sont acceptées.'); return }
+    if (f.size > MAX_OCTETS) { setErreur('Image trop lourde (8 Mo au plus).'); return }
+    if (plein) { setErreur(`${MAX_CAPTURES} captures au plus par fiche.`); return }
+    setOccupe('Envoi de l\'image…'); setErreur(null)
+    try {
+      let imageDataUrl: string
+      try { imageDataUrl = await lireFichier(f) } catch { setErreur('Impossible de lire cette image.'); return }
+      let res: Response
+      try {
+        res = await fetch('/api/patterns/capture', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageDataUrl }),
+        })
+      } catch { setErreur('Connexion impossible. Vérifie ta connexion et réessaie.'); return }
+      if (!res.ok) { setErreur(await messageErreur(res)); return }
+      const { url } = await res.json()
+      if (typeof url !== 'string') { setErreur('Réponse inattendue du serveur. Réessaie.'); return }
+      setOccupe('Ajout…')
+      if (await enregistrer([...captures, url])) setChoix(null)
+    } finally { setOccupe(null) }
+  }
+
+  const retirer = async (src: string) => {
+    if (occupe) return
+    setOccupe('Retrait…'); setErreur(null)
+    try { await enregistrer(captures.filter(c => c !== src)) } finally { setOccupe(null) }
+  }
+
+  const onPaste = (e: React.ClipboardEvent) => {
+    const item = Array.from(e.clipboardData.items).find(i => i.kind === 'file' && i.type.startsWith('image/'))
+    if (!item) { setErreur('Rien à coller : copie d\'abord une image (capture d\'écran).'); return }
+    e.preventDefault()
+    void ajouterFichier(item.getAsFile())
+  }
+
+  const bouton = { color: '#3b82f6', border: '1px solid rgba(59,130,246,0.35)' }
+
+  return (
+    <div className="mt-3" data-section="captures">
+      <div className="flex items-center gap-2 mb-1.5">
+        <ImageIcon size={13} style={{ color: '#3b82f6' }} />
+        <span className="text-[11px] font-medium flex-1" style={{ color: '#3b82f6' }}>Captures : le déclencheur montré</span>
+        {occupe && <span className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--node-meta)' }}><Loader2 size={12} className="animate-spin" />{occupe}</span>}
+        {!plein && (
+          <button onClick={() => { setErreur(null); setChoix(c => c ? null : 'menu') }} disabled={!!occupe}
+            className="text-[11px] font-medium px-2 py-0.5 rounded-md disabled:opacity-50" style={bouton}>
+            {choix ? 'Fermer' : 'Ajouter'}
+          </button>
+        )}
+      </div>
+
+      {captures.length === 0 && !choix && (
+        <p className="text-[12px]" style={{ color: 'var(--node-meta)' }}>Aucune capture. Ajoute celle où tu vois le déclencheur arriver.</p>
+      )}
+
+      {captures.length > 0 && (
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+          {captures.map(src => (
+            <div key={src} className="relative group rounded-lg overflow-hidden" style={{ border: '1px solid var(--node-border)', background: 'var(--canvas-bg)' }}>
+              <button onClick={() => setAgrandie(src)} className="block w-full" title="Agrandir">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt="Capture de la fiche" className="w-full h-20 object-cover" loading="lazy" />
+              </button>
+              <button onClick={() => retirer(src)} disabled={!!occupe} title="Retirer de la fiche (le fichier reste dans tes notes)"
+                className="absolute top-1 right-1 p-0.5 rounded-md disabled:opacity-50"
+                style={{ background: 'rgba(0,0,0,0.6)', color: '#fff' }}>
+                <X size={12} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {choix === 'menu' && (
+        <div className="mt-2 flex gap-2">
+          <button onClick={() => setChoix('notes')} className="text-[12px] px-2.5 py-1 rounded-md" style={bouton}>Depuis mes notes</button>
+          <button onClick={() => setChoix('nouvelle')} className="text-[12px] px-2.5 py-1 rounded-md" style={bouton}>Une nouvelle</button>
+        </div>
+      )}
+
+      {choix === 'notes' && (
+        <div className="mt-2 rounded-xl p-2" style={{ background: 'var(--canvas-bg)', border: '1px solid var(--node-border)' }}>
+          <p className="text-[11px] mb-1.5" style={{ color: 'var(--node-meta)' }}>Tes captures les plus récentes. Un clic l&apos;ajoute à la fiche.</p>
+          {capturesNotes.length === 0 ? (
+            <p className="text-[12px]" style={{ color: 'var(--node-meta)' }}>Aucune capture dans tes notes pour l&apos;instant.</p>
+          ) : (
+            <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5 max-h-64 overflow-y-auto">
+              {capturesNotes.map(c => {
+                const deja = captures.includes(c.src)
+                return (
+                  <button key={c.id} onClick={() => ajouterDepuisNote(c.src)} disabled={!!occupe || deja}
+                    title={(c.noteTitre?.trim() || 'Note') + (deja ? ' (déjà sur la fiche)' : '')}
+                    className="rounded-md overflow-hidden disabled:opacity-40" style={{ border: '1px solid var(--node-border)' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={c.src} alt={c.noteTitre ?? 'Capture'} className="w-full h-14 object-cover" loading="lazy" />
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {choix === 'nouvelle' && (
+        <div ref={zoneCollage} tabIndex={0} onPaste={onPaste}
+          className="mt-2 rounded-xl p-3 text-center outline-none focus:ring-2 focus:ring-blue-400/40"
+          style={{ background: 'var(--canvas-bg)', border: '1px dashed var(--node-border)' }}>
+          <p className="text-[12px] mb-2" style={{ color: 'var(--node-meta)' }}>Colle une capture ici (Ctrl+V) ou choisis un fichier.</p>
+          <label className="inline-block text-[12px] px-2.5 py-1 rounded-md cursor-pointer" style={bouton}>
+            Choisir un fichier
+            <input type="file" accept={TYPES_ACCEPTES.join(',')} className="hidden" disabled={!!occupe}
+              onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void ajouterFichier(f) }} />
+          </label>
+        </div>
+      )}
+
+      {erreur && <p className="mt-1.5 text-[12px]" role="alert" style={{ color: '#ef4444' }}>{erreur}</p>}
+
+      {agrandie && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: 'rgba(0,0,0,0.8)' }}
+          onClick={() => setAgrandie(null)} role="dialog" aria-label="Capture agrandie">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={agrandie} alt="Capture agrandie" className="max-w-full max-h-full rounded-lg" />
+          <button onClick={() => setAgrandie(null)} className="absolute top-4 right-4 p-1.5 rounded-md" style={{ background: 'rgba(255,255,255,0.15)', color: '#fff' }} title="Fermer">
+            <X size={16} />
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PatternCard({ p, onDelete, capturesNotes }: { p: PatternData; onDelete: () => void; capturesNotes: CaptureDeNote[] }) {
   const [area, setArea] = useState(p.area ?? '')
   const [open, setOpen] = useState(true)
 
@@ -117,6 +329,8 @@ function PatternCard({ p, onDelete }: { p: PatternData; onDelete: () => void }) 
               style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)', color: 'var(--node-title)', minHeight: 34 }}
             />
           </div>
+
+          <CapturesFiche patternId={p.id} initial={p.captures ?? []} capturesNotes={capturesNotes} />
         </div>
       )}
     </div>
@@ -181,7 +395,7 @@ function MomentsACartographier({ moments, onCreer, creating }: { moments: Moment
   )
 }
 
-export default function PatternBoard({ initial, moments = [] }: { initial: PatternData[]; moments?: MomentEmotionnel[] }) {
+export default function PatternBoard({ initial, moments = [], capturesNotes = [] }: { initial: PatternData[]; moments?: MomentEmotionnel[]; capturesNotes?: CaptureDeNote[] }) {
   const [patterns, setPatterns] = useState<PatternData[]>(initial)
   const [creating, setCreating] = useState(false)
 
@@ -245,7 +459,7 @@ export default function PatternBoard({ initial, moments = [] }: { initial: Patte
           </div>
         ) : (
           <div className="space-y-4">
-            {patterns.map(p => <PatternCard key={p.id} p={p} onDelete={() => remove(p.id)} />)}
+            {patterns.map(p => <PatternCard key={p.id} p={p} onDelete={() => remove(p.id)} capturesNotes={capturesNotes} />)}
           </div>
         )}
       </div>

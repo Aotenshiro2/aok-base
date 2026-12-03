@@ -505,6 +505,7 @@ model Pattern {
   perceptionShift String?
   mistake         String?
   correction      String?
+  captures        String[] @default([]) // URLs d'images : le déclencheur montré (03/12/2026)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
