@@ -1,5 +1,12 @@
 # ETAT du journal d etudes
 
+## QUATRE QUESTIONS DU 04/12 : BRANCHES LOCALES EN ATTENTE DU CHOIX DE BRICE (consigne de Yume : coder la proposition cochee, sans fusionner, pousser, deployer ni migrer ; si Brice coche autre chose, la branche se jette)
+- prochain-lot -> branche choix-tag-notation (b491dea, worktree _worktrees/journal-choix-tag-notation) : puces de concepts a la notation A/B/C (ClasserTrades, ListeDuSoir), table TradeConcept (migration en fichier prisma/migrations-manual/2026-12-04-trade-concept.sql, NON appliquee, RLS fermee, a verser aussi au workspace), GET /api/trades/concepts, section « Tes trades notes avec ce concept » sur la fiche. Code tolerant si la table manque (P2021). Verif : verifier-trade-concept (10 blocs), liste-du-soir, trades-a-classer, eslint, tsc, next build ; essai a l'ecran sur donnees fictives (puces, coche, section de la fiche). Une renotation remplace l'ensemble des concepts du trade.
+- lien-a-classer -> branche choix-lien-a-classer (a2dd811) : pastille « Classer mes trades · N sans note » en haut de Mes trades (BoutonClasser, rien a 0). Verif : verifier-bouton-classer (4 blocs), eslint, tsc ; essai a l'ecran sur donnees fictives.
+- pas-lie : proposition « apres la beta », rien a coder.
+- pilotage-soir : rien a coder. Pilotage envoie ses trades importes au Journal (TradeImport via /api/pilotage/trades/import), la liste du soir les lit deja (executionsDuMembre). aok-trade-positions-v1 n'est qu'une copie locale ; PilotageSauvegarde (0.6.0, 82d9d72) ne change rien a la liste du soir.
+- Page des choix : https://claude.ai/artifact/FVPAU1mxMLsCosNEBvxB6u (« deja code en local » sous chaque question).
+
 ## 0.3 ET 0.9 FAITS (04/12/2026, « go all » de Brice relaye par Yume)
 - 0.3 relectures orphelines : 24 canvas note-study sans noeud, sans lien, sans note membre, jamais relus (7 membres, du 24/03 au 30/11) supprimes en base, liste comptee avant. Rien de visible ne change (/review les ignorait deja) ; un canvas se recree a l'ouverture de la note. Sauvegarde des lignes : notes partagees de Yume, journal-0.3-canvas-vides-sauvegarde.json. Les 13 canvas note-map vides (accueils des membres) ne sont PAS des relectures : gardes.
 - 0.9 secrets : historique git scanne (847 commits), seul secret reel = l'URL Railway, service supprime le 30/11. Detail dans TODO.md (checklist pre-beta). Pas de reecriture d'historique.
