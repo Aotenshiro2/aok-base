@@ -1,5 +1,16 @@
 # ETAT du journal d etudes
 
+## SIX CHOIX EN LIGNE (03/12/2026, « go all » de Brice ; branche journal-friction poussee sur master, 4b7a3ef ; une migration additive)
+- Periode d'Analytics : selecteur 30 / 90 / 365 jours.
+- Erreurs : bouton « Reprendre mes phrases C/D » dans le rituel.
+- Captures d'un pattern : colonne Pattern.captures TEXT[] (migration journal_pattern_captures appliquee, additive, advisors sans alerte nouvelle), POST /api/patterns/capture, CapturesFiche dans PatternBoard. Verif : scripts/verifier-pattern-captures.mjs (9 blocs).
+- Double-clic sur une note de la carte : panneau a droite (PanneauNote, iframe /notes/<id>?panneau=1), Echap ferme, y compris depuis l'iframe (EchapVersLaCarte).
+- Trades du soir A/B/C : ListeDuSoir dans le rituel + GET /api/trades/du-soir (trades Carnet et courtier du jour sans note ; une position courtier sans lien Carnet se note sous tradeRef position:<id>, noteId null ; la phrase reste obligatoire). Memes captures que Classer mes trades (df71a4b).
+- Mapper : rien a coder.
+- Verifs : verifier-liste-du-soir, pattern-captures, panneau-note, rituel-trades, analytics-quand, table-etude verts ; next build et tsc verts. Non teste a l'ecran.
+- Hors de ce chantier : scripts/verifier-parrainage.mjs (Live Club) echoue en ENOENT, il lit un fichier de migration d'un autre depot (sites/Aoknowledgecom). A corriger par la session parrainage.
+- Restent sans go : 0.3 (suppression) et 0.9 (secrets).
+
 ## CARNET 1.13.0 : CAPTURES TRADINGVIEW EN TRADES A NOTER, COTE JOURNAL (01/12/2026, « Oui, maintenant » de Brice ; branche journal-friction, poussee sur master ; aucune migration)
 - POST /api/carnet/extraire-trades (soeur de lire-ordre, meme moteur, CORS, Bearer, une image par appel) : { extensionNoteId, messageRef, url } rend { nature, trades, remarque, quota }. Url reconstruite cote serveur depuis le dossier extension-images/<userId>/images/ du membre (rien d'autre). Seule une lecture 'graphique' compte au quota (poste 'document') ; 'releve' et 'autre' vont sur le poste 'capture_classement', hors compteur. Rien n'est ecrit, rien vers Pilotage.
 - Champs nouveaux des trades (prix-carnet.ts) : origine, compte, dateEntree, dateSortie, lecture { confiance, corrige } ; gardes si valables, retires sinon. Libelle « capture · reel/demo · date » dans NoteReader.
