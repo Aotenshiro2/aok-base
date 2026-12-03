@@ -12,9 +12,9 @@ import {
   URL_ACADEMIE, URL_COMPTES_LIES, URL_CONNEXION,
   centimes, cleIdempotence, corpsCommande, customIdDe, decisionCommande, emailClub, estIdPayPal, etatCapture, htmlEmailClub,
   issuePayPal, lireCommande, lireCustomId, modeleEmailClub, montantAttendu, montantConforme, noteAcces, requeteCapture,
-  texteAlerteEnAttente, texteEmailClub, valeurPayPal,
+  texteAlerteEnAttente, texteEmailClub, utmCommande, valeurPayPal,
 } from '../src/lib/academie/club-paypal-pur.ts'
-import { SQL_POSER_ACHAT_PAYPAL } from '../src/lib/academie/requetes.ts'
+import { SQL_NOTER_ORIGINE_COMMANDE, SQL_POSER_ACHAT_PAYPAL } from '../src/lib/academie/requetes.ts'
 
 let n = 0
 const bloc = (nom, f) => { f(); n++; console.log(`ok  ${nom}`) }
@@ -237,6 +237,19 @@ bloc('base : l index de la migration est celui de l ON CONFLICT, l offre est for
 bloc('middleware : les routes du club sont publiques (le jeton est facultatif, verifie dans la route)', () => {
   const mw = readFileSync(new URL('../middleware.ts', import.meta.url), 'utf8')
   assert.match(mw, /const publicPaths = \[[^\]]*'\/api\/club\/paypal'[,\]]/)
+})
+
+bloc('UTM de la commande (03/12/2026) : nettoyes comme sur le site, hors du custom_id', () => {
+  assert.deepEqual(utmCommande({ utm_source: 'youtube', utm_campaign: 'noel 2026!', autre: 'x' }), { utm_source: 'youtube', utm_campaign: 'noel_2026_' })
+  assert.deepEqual(utmCommande({ utm_medium: ' email ', utm_term: '', utm_content: 42 }), { utm_medium: 'email' })
+  assert.equal(utmCommande({ utm_campaign: '___' }), null)
+  for (const x of [null, undefined, 'utm_source=x', ['a'], {}, { autre: 'x' }]) assert.equal(utmCommande(x), null, String(x))
+  assert.equal(utmCommande({ utm_campaign: 'a'.repeat(400) }).utm_campaign.length, 150)
+  const c = corpsCommande({ titulaire: { email: 'eleve@exemple.fr' }, montantEur: 1999, essai: false })
+  assert.equal(c.purchase_units[0].custom_id, 'e:eleve@exemple.fr')
+  assert.match(SQL_NOTER_ORIGINE_COMMANDE, /insert into public\.academie_commandes_origine/)
+  assert.match(SQL_NOTER_ORIGINE_COMMANDE, /on conflict \(order_id\) do nothing/)
+  for (let i = 1; i <= 8; i++) assert.ok(SQL_NOTER_ORIGINE_COMMANDE.includes(`$${i}::`), `$${i}`)
 })
 
 console.log(`\n${n} blocs ok`)

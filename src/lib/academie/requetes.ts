@@ -827,3 +827,17 @@ insert into public.academie_editions (cible, cible_id, champ, avant, apres, par,
 select $1::text, $2::uuid, h.champ, h.avant, h.apres, null, 'import'
   from jsonb_to_recordset($3::jsonb) as h(champ text, avant text, apres text)
 `
+
+/**
+ * (03/12/2026) L'origine marketing d'une commande PayPal creee par
+ * /api/club/paypal/commande (migration 20261203230000_academie_commandes_origine).
+ * Une ligne par commande, la premiere gagne. Reliee a l'achat par
+ * academie_acces.reference = order_id (source 'paypal').
+ * $1 = order_id, $2 = offre (cle du tunnel : club, formation-coaching...),
+ * $3 = essai, $4..$8 = utm_source, utm_medium, utm_campaign, utm_term, utm_content.
+ */
+export const SQL_NOTER_ORIGINE_COMMANDE = `
+insert into public.academie_commandes_origine (order_id, offre, essai, utm_source, utm_medium, utm_campaign, utm_term, utm_content)
+values ($1::text, $2::text, $3::boolean, $4::text, $5::text, $6::text, $7::text, $8::text)
+on conflict (order_id) do nothing
+`

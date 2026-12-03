@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { aAchatClub, configPayPal, creerCommande, ErreurPayPal, offreEnBase, ventePublique } from '@/lib/academie/club-paypal'
-import { decisionCommande, offrePayPal, prixCommande, titulaireDe } from '@/lib/academie/club-paypal-pur'
+import {
+  aAchatClub, configPayPal, creerCommande, ErreurPayPal, noterOrigineCommande, offreEnBase, ventePublique,
+} from '@/lib/academie/club-paypal'
+import { decisionCommande, offrePayPal, prixCommande, titulaireDe, utmCommande } from '@/lib/academie/club-paypal-pur'
 import { roleAcademie } from '@/lib/academie/droits'
 import { compteDuJeton, corsAcademie, entetesAcademie, refusAcademie, tronquer } from '@/lib/academie/http'
 import { estAdmin } from '@/lib/academie/pur'
@@ -47,7 +49,15 @@ import { messageErreur } from '@/lib/liveclub/pur'
  * publique : FORMATION_COACHING_PAYPAL_PUBLIC=1 ET pas avant le 01/12/2026 a
  * 0 h, heure de Paris (ventePublique) ; l'essai admin a 1 EUR passe avant.
  *
- * Corps : { offre?, email?, renonciation: true (Club et module), essai?: true }.
+ * 03/12/2026 : { utm?: { utm_source?, utm_medium?, utm_campaign?, utm_term?,
+ * utm_content? } } : les UTM de la premiere visite, que le site n'envoie
+ * qu'apres l'accord de mesure d'audience. Notes dans academie_commandes_origine
+ * une fois la commande creee (jamais dans custom_id), relies a l'achat par
+ * l'identifiant de la commande. Base qui refuse (migration pas appliquee) :
+ * un avertissement, la commande part quand meme. Rien d'autre ne change :
+ * montant, capture, acces et email sont ceux d'avant.
+ *
+ * Corps : { offre?, email?, renonciation: true (Club et module), essai?: true, utm? }.
  * Bearer facultatif : connecte, le compte part en custom_id (u:<uuid>, lu dans
  * le jeton, jamais dans le corps) et l'email du corps est ignore ; sinon
  * custom_id = e:<email> (sur /merci, l'email de l'achat du Club).
@@ -199,7 +209,16 @@ export async function POST(req: NextRequest) {
 
   try {
     const orderId = await creerCommande(config, { titulaire, montantEur, essai, offre, membre })
-    console.info(`[club/paypal/commande] commande creee ${orderId} offre=${offre.cle}${membre ? ' tarif membre' : ''} compte=${userId ? tronquer(userId) : 'email'} ${montantEur} EUR${essai ? ' essai' : ''}`)
+    const utm = utmCommande(corps.utm)
+    console.info(`[club/paypal/commande] commande creee ${orderId} offre=${offre.cle}${membre ? ' tarif membre' : ''} compte=${userId ? tronquer(userId) : 'email'} ${montantEur} EUR${essai ? ' essai' : ''}${utm?.utm_campaign ? ` campagne=${utm.utm_campaign}` : ''}`)
+    // (03/12/2026) L'origine marketing, apres la commande : une base qui refuse n'empeche jamais de payer.
+    if (utm) {
+      try {
+        await noterOrigineCommande({ orderId, offre: offre.cle, essai, utm })
+      } catch (err) {
+        console.warn(`[club/paypal/commande] origine non notee ${orderId} (migration 20261203230000 appliquee ?) : ${messageErreur(err)}`)
+      }
+    }
     return NextResponse.json({ ok: true, order_id: orderId, offre: offre.cle }, { headers })
   } catch (err) {
     if (err instanceof ErreurPayPal && (err.statut === 401 || err.statut === 403)) {

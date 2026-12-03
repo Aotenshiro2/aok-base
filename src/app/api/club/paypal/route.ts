@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { aAchatClub, clientIdPayPal, configPayPal, ventePublique } from '@/lib/academie/club-paypal'
+import { aAchatClub, clientIdPayPal, configPayPal, offreEnBase, ventePublique } from '@/lib/academie/club-paypal'
 import { offrePayPal } from '@/lib/academie/club-paypal-pur'
 import { compteDuJeton, corsAcademie, entetesAcademie, refusAcademie } from '@/lib/academie/http'
 import { messageErreur } from '@/lib/liveclub/pur'
@@ -25,6 +25,10 @@ import { messageErreur } from '@/lib/liveclub/pur'
  *     ?offre=formation-coaching avec Authorization: Bearer (30/11/2026) : en
  *     plus, deja_formation (le compte a deja la formation, aAchatClub) quand on
  *     le sait.
+ *     (03/12/2026) prix_eur : le prix de l'offre en base (academie_offres.prix_eur),
+ *     celui que la commande facturera hors essai et hors tarif membre ; le site
+ *     l'affiche a la place de son chiffre de premier rendu. Absent si la base
+ *     ne le donne pas (offre absente, prix vide, base illisible).
  * 400 'offre' : offre inconnue. 503 'config' : PAYPAL_CLIENT_ID ou PAYPAL_CLIENT_SECRET absent.
  */
 
@@ -45,7 +49,11 @@ export async function GET(req: NextRequest) {
     console.warn('[club/paypal] config absente (PAYPAL_CLIENT_ID ou PAYPAL_CLIENT_SECRET)')
     return refusAcademie('config', 503, headers)
   }
-  const corps = { ok: true, client_id: clientId, ouvert: ventePublique(offre.cle), offre: offre.cle }
+  const prixEur = await prixEnBase(offre.slug)
+  const corps = {
+    ok: true, client_id: clientId, ouvert: ventePublique(offre.cle), offre: offre.cle,
+    ...(prixEur !== null ? { prix_eur: prixEur } : {}),
+  }
   // (30/11/2026) formation-coaching avec le jeton d'un compte : deja_formation dit a la carte a 2 999 EUR de
   // proposer le pack de 8 h seul (la commande le refuserait, 'deja_formation'). Sans jeton, jeton refuse ou
   // base illisible : la reponse d'avant, sans le champ.
@@ -54,6 +62,16 @@ export async function GET(req: NextRequest) {
     if (deja !== null) return NextResponse.json({ ...corps, deja_formation: deja }, { headers })
   }
   return NextResponse.json(corps, { headers })
+}
+
+/** (03/12/2026) Le prix de l'offre en base, ou null (absente, sans prix, base illisible : la reponse d'avant). */
+async function prixEnBase(slug: string): Promise<number | null> {
+  try {
+    return (await offreEnBase(slug))?.prix ?? null
+  } catch (err) {
+    console.warn(`[club/paypal] prix illisible offre=${slug} : ${messageErreur(err)}`)
+    return null
+  }
 }
 
 /** Le compte du jeton a-t-il deja la formation (aAchatClub) ? null si on ne sait pas. */
