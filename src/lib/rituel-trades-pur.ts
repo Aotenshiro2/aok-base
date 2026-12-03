@@ -30,3 +30,19 @@ export function bilanTradesNote(
     cd: notes.filter(n => /^[CD]/i.test(n.grade)).map(n => ({ grade: n.grade.replace('-', '−'), phrase: n.phrase })),
   }
 }
+
+/** Choix de Brice (page d'options du 03/12/2026) : un bouton « Reprendre mes
+ *  phrases C/D » recopie les phrases du jour dans « Erreurs repérées ». Une ligne
+ *  par trade, « C− : phrase » ; une ligne déjà présente n'est pas recopiée, le
+ *  texte déjà écrit reste en tête. Les C/D sans phrase ne donnent rien. */
+export function lignesCD(cd: { grade: string; phrase: string }[]): string[] {
+  return cd.filter(c => c.phrase.trim()).map(c => `${c.grade} : ${c.phrase.trim()}`)
+}
+
+export function reprendrePhrases(texte: string, lignes: string[]): string {
+  const deja = new Set(texte.split('\n').map(l => l.trim()).filter(Boolean))
+  const neuves = [...new Set(lignes)].filter(l => !deja.has(l))
+  if (neuves.length === 0) return texte
+  const base = texte.replace(/\s+$/, '')
+  return (base ? base + '\n' : '') + neuves.join('\n')
+}

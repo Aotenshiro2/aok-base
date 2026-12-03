@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import ClasserTrades from './ClasserTrades'
+import { lignesCD, reprendrePhrases } from '@/lib/rituel-trades-pur'
 import { Plus, Trash2, Sunrise, Moon, CheckCircle2, FileText, Target } from 'lucide-react'
 
 export type RitualData = {
@@ -42,13 +43,35 @@ function patch(id: string, field: string, value: string | number | boolean) {
   })
 }
 
-function Field({ id, field, def, label, hint, tint }: { id: string; field: TextKey; def: string; label: string; hint: string; tint: string }) {
+function Field({ id, field, def, label, hint, tint, reprise = [] }: { id: string; field: TextKey; def: string; label: string; hint: string; tint: string; reprise?: string[] }) {
+  // La dernière valeur envoyée : le blur et le bouton « Reprendre » n'écrivent
+  // que si le texte a changé depuis.
+  const envoye = useRef(def)
+  const zone = useRef<HTMLTextAreaElement>(null)
+  const envoyer = (v: string) => { if (v !== envoye.current) { envoye.current = v; patch(id, field, v) } }
+  const reprendre = () => {
+    const el = zone.current
+    if (!el) return
+    el.value = reprendrePhrases(el.value, reprise)
+    envoyer(el.value)
+    el.style.height = `${el.scrollHeight + 2}px` // toutes les lignes reprises visibles
+    el.focus()
+  }
   return (
     <div>
-      <div className="text-[11px] font-medium mb-0.5" style={{ color: tint }}>{label}</div>
+      <div className="flex items-center gap-2 mb-0.5">
+        <span className="text-[11px] font-medium" style={{ color: tint }}>{label}</span>
+        {reprise.length > 0 && (
+          <button type="button" onClick={reprendre} className="touch-target text-[11px] font-medium px-2 py-0.5 rounded-md"
+            style={{ color: tint, border: `1px solid ${tint}55` }}>
+            Reprendre mes phrases C/D
+          </button>
+        )}
+      </div>
       <textarea
+        ref={zone}
         defaultValue={def}
-        onBlur={e => { if (e.target.value !== def) patch(id, field, e.target.value) }}
+        onBlur={e => envoyer(e.target.value)}
         placeholder={hint}
         rows={1}
         className="w-full resize-y rounded-lg px-2.5 py-1.5 text-[13px] outline-none"
@@ -86,6 +109,7 @@ function RitualCard({ r, onDelete, notes }: { r: RitualData; onDelete: () => voi
   const date = new Date(r.createdAt).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
   const toggleClosed = () => { const v = !closed; setClosed(v); patch(r.id, 'closed', v) }
+  const phrasesCD = lignesCD(notes.flatMap(n => n.cd ?? []))
 
   return (
     <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)', boxShadow: 'var(--node-shadow)' }}>
@@ -122,7 +146,8 @@ function RitualCard({ r, onDelete, notes }: { r: RitualData; onDelete: () => voi
           <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#f59e0b' }}>Après la séance</span>
         </div>
         <div className="space-y-2.5">
-          {COOLDOWN.map(f => <Field key={f.key} id={r.id} field={f.key} def={(r[f.key] as string) ?? ''} label={f.label} hint={f.hint} tint="#f59e0b" />)}
+          {COOLDOWN.map(f => <Field key={f.key} id={r.id} field={f.key} def={(r[f.key] as string) ?? ''} label={f.label} hint={f.hint} tint="#f59e0b"
+            reprise={f.key === 'errors' ? phrasesCD : undefined} />)}
         </div>
         <button onClick={toggleClosed}
           className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg mt-3"
