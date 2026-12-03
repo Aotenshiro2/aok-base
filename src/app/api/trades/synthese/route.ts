@@ -7,6 +7,7 @@ import { executionsDuMembre } from '@/lib/trades-serveur'
 import { segmentsLus } from '@/lib/carnet-sur-positions'
 import { lireBorne, synthetiser } from '@/lib/synthese-trades-pur'
 import { IMAGE_TYPES } from '@/lib/utils'
+import { capturesAvecCaptureRef, liensCaptureRef } from '@/lib/captures-par-trade-pur'
 
 /**
  * La synthèse des trades du membre (brief J1, J4, 05/11/2026), en LECTURE
@@ -56,7 +57,10 @@ export async function GET(req: NextRequest) {
     const refs = [...segmentsLus(notes).values()]
       .filter(s => (depuis === null || s.startedAt >= depuis) && (jusqu === null || s.startedAt < jusqu))
       .map(s => s.segmentRef)
-    const [jugements, messages] = refs.length === 0 ? [[], []] : await Promise.all([
+    // Carnet 1.13.5 : chaque trade lu sur une image porte sa capture (captureRef).
+    const refsPeriode = new Set(refs)
+    const liens = liensCaptureRef(notes).filter(l => refsPeriode.has(l.tradeId))
+    const [jugements, messages, blocs] = refs.length === 0 ? [[], [], []] : await Promise.all([
       prisma.annotation.findMany({
         where: { userId, tradeRef: { in: refs } },
         orderBy: { createdAt: 'asc' },
@@ -67,12 +71,26 @@ export async function GET(req: NextRequest) {
         orderBy: [{ noteId: 'asc' }, { order: 'asc' }],
         select: { id: true, tradeRef: true, content: true },
       }),
+      liens.length === 0 ? Promise.resolve([]) : prisma.message.findMany({
+        where: {
+          noteId: { in: [...new Set(liens.map(l => l.noteId))] },
+          extensionMessageId: { in: [...new Set(liens.map(l => l.captureRef))] },
+          type: { in: [...IMAGE_TYPES] },
+          note: { userId, deletedAt: null },
+        },
+        orderBy: [{ noteId: 'asc' }, { order: 'asc' }],
+        select: { id: true, noteId: true, extensionMessageId: true, content: true },
+      }),
     ])
     const synthese = synthetiser({
       notes,
       positions: vuePositions(executions),
       jugements,
-      captures: messages.map(m => ({ messageId: m.id, tradeRef: m.tradeRef, contenu: m.content })),
+      captures: capturesAvecCaptureRef(
+        messages.map(m => ({ messageId: m.id, tradeRef: m.tradeRef, contenu: m.content })),
+        liens,
+        blocs,
+      ),
       periode,
       executions,
     })
