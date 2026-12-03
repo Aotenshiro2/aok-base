@@ -727,4 +727,90 @@ bloc('la route : les lecons lues dans la fenetre des lives, sans faire tomber le
   assert.doesNotMatch(membre, /\$executeRaw|insert into|update public/i, 'la route ne fait que lire')
 })
 
+
+// ===========================================================================
+// (03/12/2026, brief 2026-12-03-lives-a-venir-alimentation) LA VALIDATION DE LA
+// TACHE ET L'AGENDA GOOGLE : la source est le flyer, rien n'est invente.
+// ===========================================================================
+
+bloc('controle : programme non trouve apres le lundi 15 h, jamais avant', () => {
+  const lundi14h = Date.parse(PG.parisVersIso('2026-12-07', '14:00'))
+  const lundi16h = Date.parse(PG.parisVersIso('2026-12-07', '16:00'))
+  const lives = [0, 1, 2].map(n => ({ debut: new Date(lundi16h + (n + 1) * 86_400_000).toISOString(), statut: 'prevu' }))
+  const avant = PG.controleLives({ maintenant: lundi14h, lives, programmes: {}, lignesParSemaine: {} })
+  assert.equal(avant.statut, 'ok')
+  const apres = PG.controleLives({ maintenant: lundi16h, lives, programmes: {}, lignesParSemaine: {} })
+  assert.equal(apres.statut, 'erreur')
+  assert.match(apres.message, /programme de la semaine du 07\/12 non trouvé/)
+  assert.equal(PG.lundiParis(lundi16h), '2026-12-07')
+  assert.equal(PG.lundiParis(Date.parse('2026-12-06T22:30:00Z')), '2026-11-30', 'dimanche 23 h 30 de Paris : encore la semaine du 30/11')
+})
+
+bloc('controle : moins de 2 lives sur 7 jours = carte, et la semaine suivante pas encore lue est dite', () => {
+  const jeudi = Date.parse('2026-12-03T20:00:00Z')
+  const programmes = { '2026-11-30': { message: 41203, lu_le: '2026-11-30T22:40:04Z', lives: 8 } }
+  const un = PG.controleLives({ maintenant: jeudi, lives: [{ debut: '2026-12-04T13:40:00Z', statut: 'prevu' }, { debut: '2026-12-02T14:15:00Z', statut: 'prevu' }], programmes, lignesParSemaine: {} })
+  assert.equal(un.statut, 'en_retard')
+  assert.equal(un.a_venir, 1, 'un live passe ne compte pas')
+  assert.match(un.message, /1 live\(s\) à venir sur 7 jours/)
+  assert.match(un.message, /flyer de la semaine du 07\/12 n'est pas encore lu/)
+  const annule = PG.controleLives({ maintenant: jeudi, lives: [{ debut: '2026-12-04T13:40:00Z', statut: 'annule' }, { debut: '2026-12-05T13:40:00Z', statut: 'prevu' }], programmes, lignesParSemaine: {} })
+  assert.equal(annule.a_venir, 1, 'un live annule ne compte pas')
+  const deux = PG.controleLives({ maintenant: jeudi, lives: [{ debut: '2026-12-04T13:40:00Z' }, { debut: '2026-12-07T08:00:00Z' }], programmes, lignesParSemaine: {} })
+  assert.equal(deux.statut, 'ok')
+  assert.match(deux.message, /2 lives à venir sur 7 jours/)
+})
+
+bloc('controle : chaque ligne du programme en base vient du flyer, chaque live du flyer est en base', () => {
+  const mardi = Date.parse('2026-12-08T10:00:00Z')
+  const cles = ['2026-12-07|2026-12-07|09:00|Mel', '2026-12-07|2026-12-08|13:00|Adrien']
+  const programmes = { '2026-12-07': { message: 42500, lu_le: '2026-12-06T22:00:00Z', lives: 2, cles } }
+  const lives = [{ debut: '2026-12-08T12:00:00Z' }, { debut: '2026-12-09T12:00:00Z' }]
+  const bon = PG.controleLives({ maintenant: mardi, lives, programmes, lignesParSemaine: { '2026-12-07': cles.map(c => ({ programme_cle: c, titre: 'x', statut: 'prevu', debut: '2026-12-07T08:00:00Z' })) } })
+  assert.equal(bon.statut, 'ok')
+  assert.match(bon.message, /validé en base/)
+  const manque = PG.controleLives({ maintenant: mardi, lives, programmes, lignesParSemaine: { '2026-12-07': [{ programme_cle: cles[0], titre: 'x', statut: 'prevu', debut: '2026-12-07T08:00:00Z' }] } })
+  assert.equal(manque.statut, 'erreur')
+  assert.match(manque.message, /08\/12 13:00 \(Adrien\) n'est pas en base/)
+  const ancien = PG.controleLives({ maintenant: mardi, lives, programmes, lignesParSemaine: { '2026-12-07': [
+    ...cles.map(c => ({ programme_cle: c, titre: 'x', statut: 'prevu', debut: '2026-12-07T08:00:00Z' })),
+    { programme_cle: '2026-12-07|2026-12-08|21:00|Brice', titre: 'Live formation', statut: 'prevu', debut: '2026-12-08T20:00:00Z' },
+    { programme_cle: '2026-12-07|2026-12-10|21:00|Brice', titre: 'Live formation', statut: 'annule', debut: '2026-12-10T20:00:00Z' },
+  ] } })
+  assert.equal(ancien.statut, 'en_retard')
+  assert.equal(ancien.points.length, 1, 'une ligne annulee hors flyer ne compte pas')
+  assert.match(ancien.message, /« Live formation » du 08\/12 21:00 est en base mais pas sur le dernier flyer \(rien n'est retiré/)
+})
+
+bloc('agenda : un evenement par live, sans invite, identifiant stable et valide, horaire a definir = journee', () => {
+  const l = { cle: 'p:62379da1-8a0b-4332-9de5-f4bc52a46ffc', titre: 'Post annonce', animateur: 'Mel et Adrien', debut: '2026-12-04T13:40:00.000Z', duree_min: 90, statut: 'prevu', type_live: 'Live trading duo', a_confirmer: false, horaire_a_definir: false, lien: null }
+  const e = PG.evenementAgenda(l)
+  assert.equal(e.id, PG.idEvenementAgenda(l.cle))
+  assert.match(e.id, /^[a-v0-9]{5,1024}$/, 'base32hex demande par Google')
+  assert.notEqual(PG.idEvenementAgenda('p:a'), PG.idEvenementAgenda('p:b'))
+  assert.equal(e.attendees, undefined)
+  assert.deepEqual(e.extendedProperties, { private: { aok_live: l.cle } })
+  assert.equal(e.start.dateTime, '2026-12-04T13:40:00.000Z')
+  assert.equal(e.end.dateTime, '2026-12-04T15:10:00.000Z')
+  assert.equal(e.summary, 'Live : Post annonce (Mel et Adrien)')
+  const j = PG.evenementAgenda({ ...l, horaire_a_definir: true, a_confirmer: true, debut: '2026-12-03T23:00:00.000Z' })
+  assert.deepEqual(j.start, { date: '2026-12-04' })
+  assert.deepEqual(j.end, { date: '2026-12-05' })
+  assert.match(j.summary, /\(à confirmer\)$/)
+  assert.match(PG.evenementAgenda({ ...l, statut: 'annule' }).summary, /^\(annulé\) /)
+})
+
+bloc('la tache : controle dans le Cockpit (aucun message), agenda sans invitation, flyer relu le lundi', () => {
+  const s = lire('./lives-programme.mjs')
+  assert.match(s, /await controler\(apres\)/)
+  assert.match(s, /await synchroniserAgenda\(apres\)/)
+  assert.match(s, /sendUpdates=none/)
+  assert.doesNotMatch(s, /attendees/)
+  assert.match(s, /ev\.status === 'cancelled'/, 'un evenement supprime par Brice n est jamais recree')
+  assert.match(s, /const relire = dejaLu/)
+  const controle = s.slice(s.indexOf('async function controler('), s.indexOf('// ------', s.indexOf('async function controler(')))
+  assert.doesNotMatch(controle, /alerter|telegram|sendMessage/, 'la validation ne part jamais par Telegram')
+  assert.match(PG.SQL_ETAT_TACHE, /insert into public\.cockpit_collectes_etat/)
+  assert.doesNotMatch(PG.SQL_ETAT_TACHE, /delete/i)
+})
 console.log(`\n${blocs} blocs ok`)

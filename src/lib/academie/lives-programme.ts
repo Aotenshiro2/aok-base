@@ -850,3 +850,135 @@ export const SQL_EQUIPE = `select telegram_id::text as telegram_id from public.c
 export function texteAlerte(titre: string, lignes: readonly string[]): string {
   return [`Lives de l'académie : ${titre}`, '', ...lignes.map(l => `- ${l}`), '', "Rien n'a été écrit pour ces points. À corriger dans le cockpit (Académie, onglet Lives) si besoin."].join('\n').slice(0, 3500)
 }
+
+// ---------------------------------------------------------------------------
+// (03/12/2026, brief 2026-12-03-lives-a-venir-alimentation) LE CONTROLE DE LA
+// TACHE ET L'AGENDA GOOGLE DE BRICE.
+// La source des lives est le flyer du week-end (Annonce), jamais la semaine
+// d'avant : rien n'est prolonge ni invente. A chaque passage, la tache se
+// valide (chaque ligne du programme en base vient du flyer lu, chaque live du
+// flyer est en base) et compte les lives a venir sur 7 jours. Le resultat va
+// dans une carte de la sante de la machine du Cockpit (cockpit_collectes_etat,
+// Accueil), jamais dans un message a un membre.
+// ---------------------------------------------------------------------------
+
+/** Les lignes de cockpit_collectes_etat ecrites par la tache (aucune tache Windows ne porte ces noms). */
+export const TACHE_CONTROLE = 'Lives-a-venir'
+export const TACHE_AGENDA = 'Lives-agenda-Google'
+export const SEUIL_LIVES_7_JOURS = 2
+
+/** Le lundi (AAAA-MM-JJ) de la semaine civile de Paris d'un instant. */
+export function lundiParis(t: number): string {
+  const jour = jourParis(t)
+  return ajouterJours(jour, 1 - jourIso(jour))
+}
+
+const jjmm = (jour: string) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`
+
+export type ProgrammeLuEtat = { message: number; lu_le: string; lives: number; cles?: string[] }
+export type LigneProgrammeBase = { programme_cle: string | null; titre: string; statut: string | null; debut: Date | string }
+export type ControleLives = { statut: 'ok' | 'en_retard' | 'erreur'; message: string; a_venir: number; points: string[] }
+
+/**
+ * Le controle d'un passage.
+ * - Programme de la semaine en cours non lu une fois le lundi 15 h passe : erreur,
+ *   « programme de la semaine non trouve » (aucun live n'est invente).
+ * - Une semaine lue dont on garde les cles du flyer : chaque cle du flyer doit etre
+ *   en base, et chaque ligne du programme en base (non annulee) doit etre sur le flyer.
+ * - Moins de SEUIL_LIVES_7_JOURS lives a venir sur 7 jours : en_retard (statuts admis par la table : ok, erreur, en_retard).
+ */
+export function controleLives(o: {
+  maintenant: number
+  lives: readonly { debut: Date | string; statut?: string | null }[]
+  programmes: Readonly<Record<string, ProgrammeLuEtat>>
+  lignesParSemaine: Readonly<Record<string, readonly LigneProgrammeBase[]>>
+}): ControleLives {
+  const { maintenant } = o
+  const points: { grave: boolean; texte: string }[] = []
+  const semaine = lundiParis(maintenant)
+  const attenduDes = Date.parse(parisVersIso(semaine, '15:00') ?? '')
+  if (!o.programmes[semaine] && maintenant >= attenduDes) {
+    points.push({ grave: true, texte: `programme de la semaine du ${jjmm(semaine)} non trouvé dans Annonce : aucun live n'est posé ni inventé, à poser à la main dans le Cockpit (Académie, Lives)` })
+  }
+  for (const [s, lignes] of Object.entries(o.lignesParSemaine)) {
+    const cles = o.programmes[s]?.cles
+    if (!cles) continue
+    const enBase = new Set(lignes.map(l => l.programme_cle))
+    const manquants = cles.filter(c => !enBase.has(c))
+    for (const c of manquants) {
+      const [, jour, heure, qui] = c.split('|')
+      points.push({ grave: true, texte: `semaine du ${jjmm(s)} : le live du flyer du ${jjmm(jour ?? '')} ${heure ?? ''} (${qui ?? '?'}) n'est pas en base` })
+    }
+    const surFlyer = new Set(cles)
+    for (const l of lignes) {
+      if (!l.programme_cle || surFlyer.has(l.programme_cle) || l.statut === 'annule') continue
+      points.push({ grave: false, texte: `semaine du ${jjmm(s)} : « ${l.titre} » du ${jjmm(jourParis(l.debut))} ${heureParis(l.debut)} est en base mais pas sur le dernier flyer (rien n'est retiré : à corriger dans le Cockpit)` })
+    }
+  }
+  const aVenir = o.lives.filter(l => {
+    const t = new Date(l.debut).getTime()
+    return t >= maintenant && t < maintenant + 7 * JOUR && l.statut !== 'annule'
+  }).length
+  if (aVenir < SEUIL_LIVES_7_JOURS) {
+    const suivante = ajouterJours(semaine, 7)
+    const attente = o.programmes[suivante] ? '' : ` ; le flyer de la semaine du ${jjmm(suivante)} n'est pas encore lu (il arrive le week-end, la tâche le lit le dimanche soir et le lundi)`
+    points.push({ grave: false, texte: `${aVenir} live(s) à venir sur 7 jours (seuil ${SEUIL_LIVES_7_JOURS})${attente}` })
+  }
+  const statut: ControleLives['statut'] = points.some(p => p.grave) ? 'erreur' : points.length ? 'en_retard' : 'ok'
+  const lu = o.programmes[semaine]
+  const message = points.length
+    ? points.map(p => p.texte).join(' ; ').slice(0, 1000)
+    : `${aVenir} lives à venir sur 7 jours ; programme de la semaine du ${jjmm(semaine)} lu sur le flyer (message ${lu?.message ?? '?'})${lu?.cles ? ', validé en base' : ''}`
+  return { statut, message, a_venir: aVenir, points: points.map(p => p.texte) }
+}
+
+export const SQL_ETAT_TACHE = `
+insert into public.cockpit_collectes_etat (tache, libelle, famille, statut, code_retour, dernier_passage, prochain_passage, message, maj_le)
+values ($1::text, $2::text, 'academie', $3::text, null, now(), $4::timestamptz, $5::text, now())
+on conflict (tache) do update set libelle = excluded.libelle, famille = excluded.famille, statut = excluded.statut,
+  dernier_passage = excluded.dernier_passage, prochain_passage = excluded.prochain_passage, message = excluded.message, maj_le = now()
+returning tache`
+
+// --------------------------------------------------------------------------- l'agenda Google
+
+export type LiveAgenda = {
+  cle: string; titre: string; animateur: string | null; debut: Date | string; duree_min: number | null
+  statut?: string | null; lien?: string | null; a_confirmer?: boolean | null; horaire_a_definir?: boolean | null; type_live?: string | null
+}
+
+/** L'identifiant de l'evenement : la cle du live en hexadecimal (base32hex accepte par Google), jamais deux fois le meme. */
+export function idEvenementAgenda(cle: string): string {
+  let h = ''
+  for (const ch of cle) h += ch.codePointAt(0)!.toString(16).padStart(4, '0')
+  return `aoklive${h}`.slice(0, 1000)
+}
+
+/** Le corps de l'evenement : sans invite, la cle du live dans extendedProperties. */
+export function evenementAgenda(l: LiveAgenda): Record<string, unknown> {
+  const debut = new Date(l.debut).getTime()
+  const qui = l.animateur ? ` (${l.animateur})` : ''
+  const description = [
+    l.type_live ? `Type : ${l.type_live}` : null,
+    l.animateur ? `Intervenant : ${l.animateur}` : null,
+    l.a_confirmer ? 'À confirmer (mention du flyer)' : null,
+    l.horaire_a_definir ? 'Horaire à définir (mention du flyer)' : null,
+    l.lien ? `Lien : ${l.lien}` : null,
+    '',
+    "Posé par la tâche AOK-Lives depuis le programme de la semaine (flyer d'Annonce). Modifié à chaque changement du live en base.",
+  ].filter(x => x !== null).join('\n')
+  const quand = l.horaire_a_definir
+    ? { start: { date: jourParis(debut) }, end: { date: ajouterJours(jourParis(debut), 1) } }
+    : {
+        start: { dateTime: new Date(debut).toISOString(), timeZone: 'Europe/Paris' },
+        end: { dateTime: new Date(debut + (l.duree_min ?? 90) * MINUTE).toISOString(), timeZone: 'Europe/Paris' },
+      }
+  return {
+    id: idEvenementAgenda(l.cle),
+    summary: `${l.statut === 'annule' ? '(annulé) ' : ''}Live : ${l.titre}${qui}${l.a_confirmer ? ' (à confirmer)' : ''}`.slice(0, 200),
+    description,
+    ...quand,
+    status: 'confirmed',
+    transparency: 'opaque',
+    extendedProperties: { private: { aok_live: l.cle } },
+  }
+}
