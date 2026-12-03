@@ -37,6 +37,7 @@ import type { TermeGlossaire } from '@/lib/glossaire-pur'
 import CarteGlossaire from './CarteGlossaire'
 import OuTuButes from './OuTuButes'
 import MesSyntheses, { type SyntheseFiche } from './MesSyntheses'
+import TradesDuConcept, { type LigneTradeConcept } from './TradesDuConcept'
 
 export type DonneesConcept = {
   /** Base des cours, étape 3 : les leçons validées par l'équipe qui enseignent ce
@@ -94,6 +95,9 @@ export type DonneesConcept = {
   }
   /** Lot 3 : ses notes qui parlent du concept sans le porter. Un clic les lie. */
   suggestions: { id: string; titre: string; raison: 'capture' | 'texte'; date: string | null }[]
+  /** Ses trades notés avec ce concept coché (04/12/2026, table TradeConcept). Le
+   *  seul lien concept <-> TRADE ; vide tant que la migration n'est pas passée. */
+  tradesNotes?: LigneTradeConcept[]
   stats: {
     seances: number; blocs: number; captures: number
     resultats: { gain: number; perte: number; be: number }
@@ -303,6 +307,9 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
         {/* ── Où tu butes (couche friction, SPEC §11.8) : SES jugements C/D sur les
             séances de ce concept. Clic = la séance ; « Pas lié » écarte (03/12). */}
         <OuTuButes conceptId={tag.id} lignes={friction.lignes} />
+
+        {/* ── Ses trades notés avec ce concept coché (04/12/2026) ─────────── */}
+        <TradesDuConcept trades={donnees.tradesNotes ?? []} />
 
         {/* ── La galerie ──────────────────────────────────────────────────── */}
         <div className="flex items-center gap-2 mb-3">

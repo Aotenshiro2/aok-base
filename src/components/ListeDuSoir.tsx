@@ -4,12 +4,16 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ListChecks } from 'lucide-react'
 import ImageLightbox from './ImageLightbox'
+import PucesConcepts from './PucesConcepts'
+import type { ConceptPropose } from '@/lib/trade-concept-pur'
 import { LETTRES_DU_SOIR, jourLocal, type LigneDuSoir } from '@/lib/liste-du-soir-pur'
 
 // Liste du soir (choix de Brice du 03/12/2026) : tous les trades du jour encore
 // sans note, Carnet et broker, sur une seule liste. Un clic sur A, B ou C ouvre
 // la phrase, Entrée enregistre, la ligne s'en va. `essai` : données fictives
 // (aperçu local), aucun appel réseau.
+// Concepts en jeu (04/12/2026) : sous la phrase, des puces facultatives ;
+// cochées, elles partent avec la note (champ `concepts` de /api/annotations).
 
 const TEINTE: Record<string, string> = { A: '#22c55e', B: '#f59e0b', C: '#ef4444' }
 
@@ -21,8 +25,9 @@ function montant(pnl: number, devise: string | null) {
   }
 }
 
-function Ligne({ l, onClasse, essai }: { l: LigneDuSoir; onClasse: () => void; essai: boolean }) {
+function Ligne({ l, onClasse, essai, concepts }: { l: LigneDuSoir; onClasse: () => void; essai: boolean; concepts: ConceptPropose[] | null }) {
   const [lettre, setLettre] = useState<string | null>(null)
+  const [selection, setSelection] = useState<string[]>([])
   const [phrase, setPhrase] = useState('')
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -39,7 +44,7 @@ function Ligne({ l, onClasse, essai }: { l: LigneDuSoir; onClasse: () => void; e
         const r = await fetch('/api/annotations', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...(l.noteId ? { noteId: l.noteId } : {}), tradeRef: l.tradeRef, grade: lettre, phrase: phrase.trim() }),
+          body: JSON.stringify({ ...(l.noteId ? { noteId: l.noteId } : {}), tradeRef: l.tradeRef, grade: lettre, phrase: phrase.trim(), concepts: selection }),
         })
         if (!r.ok) throw new Error(String(r.status))
       }
@@ -100,18 +105,35 @@ function Ligne({ l, onClasse, essai }: { l: LigneDuSoir; onClasse: () => void; e
           </button>
         </div>
       )}
+      {lettre && (
+        <div className="mt-1.5">
+          <PucesConcepts concepts={concepts} selection={selection} onChange={setSelection} />
+        </div>
+      )}
       {erreur && <p className="text-[11px] text-red-500 mt-1">{erreur}</p>}
       <ImageLightbox src={zoom} onClose={() => setZoom(null)} />
     </li>
   )
 }
 
-export default function ListeDuSoir({ jour, essai }: { jour: string | Date; essai?: LigneDuSoir[] }) {
+export default function ListeDuSoir({ jour, essai, conceptsEssai }: { jour: string | Date; essai?: LigneDuSoir[]; conceptsEssai?: ConceptPropose[] }) {
   const router = useRouter()
   const [ouverte, setOuverte] = useState(false)
   const [lignes, setLignes] = useState<LigneDuSoir[] | null>(essai ?? null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [classes, setClasses] = useState(0)
+  const [concepts, setConcepts] = useState<ConceptPropose[] | null>(conceptsEssai ?? null)
+
+  // Ses concepts, une fois pour toute la liste (facultatif : vide si ça échoue).
+  useEffect(() => {
+    if (!ouverte || essai || concepts) return
+    let actif = true
+    fetch('/api/trades/concepts')
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (actif) setConcepts(Array.isArray(d?.concepts) ? d.concepts : []) })
+      .catch(() => { if (actif) setConcepts([]) })
+    return () => { actif = false }
+  }, [ouverte, essai, concepts])
 
   useEffect(() => {
     if (!ouverte || essai) return
@@ -158,7 +180,7 @@ export default function ListeDuSoir({ jour, essai }: { jour: string | Date; essa
             </p>
           ) : (
             <ul className="space-y-1.5">
-              {lignes.map(l => <Ligne key={l.cle} l={l} essai={!!essai} onClasse={() => retirer(l.cle)} />)}
+              {lignes.map(l => <Ligne key={l.cle} l={l} essai={!!essai} concepts={concepts} onClasse={() => retirer(l.cle)} />)}
             </ul>
           )}
       </div>
