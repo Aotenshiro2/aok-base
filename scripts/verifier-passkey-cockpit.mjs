@@ -31,6 +31,9 @@ const SECRET = 'secret-de-test-assez-long-pour-le-serveur-0123456789'
 const BRICE = '22222222-3333-4444-5555-666666666666'
 const MEL = '11111111-2222-3333-4444-555555555555'
 const MEMBRE = '44444444-5555-6666-7777-888888888888' // un membre du site, hors allowlist
+const ANIMATEUR = '55555555-6666-7777-8888-999999999999' // un compte du niveau animateur (cockpit_niveaux), hors allowlist (03/12)
+// La regle du compte admis, la meme pour la passkey et le lien par email (4d43c6d, 30/11) : allowlist OU niveau animateur.
+const AUTORISE_SQL = "(exists (select 1 from public.cockpit_allowlist a where a.user_id = u.id) or exists (select 1 from public.cockpit_niveaux n where n.user_id = u.id and n.niveau = 'animateur')) as autorise"
 const CONFIG = { rpId: 'aoknowledge.com', origines: ['https://cockpit.aoknowledge.com'] }
 const b64 = s => Buffer.from(s, 'utf8').toString('base64url')
 
@@ -54,6 +57,7 @@ function fausseBase() {
       [BRICE, { email: 'brice@exemple.fr', autorise: true }],
       [MEL, { email: 'mel@exemple.fr', autorise: true }],
       [MEMBRE, { email: 'membre@exemple.fr', autorise: false }],
+      [ANIMATEUR, { email: 'animateur@exemple.fr', autorise: true }], // autorise = allowlist OU niveau animateur
     ]),
     lecturesCompte: 0,
     jetons: 0,
@@ -308,6 +312,77 @@ bloc('enregistrement : challenge lie au compte, plafond, doublon, nom', async ()
   assert.equal((await optionsEnregistrement(MEL, null, ports)).status, 409, 'plein')
 })
 
+bloc('animateur (cockpit_niveaux, hors allowlist) : enregistre son appareil, se connecte ; compte hors liste refuse', async () => {
+  const b = fausseBase()
+  const ports = {
+    ...b.portsOptions(),
+    generer: async ({ profileId }) => {
+      const challenge = b64(`challenge-enr-${profileId}-${Math.random()}`)
+      return { options: { challenge }, challenge }
+    },
+  }
+  const verif = {
+    secret: SECRET, config: CONFIG, consommer: b.consommer,
+    verifier: async ({ reponse }) => ({ ok: true, cle: { credentialId: reponse.id, clePublique: new Uint8Array([9]), compteur: 0, transports: ['internal'], multiAppareils: true, sauvegardee: true } }),
+    compterPasskeys: async id => b.passkeys.filter(k => k.profileId === id).length,
+    inserer: async (id, cle, nom) => {
+      if (b.passkeys.some(k => k.credentialId === cle.credentialId)) return { ok: false, doublon: true }
+      const k = b.ajouterCle(id, cle.credentialId)
+      k.nom = nom
+      return { ok: true, id: k.id }
+    },
+    issue: (id, issue, passkeyId) => b.issue(id, issue, null, passkeyId),
+    journal: l => b.journal.push(l), codeErreur: () => 'erreur',
+  }
+  // Enregistrement : le compte de la session (la garde l'a admis), sa cle a son profil.
+  const o = await optionsEnregistrement(ANIMATEUR, '203.0.113.9', ports)
+  assert.equal(o.status, 200, JSON.stringify(o.corps))
+  const cle = 'cle-animateur-0123456789'
+  const r = await verifierEnregistrement(ANIMATEUR, { reponse: reponseNav({ credentialId: cle, challenge: o.corps.options.challenge, type: 'webauthn.create' }), nom: 'Telephone' }, null, verif)
+  assert.equal(r.status, 200, JSON.stringify(r.corps))
+  assert.deepEqual(b.passkeys.filter(k => k.credentialId === cle).map(k => k.profileId), [ANIMATEUR])
+
+  // Connexion : admis comme un compte de l'allowlist, le jeton est le sien.
+  const ok = await connecter(reponseNav({ credentialId: cle, challenge: await challengeConnexion(b) }), b.portsConnexion())
+  assert.equal(ok.status, 200, JSON.stringify(ok.corps))
+  assert.equal(b.jetons, 1)
+
+  // Sorti du niveau (et pas dans l'allowlist) : sa cle ne l'ouvre plus.
+  b.comptes.get(ANIMATEUR).autorise = false
+  const refus = await connecter(reponseNav({ credentialId: cle, challenge: await challengeConnexion(b) }), b.portsConnexion())
+  assert.equal(refus.status, 403)
+  assert.equal(refus.corps.erreur, 'refuse')
+  assert.equal(b.jetons, 1, 'aucun jeton pour un compte sorti')
+
+  // Un compte hors liste (ni allowlist ni niveau) avec une cle : refuse.
+  const km = b.ajouterCle(MEMBRE, 'cle-membre-anim-0123456789')
+  const rm = await connecter(reponseNav({ credentialId: km.credentialId, challenge: await challengeConnexion(b) }), b.portsConnexion())
+  assert.equal(rm.status, 403)
+  assert.equal(b.jetons, 1)
+})
+
+bloc('garde des routes passkey (enregistrement, appareils) : allowlist OU niveau animateur, rien de plus', () => {
+  const g = lire('src/lib/passkey-garde.ts')
+  const code = g.split('\n').filter(l => !l.trim().startsWith('//')).join('\n')
+  assert.match(code, /select 1 as ok from public\.cockpit_allowlist where user_id = \$\{userId\}::uuid\s+union all\s+select 1 as ok from public\.cockpit_niveaux where user_id = \$\{userId\}::uuid and niveau = 'animateur'\s+limit 1/)
+  assert.deepEqual([...code.matchAll(/\bfrom (public\.\w+)/g)].map(m => m[1]), ['public.cockpit_allowlist', 'public.cockpit_niveaux'], 'la garde ne lit que ces deux tables')
+  assert.match(code, /if \(!userId\) return \{ ok: false, reponse: NextResponse\.json\(\{ error: 'Unauthorized' \}, \{ status: 401/, 'sans session : 401')
+  assert.match(code, /if \(r\.length === 0\) return \{ ok: false, reponse: NextResponse\.json\(\{ error: 'R.serv. au cockpit' \}, \{ status: 403/, 'hors liste : 403')
+  assert.match(code, /status: 503/)
+  // La meme regle que la connexion par passkey et le lien par email.
+  for (const f of ['src/lib/passkey.ts', 'src/lib/cockpit-lien-magique.ts']) assert.ok(lire(f).includes(AUTORISE_SQL), `regle du compte dans ${f}`)
+  // Seules les trois routes passkey sous session l'utilisent ; gardeCockpit (toutes les autres routes) inchange.
+  const usages = execFileSync('git', ['-C', racine, 'grep', '-l', '--untracked', 'gardePasskeyCockpit', '--', 'src'], { encoding: 'utf8' }).trim().split('\n').sort()
+  assert.deepEqual(usages, [
+    'src/app/api/cockpit/passkey/appareils/route.ts',
+    'src/app/api/cockpit/passkey/enregistrement/options/route.ts',
+    'src/app/api/cockpit/passkey/enregistrement/route.ts',
+    'src/lib/passkey-garde.ts',
+  ])
+  assert.equal(execFileSync('git', ['-C', racine, 'diff', 'origin/master', '--', 'src/lib/besoins/garde.ts'], { encoding: 'utf8' }), '', 'gardeCockpit inchange')
+  assert.ok(!INTERDITS.test(g))
+})
+
 bloc('lectures : reponse, nom, identifiant, corps', () => {
   assert.equal(lireReponse(null), null)
   assert.equal(lireReponse({ id: 'court', rawId: 'court', type: 'public-key', response: {} }), null)
@@ -345,7 +420,7 @@ bloc('la route du lien magique n a pas change (diff avec origin/master)', () => 
 
 bloc('serveur et routes : allowlist, interrupteur a part, sessions', () => {
   const s = lire('src/lib/passkey.ts')
-  assert.match(s, /exists \(select 1 from public\.cockpit_allowlist a where a\.user_id = u\.id\) as autorise/)
+  assert.ok(s.includes(AUTORISE_SQL), 'compte relu a chaque connexion : allowlist OU niveau animateur')
   assert.match(s, /genererJeton: email => genererJetonConnexion\(client, email\)/, 'le meme chemin que le lien magique')
   assert.match(s, /process\.env\.COCKPIT_PASSKEY\b/)
   assert.ok(!/COCKPIT_LIEN_MAGIQUE/.test(s), 'la passkey coupee laisse le lien magique')
@@ -359,10 +434,11 @@ bloc('serveur et routes : allowlist, interrupteur a part, sessions', () => {
   assert.ok(!/'\/api\/cockpit\/passkey'/.test(mw) && !/'\/api\/cockpit\/passkey\/'/.test(mw), 'pas de prefixe public')
   for (const r of ['enregistrement/options', 'enregistrement', 'appareils']) {
     const t = lire(`src/app/api/cockpit/passkey/${r}/route.ts`)
-    assert.match(t, /await gardeCockpit\(req/, `${r} : session Cockpit`)
+    assert.match(t, /await gardePasskeyCockpit\(req/, `${r} : session Cockpit ou niveau animateur`)
+    assert.ok(!/gardeCockpit\b/.test(t), `${r} : plus de gardeCockpit`)
   }
   assert.match(lire('src/app/api/cockpit/passkey/connexion/route.ts'), /connexionCockpit\(corps\?\.reponse\)/)
-  for (const f of ['src/lib/passkey.ts', 'src/lib/passkey-pur.ts', 'src/app/api/cockpit/passkey/connexion/route.ts', 'src/app/api/cockpit/passkey/appareils/route.ts']) {
+  for (const f of ['src/lib/passkey.ts', 'src/lib/passkey-pur.ts', 'src/lib/passkey-garde.ts', 'src/app/api/cockpit/passkey/connexion/route.ts', 'src/app/api/cockpit/passkey/appareils/route.ts']) {
     assert.ok(!INTERDITS.test(lire(f)), `caractere interdit dans ${f}`)
   }
 })

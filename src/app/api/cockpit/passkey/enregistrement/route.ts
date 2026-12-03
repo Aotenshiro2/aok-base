@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { corsPreflight } from '@/lib/support-cors'
-import { gardeCockpit, repondre } from '@/lib/besoins/garde'
+import { repondre } from '@/lib/besoins/garde'
+import { gardePasskeyCockpit } from '@/lib/passkey-garde'
 import { lireCorpsPasskey } from '@/lib/passkey-pur'
 import { enregistrementCockpit } from '@/lib/passkey'
 
 /**
  * POST /api/cockpit/passkey/enregistrement (30/11) : verifie et enregistre la
  * passkey de l'appareil courant, sur le compte de la session. Session Cockpit
- * exigee (Bearer + cockpit_allowlist).
+ * exigee (Bearer + cockpit_allowlist ou niveau animateur, passkey-garde.ts).
  * Corps : { reponse, nom? } (resultat de startRegistration, nom de l'appareil).
  * 200 { ok: true, appareil: { id, nom } } | 400 | 401 | 403 | 409 'plein' | 'doublon' | 410 'expire' | 503.
  */
@@ -20,7 +21,7 @@ export function OPTIONS(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const g = await gardeCockpit(req)
+  const g = await gardePasskeyCockpit(req)
   if (!g.ok) return g.reponse
   const corps = lireCorpsPasskey(await req.text().catch(() => ''))
   const r = await enregistrementCockpit(g.userId, corps, req.headers.get('user-agent'))
