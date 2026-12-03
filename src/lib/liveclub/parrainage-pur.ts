@@ -8,10 +8,10 @@
 // (@NadegeNQ). Le code donne au nouveau le Live Club a 99 EUR par mois au lieu
 // de 139. MELMOM2 est le code de Mel elle-meme : ce n'est pas un parrainage.
 //
-// Les regles (Brice, 05/11, corrigees le 01/12) :
-// - le parrain touche 10 % du PREMIER paiement de son filleul, compte a la fin
-//   du mois, et 20 % a partir de sa 11e vente DU MOIS : le compte repart a zero
-//   chaque mois civil (ventes 1 a 10 a 10 %, la 11e et les suivantes a 20 %) ;
+// Les regles (Brice, 05/11, corrigees le 01/12, taux corriges le 03/12) :
+// - le parrain touche 20 % du PREMIER paiement de son filleul, compte a la fin
+//   du mois, et 30 % a partir de sa 11e vente DU MOIS : le compte repart a zero
+//   chaque mois civil (ventes 1 a 10 a 20 %, la 11e et les suivantes a 30 %) ;
 // - (01/12) un code RECURRENT (YES10, Adrien, le seul) : 20 % de CHAQUE
 //   paiement mensuel de ses filleuls, sans palier ; les mensualites sont
 //   notees sans message au parrain (seul le premier paiement le previent) ;
@@ -31,10 +31,10 @@
 
 /** Le code de Mel elle-meme : jamais un parrainage (le controle de la carte le refuse, la base aussi). */
 export const CODES_HORS_PARRAINAGE: readonly string[] = ['MELMOM2']
-/** Le taux par defaut : 10 % du premier paiement du filleul (Brice, 01/12). */
-export const TAUX_PARRAINAGE_PCT = 10
-/** Au-dela du palier : 20 % (Brice, 01/12). */
-export const TAUX_PALIER_PCT = 20
+/** Le taux par defaut : 20 % du premier paiement du filleul (Brice, 03/12). */
+export const TAUX_PARRAINAGE_PCT = 20
+/** Au-dela du palier : 30 % (Brice, 03/12). */
+export const TAUX_PALIER_PCT = 30
 /** Le palier : a partir de la 11e vente du mois civil, le taux du palier. */
 export const PALIER_FILLEULS = 10
 /** Le filet du matin relit les factures payees de ces derniers jours. */
@@ -750,8 +750,8 @@ function parMois(filleuls: readonly FilleulANotifier[]): MoisDuGroupe[] {
  * (05/11, rattrapage) Le message UNIQUE a un parrain pour plusieurs filleuls
  * notes d'un coup : « Bonne nouvelle : 4 nouveaux membres ont rejoint le Live
  * Club grâce à ton code BARBU17 : Tom et Sébastien en octobre, Flavien et
- * Raiarii en novembre. Tes commissions : 19,80 € comptés avec celles
- * d'octobre, et 19,80 € à la fin de ce mois-ci (10 % de leur premier
+ * Raiarii en novembre. Tes commissions : 39,60 € comptés avec celles
+ * d'octobre, et 39,60 € à la fin de ce mois-ci (20 % de leur premier
  * paiement). Merci à toi ! » Un seul filleul : texteParrain.
  */
 export function texteParrainGroupe(filleuls: readonly FilleulANotifier[], maintenant: string): string {

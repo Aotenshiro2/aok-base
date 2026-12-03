@@ -33,7 +33,9 @@ const lire = (chemin) => readFileSync(new URL(`../${chemin}`, import.meta.url), 
 function lireMigration(nom) {
   const relatif = `../../sites/Aoknowledgecom/supabase/migrations/${nom}`
   try { return lire(relatif) } catch {
-    return readFileSync(`${process.env.HOME}/Projects/Aoknowledge/sites/Aoknowledgecom/supabase/migrations/${nom}`, 'utf8')
+    // AOK_WORKSPACE : un worktree du workspace (migration pas encore dans le checkout principal).
+    const ws = process.env.AOK_WORKSPACE || `${process.env.HOME}/Projects/Aoknowledge`
+    return readFileSync(`${ws}/sites/Aoknowledgecom/supabase/migrations/${nom}`, 'utf8')
   }
 }
 
@@ -448,7 +450,7 @@ await bloc('carte : parametres stricts, MELMOM2 refuse, nouveau code, modificati
   const AUJ = '2026-11-05'
   const nouveau = P.carteCodeParrainage(P.lireParamsCodeParrainage({ code: 'SAUCISSON', parrain: 'Fab', pseudo: 'Nyfab34' }), null, AUJ)
   assert.match(nouveau, /^Enregistrer le code de parrainage SAUCISSON de Fab \(@Nyfab34, compte Telegram pas encore trouvé/)
-  assert.match(nouveau, /10 % du premier paiement de chaque filleul, 20 % à partir de la 11e vente du mois \(le compte repart à zéro chaque mois\), depuis le 05\/11\/2026\./)
+  assert.match(nouveau, /20 % du premier paiement de chaque filleul, 30 % à partir de la 11e vente du mois \(le compte repart à zéro chaque mois\), depuis le 05\/11\/2026\./)
   texteClavier(nouveau, 'carte nouveau code')
 
   const existant = CODES[0]
@@ -473,8 +475,8 @@ await bloc('code promo avec parrain : lu strictement, phrase de la carte, sans p
   assert.match(P.lireParrainCodePromo({ code: 'BARBU17', parrain_pseudo: 'Alex17310' }), /^parrain :/)
   assert.match(P.lireParrainCodePromo({ code: 'MELMOM2', parrain: 'Mel' }), /code de Mélanie/)
   const c = P.complementCodePromo(p)
-  assert.equal(c, "Puis l'enregistrer comme code de parrainage d'Alex (@Alex17310) : 10 % du premier paiement de chaque filleul, "
-    + '20 % à partir de la 11e vente du mois (le compte repart à zéro chaque mois), chaque filleul noté à son premier paiement.')
+  assert.equal(c, "Puis l'enregistrer comme code de parrainage d'Alex (@Alex17310) : 20 % du premier paiement de chaque filleul, "
+    + '30 % à partir de la 11e vente du mois (le compte repart à zéro chaque mois), chaque filleul noté à son premier paiement.')
 })
 
 // ---------------------------------------------------------------------------
@@ -959,8 +961,8 @@ const sec = (iso) => Math.floor(Date.parse(iso) / 1000)
 const n2 = (i) => String(i).padStart(2, '0')
 
 await bloc('01/12 : 10 ventes dans un mois a 10 %, la 11e a 20 %, le mois suivant repart a 10 %', async () => {
-  assert.equal(P.TAUX_PARRAINAGE_PCT, 10)
-  assert.equal(P.TAUX_PALIER_PCT, 20)
+  // (03/12) Les taux par defaut sont repasses a 20 / 30 : ce bloc garde 10 / 20
+  // comme fixture de la mecanique mensuelle, le bloc du 03/12 teste les defauts.
   assert.equal(P.PALIER_FILLEULS, 10)
   assert.deepEqual(P.calculerCommission(9, BARBU_0112, 9900), { rang: 10, tauxPct: 10, commission: 990 })
   assert.deepEqual(P.calculerCommission(10, BARBU_0112, 9900), { rang: 11, tauxPct: 20, commission: 1980 })
@@ -1041,6 +1043,53 @@ await bloc('01/12 : YES10 recurrent, 20 % du premier paiement puis de chaque men
   assert.match(mig, /where paiement = 'mensuel'/)
   assert.match(mig, /partition by [^\n]*\n?\s*fi\.mois|partition by .*fi\.mois/)
   texteClavier(mig, 'migration du 01/12')
+})
+
+// ---------------------------------------------------------------------------
+// (03/12) Les taux recorriges par Brice : 20 %, 30 % a partir de la 11e vente
+// DU MOIS. Le rang reste mensuel (le compte repart a zero chaque mois civil),
+// YES10 ne change pas.
+// ---------------------------------------------------------------------------
+
+await bloc('03/12 : taux par defaut 20 / 30, 10 ventes du mois a 20 %, la 11e a 30 %, le mois suivant repart a 20 %', async () => {
+  assert.equal(P.TAUX_PARRAINAGE_PCT, 20)
+  assert.equal(P.TAUX_PALIER_PCT, 30)
+  assert.equal(P.PALIER_FILLEULS, 10)
+  const BARBU_0312 = { ...CODES[0], tauxPct: P.TAUX_PARRAINAGE_PCT, tauxPalierPct: P.TAUX_PALIER_PCT, palier: P.PALIER_FILLEULS }
+  assert.deepEqual(P.calculerCommission(0, BARBU_0312, 9900), { rang: 1, tauxPct: 20, commission: 1980 })
+  assert.deepEqual(P.calculerCommission(9, BARBU_0312, 9900), { rang: 10, tauxPct: 20, commission: 1980 })
+  assert.deepEqual(P.calculerCommission(10, BARBU_0312, 9900), { rang: 11, tauxPct: 30, commission: 2970 })
+  assert.deepEqual(P.calculerCommission(4, BARBU_0312, 8910), { rang: 5, tauxPct: 20, commission: 1782 })
+  const { etat, outils } = monde({ codes: [BARBU_0312], maintenant: '2026-11-30T10:00:00.000Z' })
+  const novembre = Array.from({ length: 11 }, (_, i) => facture({
+    id: `in_EssaiNovT000${n2(i + 1)}`, sub: `sub_EssaiNovT000${n2(i + 1)}`, client: `cus_EssaiNovT000${n2(i + 1)}`,
+    nom: 'Lou B', discounts: [remise('BARBU17')], payeSec: sec(`2026-11-10T10:${n2(i)}:00Z`),
+  }))
+  const b = await P.traiterFactures(novembre, outils)
+  assert.equal(b.notees, 11)
+  const lignes = novembre.map(f => etat.lignes.get(f.parent.subscription_details.subscription))
+  assert.deepEqual(lignes.map(l => l.rang), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+  assert.deepEqual(lignes.map(l => l.tauxPct), [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 30])
+  assert.equal(lignes.reduce((s, l) => s + l.commission, 0), 10 * 1980 + 2970)
+  assert.equal(etat.messages.length, 1)
+  assert.match(etat.messages[0].texte, /\(20 % et 30 % de leur premier paiement\)/)
+  assert.match(etat.messages[0].texte, /ta 11e vente du mois de novembre, ta commission passe à 30 % jusqu'à la fin de ce mois-là\./)
+  texteMembre(etat.messages[0].texte, 'message groupe du palier a 30 %')
+  // Decembre : le compte repart a zero, 1re vente du mois a 20 %.
+  const dec = await P.traiterFactureFilleul(facture({ id: 'in_EssaiDecT0001', sub: 'sub_EssaiDecT0001', client: 'cus_EssaiDecT0001', discounts: [remise('BARBU17')], payeSec: sec('2026-12-01T10:00:00Z') }), 'passage', outils, { differer: true })
+  assert.equal(dec.etat, 'note')
+  assert.equal(dec.rang, 1)
+  assert.equal(dec.tauxPct, 20)
+  assert.equal(dec.commission, 1980)
+  // La migration du 03/12 : taux des trois codes, recalcul par mois, depense d'octobre.
+  const mig = lireMigration('20261203170000_cockpit_parrainage_taux_20_30.sql')
+  assert.match(mig, /taux_pct = 20, taux_palier_pct = 30/)
+  assert.match(mig, /set default 20/)
+  assert.match(mig, /set default 30/)
+  assert.match(mig, /partition by [^\n]*\n?\s*fi\.mois|partition by .*fi\.mois/)
+  assert.match(mig, /not t\.recurrent/)
+  assert.ok(!/YES10'?\s*,\s*'Adrien/.test(mig), 'YES10 ne change pas')
+  texteClavier(mig, 'migration du 03/12')
 })
 
 console.log(`\n${n} blocs ok`)
