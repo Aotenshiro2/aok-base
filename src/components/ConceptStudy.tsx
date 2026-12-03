@@ -193,20 +193,22 @@ function Suggestions({ tagId, suggestions }: { tagId: string; suggestions: Donne
   }
 
   return (
-    <div className="mt-8">
+    // Retour de Brice (30/11) : la section était tout en bas, « trop cachée ».
+    // Elle remonte sous l'en-tête et se détache par un cadre.
+    <div className="mb-8 rounded-2xl px-4 py-4" style={{ background: 'var(--node-bg)', border: '1.5px solid #3b82f6' }}>
       <div className="flex items-center gap-2 mb-1">
-        <Link2 size={16} style={{ color: 'var(--node-title)' }} />
+        <Link2 size={16} style={{ color: '#3b82f6' }} />
         <h2 className="text-sm font-semibold" style={{ color: 'var(--node-title)' }}>Tes notes qui en parlent</h2>
         <span className="text-[11px]" style={{ color: 'var(--node-meta)' }}>{suggestions.length}</span>
       </div>
       <p className="text-[12px] mb-3" style={{ color: 'var(--node-meta)' }}>
-        Elles parlent de ce concept sans y être reliées. Un clic suffit.
+        Elles parlent de ce concept sans y être rattachées. « Mapper » range la note sous ce concept, d&apos;un clic.
       </p>
       <div className="space-y-2">
         {suggestions.map(s => {
           const faite = liees.has(s.id)
           return (
-            <div key={s.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
+            <div key={s.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5" style={{ background: 'var(--canvas-bg)', border: '1px solid var(--node-border)' }}>
               <div className="flex-1 min-w-0">
                 <Link href={`/notes/${s.id}`} className="block text-[13px] font-medium truncate hover:underline" style={{ color: 'var(--node-title)' }}>
                   {s.titre}
@@ -222,7 +224,7 @@ function Suggestions({ tagId, suggestions }: { tagId: string; suggestions: Donne
                 className="flex-shrink-0 text-[12px] font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5 disabled:opacity-60"
                 style={{ background: faite ? 'transparent' : 'var(--node-title)', color: faite ? '#22c55e' : 'var(--node-bg)', border: faite ? '1px solid #22c55e' : 'none' }}
               >
-                {faite ? <><Check size={12} /> Reliée</> : enCours === s.id ? 'Un instant' : 'Relier'}
+                {faite ? <><Check size={12} /> Mappée</> : enCours === s.id ? 'Un instant' : 'Mapper'}
               </button>
             </div>
           )
@@ -265,6 +267,9 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
 
         {/* ── Ses « 1 + 1 = 3 » (brique C) : en tête, c'est SON travail ───── */}
         <MesSyntheses initiales={donnees.syntheses} />
+
+        {/* ── Tes notes qui en parlent : remontées ici (Brice, 30/11 : « trop cachée ») ── */}
+        {suggestions.length > 0 && <Suggestions tagId={tag.id} suggestions={suggestions} />}
 
         {/* ── Les chiffres ────────────────────────────────────────────────── */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-8">
@@ -399,8 +404,6 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
             </div>
           </div>
         )}
-
-        {suggestions.length > 0 && <Suggestions tagId={tag.id} suggestions={suggestions} />}
 
         {/* ── Les cours qui l'enseignent : après ses notes, jamais avant ── */}
         <CoursDuConcept cours={donnees.cours} />

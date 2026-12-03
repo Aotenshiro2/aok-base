@@ -17,8 +17,10 @@ Fait le 30/11 : une note prise sur une leçon de l'Académie (aoknowledge.com OU
 ## Retours de Brice sur la page de validation (30/11/2026, à traiter)
 
 Page : https://claude.ai/artifact/6gFnZujBMJVqAyJfCZLdez (collection « retours »). 9 points OK, 2 « pas bon ».
-- [ ] PAS BON, sens du lien : aucun indicateur visuel pendant qu'on tire un trait entre deux notes.
-- [ ] PAS BON, notes d'un concept : « Relier » fait penser à relier à une autre note ; il propose « Mapper » (le clic ouvre le mapping). La section « Tes notes qui en parlent » est trop cachée ; latence nette au clic sur une carte concept.
+- [x] PAS BON, sens du lien : aucun indicateur visuel pendant qu'on tire un trait entre deux notes. FAIT 03/12 : le trait porte une flèche vers la note visée et change de couleur (bleu en recherche, vert sur une note qui accepte, rouge sur une cible refusée), sur les deux canvas.
+- [x] PAS BON, notes d'un concept : « Relier » fait penser à relier à une autre note ; il propose « Mapper » (le clic ouvre le mapping). La section « Tes notes qui en parlent » est trop cachée ; latence nette au clic sur une carte concept. FAIT 03/12 : bouton « Mapper » / « Mappée », section remontée sous l'en-tête dans un cadre bleu, écran d'attente dès le clic (loading.tsx).
+  - [ ] « le clic ouvre le mapping » : aujourd'hui « Mapper » range la note sous le concept et la fait apparaître dans la fiche. Si Brice voulait aussi ouvrir un canvas du concept, à cadrer (il n'existe pas de canvas par concept).
+  - [ ] La latence elle-même (requêtes serveur de la fiche) n'est pas réduite, seulement rendue visible. À mesurer en prod si elle gêne encore.
 - [x] « Où tu butes » : pouvoir cliquer une friction pour ouvrir la note, et juger sa pertinence (ex. « j'ai forcé le trade » sous TradingView n'a pas de rapport, sauf si le contexte (téléphone) était noté). FAIT 03/12 : carte cliquable, « Pas lié » / « Remettre ».
   - [ ] Le choix « Pas lié » vit dans le navigateur (localStorage) : il ne suit pas le membre d'un appareil à l'autre. Le passer en base après la bêta si l'usage le demande.
 - [x] 1 + 1 = 3 : ne pas écrire « 1 + 1 = 3 » en orange (c'est une image) ; formuler « qu'est-ce que ces deux notes ensemble t'apportent de plus ? ». FAIT 03/12 : plus aucun « 1 + 1 = 3 » à l'écran (lien, éditeur, carte « Ensemble » sur le canvas, fiche du concept « Ce que tes notes t'apportent ensemble »), la bordure ambre de la carte reste son repère.
