@@ -40,4 +40,16 @@ bloc('branchement : page bornee au membre, lecture seule, classement sur place',
   assert.match(board, /trades C ou D du jour/)
 })
 
+bloc('reprendre les phrases C/D : une ligne par trade, sans doublon, texte gardé', () => {
+  const l = R.lignesCD([{ grade: 'C−', phrase: ' entree sans setup ' }, { grade: 'D', phrase: '' }, { grade: 'C', phrase: 'revenge' }])
+  assert.deepEqual(l, ['C− : entree sans setup', 'C : revenge'])
+  assert.equal(R.reprendrePhrases('', l), 'C− : entree sans setup\nC : revenge')
+  assert.equal(R.reprendrePhrases('Overtrading\n', l), 'Overtrading\nC− : entree sans setup\nC : revenge')
+  assert.equal(R.reprendrePhrases('C : revenge', l), 'C : revenge\nC− : entree sans setup')
+  const une = R.reprendrePhrases('', l)
+  assert.equal(R.reprendrePhrases(une, l), une, 'deux clics ne doublent rien')
+  const board = lire('src/components/RitualBoard.tsx')
+  assert.match(board, /reprise=\{f\.key === 'errors' \? phrasesCD : undefined\}/)
+})
+
 console.log(`${n} blocs ok`)
