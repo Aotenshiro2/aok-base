@@ -112,6 +112,9 @@ function RitualCard({ r, onDelete, notes }: { r: RitualData; onDelete: () => voi
         </div>
       </div>
 
+      {/* 0.7 : les trades du jour juste avant le cooldown, pour classer et relire ses C/D avant d'écrire */}
+      <NotesDuJour notes={notes} />
+
       {/* Cooldown */}
       <div className="px-4 py-3.5" style={{ borderTop: '1px solid var(--float-border)', background: 'var(--canvas-bg)' }}>
         <div className="flex items-center gap-1.5 mb-2.5">
@@ -127,7 +130,6 @@ function RitualCard({ r, onDelete, notes }: { r: RitualData; onDelete: () => voi
           <CheckCircle2 size={13} /> {closed ? 'Rouvrir la séance' : 'Clôturer la séance'}
         </button>
       </div>
-      <NotesDuJour notes={notes} />
     </div>
   )
 }

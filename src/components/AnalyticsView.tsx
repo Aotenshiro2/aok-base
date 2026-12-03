@@ -39,11 +39,11 @@ function LigneIssues({ label, i }: { label: string; i: Issues }) {
   const part = partGagnants(i)
   return (
     <div className="flex items-center gap-3">
-      <span className="text-xs w-20 flex-shrink-0 capitalize" style={{ color: 'var(--node-title)' }}>{label}</span>
+      <span className="text-xs w-20 flex-shrink-0" style={{ color: 'var(--node-title)' }}>{label}</span>
       <div className="flex-1 flex h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--canvas-bg)' }}>
         {OUTCOMES.map(o => i[o.key] > 0 && <div key={o.key} title={`${i[o.key]} ${o.label}`} style={{ width: `${(i[o.key] / n) * 100}%`, background: o.color }} />)}
       </div>
-      <span className="text-xs w-24 text-right" style={{ color: 'var(--node-meta)' }}>{i.gain}/{n} gagnants{part !== null ? ` (${part} %)` : ''}</span>
+      <span className="text-xs w-20 flex-shrink-0 text-right whitespace-nowrap tabular-nums" style={{ color: 'var(--node-meta)' }}>{i.gain}/{n}{part !== null ? `\u00a0·\u00a0${part}\u00a0%` : ''}</span>
     </div>
   )
 }
@@ -77,13 +77,13 @@ function Quand({ q }: { q: NonNullable<AnalyticsStats['quand']> }) {
       )}
       {jours.length > 0 && (
         <div className="space-y-2">
-          <p className="text-[11px] uppercase tracking-wide" style={{ color: 'var(--node-meta)' }}>Par jour de semaine</p>
-          {jours.map(j => <LigneIssues key={j.jour} label={j.jour} i={j} />)}
+          <p className="text-[11px] uppercase tracking-wide" style={{ color: 'var(--node-meta)' }}>Par jour de semaine (gagnants sur trades clos)</p>
+          {jours.map(j => <LigneIssues key={j.jour} label={j.jour.charAt(0).toUpperCase() + j.jour.slice(1)} i={j} />)}
         </div>
       )}
       {heures.length > 0 && (
         <div className="space-y-2">
-          <p className="text-[11px] uppercase tracking-wide" style={{ color: 'var(--node-meta)' }}>Par heure d&apos;entrée (heure de Paris, 2 trades au moins)</p>
+          <p className="text-[11px] uppercase tracking-wide" style={{ color: 'var(--node-meta)' }}>Par heure d&apos;entrée (heure de Paris, 2 trades clos au moins)</p>
           {heures.map(h => <LigneIssues key={h.heure} label={`${h.heure} h`} i={h} />)}
         </div>
       )}
@@ -217,7 +217,7 @@ export default function AnalyticsView({ stats }: { stats: AnalyticsStats }) {
 
         {/* ── Quand et combien (0.4) ── */}
         {stats.quand && (
-          <Section icon={Clock} title="Quand et combien" subtitle={`Tes résultats en R, par jour et par heure d'entrée, sur les ${stats.quand.periode} derniers jours. C'est là que se voit « le vendredi, 0 gagnant sur 5 ».`}>
+          <Section icon={Clock} title="Quand et combien" subtitle={`Tes résultats en R, par jour et par heure d'entrée, sur les ${stats.quand.periode} derniers jours. C'est là que se voit «\u00a0le vendredi, 0 gagnant sur 5\u00a0».`}>
             <Quand q={stats.quand} />
           </Section>
         )}
