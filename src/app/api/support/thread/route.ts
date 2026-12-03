@@ -27,7 +27,8 @@ export async function GET(req: NextRequest) {
 
   const app = req.nextUrl.searchParams.get('app')?.slice(0, 32) || null
   const thread = await prisma.supportThread.findFirst({
-    where: app ? { userId, app } : { userId },
+    // (04/12) Sans app : le fil de l'accueil de Pilotage n'est pas un fil de support.
+    where: app ? { userId, app } : { userId, app: { not: 'pilotage-accueil' } },
     orderBy: { updatedAt: 'desc' },
   })
   if (!thread) return NextResponse.json({ threadId: null, messages: [] }, { headers: cors })

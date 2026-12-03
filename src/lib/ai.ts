@@ -43,7 +43,7 @@ export function aiClient(product: AiProduct): Anthropic {
 // Modèles par défaut, surchargeables par env sans redéployer de code.
 // claude-opus-5 par défaut (qualité d'abord) ; passer AI_MODEL_SUPPORT à
 // claude-haiku-4-5 divise le coût du support par ~10 si Brice le décide.
-export const AI_MODEL: Record<AiProduct, string> = {
+export const AI_MODEL: Record<AiProduct, string> & { pilotageAccueil: string } = {
   mentorat: process.env.AI_MODEL_MENTORAT ?? 'claude-opus-5',
   support: process.env.AI_MODEL_SUPPORT ?? 'claude-opus-5',
   // Capture = travail de SECRÉTAIRE (extraire, trier, ne rien juger). Haiku
@@ -60,6 +60,10 @@ export const AI_MODEL: Record<AiProduct, string> = {
   // plus mécanique du lot. Passer AI_MODEL_PILOTAGE à claude-haiku-4-5 divise
   // la facture par ~10 si la qualité tient sur les relevés réels.
   pilotage: process.env.AI_MODEL_PILOTAGE ?? 'claude-opus-5',
+  // (04/12) Accueil par dialogue de Pilotage (/api/pilotage/accueil) : poser des
+  // questions simples et rendre un profil structure. Paye par la cle 'pilotage'.
+  // Le moins cher des modeles nommes ici, car le budget compte.
+  pilotageAccueil: process.env.AI_MODEL_PILOTAGE_ACCUEIL ?? 'claude-haiku-4-5',
 }
 
 /**
@@ -104,6 +108,8 @@ export type PosteIA =
   // (01/12) « Proposer une reponse » aux questions des lecons (Cockpit, Support) : un brouillon par clic,
   // Haiku sur la cle du cockpit, echange = la question (src/lib/academie/questions-proposer.ts).
   | 'questions_proposer'
+  // (04/12) Accueil par dialogue de Pilotage : un appel par message du membre (produit 'pilotage').
+  | 'pilotage_accueil'
 
 export type EtiquetteUsage = { usage: PosteIA; echange?: string | null }
 
