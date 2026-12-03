@@ -892,6 +892,10 @@ Cadrage du Carnet : apps/carnet-du-trader-extension/docs/captures-tradingview-en
 - [ ] À voir avec Brice : un lien vers /trades/a-classer depuis « Mes trades » ou l'accueil (aujourd'hui, on y arrive depuis la fin du classement d'une note).
 - [ ] Une note posée dans le Journal ne redescend pas dans le Carnet : si le Carnet doit un jour l'afficher, il faudra la lui servir (GET /api/annotations existe).
 
+## Analytics 0.4 : R, jours et heures (03/12/2026, FAIT)
+- [x] Section « Quand et combien » dans /analytics, reprise du brief mentor (90 jours).
+- [ ] À voir : choisir la période (30, 90, 365 jours) ; aujourd'hui fixée à 90 comme le brief.
+
 ## Rituel 0.7 : le cooldown reprend les trades du jour (03/12/2026, FAIT)
 - [x] Sous chaque séance : classer sur place les trades sans note des notes du jour, et relire ses C/D du jour avec leur phrase.
 - [ ] À voir : pré-remplir « Erreurs repérées » avec les phrases C/D (aujourd'hui elles sont affichées, pas recopiées).

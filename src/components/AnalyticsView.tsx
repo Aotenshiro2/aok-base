@@ -1,4 +1,6 @@
-import { TrendingDown, Crosshair, LineChart, BarChart2 } from 'lucide-react'
+import { TrendingDown, Crosshair, LineChart, BarChart2, Clock } from 'lucide-react'
+import type { MentoratBrief } from '@/lib/mentorat-brief'
+import { fmtR, partGagnants, lignesSignificatives, type Issues } from '@/lib/analytics-quand-pur'
 
 // Le D (24/09/2026) est opt-in côté extension : ses colonnes n'apparaissent
 // que si l'élève en a posé, pour ne pas polluer les stats de ceux qui n'en ont pas.
@@ -23,6 +25,70 @@ export type AnalyticsStats = {
   calibration: Record<string, Record<string, number>>
   tradeVerdicts: number
   timeline: { month: string; A: number; B: number; C: number; D: number }[]
+  /** 0.4 : R, jours et heures (calculés par le brief mentor) */
+  quand?: {
+    periode: number
+    enR: MentoratBrief['trades']['enR']
+    parJour: MentoratBrief['trades']['parJour']
+    parHeure: MentoratBrief['trades']['parHeure']
+  }
+}
+
+function LigneIssues({ label, i }: { label: string; i: Issues }) {
+  const n = i.gain + i.perte + i.be
+  const part = partGagnants(i)
+  return (
+    <div className="flex items-center gap-3">
+      <span className="text-xs w-20 flex-shrink-0 capitalize" style={{ color: 'var(--node-title)' }}>{label}</span>
+      <div className="flex-1 flex h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--canvas-bg)' }}>
+        {OUTCOMES.map(o => i[o.key] > 0 && <div key={o.key} title={`${i[o.key]} ${o.label}`} style={{ width: `${(i[o.key] / n) * 100}%`, background: o.color }} />)}
+      </div>
+      <span className="text-xs w-24 text-right" style={{ color: 'var(--node-meta)' }}>{i.gain}/{n} gagnants{part !== null ? ` (${part} %)` : ''}</span>
+    </div>
+  )
+}
+
+function Quand({ q }: { q: NonNullable<AnalyticsStats['quand']> }) {
+  const jours = lignesSignificatives(q.parJour, 1)
+  const heures = lignesSignificatives(q.parHeure, 2)
+  const r = q.enR
+  const avecR = r ? (['A', 'B', 'C', 'D'] as const).filter(g => r.parGrade[g].n > 0) : []
+  if (!r && jours.length === 0) {
+    return <p className="text-[11px]" style={{ color: 'var(--node-meta)', opacity: 0.8 }}>Pas encore de trade clos sur les {q.periode} derniers jours. Les jours, les heures et les R apparaîtront ici dès tes premiers trades.</p>
+  }
+  return (
+    <div className="space-y-5">
+      {r && (
+        <div>
+          <p className="text-[11px] uppercase tracking-wide mb-2" style={{ color: 'var(--node-meta)' }}>En R ({r.saisis} trade{r.saisis > 1 ? 's' : ''} saisi{r.saisis > 1 ? 's' : ''})</p>
+          <div className="flex flex-wrap gap-4 mb-2">
+            {r.profitFactor !== null && <div><div className="text-xl font-bold" style={{ color: 'var(--node-title)' }}>{r.profitFactor.toFixed(2).replace('.', ',')}</div><div className="text-[11px]" style={{ color: 'var(--node-meta)' }}>profit factor</div></div>}
+            <div><div className="text-xl font-bold" style={{ color: r.total >= 0 ? '#22c55e' : '#ef4444' }}>{fmtR(r.total)} R</div><div className="text-[11px]" style={{ color: 'var(--node-meta)' }}>total</div></div>
+            {r.gagnantMoyen !== null && <div><div className="text-xl font-bold" style={{ color: '#22c55e' }}>{fmtR(r.gagnantMoyen)} R</div><div className="text-[11px]" style={{ color: 'var(--node-meta)' }}>gagnant moyen</div></div>}
+            {r.perdantMoyen !== null && <div><div className="text-xl font-bold" style={{ color: '#ef4444' }}>{fmtR(-r.perdantMoyen)} R</div><div className="text-[11px]" style={{ color: 'var(--node-meta)' }}>perdant moyen</div></div>}
+          </div>
+          {r.seuilEquilibre !== null && <p className="text-xs mb-2" style={{ color: 'var(--node-meta)' }}>À ce ratio, ton win rate d&apos;équilibre est {r.seuilEquilibre.toFixed(0)} %.</p>}
+          {avecR.length > 0 && (
+            <p className="text-xs" style={{ color: 'var(--node-title)' }}>
+              {avecR.map(g => <span key={g} className="mr-3"><span className="font-semibold" style={{ color: GRADE_COLOR[g] }}>{g}</span> {fmtR(r.parGrade[g].somme)} R ({r.parGrade[g].n})</span>)}
+            </p>
+          )}
+        </div>
+      )}
+      {jours.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-[11px] uppercase tracking-wide" style={{ color: 'var(--node-meta)' }}>Par jour de semaine</p>
+          {jours.map(j => <LigneIssues key={j.jour} label={j.jour} i={j} />)}
+        </div>
+      )}
+      {heures.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-[11px] uppercase tracking-wide" style={{ color: 'var(--node-meta)' }}>Par heure d&apos;entrée (heure de Paris, 2 trades au moins)</p>
+          {heures.map(h => <LigneIssues key={h.heure} label={`${h.heure} h`} i={h} />)}
+        </div>
+      )}
+    </div>
+  )
 }
 
 function Section({ icon: Icon, title, subtitle, children }: { icon: React.ElementType; title: string; subtitle: string; children: React.ReactNode }) {
@@ -148,6 +214,13 @@ export default function AnalyticsView({ stats }: { stats: AnalyticsStats }) {
             <p className="text-[11px]" style={{ color: 'var(--node-meta)', opacity: 0.8 }}>Pas encore assez d&apos;historique (il faut des jugements sur plusieurs mois). La courbe du plancher apparaîtra ici.</p>
           )}
         </Section>
+
+        {/* ── Quand et combien (0.4) ── */}
+        {stats.quand && (
+          <Section icon={Clock} title="Quand et combien" subtitle={`Tes résultats en R, par jour et par heure d'entrée, sur les ${stats.quand.periode} derniers jours. C'est là que se voit « le vendredi, 0 gagnant sur 5 ».`}>
+            <Quand q={stats.quand} />
+          </Section>
+        )}
       </div>
     </div>
   )

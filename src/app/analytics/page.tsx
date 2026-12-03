@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/db'
 import CanvasShell from '@/components/CanvasShell'
 import AnalyticsView, { AnalyticsStats } from '@/components/AnalyticsView'
+import { buildMentoratBrief } from '@/lib/mentorat-brief'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,11 +15,13 @@ export default async function AnalyticsPage() {
   if (!user) redirect('/auth')
   const userId = user.id
 
-  const [annotations, notes, dueCount] = await Promise.all([
+  const [annotations, notes, dueCount, brief] = await Promise.all([
     prisma.annotation.findMany({ where: { userId }, select: { grade: true, causeCategory: true, tradeRef: true, createdAt: true } }),
     prisma.note.findMany({ where: { userId, deletedAt: null }, select: { trades: true } }),
     // Notes réorganisées mais pas encore relues — même badge « Relire » que l'accueil
     prisma.canvas.count({ where: { userId, type: 'note-study', reviewedAt: null, nodes: { some: {} } } }),
+    // 0.4 : R, jours et heures, les chiffres déjà calculés pour le brief mentor (90 jours)
+    buildMentoratBrief(userId, 90),
   ])
 
   // tradeId → résultat (depuis Note.trades)
@@ -59,7 +62,10 @@ export default async function AnalyticsPage() {
     .sort((x, y) => x[0].localeCompare(y[0]))
     .map(([month, gg]) => ({ month, ...gg }))
 
-  const stats: AnalyticsStats = { total: annotations.length, grades, causes, calibration, tradeVerdicts, timeline }
+  const stats: AnalyticsStats = {
+    total: annotations.length, grades, causes, calibration, tradeVerdicts, timeline,
+    quand: { periode: brief.periodDays, enR: brief.trades.enR, parJour: brief.trades.parJour, parHeure: brief.trades.parHeure },
+  }
 
   return (
     <CanvasShell user={{ email: user.email ?? '', name: user.user_metadata?.full_name ?? '' }} dueCount={dueCount}>
