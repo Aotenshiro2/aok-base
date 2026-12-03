@@ -13,23 +13,25 @@ import type Anthropic from '@anthropic-ai/sdk'
 
 /** L'app des fils gardes dans SupportThread (reprise possible). */
 export const APP_ACCUEIL = 'pilotage-accueil'
+// Plafonds resserres le 04/12 (budget de Brice) : au pire, environ 0,02 EUR par fil en
+// Haiku 5.5, donc 0,07 EUR par membre et par mois au plafond.
 /** Messages du membre par fil. */
-export const MAX_MESSAGES_FIL = 30
-/** Nouveaux fils par jour (heure de Paris) et par membre. */
-export const MAX_FILS_JOUR = 3
+export const MAX_MESSAGES_FIL = 20
+/** Nouveaux fils par mois (heure de Paris) et par membre. */
+export const MAX_FILS_MOIS = 3
 /** Longueur d'un message du membre. */
-export const MAX_LONGUEUR_MESSAGE = 2000
+export const MAX_LONGUEUR_MESSAGE = 1000
 /** Reponse de l'IA : une question courte ou une proposition, pas plus. */
-export const MAX_TOKENS_ACCUEIL = 800
-/** Messages du fil renvoyes au modele (le fil entier tient sous 30 echanges). */
-export const MAX_HISTORIQUE = 60
+export const MAX_TOKENS_ACCUEIL = 500
+/** Messages du fil renvoyes au modele (le fil entier tient sous 20 echanges). */
+export const MAX_HISTORIQUE = 40
 
 export const NOM_OUTIL_PROPOSER = 'proposer_profil'
 
 export const ERREUR_FIL_PLEIN =
-  "Cette conversation a atteint 30 messages. Remplis le profil toi-même, ou reviens demain pour en commencer une nouvelle."
-export const ERREUR_FILS_JOUR =
-  "Tu as déjà commencé 3 conversations aujourd'hui. Remplis le profil toi-même, ou reviens demain."
+  "Cette conversation a atteint 20 messages. Remplis le profil toi-même, ou recommence une conversation."
+export const ERREUR_FILS_MOIS =
+  "Tu as déjà commencé 3 conversations ce mois-ci. Remplis le profil toi-même, ou reviens le mois prochain."
 
 export interface LignePropose { label: string; amount: number }
 
@@ -95,7 +97,18 @@ export function moisParis(maintenant: Date): string {
   return `${v('year')}-${v('month')}`
 }
 
-/** Minuit du jour en cours a Paris, en instant UTC (compteur des fils du jour). */
+/** Le 1er du mois en cours a minuit a Paris, en instant UTC (compteur des fils du mois). */
+export function debutMoisParis(maintenant: Date): Date {
+  const jour = debutJourParis(maintenant)
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', day: '2-digit' }).formatToParts(maintenant)
+  const quantieme = Number(p.find(x => x.type === 'day')?.value ?? 1)
+  // Recule jour par jour jusqu'au 1er : refait le calcul a chaque minuit (heure d'ete comprise).
+  let debut = jour
+  for (let i = 1; i < quantieme; i++) debut = debutJourParis(new Date(debut.getTime() - 1))
+  return debut
+}
+
+/** Minuit du jour en cours a Paris, en instant UTC. */
 export function debutJourParis(maintenant: Date): Date {
   const p = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -159,9 +172,9 @@ export function filPlein(historique: MessageFil[]): boolean {
   return messagesDuMembre(historique) >= MAX_MESSAGES_FIL
 }
 
-/** Le plafond du jour : true si un NOUVEAU fil est refuse. */
-export function filsDuJourAtteints(filsCreesAujourdhui: number): boolean {
-  return filsCreesAujourdhui >= MAX_FILS_JOUR
+/** Le plafond du mois : true si un NOUVEAU fil est refuse. */
+export function filsDuMoisAtteints(filsCreesCeMois: number): boolean {
+  return filsCreesCeMois >= MAX_FILS_MOIS
 }
 
 /** Historique du fil vers les messages du modele (alternance user / assistant garantie). */

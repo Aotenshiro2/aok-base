@@ -5,8 +5,8 @@ import { getUserId } from '@/lib/api-auth'
 import { aiClient, AI_MODEL, logAiUsage, textOf, aiErrorMessage } from '@/lib/ai'
 import { corsHeaders, corsPreflight } from '@/lib/support-cors'
 import {
-  APP_ACCUEIL, ERREUR_FILS_JOUR, ERREUR_FIL_PLEIN, MAX_TOKENS_ACCUEIL, NOM_OUTIL_PROPOSER, OUTIL_PROPOSER_PROFIL,
-  REPONSE_PROPOSITION_PAR_DEFAUT, debutJourParis, filPlein, filsDuJourAtteints, lireCorps, nettoyerProposition,
+  APP_ACCUEIL, ERREUR_FILS_MOIS, ERREUR_FIL_PLEIN, MAX_TOKENS_ACCUEIL, NOM_OUTIL_PROPOSER, OUTIL_PROPOSER_PROFIL,
+  REPONSE_PROPOSITION_PAR_DEFAUT, debutMoisParis, filPlein, filsDuMoisAtteints, lireCorps, nettoyerProposition,
   promptSysteme, versMessages, type MessageFil, type PropositionProfil,
 } from '@/lib/pilotage-accueil-pur'
 
@@ -16,8 +16,8 @@ import {
 // et, quand elle a assez d'elements, appelle proposer_profil. La route RENVOIE
 // la proposition ; elle n'ecrit jamais le profil du membre (Pilotage le fait au
 // clic « Valider mon profil »). Le fil est garde dans SupportThread (app
-// pilotage-accueil) pour la reprise. Plafonds : 30 messages par fil, 3 nouveaux
-// fils par jour (heure de Paris) et par membre, 2 000 caracteres par message.
+// pilotage-accueil) pour la reprise. Plafonds : 20 messages par fil, 3 nouveaux
+// fils par mois (heure de Paris) et par membre, 1 000 caracteres par message.
 export const maxDuration = 60
 
 export function OPTIONS(req: NextRequest) {
@@ -47,11 +47,11 @@ export async function POST(req: NextRequest) {
   }
   const maintenant = new Date()
   if (!thread) {
-    const filsDuJour = await prisma.supportThread.count({
-      where: { userId, app: APP_ACCUEIL, createdAt: { gte: debutJourParis(maintenant) } },
+    const filsDuMois = await prisma.supportThread.count({
+      where: { userId, app: APP_ACCUEIL, createdAt: { gte: debutMoisParis(maintenant) } },
     })
-    if (filsDuJourAtteints(filsDuJour)) {
-      return NextResponse.json({ error: ERREUR_FILS_JOUR, code: 'fils_du_jour' }, { status: 429, headers: cors })
+    if (filsDuMoisAtteints(filsDuMois)) {
+      return NextResponse.json({ error: ERREUR_FILS_MOIS, code: 'fils_du_mois' }, { status: 429, headers: cors })
     }
   }
 

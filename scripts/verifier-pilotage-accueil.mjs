@@ -15,33 +15,35 @@ let n = 0
 const bloc = (nom, f) => { f(); n++; console.log(`ok  ${nom}`) }
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), 'utf8')
 
-bloc('plafonds du brief : 30 messages, 3 fils par jour, 2 000 caracteres, max_tokens modere', () => {
-  assert.equal(A.MAX_MESSAGES_FIL, 30)
-  assert.equal(A.MAX_FILS_JOUR, 3)
-  assert.equal(A.MAX_LONGUEUR_MESSAGE, 2000)
-  assert.ok(A.MAX_TOKENS_ACCUEIL > 0 && A.MAX_TOKENS_ACCUEIL <= 1024)
+bloc('plafonds resserres le 04/12 : 20 messages, 3 fils par mois, 1 000 caracteres, max_tokens 500', () => {
+  assert.equal(A.MAX_MESSAGES_FIL, 20)
+  assert.equal(A.MAX_FILS_MOIS, 3)
+  assert.equal(A.MAX_LONGUEUR_MESSAGE, 1000)
+  assert.equal(A.MAX_TOKENS_ACCUEIL, 500)
+  assert.equal(A.filsDuMoisAtteints(2), false)
+  assert.equal(A.filsDuMoisAtteints(3), true)
   assert.equal(A.APP_ACCUEIL, 'pilotage-accueil')
 })
 
-bloc('corps : message requis, coupe a 2 000, threadId facultatif', () => {
+bloc('corps : message requis, coupe a 1 000, threadId facultatif', () => {
   assert.equal(A.lireCorps(null).ok, false)
   assert.equal(A.lireCorps({ message: '   ' }).ok, false)
   const ok = A.lireCorps({ message: ' Salut ', threadId: 'abc' })
   assert.deepEqual(ok, { ok: true, message: 'Salut', threadId: 'abc' })
-  assert.equal(A.lireCorps({ message: 'a'.repeat(2000) }).ok, true)
+  assert.equal(A.lireCorps({ message: 'a'.repeat(1000) }).ok, true)
   const trop = A.lireCorps({ message: 'a'.repeat(2001) })
   assert.equal(trop.ok, false)
-  assert.match(trop.erreur, /2000 caractères/)
+  assert.match(trop.erreur, /1000 caractères/)
   assert.equal(A.lireCorps({ message: 'x', threadId: 3 }).threadId, null)
 })
 
-bloc('plafond du fil : 29 messages du membre passent, 30 bloquent ; les reponses ne comptent pas', () => {
+bloc('plafond du fil : 19 messages du membre passent, 20 bloquent ; les reponses ne comptent pas', () => {
   const fil = k => Array.from({ length: k }, () => [{ role: 'user', content: 'q', at: '' }, { role: 'assistant', content: 'r', at: '' }]).flat()
-  assert.equal(A.filPlein(fil(29)), false)
-  assert.equal(A.filPlein(fil(30)), true)
+  assert.equal(A.filPlein(fil(19)), false)
+  assert.equal(A.filPlein(fil(20)), true)
   assert.equal(A.messagesDuMembre(fil(5)), 5)
-  assert.equal(A.filsDuJourAtteints(2), false)
-  assert.equal(A.filsDuJourAtteints(3), true)
+  assert.equal(A.filsDuMoisAtteints(2), false)
+  assert.equal(A.filsDuMoisAtteints(3), true)
 })
 
 bloc('debut du jour a Paris : hiver UTC+1, ete UTC+2, juste apres minuit', () => {
@@ -50,6 +52,11 @@ bloc('debut du jour a Paris : hiver UTC+1, ete UTC+2, juste apres minuit', () =>
   // 23 h 30 UTC le 04/12 = 00 h 30 le 05/12 a Paris
   assert.equal(A.debutJourParis(new Date('2026-12-04T23:30:00Z')).toISOString(), '2026-12-04T23:00:00.000Z')
   assert.equal(A.moisParis(new Date('2026-12-31T23:30:00Z')), '2027-01')
+  // Debut du mois a Paris : hiver, ete (le 1er juillet 00 h = 30 juin 22 h UTC), et le passage a l'heure d'ete
+  assert.equal(A.debutMoisParis(new Date('2026-12-04T15:30:00Z')).toISOString(), '2026-11-30T23:00:00.000Z')
+  assert.equal(A.debutMoisParis(new Date('2026-07-10T08:00:00Z')).toISOString(), '2026-06-30T22:00:00.000Z')
+  assert.equal(A.debutMoisParis(new Date('2027-04-15T12:00:00Z')).toISOString(), '2027-03-31T22:00:00.000Z')
+  assert.equal(A.debutMoisParis(new Date('2026-12-31T23:30:00Z')).toISOString(), '2026-12-31T23:00:00.000Z')
 })
 
 bloc('messages du modele : alternance garantie, premier message du membre, nouveau message en dernier', () => {
@@ -110,7 +117,7 @@ bloc('route : Bearer, CORS du support, 429 lisibles, fil borne au userId et a l 
   assert.match(r, /export const maxDuration = 60/)
   assert.equal((r.match(/status: 429/g) ?? []).length, 2)
   assert.match(r, /supportThread\.findFirst\(\{ where: \{ id: threadId, userId, app: APP_ACCUEIL \} \}\)/)
-  assert.match(r, /supportThread\.count\(\{\s*where: \{ userId, app: APP_ACCUEIL, createdAt: \{ gte: debutJourParis\(maintenant\) \} \}/)
+  assert.match(r, /supportThread\.count\(\{\s*where: \{ userId, app: APP_ACCUEIL, createdAt: \{ gte: debutMoisParis\(maintenant\) \} \}/)
   assert.match(r, /aiClient\('pilotage'\)/)
   assert.match(r, /AI_MODEL\.pilotageAccueil/)
   assert.match(r, /logAiUsage\(userId, 'pilotage', model, response\.usage, null, \{ usage: 'pilotage_accueil'/)
@@ -121,7 +128,7 @@ bloc('route : Bearer, CORS du support, 429 lisibles, fil borne au userId et a l 
 
 bloc('ai.ts : modele de l accueil reglable, Haiku par defaut, poste pilotage_accueil', () => {
   const ai = lire('../src/lib/ai.ts')
-  assert.match(ai, /pilotageAccueil: process\.env\.AI_MODEL_PILOTAGE_ACCUEIL \?\? 'claude-haiku-4-5'/)
+  assert.match(ai, /pilotageAccueil: process\.env\.AI_MODEL_PILOTAGE_ACCUEIL \?\? 'claude-haiku-5-5'/)
   assert.match(ai, /'pilotage_accueil'/)
 })
 

@@ -63,7 +63,7 @@ export const AI_MODEL: Record<AiProduct, string> & { pilotageAccueil: string } =
   // (04/12) Accueil par dialogue de Pilotage (/api/pilotage/accueil) : poser des
   // questions simples et rendre un profil structure. Paye par la cle 'pilotage'.
   // Le moins cher des modeles nommes ici, car le budget compte.
-  pilotageAccueil: process.env.AI_MODEL_PILOTAGE_ACCUEIL ?? 'claude-haiku-4-5',
+  pilotageAccueil: process.env.AI_MODEL_PILOTAGE_ACCUEIL ?? 'claude-haiku-5-5',
 }
 
 /**
