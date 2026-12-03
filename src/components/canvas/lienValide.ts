@@ -9,7 +9,8 @@
      → un trait fantôme restait à l'écran jusqu'au rechargement.
    ───────────────────────────────────────────────────────────────────────────── */
 
-import { ConnectionLineType, type Connection, type Edge } from '@xyflow/react'
+import { type Connection, type Edge } from '@xyflow/react'
+import LigneDeConnexion from './LigneDeConnexion'
 
 /** Props d'assistance à la visée, communes aux deux canvas.
  *  - `connectionRadius` : 20 px par défaut, ce qui oblige à viser juste. À 45 la
@@ -17,11 +18,14 @@ import { ConnectionLineType, type Connection, type Edge } from '@xyflow/react'
  *  - la ligne de connexion était un trait gris par défaut, qui ne ressemblait pas
  *    du tout au trait final (Bézier bleu, cf. `CanvasEdge.tsx`). On la fait
  *    ressembler à ce qu'elle va devenir, en pointillé pour dire « pas encore
- *    posé ». */
+ *    posé ».
+ *  - 03/12/2026 (retour de Brice : « aucun indicateur visuel pendant qu'on tire
+ *    un trait ») : le trait porte une flèche vers la note visée et change de
+ *    couleur, bleu tant qu'on cherche, vert sur une note qui l'accepte, rouge
+ *    sur une cible refusée (cf. LigneDeConnexion.tsx). */
 export const ASSISTANCE_CONNEXION = {
   connectionRadius: 45,
-  connectionLineType: ConnectionLineType.Bezier,
-  connectionLineStyle: { stroke: '#3b82f6', strokeWidth: 1.5, strokeDasharray: '4 3' },
+  connectionLineComponent: LigneDeConnexion,
 } as const
 
 /** La contrainte en base est ORIENTÉE : A→B et B→A sont deux lignes distinctes,
