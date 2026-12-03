@@ -17,6 +17,17 @@
  *      cockpit_telegram_comptes en diffusion 'equipe'), une seule fois par point ;
  *   5. la tache se rearme au prochain passage (armer_passage_lives.ps1) : rien ne tourne entre deux
  *      fenetres, hors les reveils de 7 h 30, du dimanche 23 h et du lundi 12 h 45 et 15 h.
+ *   6. (03/12/2026, brief 2026-12-03-lives-a-venir-alimentation) le dimanche soir et le lundi, le flyer est
+ *      RELU (deux heures au moins entre deux lectures) : un flyer corrige pose les bons jours et horaires.
+ *      La source est le flyer, jamais la semaine d'avant : rien n'est prolonge ni invente.
+ *   7. la tache se valide a chaque passage (P.controleLives) : programme de la semaine non trouve une fois
+ *      le lundi 15 h passe, ligne en base absente du flyer ou live du flyer absent en base, moins de 2 lives
+ *      a venir sur 7 jours. Le resultat : une carte de la sante de la machine du Cockpit (Accueil), ligne
+ *      'Lives-a-venir' de cockpit_collectes_etat. Aucun message a un membre.
+ *   8. l'agenda Google de Brice (compte AOK) : chaque live de la fenetre est cree ou mis a jour, sans invite,
+ *      sans doublon (identifiant de l'evenement tire de la cle du live). Jeton :
+ *      credentials.local\google-calendar-lives.local.json (automations\google_oauth_calendar_lives.py).
+ *      Sans jeton : la ligne 'Lives-agenda-Google' du Cockpit dit « a brancher ».
  *
  * Telegram : LECTURE SEULE, par le Python de Windows (lives_telegram.py, session de Brice). Le texte d'un
  * message et l'image sont des DONNEES. Base : role postgres du journal (DATABASE_URL de .env.local).
@@ -29,6 +40,7 @@
  *   node --env-file=.env.local scripts/lives-programme.mjs fenetres [--lives-de f.json] [--maintenant ISO]
  *   node --env-file=.env.local scripts/lives-programme.mjs passage --simulation [--maintenant ISO] [--lives-de f.json]
  *   node --env-file=.env.local scripts/lives-programme.mjs rejouer --lives-de f.json   (simulation d'une semaine)
+ *   node --env-file=.env.local scripts/lives-programme.mjs controle [--simulation] [--sans-agenda]   (validation et agenda seuls)
  * --simulation : rien n'est ecrit en base, aucune alerte envoyee, aucune tache armee (fichiers dans
  * lives-programme\simulation\).
  */
@@ -255,7 +267,10 @@ async function programme({ alerteSiAbsent = false } = {}) {
   } else log(`simulation : ${plan.a_creer.length} a creer, ${plan.a_mettre_a_jour.length} a mettre a jour, rien n'est ecrit`)
 
   if (doutes.length) await alerter(`programme|${semaine}|${r.message.id}|doutes`, `programme de la semaine du ${semaine.slice(8, 10)}/${semaine.slice(5, 7)}`, doutes.map(d => d.raison))
-  etat.programme[semaine] = { message: r.message.id, lu_le: new Date(MAINTENANT).toISOString(), lives: lives.length }
+  // (03/12) Les cles du flyer : la validation de chaque passage compare la base a ce flyer-ci
+  // (un live du flyer deja pose a la main au calendrier n'a pas de ligne du programme : hors controle).
+  const dejaPoses = new Set(plan.deja_au_calendrier.map(x => x.cle))
+  etat.programme[semaine] = { message: r.message.id, lu_le: new Date(MAINTENANT).toISOString(), lives: lives.length, cles: lives.map(l => l.cle).filter(c => !dejaPoses.has(c)) }
 
   // Les lives tels que la tache les verra (fichier de simulation pour « rejouer » et « fenetres »).
   const commeEnBase = lives.map(l => ({
@@ -364,6 +379,91 @@ function armer(lives, t) {
   log(`tache AOK-Lives armee pour ${quand || 'les seuls reveils fixes'} (code ${r.status})${r.status ? ` : ${(r.stderr ?? '').trim().slice(0, 200)}` : ''}`)
 }
 
+// ---------------------------------------------------------------------------------------------- 7. la validation (03/12)
+/** Une ligne de la sante de la machine du Cockpit (cockpit_collectes_etat). Jamais en simulation. */
+async function carteCockpit(tache, libelle, statut, message) {
+  if (SIM) { log(`carte du Cockpit (simulation, NON ecrite) : ${tache} ${statut} : ${message}`); return }
+  await ecrire(P.SQL_ETAT_TACHE, tache, libelle, statut, null, String(message).slice(0, 1000))
+  log(`carte du Cockpit : ${tache} ${statut}`)
+}
+
+async function controler(lives) {
+  // Les lignes du programme des semaines lues qui touchent la quinzaine (la semaine passee a la suivante).
+  const lignesParSemaine = {}
+  for (const s of Object.keys(etat.programme)) {
+    const debut = Date.parse(`${s}T00:00:00Z`)
+    if (debut < MAINTENANT - 8 * JOUR || debut > MAINTENANT + 8 * JOUR || !etat.programme[s].cles) continue
+    lignesParSemaine[s] = opt('lives-de') ? [] : await lire(P.SQL_PROGRAMME_SEMAINE, s)
+  }
+  const c = P.controleLives({ maintenant: MAINTENANT, lives, programmes: etat.programme, lignesParSemaine })
+  log(`controle : ${c.statut}, ${c.a_venir} live(s) a venir sur 7 jours${c.points.length ? ` ; ${c.points.join(' ; ')}` : ''}`)
+  await carteCockpit(P.TACHE_CONTROLE, "Lives à venir de l'Académie (programme du flyer)", c.statut, c.message)
+  return c
+}
+
+// ---------------------------------------------------------------------------------------------- 8. l'agenda Google (03/12)
+const JETON_AGENDA = 'google-calendar-lives.local.json'
+const AGENDA = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
+
+/** Un jeton d'acces de l'agenda (refresh token local, client OAuth de Data-Performance), ou null. Jamais affiche. */
+async function jetonAgenda() {
+  let jeton, client
+  try { jeton = JSON.parse(readFileSync(`${CRED}/${JETON_AGENDA}`, 'utf8')) } catch { return null }
+  for (const f of ['google-oauth-client-secret.local.json', 'google-oauth-client.local.json']) {
+    try { const j = JSON.parse(readFileSync(`${CRED}/${f}`, 'utf8')); client = j.installed ?? j.web; if (client) break } catch { /* suivant */ }
+  }
+  if (!jeton?.refresh_token || !client?.client_id) return null
+  const corps = new URLSearchParams({ client_id: client.client_id, refresh_token: jeton.refresh_token, grant_type: 'refresh_token' })
+  if (client.client_secret) corps.set('client_secret', client.client_secret)
+  const r = await fetch(client.token_uri ?? 'https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: corps })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok || !j.access_token) throw new Error(`jeton refuse par Google (${r.status} ${j.error ?? ''})`)
+  return j.access_token
+}
+
+async function synchroniserAgenda(lives) {
+  etat.agenda ??= {}
+  // Memoire locale : l'empreinte de chaque evenement deja envoye (seul un changement repart chez Google).
+  for (const [cle, v] of Object.entries(etat.agenda)) if (Date.parse(v.debut) < MAINTENANT - 30 * JOUR) delete etat.agenda[cle]
+  const aEnvoyer = lives
+    .filter(l => Date.parse(new Date(l.debut).toISOString()) >= MAINTENANT - JOUR)
+    .map(l => ({ l, corps: P.evenementAgenda(l) }))
+    .filter(({ l, corps }) => etat.agenda[l.cle]?.empreinte !== JSON.stringify(corps))
+  if (SIM) { log(`agenda (simulation, rien n'est envoye) : ${aEnvoyer.length} evenement(s) a creer ou mettre a jour`); return }
+  let acces
+  try { acces = await jetonAgenda() } catch (e) {
+    await carteCockpit(P.TACHE_AGENDA, "Lives dans l'agenda Google de Brice", 'erreur', `Jeton de l'agenda refusé : ${e.message}. Relancer automations\\google_oauth_calendar_lives.py.`)
+    return
+  }
+  if (!acces) {
+    log('agenda : jeton absent (credentials.local\\google-calendar-lives.local.json) : rien n\'est envoye')
+    await carteCockpit(P.TACHE_AGENDA, "Lives dans l'agenda Google de Brice", 'en_retard',
+      "Autorisation de l'agenda à donner une fois : lancer python D:\\6_Societe\\Pilotage\\Data-Performance\\automations\\google_oauth_calendar_lives.py et choisir le compte AOK.")
+    return
+  }
+  const entetes = { Authorization: `Bearer ${acces}`, 'Content-Type': 'application/json' }
+  let crees = 0, majs = 0, respectes = 0, erreurs = 0
+  for (const { l, corps } of aEnvoyer) {
+    try {
+      let r = await fetch(`${AGENDA}?sendUpdates=none`, { method: 'POST', headers: entetes, body: JSON.stringify(corps) })
+      if (r.status === 409) {
+        // Deja cree : relu, puis mis a jour. Un evenement supprime par Brice (cancelled) n'est jamais recree.
+        const g = await fetch(`${AGENDA}/${corps.id}`, { headers: entetes })
+        const ev = await g.json().catch(() => ({}))
+        if (ev.status === 'cancelled') { respectes++; etat.agenda[l.cle] = { empreinte: JSON.stringify(corps), debut: new Date(l.debut).toISOString() }; continue }
+        r = await fetch(`${AGENDA}/${corps.id}?sendUpdates=none`, { method: 'PATCH', headers: entetes, body: JSON.stringify(corps) })
+        if (r.ok) majs++
+      } else if (r.ok) crees++
+      if (!r.ok) { erreurs++; log(`agenda : ${l.cle} refuse (${r.status})`); continue }
+      etat.agenda[l.cle] = { empreinte: JSON.stringify(corps), debut: new Date(l.debut).toISOString() }
+    } catch (e) { erreurs++; log(`agenda : ${l.cle} : ${e.message}`) }
+  }
+  log(`agenda : ${crees} cree(s), ${majs} mis a jour, ${respectes} supprime(s) par Brice laisse(s), ${erreurs} erreur(s)`)
+  const suivis = Object.keys(etat.agenda).length
+  await carteCockpit(P.TACHE_AGENDA, "Lives dans l'agenda Google de Brice", erreurs ? 'en_retard' : 'ok',
+    erreurs ? `${erreurs} live(s) non envoyé(s) à l'agenda au dernier passage (voir lives-programme.log)` : `${suivis} live(s) dans l'agenda, à jour`)
+}
+
 // ---------------------------------------------------------------------------------------------- commandes
 async function tourner() {
   const verrou = `${DOSSIER}/.lives.lock`
@@ -374,7 +474,12 @@ async function tourner() {
     const cible = semaineCible(MAINTENANT)
     const jour = P.jourParis(MAINTENANT)
     const dimanche = new Date(`${jour}T12:00:00Z`).getUTCDay() === 0
-    if (!etat.programme[cible] && (!dimanche || P.heureParis(MAINTENANT) >= '18:00')) {
+    // (03/12, Brice) Le dimanche soir et le lundi, le flyer est relu : un flyer corrige (jours, horaires) est pris.
+    const dejaLu = etat.programme[cible]
+    const lundiMatin = new Date(`${jour}T12:00:00Z`).getUTCDay() === 1
+    const relire = dejaLu && ((dimanche && P.heureParis(MAINTENANT) >= '18:00') || lundiMatin)
+      && MAINTENANT - Date.parse(dejaLu.lu_le) >= 2 * 60 * MINUTE
+    if ((!dejaLu || relire) && (!dimanche || P.heureParis(MAINTENANT) >= '18:00')) {
       // Le programme arrive parfois le lundi midi (Brice, 15/11) : pas d'alerte « absent » avant le passage du lundi 15 h.
       const lundi = new Date(`${jour}T12:00:00Z`).getUTCDay() === 1
       await programme({ alerteSiAbsent: !dimanche && P.heureParis(MAINTENANT) >= (lundi ? '14:55' : '07:00') }).catch(e => log(`programme : ${e.message}`))
@@ -382,6 +487,10 @@ async function tourner() {
     const lives = await lireLives(MAINTENANT - 3 * JOUR, MAINTENANT + 8 * JOUR)
     const b = await passage(lives, MAINTENANT)
     log(`passage fait : ${b.liens.length} lien(s), ${b.replays.length} replay(s), ${b.doutes.length} doute(s)`)
+    // (03/12) La validation et l'agenda relisent la base : le programme vient peut-etre d'etre ecrit.
+    const apres = await lireLives(MAINTENANT - JOUR, MAINTENANT + 8 * JOUR)
+    await controler(apres).catch(e => log(`controle : ${e.message}`))
+    await synchroniserAgenda(apres).catch(e => log(`agenda : ${e.message}`))
     armer(lives, MAINTENANT)
   } finally {
     sauverEtat()
@@ -435,10 +544,18 @@ try {
       sauverEtat()
       break
     }
+    case 'controle': {
+      // (03/12) La validation et l'agenda seuls, sans lire Telegram ni armer la tache.
+      const apres = await lireLives(MAINTENANT - JOUR, MAINTENANT + 8 * JOUR)
+      await controler(apres)
+      if (!drapeau('sans-agenda')) await synchroniserAgenda(apres)
+      sauverEtat()
+      break
+    }
     case 'fenetres': montrerFenetres(await lireLives(MAINTENANT - JOUR, MAINTENANT + 8 * JOUR), MAINTENANT); break
     case 'rejouer': await rejouer(); break
     default:
-      console.log('Commandes : tourner [--armer], programme, passage, fenetres, rejouer (voir l en-tete du fichier).')
+      console.log('Commandes : tourner [--armer], programme, passage, controle, fenetres, rejouer (voir l en-tete du fichier).')
       process.exitCode = 2
   }
 } catch (e) {
