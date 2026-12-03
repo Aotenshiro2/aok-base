@@ -60,6 +60,7 @@ bloc('route, composant et rituel branches, sans toucher les fichiers de la branc
   assert.match(route, /getUserId\(req\)/)
   assert.match(route, /listeDuSoir\(/)
   assert.match(route, /1\.5 \* JOUR_MS/)
+  assert.match(route, /capturesAvecCaptureRef\(/, 'memes captures que Classer mes trades (Carnet 1.13.5)')
   const comp = lire('src/components/ListeDuSoir.tsx')
   assert.match(comp, /\/api\/trades\/du-soir\?depuis=/)
   assert.match(comp, /\/api\/annotations/)

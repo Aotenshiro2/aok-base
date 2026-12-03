@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db'
 import { getUserId } from '@/lib/api-auth'
 import { IMAGE_TYPES } from '@/lib/utils'
 import { tradesAClasser } from '@/lib/trades-a-classer-pur'
+import { capturesAvecCaptureRef, liensCaptureRef } from '@/lib/captures-par-trade-pur'
 import { vuePositions } from '@/lib/positions'
 import { executionsDuMembre } from '@/lib/trades-serveur'
 import { PREFIXE_POSITION, listeDuSoir } from '@/lib/liste-du-soir-pur'
@@ -42,16 +43,33 @@ export async function GET(req: NextRequest) {
     )
     const positions = vuePositions(executions)
     const refsBroker = positions.map(p => PREFIXE_POSITION + p.positionId)
-    const [annotations, messages] = await Promise.all([
+    // Carnet 1.13.5 : un trade lu sur une image retrouve sa capture (captureRef), comme /api/trades/a-classer.
+    const liens = liensCaptureRef(notes)
+    const [annotations, messages, blocs] = await Promise.all([
       prisma.annotation.findMany({ where: { userId, tradeRef: { in: [...refs, ...refsBroker] } }, select: { tradeRef: true } }),
       refs.length === 0 ? Promise.resolve([]) : prisma.message.findMany({
         where: { tradeRef: { in: refs }, type: { in: [...IMAGE_TYPES] }, note: { userId, deletedAt: null } },
         orderBy: [{ noteId: 'asc' }, { order: 'asc' }],
-        select: { tradeRef: true, content: true },
+        select: { id: true, tradeRef: true, content: true },
+      }),
+      liens.length === 0 ? Promise.resolve([]) : prisma.message.findMany({
+        where: {
+          noteId: { in: [...new Set(liens.map(l => l.noteId))] },
+          extensionMessageId: { in: [...new Set(liens.map(l => l.captureRef))] },
+          type: { in: [...IMAGE_TYPES] },
+          note: { userId, deletedAt: null },
+        },
+        orderBy: [{ noteId: 'asc' }, { order: 'asc' }],
+        select: { id: true, noteId: true, extensionMessageId: true, content: true },
       }),
     ])
+    const captures = capturesAvecCaptureRef(
+      messages.map(m => ({ messageId: m.id, tradeRef: m.tradeRef, contenu: m.content })),
+      liens,
+      blocs,
+    )
     const dejaClasses = annotations.flatMap(a => (a.tradeRef ? [a.tradeRef] : []))
-    const carnet = tradesAClasser({ notes, dejaClasses, captures: messages.map(m => ({ tradeRef: m.tradeRef, contenu: m.content })) })
+    const carnet = tradesAClasser({ notes, dejaClasses, captures: captures.map(c => ({ tradeRef: c.tradeRef, contenu: c.contenu })) })
     const lignes = listeDuSoir({ carnet, positions, dejaClasses, depuis, jusqu })
     return NextResponse.json({ lignes })
   } catch (err) {
