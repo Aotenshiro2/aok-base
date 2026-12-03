@@ -534,3 +534,19 @@ model ActiviteJour {
   @@id([userId, app, appareil, jour])
   @@index([jour])
 }
+
+// « Ton profil te suit » (Pilotage, 03/12/2026, option A) : toutes les données
+// de Pilotage d'un membre en UN bloc JSON (les clés aok-* de son navigateur).
+// Une ligne par membre. majLe = horodatage du bloc côté Pilotage (le plus
+// récent gagne), pas celui de l'écriture en base. Table FERMÉE (RLS + revoke,
+// migration 20261203120000_pilotage_sauvegarde.sql), toujours bornée au userId
+// du jeton (/api/pilotage/sauvegarde).
+model PilotageSauvegarde {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  donnees      Json
+  majLe        DateTime
+  tailleOctets Int
+  creeLe       DateTime @default(now())
+  misAJourLe   DateTime @updatedAt
+}
