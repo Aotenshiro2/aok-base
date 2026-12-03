@@ -892,5 +892,9 @@ Cadrage du Carnet : apps/carnet-du-trader-extension/docs/captures-tradingview-en
 - [ ] À voir avec Brice : un lien vers /trades/a-classer depuis « Mes trades » ou l'accueil (aujourd'hui, on y arrive depuis la fin du classement d'une note).
 - [ ] Une note posée dans le Journal ne redescend pas dans le Carnet : si le Carnet doit un jour l'afficher, il faudra la lui servir (GET /api/annotations existe).
 
+## Rituel 0.7 : le cooldown reprend les trades du jour (03/12/2026, FAIT)
+- [x] Sous chaque séance : classer sur place les trades sans note des notes du jour, et relire ses C/D du jour avec leur phrase.
+- [ ] À voir : pré-remplir « Erreurs repérées » avec les phrases C/D (aujourd'hui elles sont affichées, pas recopiées).
+
 ## Barre de capture de l'accueil (la « nav bar ») : à repenser APRÈS tous les écrans (Brice, 01/12/2026)
 Brice : elle n'a pas été repensée, elle peut aider l'usage global de l'outil, mais il faut sans doute attendre d'avoir fini tous les écrans pour la rendre puissante. À rouvrir quand les écrans de la roadmap sont finis : ce qu'elle peut lancer (noter, chercher un concept ou un terme du glossaire, ouvrir une note, aller à un écran), sur l'accueil et peut-être partout. Ne rien coder avant.

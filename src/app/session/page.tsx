@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/db'
 import CanvasShell from '@/components/CanvasShell'
 import RitualBoard, { RitualData } from '@/components/RitualBoard'
+import { bilanTradesNote } from '@/lib/rituel-trades-pur'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,18 +23,23 @@ export default async function SessionPage() {
     // 0.7 : les notes des 120 derniers jours, rapprochées de chaque séance par jour (côté navigateur, à l'heure locale)
     prisma.note.findMany({
       where: { userId, createdAt: { gte: new Date(Date.now() - 120 * 86400000) } },
-      select: { id: true, title: true, createdAt: true },
+      select: { id: true, title: true, createdAt: true, trades: true },
       orderBy: { createdAt: 'asc' },
       take: 500,
     }),
   ])
+  // 0.7 : les notes A/B/C/D déjà posées sur les trades de ces notes (bilan et C/D du jour)
+  const annotations = notes.length === 0 ? [] : await prisma.annotation.findMany({
+    where: { userId, noteId: { in: notes.map(n => n.id) }, tradeRef: { not: null } },
+    select: { noteId: true, tradeRef: true, grade: true, phrase: true },
+  })
 
   return (
     <CanvasShell user={{ email: user.email ?? '', name: user.user_metadata?.full_name ?? '' }} dueCount={dueCount}>
       <RitualBoard
         initial={rituals as unknown as RitualData[]}
         focus={abc?.focus?.trim() || null}
-        notes={notes.flatMap(n => n.createdAt ? [{ id: n.id, title: n.title, createdAt: n.createdAt.toISOString() }] : [])}
+        notes={notes.flatMap(n => n.createdAt ? [{ id: n.id, title: n.title, createdAt: n.createdAt.toISOString(), ...bilanTradesNote(n.trades, annotations.filter(a => a.noteId === n.id)) }] : [])}
       />
     </CanvasShell>
   )

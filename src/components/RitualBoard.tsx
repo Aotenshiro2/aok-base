@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import ClasserTrades from './ClasserTrades'
 import { Plus, Trash2, Sunrise, Moon, CheckCircle2, FileText, Target } from 'lucide-react'
 
 export type RitualData = {
@@ -130,13 +132,20 @@ function RitualCard({ r, onDelete, notes }: { r: RitualData; onDelete: () => voi
   )
 }
 
-export type NoteDuJour = { id: string; title: string | null; createdAt: string }
+export type NoteDuJour = {
+  id: string; title: string | null; createdAt: string
+  total?: number; sansNote?: number; cd?: { grade: string; phrase: string }[]
+}
 
 const jourLocal = (d: string | Date) => new Date(d).toDateString()
 
-// 0.7 : les notes écrites le même jour que la séance, en lecture seule
+// 0.7 : les notes écrites le même jour que la séance, leurs trades à classer
+// sur place (A+ à C−, même écran que la lecture d'une note) et les C/D du jour.
 function NotesDuJour({ notes }: { notes: NoteDuJour[] }) {
+  const router = useRouter()
+  const [classer, setClasser] = useState<string | null>(null)
   if (notes.length === 0) return null
+  const cd = notes.flatMap(n => (n.cd ?? []).map((c, i) => ({ ...c, cle: `${n.id}-${i}`, noteId: n.id })))
   return (
     <div className="px-4 py-3" style={{ borderTop: '1px solid var(--float-border)' }}>
       <div className="flex items-center gap-1.5 mb-1.5">
@@ -154,6 +163,39 @@ function NotesDuJour({ notes }: { notes: NoteDuJour[] }) {
           </Link>
         ))}
       </div>
+      {notes.some(n => (n.sansNote ?? 0) > 0) && (
+        <div className="mt-2.5 space-y-1.5">
+          {notes.filter(n => (n.sansNote ?? 0) > 0).map(n => classer === n.id ? (
+            <div key={n.id} className="rounded-lg border border-blue-400/30">
+              <div className="flex items-center px-3 pt-2 text-[11px]">
+                <span className="font-medium text-blue-600 dark:text-blue-400">Classer les trades : {n.title?.trim() || 'Note sans titre'}</span>
+                <span className="flex-1" />
+                <button type="button" onClick={() => setClasser(null)} className="touch-target" style={{ color: 'var(--node-meta)' }}>Fermer</button>
+              </div>
+              <ClasserTrades noteId={n.id} onClasse={() => router.refresh()} />
+            </div>
+          ) : (
+            <button key={n.id} type="button" onClick={() => setClasser(n.id)}
+              className="touch-target w-full text-left text-xs font-medium rounded-lg px-3 py-2 border border-blue-400/40 text-blue-600 dark:text-blue-400 bg-blue-400/5">
+              Classer mes trades ({n.sansNote} sans note{notes.length > 1 ? `, ${n.title?.trim() || 'note sans titre'}` : ''})
+            </button>
+          ))}
+        </div>
+      )}
+      {cd.length > 0 && (
+        <div className="mt-2.5 rounded-lg px-3 py-2" style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)' }}>
+          <span className="block text-[11px] font-semibold uppercase tracking-wide mb-1" style={{ color: '#f59e0b' }}>
+            {cd.length > 1 ? `Tes ${cd.length} trades C ou D du jour` : 'Ton trade C ou D du jour'}
+          </span>
+          <ul className="space-y-0.5">
+            {cd.map(c => (
+              <li key={c.cle} className="text-xs" style={{ color: 'var(--node-title)' }}>
+                <span className="font-semibold mr-1.5">{c.grade}</span>{c.phrase || <span style={{ color: 'var(--node-meta)' }}>sans phrase</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }
