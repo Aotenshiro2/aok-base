@@ -4,12 +4,14 @@ import { prisma } from '@/lib/db'
 import CanvasShell from '@/components/CanvasShell'
 import AnalyticsView, { AnalyticsStats } from '@/components/AnalyticsView'
 import { buildMentoratBrief } from '@/lib/mentorat-brief'
+import { lirePeriode } from '@/lib/analytics-quand-pur'
 
 export const dynamic = 'force-dynamic'
 
 // « Analyser mes données » — les lentilles d'émergence : où je perds (causes),
 // calibration (note × résultat), progression (le plancher C qui remonte).
-export default async function AnalyticsPage() {
+export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ periode?: string | string[] }> }) {
+  const periode = lirePeriode((await searchParams).periode)
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth')
@@ -20,8 +22,9 @@ export default async function AnalyticsPage() {
     prisma.note.findMany({ where: { userId, deletedAt: null }, select: { trades: true } }),
     // Notes réorganisées mais pas encore relues — même badge « Relire » que l'accueil
     prisma.canvas.count({ where: { userId, type: 'note-study', reviewedAt: null, nodes: { some: {} } } }),
-    // 0.4 : R, jours et heures, les chiffres déjà calculés pour le brief mentor (90 jours)
-    buildMentoratBrief(userId, 90),
+    // 0.4 : R, jours et heures, les chiffres déjà calculés pour le brief mentor
+    // (90 jours par défaut ; 30 ou 365 au choix du membre, ?periode=)
+    buildMentoratBrief(userId, periode),
   ])
 
   // tradeId → résultat (depuis Note.trades)

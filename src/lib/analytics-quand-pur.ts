@@ -23,3 +23,12 @@ export function partGagnants(i: Issues): number | null {
 export function lignesSignificatives<T extends Issues>(lignes: T[], min = 2): T[] {
   return lignes.filter(l => l.gain + l.perte + l.be >= min)
 }
+
+/** Choix de Brice (page d'options du 03/12/2026) : trois périodes, 90 par défaut
+ *  comme le brief mentor. Toute autre valeur d'URL retombe sur 90. */
+export const PERIODES = [30, 90, 365] as const
+export type Periode = typeof PERIODES[number]
+export function lirePeriode(v: string | string[] | undefined): Periode {
+  const n = Number(Array.isArray(v) ? v[0] : v)
+  return (PERIODES as readonly number[]).includes(n) ? (n as Periode) : 90
+}

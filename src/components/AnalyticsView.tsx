@@ -1,6 +1,7 @@
 import { TrendingDown, Crosshair, LineChart, BarChart2, Clock } from 'lucide-react'
 import type { MentoratBrief } from '@/lib/mentorat-brief'
-import { fmtR, partGagnants, lignesSignificatives, type Issues } from '@/lib/analytics-quand-pur'
+import Link from 'next/link'
+import { fmtR, partGagnants, lignesSignificatives, PERIODES, type Issues } from '@/lib/analytics-quand-pur'
 
 // Le D (24/09/2026) est opt-in côté extension : ses colonnes n'apparaissent
 // que si l'élève en a posé, pour ne pas polluer les stats de ceux qui n'en ont pas.
@@ -44,6 +45,23 @@ function LigneIssues({ label, i }: { label: string; i: Issues }) {
         {OUTCOMES.map(o => i[o.key] > 0 && <div key={o.key} title={`${i[o.key]} ${o.label}`} style={{ width: `${(i[o.key] / n) * 100}%`, background: o.color }} />)}
       </div>
       <span className="text-xs w-20 flex-shrink-0 text-right whitespace-nowrap tabular-nums" style={{ color: 'var(--node-meta)' }}>{i.gain}/{n}{part !== null ? `\u00a0·\u00a0${part}\u00a0%` : ''}</span>
+    </div>
+  )
+}
+
+/** Les trois périodes, en boutons : un lien d'URL, rien en base. */
+function ChoixPeriode({ actuelle }: { actuelle: number }) {
+  return (
+    <div className="flex gap-1.5 mb-4" role="group" aria-label="Période">
+      {PERIODES.map(p => (
+        <Link key={p} href={`/analytics?periode=${p}`} scroll={false} aria-current={p === actuelle ? 'true' : undefined}
+          className="text-[12px] font-semibold px-3 py-1.5 rounded-full"
+          style={p === actuelle
+            ? { background: 'var(--node-title)', color: 'var(--node-bg)' }
+            : { background: 'transparent', color: 'var(--node-meta)', border: '1px solid var(--node-border)' }}>
+          {p === 365 ? '1 an' : `${p} jours`}
+        </Link>
+      ))}
     </div>
   )
 }
@@ -218,6 +236,7 @@ export default function AnalyticsView({ stats }: { stats: AnalyticsStats }) {
         {/* ── Quand et combien (0.4) ── */}
         {stats.quand && (
           <Section icon={Clock} title="Quand et combien" subtitle={`Tes résultats en R, par jour et par heure d'entrée, sur les ${stats.quand.periode} derniers jours. C'est là que se voit «\u00a0le vendredi, 0 gagnant sur 5\u00a0».`}>
+            <ChoixPeriode actuelle={stats.quand.periode} />
             <Quand q={stats.quand} />
           </Section>
         )}

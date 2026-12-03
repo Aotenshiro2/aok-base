@@ -26,12 +26,21 @@ bloc('part de gagnants et lignes significatives', () => {
 
 bloc('branchement : la page reprend le brief mentor, la vue affiche la 4e section', () => {
   const page = lire('src/app/analytics/page.tsx')
-  assert.match(page, /buildMentoratBrief\(userId, 90\)/)
+  assert.match(page, /buildMentoratBrief\(userId, periode\)/)
   assert.match(page, /parHeure: brief\.trades\.parHeure/)
   const vue = lire('src/components/AnalyticsView.tsx')
   assert.match(vue, /import type \{ MentoratBrief \}/, 'type seulement : rien du serveur dans le client')
   assert.match(vue, /title="Quand et combien"/)
   assert.doesNotMatch(lire('src/lib/mentorat-brief.ts'), /prisma\.\w+\.(create|update|delete|upsert)/, 'le brief ne fait que lire')
+})
+
+bloc('periode : 30, 90 ou 365, sinon 90 ; trois boutons dans la vue', () => {
+  assert.equal(Q.lirePeriode(undefined), 90)
+  assert.equal(Q.lirePeriode('30'), 30)
+  assert.equal(Q.lirePeriode(['365', '30']), 365)
+  assert.equal(Q.lirePeriode('7'), 90)
+  assert.equal(Q.lirePeriode('abc'), 90)
+  assert.match(lire('src/components/AnalyticsView.tsx'), /<ChoixPeriode actuelle=\{stats\.quand\.periode\} \/>/)
 })
 
 console.log(`${n} blocs ok`)
