@@ -132,4 +132,21 @@ bloc('cablage : route publique, discounts, ia-niveau, entitlements', () => {
   assert.match(ab, /estSlugMax\(ab\.offre\) && ab\.facture/)
 })
 
+bloc('forfait de Mon forfait (03/12) : Libre, Premium, Max, Duo, Duo Max', () => {
+  const f = (niveau, raison, max = null) => M.forfaitCarnet({ niveau, raison, max })
+  assert.equal(f('aucun', null), 'aucun')
+  assert.equal(f('libre', null), 'libre')
+  assert.equal(f('club', 'equipe'), 'equipe')
+  assert.equal(f('club', 'carnet-max', 'carnet-max'), 'carnet-max')
+  assert.equal(f('club', 'duo-max'), 'duo-max')
+  assert.equal(f('club', 'liveclub', 'duo-max'), 'duo-max')
+  assert.equal(f('club', 'liveclub'), 'carnet-max')
+  assert.equal(f('premium', 'duo'), 'duo')
+  assert.equal(f('premium', 'carnet-premium'), 'premium')
+  for (const raison of ['liveclub', 'etm', 'manuel', 'skool-vip', 'skool-premium', 'formation']) assert.equal(f('premium', raison), 'premium-inclus', raison)
+  assert.equal(M.PRIX_MOIS_CARNET_MAX, '11,99 €')
+  assert.match(lire('../src/app/api/capture/acces/route.ts'), /forfait: forfaitCarnet\(\{ niveau: acces\.niveau, raison: acces\.raison, max: acces\.max \}\)/)
+  assert.match(lire('../src/lib/ia-budget.ts'), /niveau === 'premium' \? ` Le Carnet Max/)
+})
+
 console.log(`\n${n} blocs ok`)

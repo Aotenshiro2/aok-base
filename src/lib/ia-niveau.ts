@@ -24,6 +24,8 @@ export interface AccesIA {
   etude: boolean
   raison: MentoratReason | null
   email: string | null
+  /** (03/12/2026) l'abonnement Max actif, pour « Mon forfait » ; null sans Max ou illisible */
+  max: 'carnet-max' | 'duo-max' | null
 }
 
 /** Les voies d'adhésion (et l'équipe). Depuis le 27/11/2026 (lancement du Max),
@@ -56,21 +58,23 @@ export async function resoudreNiveauIA(userId: string): Promise<AccesIA> {
     // (27/11/2026) Le Max : un abonnement Carnet Max ou Duo Max actif. Lu a part quand la
     // raison est une voie d'adhesion (elle passe avant le Max dans checkMentoratAccess,
     // pour garder Pilotage Premium) ; illisible : le Premium, jamais un refus.
-    let max = (RAISONS_MAX as readonly string[]).includes(acces.reason)
-    if (!max && acces.reason !== 'equipe') {
-      max = await maxDuCompte(userId, email).then(m => m !== null).catch(() => false)
+    // (03/12/2026) L'offre Max lue est gardee : « Mon forfait » dit Carnet Max ou Duo Max.
+    let maxOffre = (RAISONS_MAX as readonly string[]).includes(acces.reason) ? (acces.reason as 'carnet-max' | 'duo-max') : null
+    if (!maxOffre && acces.reason !== 'equipe') {
+      maxOffre = await maxDuCompte(userId, email).catch(() => null)
     }
+    const max = maxOffre !== null
     const niveau: NiveauIA = niveauIADe({ raison: acces.reason, max })
-    return { niveau, capture: true, etude: true, raison: acces.reason, email }
+    return { niveau, capture: true, etude: true, raison: acces.reason, email, max: maxOffre }
   }
 
   if (email && (await connuDuCockpit(email))) {
     // Membre AOK sans abonnement : la capture, pas l'étude. Le bouton
     // « Étudier la note » lui est visible et verrouillé, avec la raison.
-    return { niveau: 'libre', capture: true, etude: false, raison: null, email }
+    return { niveau: 'libre', capture: true, etude: false, raison: null, email, max: null }
   }
 
-  return { niveau: 'aucun', capture: false, etude: false, raison: null, email }
+  return { niveau: 'aucun', capture: false, etude: false, raison: null, email, max: null }
 }
 
 // Les modèles employés vivent dans AI_MODEL (src/lib/ai.ts), une seule source
