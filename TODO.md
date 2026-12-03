@@ -19,7 +19,8 @@ Fait le 30/11 : une note prise sur une leçon de l'Académie (aoknowledge.com OU
 Page : https://claude.ai/artifact/6gFnZujBMJVqAyJfCZLdez (collection « retours »). 9 points OK, 2 « pas bon ».
 - [ ] PAS BON, sens du lien : aucun indicateur visuel pendant qu'on tire un trait entre deux notes.
 - [ ] PAS BON, notes d'un concept : « Relier » fait penser à relier à une autre note ; il propose « Mapper » (le clic ouvre le mapping). La section « Tes notes qui en parlent » est trop cachée ; latence nette au clic sur une carte concept.
-- [ ] « Où tu butes » : pouvoir cliquer une friction pour ouvrir la note, et juger sa pertinence (ex. « j'ai forcé le trade » sous TradingView n'a pas de rapport, sauf si le contexte (téléphone) était noté).
+- [x] « Où tu butes » : pouvoir cliquer une friction pour ouvrir la note, et juger sa pertinence (ex. « j'ai forcé le trade » sous TradingView n'a pas de rapport, sauf si le contexte (téléphone) était noté). FAIT 03/12 : carte cliquable, « Pas lié » / « Remettre ».
+  - [ ] Le choix « Pas lié » vit dans le navigateur (localStorage) : il ne suit pas le membre d'un appareil à l'autre. Le passer en base après la bêta si l'usage le demande.
 - [ ] 1 + 1 = 3 : ne pas écrire « 1 + 1 = 3 » en orange (c'est une image) ; formuler « qu'est-ce que ces deux notes ensemble t'apportent de plus ? ». Ouvrir aussi note vers concept et concept vers autre chose.
 - [ ] Canvas : double-clic sur une note = autre écran ; faut-il un écran Notes séparé de l'accueil ? Au minimum une transition qui ne donne pas l'impression de quitter le canvas (lien avec le labo surfaces).
 - [ ] Rituel / carte A/B/C : aller chercher les trades (Pilotage, Carnet) et les trier A/B/C en liste rapide, « faire le travail qu'on n'a pas fait avant ».

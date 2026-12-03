@@ -97,6 +97,20 @@ export function frictionsDuMembre(annotations: AnnotationMembre[], max = 12): Fr
   return { frictions: frictions.slice(0, max), causeDominante: dominante(causes), causes }
 }
 
+/** Retour de Brice (30/11) : le membre juge la pertinence d'une friction pour un
+ *  concept. Les écartées passent sous la liste, dans l'ordre d'origine. */
+export function separerPertinentes<T extends { id: string }>(lignes: T[], ecartees: string[]): { pertinentes: T[]; ecartees: T[] } {
+  const hors = new Set(ecartees)
+  return { pertinentes: lignes.filter(l => !hors.has(l.id)), ecartees: lignes.filter(l => hors.has(l.id)) }
+}
+
+/** La cause dominante recalculée sur les seules frictions gardées (même règle : 2 fois au moins, strictement devant). */
+export function dominanteDesLignes(lignes: { cause: Cause | null }[]): Cause | null {
+  const causes: Record<Cause, number> = { technique: 0, connaissance: 0, emotionnel: 0 }
+  for (const l of lignes) if (l.cause) causes[l.cause]++
+  return dominante(causes)
+}
+
 function dominante(causes: Record<Cause, number>): Cause | null {
   const tri = [...CAUSES].sort((a, b) => causes[b] - causes[a])
   const [premiere, seconde] = tri

@@ -29,12 +29,13 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Images, FileText, TrendingUp, Maximize2, AlertTriangle, Link2, Check } from 'lucide-react'
+import { ArrowLeft, Images, FileText, TrendingUp, Maximize2, Link2, Check } from 'lucide-react'
 import ImageLightbox from './ImageLightbox'
 import CoursDuConcept from './CoursDuConcept'
 import type { LeconDuConcept } from '@/lib/cours-liens'
 import type { TermeGlossaire } from '@/lib/glossaire-pur'
 import CarteGlossaire from './CarteGlossaire'
+import OuTuButes from './OuTuButes'
 import MesSyntheses, { type SyntheseFiche } from './MesSyntheses'
 
 export type DonneesConcept = {
@@ -294,45 +295,9 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
           </div>
         )}
 
-        {/* ── Où tu butes (couche friction, SPEC §11.8) ────────────────────
-            SES jugements C/D sur les séances de ce concept, avec sa phrase.
-            Aucun seuil : c'est sa donnée. Le corpus montre le geste juste,
-            ceci montre l'endroit où il se cogne. */}
-        {friction.lignes.length > 0 && (
-          <div className="mb-8">
-            <div className="flex items-center gap-2 mb-1">
-              <AlertTriangle size={16} style={{ color: '#ef4444' }} />
-              <h2 className="text-sm font-semibold" style={{ color: 'var(--node-title)' }}>Où tu butes</h2>
-              <span className="text-[11px]" style={{ color: 'var(--node-meta)' }}>{friction.lignes.length}</span>
-            </div>
-            <p className="text-[12px] mb-3" style={{ color: 'var(--node-meta)' }}>
-              {friction.causeDominante
-                ? <>Sur ce concept, quand ça casse, la cause que tu relèves le plus souvent est <strong style={{ color: 'var(--node-title)' }}>{NOM_CAUSE_MINUSCULE[friction.causeDominante]}</strong>.</>
-                : <>Tes jugements C sur les séances de ce concept, avec ce que tu as écrit.</>}
-            </p>
-            <div className="space-y-2">
-              {friction.lignes.map(l => (
-                <div key={l.id} className="flex gap-2.5 rounded-xl px-3 py-2.5" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
-                  <span className="text-[10px] font-bold min-w-5 h-5 px-0.5 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${COULEUR_GRADE[l.grade[0]] ?? '#ef4444'}22`, color: COULEUR_GRADE[l.grade[0]] ?? '#ef4444' }}>
-                    {l.grade.replace('-', '−')}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] leading-relaxed" style={{ color: 'var(--node-preview)' }}>
-                      {l.phrase || <span style={{ color: 'var(--node-meta)' }}>Sans phrase.</span>}
-                    </p>
-                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--node-meta)' }}>
-                      {l.cause && <>{NOM_CAUSE[l.cause]} · </>}
-                      {l.seanceId
-                        ? <Link href={`/notes/${l.seanceId}`} className="hover:underline">{l.seanceTitre}</Link>
-                        : 'Séance'}
-                      {l.date && <> · {l.date}</>}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* ── Où tu butes (couche friction, SPEC §11.8) : SES jugements C/D sur les
+            séances de ce concept. Clic = la séance ; « Pas lié » écarte (03/12). */}
+        <OuTuButes conceptId={tag.id} lignes={friction.lignes} />
 
         {/* ── La galerie ──────────────────────────────────────────────────── */}
         <div className="flex items-center gap-2 mb-3">
