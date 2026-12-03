@@ -43,6 +43,37 @@ export function niveauIADe(o: { raison: string | null; max: boolean }): 'club' |
   return 'premium'
 }
 
+/**
+ * Le forfait du Carnet tel que « Mon forfait » l'affiche (03/12/2026, brief
+ * porte-vers-le-max). Les niveaux du produit : Libre, Premium, Max, Duo
+ * (Carnet Premium + Pilotage Premium), Duo Max (Carnet Max + Pilotage Premium).
+ * 'premium-inclus' : le Premium vient d'une adhesion (Live Club, formation, ETM,
+ * Skool, acces manuel). 'aucun' : compte inconnu du cockpit. Le niveau IA ('club'
+ * pour le Max) ne suffit pas a l'extension : il ne dit ni Carnet Max ou Duo Max,
+ * ni Premium paye ou compris.
+ */
+export type ForfaitCarnet = 'aucun' | 'libre' | 'premium' | 'premium-inclus' | 'duo' | 'carnet-max' | 'duo-max' | 'equipe'
+
+export function forfaitCarnet(o: {
+  niveau: 'club' | 'premium' | 'libre' | 'aucun'
+  raison: string | null
+  max: 'carnet-max' | 'duo-max' | null
+}): ForfaitCarnet {
+  if (o.niveau === 'aucun') return 'aucun'
+  if (o.niveau === 'libre') return 'libre'
+  if (o.raison === 'equipe') return 'equipe'
+  if (o.max) return o.max
+  if (o.raison === 'carnet-max' || o.raison === 'duo-max') return o.raison
+  // Un niveau 'club' sans Max lu : le Max, sans savoir lequel.
+  if (o.niveau === 'club') return 'carnet-max'
+  if (o.raison === 'duo') return 'duo'
+  if (o.raison === 'carnet-premium') return 'premium'
+  return 'premium-inclus'
+}
+
+/** Le prix mensuel du Carnet Max, ecrit a la francaise (« 11,99 € »). */
+export const PRIX_MOIS_CARNET_MAX = `${(CATALOGUE_MAX['carnet-max-mensuel'].centimes / 100).toFixed(2).replace('.', ',')} €`
+
 // ---------------------------------------------------------------------------
 // Les coupons (crees chez Stripe AOKnowledge par l'Orchestre Prix le 27/11/2026)
 // ---------------------------------------------------------------------------

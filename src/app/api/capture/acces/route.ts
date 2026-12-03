@@ -11,6 +11,7 @@ import { getUserId } from '@/lib/api-auth'
 import { resoudreNiveauIA } from '@/lib/ia-niveau'
 import { verifierBudget } from '@/lib/ia-budget'
 import { catalogueAffiche, modeleParDefaut, resoudreModeleEtude } from '@/lib/ia-modeles'
+import { forfaitCarnet } from '@/lib/max-pur'
 
 export async function GET(req: NextRequest) {
   const userId = await getUserId(req)
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
   const acces = await resoudreNiveauIA(userId)
   if (acces.niveau === 'aucun') {
     return NextResponse.json({
-      niveau: 'aucun', capture: false, etude: false, part: 1, autorise: false,
+      niveau: 'aucun', forfait: 'aucun', capture: false, etude: false, part: 1, autorise: false,
       // Le catalogue est renvoyé même aux non-membres : c'est ce qui rend les
       // cadenas parlants au lieu d'afficher un écran vide.
       modeles: catalogueAffiche('aucun', 0, false),
@@ -35,6 +36,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     niveau: acces.niveau,
     raison: acces.raison,
+    // (03/12/2026) Le forfait affiche par « Mon forfait » (Libre, Premium, Max, Duo, Duo Max).
+    forfait: forfaitCarnet({ niveau: acces.niveau, raison: acces.raison, max: acces.max }),
     capture: acces.capture,
     etude: acces.etude,
     autorise: budget.autorise,

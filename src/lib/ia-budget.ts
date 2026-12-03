@@ -17,6 +17,7 @@
 // d'un appel, quelques millièmes d'euro, négligeable.
 import { prisma } from './db'
 import { formaterEuros } from './ia-prix'
+import { PRIX_MOIS_CARNET_MAX } from './max-pur'
 import type { NiveauIA } from './ia-niveau'
 import type { PosteIA } from './ai'
 
@@ -144,7 +145,10 @@ export async function verifierBudget(
     return {
       autorise: false, motif: 'budget_membre_epuise',
       plafondMicros, depenseMicros, restantMicros, part, sansPlafond: false,
-      message: 'Tu as atteint ton quota IA des 30 derniers jours. La capture continue de fonctionner sans IA, et ton quota se recharge au fil des jours.',
+      // (03/12/2026) La porte vers le Max : un Premium au bout de son quota lit le Max et son prix.
+      // L'extension (1.13.1) ajoute le bouton « Passer au Max » sous ce message.
+      message: 'Tu as atteint ton quota IA des 30 derniers jours. La capture continue de fonctionner sans IA, et ton quota se recharge au fil des jours.'
+        + (niveau === 'premium' ? ` Le Carnet Max donne environ trois fois plus d'études, pour ${PRIX_MOIS_CARNET_MAX} par mois.` : ''),
     }
   }
 
