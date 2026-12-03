@@ -570,3 +570,22 @@ model PilotageSauvegarde {
   creeLe       DateTime @default(now())
   misAJourLe   DateTime @updatedAt
 }
+
+// Mémoire commune du compte AOK (accueil par dialogue de Pilotage, lot 2,
+// 04/12/2026) : les FAITS validés par le membre, rangés par app, jamais la
+// conversation. Un fait par ligne, `valeur` = JSON { libelle, valeur },
+// `source` = « accueil » ou « profil ». Table FERMÉE (RLS + revoke, migration
+// 20261204090000_memoire_membre.sql), toujours bornée au userId du jeton
+// (/api/memoire).
+model MemoireMembre {
+  id     String   @id @default(uuid())
+  userId String
+  app    String
+  cle    String
+  valeur Json
+  source String
+  majLe  DateTime @default(now())
+  creeLe DateTime @default(now())
+
+  @@unique([userId, app, cle])
+}
