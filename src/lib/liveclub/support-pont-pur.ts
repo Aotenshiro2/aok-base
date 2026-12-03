@@ -514,6 +514,26 @@ export function alerteAutorisee(fil: unknown, maintenant: number): boolean {
   return t === null || maintenant - t >= INTERVALLE_ALERTES_MS || maintenant < t
 }
 
+/**
+ * (03/12) Ce que le bot support du site doit savoir de l'equipe, lu dans le
+ * fil : une ligne LIGNE_EQUIPE_PREVENUE a-t-elle ete posee (la derniere fait
+ * foi), et l'equipe a-t-elle ecrit (role 'human') depuis ? Seule cette ligne
+ * est lue : les autres lignes « [système] » ne sortent pas d'ici.
+ */
+export type EtatEquipePrevenue =
+  | { prevenue: false }
+  | { prevenue: true; at: string | null; reponduDepuis: boolean }
+
+export function etatEquipePrevenue(fil: unknown): EtatEquipePrevenue {
+  const l = messages(fil)
+  let i = l.length - 1
+  while (i >= 0 && !estLigne(l[i], LIGNE_EQUIPE_PREVENUE)) i--
+  if (i < 0) return { prevenue: false }
+  const t = instant(l[i])
+  const reponduDepuis = l.slice(i + 1).some((m) => m.role === 'human')
+  return { prevenue: true, at: t === null ? null : new Date(t).toISOString(), reponduDepuis }
+}
+
 // ---------------------------------------------------------------------------
 // 4. Les messages du bot autour de l'equipe, lus dans l'ETAT du fil (Brice, 22/10)
 // ---------------------------------------------------------------------------

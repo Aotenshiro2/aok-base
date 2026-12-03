@@ -55,13 +55,20 @@ export async function POST(req: NextRequest) {
   const contactEmail = typeof body.contactEmail === 'string' ? body.contactEmail.trim().slice(0, 200) : null
 
   let thread = null
+  // (03/12, double ligne du 02/12 a 500 ms) Deux appels du meme fil presque
+  // ensemble lisaient tous deux le fil avant la ligne « Équipe prévenue ».
+  // L'escalade se prend par un update conditionnel (verrou de ligne) : un
+  // second appel dans les 60 s ne change rien, ne previent personne, et le
+  // widget lit notified = true.
+  let doublon = false
   if (threadId) {
     thread = await prisma.supportThread.findFirst({ where: { id: threadId, userId } })
     if (thread) {
-      await prisma.supportThread.update({
-        where: { id: thread.id },
+      const pris = await prisma.supportThread.updateMany({
+        where: { id: thread.id, OR: [{ escalatedAt: null }, { escalatedAt: { lt: new Date(Date.now() - 60_000) } }] },
         data: { escalatedAt: new Date() },
       })
+      doublon = pris.count === 0
     }
   }
 
@@ -98,7 +105,7 @@ export async function POST(req: NextRequest) {
   // derniere. Elle n'est posee qu'APRES un envoi reussi (email ou Telegram) :
   // si rien n'est parti, un nouvel essai pourra prevenir l'equipe. Deja
   // prevenue : ni email ni Telegram, et le widget lit notified = true.
-  const dejaPrevenue = !alerteAutorisee(thread.messages, Date.now())
+  const dejaPrevenue = doublon || !alerteAutorisee(thread.messages, Date.now())
 
   let notified = dejaPrevenue
   const apiKey = dejaPrevenue ? undefined : process.env.RESEND_API_KEY_SUPPORT ?? process.env.RESEND_API_KEY

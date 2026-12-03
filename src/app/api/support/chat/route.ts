@@ -6,7 +6,8 @@ import { aiClient, AI_MODEL, logAiUsage, textOf, aiErrorMessage } from '@/lib/ai
 import { corsHeaders, corsPreflight } from '@/lib/support-cors'
 import { filtrerSortie } from '@/lib/politique-information'
 import type Anthropic from '@anthropic-ai/sdk'
-import { MAX_TOURS_SUPPORT, requeteSupport, resultatOutilSupport, versMessagesSupport } from '@/lib/support-prompt'
+import { MAX_TOURS_SUPPORT, noteEquipeSupport, requeteSupport, resultatOutilSupport, versMessagesSupport } from '@/lib/support-prompt'
+import { etatEquipePrevenue } from '@/lib/liveclub/support-pont-pur'
 import { trouverCours } from '@/lib/trouver-cours'
 import { texteAvecPhrase, type BesoinPropose } from '@/lib/besoins/pur'
 import { noterBesoinsDuChat } from '@/lib/besoins/serveur'
@@ -76,6 +77,9 @@ export async function POST(req: NextRequest) {
     // src/lib/trouver-cours.ts), comme le bot Live Club. Chaque tour est
     // trace dans AiUsage.
     const messages = versMessagesSupport(recent, message)
+    // (03/12) Les lignes « [système] » du fil ne vont pas au modele : il niait
+    // une escalade faite. Le serveur lui dit seulement si l'equipe est prevenue.
+    const note = noteEquipeSupport(etatEquipePrevenue(thread?.messages))
     let texte = ''
     // Un message du membre = un echange, quel que soit le nombre de tours d'outils.
     const echange = randomUUID()
@@ -88,7 +92,7 @@ export async function POST(req: NextRequest) {
     const suivi = suiviLimites()
     suivi.prudence = analyserTexte(message, { niveau: 'injection' }).suspect
     for (let tour = 0; tour < MAX_TOURS_SUPPORT; tour++) {
-      const response = await client.messages.create(requeteSupport(model, app, messages))
+      const response = await client.messages.create(requeteSupport(model, app, messages, note))
       await logAiUsage(userId, 'support', model, response.usage, null, { usage: 'support_chat', echange })
       if (response.stop_reason !== 'tool_use') {
         texte = textOf(response)

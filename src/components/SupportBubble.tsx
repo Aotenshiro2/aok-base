@@ -53,6 +53,9 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  // (03/12) « Parler à un humain » en cours : un second clic ne relance pas l'appel.
+  const [escalade, setEscalade] = useState(false)
+  const escaladeRef = useRef(false)
   // (06/11) Besoins des membres, lot 2 : « Il me manque quelque chose » dans le meme panneau.
   const [vue, setVue] = useState<'chat' | 'besoin'>('chat')
   // (06/11) Le formulaire pre-rempli par une ligne de friction (piste C) ; `n` le remonte a chaque ouverture.
@@ -138,6 +141,9 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
   }
 
   const talkToHuman = async () => {
+    if (escaladeRef.current) return
+    escaladeRef.current = true
+    setEscalade(true)
     let email = 'brice.d@aoknowledge.com'
     let notified = false
     try {
@@ -151,6 +157,9 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
       notified = Boolean(data.notified)
     } catch {
       /* mailto de secours ci-dessous */
+    } finally {
+      escaladeRef.current = false
+      setEscalade(false)
     }
     if (notified) {
       setNotice("C'est transmis : un membre de l'équipe te répond ici et par email.")
@@ -335,10 +344,12 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
             {/* Parler à un humain — visible sans crier, comme dans l'extension. */}
             <button
               onClick={talkToHuman}
+              disabled={escalade}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                 width: '100%', padding: '8px 0', border: 'none', background: 'none',
-                borderTop: '1px solid var(--float-border)', cursor: 'pointer',
+                borderTop: '1px solid var(--float-border)', cursor: escalade ? 'default' : 'pointer',
+                opacity: escalade ? 0.5 : 1,
                 fontSize: 12, color: 'var(--node-meta)',
               }}
             >
