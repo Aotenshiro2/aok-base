@@ -18,7 +18,7 @@ export const SyntheseNode = React.memo(function SyntheseNode({ data }: NodeProps
   return (
     <div
       className="group"
-      title="Ton 1 + 1 = 3 : clique pour le modifier"
+      title="Ce que ces deux notes t'apportent ensemble : clique pour le modifier"
       style={{
         position: 'relative', width: 260, cursor: 'pointer',
         padding: '9px 12px 10px', borderRadius: 12,
@@ -28,7 +28,7 @@ export const SyntheseNode = React.memo(function SyntheseNode({ data }: NodeProps
     >
       <PoigneesCardinales couleur={COULEUR_SYNTHESE} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5 }}>
-        <span style={{ fontSize: 10.5, fontWeight: 700, color: COULEUR_SYNTHESE, letterSpacing: 0.3 }}>1 + 1 = 3</span>
+        <span style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--node-meta)' }}>Ensemble</span>
         {d.concept && (
           <span style={{
             fontSize: 10.5, marginLeft: 'auto', padding: '1px 7px', borderRadius: 999,

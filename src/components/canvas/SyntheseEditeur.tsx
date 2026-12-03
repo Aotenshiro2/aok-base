@@ -154,7 +154,7 @@ export function SyntheseEditeur({ canvasId, ouverte, onCree, onModifie, onSuppri
     <div
       className="canvas-float-pill"
       role="dialog"
-      aria-label="Ce que ça donne ensemble"
+      aria-label="Ce que ces deux notes t'apportent de plus"
       style={{
         position: 'fixed', zIndex: 70, right: 16, top: 72,
         width: 'min(380px, calc(100vw - 32px))', maxHeight: 'calc(100vh - 96px)', overflowY: 'auto',
@@ -162,8 +162,7 @@ export function SyntheseEditeur({ canvasId, ouverte, onCree, onModifie, onSuppri
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ fontSize: 12, fontWeight: 700, color: COULEUR_SYNTHESE }}>1 + 1 = 3</span>
-        <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--node-title)' }}>Ce que ça donne ensemble</span>
+        <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--node-title)' }}>Qu&apos;est-ce que ces deux notes ensemble t&apos;apportent de plus ?</span>
         <button onClick={onFermer} aria-label="Fermer" style={{ ...discret, marginLeft: 'auto', fontSize: 16, lineHeight: 1 }}>×</button>
       </div>
 
@@ -229,7 +228,7 @@ export function SyntheseEditeur({ canvasId, ouverte, onCree, onModifie, onSuppri
 
       {confirmerSuppression ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, borderTop: '1px solid var(--float-border)', paddingTop: 8 }}>
-          <span style={{ fontSize: 12, color: 'var(--node-title)', flex: 1 }}>Supprimer ce 1 + 1 = 3 ?</span>
+          <span style={{ fontSize: 12, color: 'var(--node-title)', flex: 1 }}>Supprimer ce que tu as écrit sur ces deux notes ?</span>
           <button onClick={() => setConfirmerSuppression(false)} style={discret}>Annuler</button>
           <button onClick={supprimer} disabled={envoi} style={{ ...discret, color: '#ef4444', fontWeight: 600 }}>Oui, supprimer</button>
         </div>
@@ -283,8 +282,7 @@ export function InvitationSynthese({ x, y, onEcrire, onFermer }: {
         fontSize: 12, color: 'var(--node-title)', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 7,
       }}
     >
-      <span style={{ fontSize: 11, fontWeight: 700, color: COULEUR_SYNTHESE }}>1 + 1 = 3</span>
-      Écrire ce que ça donne ensemble
+      Qu&apos;est-ce que ces deux notes t&apos;apportent ensemble ?
     </button>
   )
 }

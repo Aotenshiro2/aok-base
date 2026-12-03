@@ -78,9 +78,9 @@ export function SensDuLienChoix({ ouvert, onChoisir, onSupprimer, onFermer, onEc
       {ouvert.existant && ouvert.entreNotes && onEcrire && (
         <button
           onClick={onEcrire}
-          style={{ fontSize: 11.5, background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#d97706', textAlign: 'left' }}
+          style={{ fontSize: 11.5, background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--node-title)', textAlign: 'left', textDecoration: 'underline', textUnderlineOffset: 2 }}
         >
-          1 + 1 = 3 : écrire ce que ça donne ensemble
+          Qu&apos;est-ce que ces deux notes t&apos;apportent ensemble ?
         </button>
       )}
       {ouvert.existant && (

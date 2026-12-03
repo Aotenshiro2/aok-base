@@ -21,7 +21,8 @@ Page : https://claude.ai/artifact/6gFnZujBMJVqAyJfCZLdez (collection « retours 
 - [ ] PAS BON, notes d'un concept : « Relier » fait penser à relier à une autre note ; il propose « Mapper » (le clic ouvre le mapping). La section « Tes notes qui en parlent » est trop cachée ; latence nette au clic sur une carte concept.
 - [x] « Où tu butes » : pouvoir cliquer une friction pour ouvrir la note, et juger sa pertinence (ex. « j'ai forcé le trade » sous TradingView n'a pas de rapport, sauf si le contexte (téléphone) était noté). FAIT 03/12 : carte cliquable, « Pas lié » / « Remettre ».
   - [ ] Le choix « Pas lié » vit dans le navigateur (localStorage) : il ne suit pas le membre d'un appareil à l'autre. Le passer en base après la bêta si l'usage le demande.
-- [ ] 1 + 1 = 3 : ne pas écrire « 1 + 1 = 3 » en orange (c'est une image) ; formuler « qu'est-ce que ces deux notes ensemble t'apportent de plus ? ». Ouvrir aussi note vers concept et concept vers autre chose.
+- [x] 1 + 1 = 3 : ne pas écrire « 1 + 1 = 3 » en orange (c'est une image) ; formuler « qu'est-ce que ces deux notes ensemble t'apportent de plus ? ». FAIT 03/12 : plus aucun « 1 + 1 = 3 » à l'écran (lien, éditeur, carte « Ensemble » sur le canvas, fiche du concept « Ce que tes notes t'apportent ensemble »), la bordure ambre de la carte reste son repère.
+  - [ ] Ouvrir aussi note vers concept et concept vers autre chose (à cadrer avec Brice).
 - [ ] Canvas : double-clic sur une note = autre écran ; faut-il un écran Notes séparé de l'accueil ? Au minimum une transition qui ne donne pas l'impression de quitter le canvas (lien avec le labo surfaces).
 - [ ] Rituel / carte A/B/C : aller chercher les trades (Pilotage, Carnet) et les trier A/B/C en liste rapide, « faire le travail qu'on n'a pas fait avant ».
 - [ ] Fiche pattern : pouvoir y mettre des captures d'écran (le déclencheur montré, pas seulement écrit).

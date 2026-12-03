@@ -58,8 +58,7 @@ export default function MesSyntheses({ initiales }: { initiales: SyntheseFiche[]
   return (
     <div className="mb-8">
       <div className="flex items-center gap-2 mb-1">
-        <span className="text-[12px] font-bold" style={{ color: AMBRE }}>1 + 1 = 3</span>
-        <h2 className="text-sm font-semibold" style={{ color: 'var(--node-title)' }}>Mes 1 + 1 = 3</h2>
+        <h2 className="text-sm font-semibold" style={{ color: 'var(--node-title)' }}>Ce que tes notes t&apos;apportent ensemble</h2>
         <span className="text-[11px]" style={{ color: 'var(--node-meta)' }}>{liste.length}</span>
       </div>
       <p className="text-[12px] mb-3" style={{ color: 'var(--node-meta)' }}>
@@ -112,7 +111,7 @@ export default function MesSyntheses({ initiales }: { initiales: SyntheseFiche[]
               </div>
               {aSupprimer === s.id && (
                 <div className="flex items-center gap-3 mt-2 text-[12px]">
-                  <span style={{ color: 'var(--node-title)' }}>Supprimer ce 1 + 1 = 3 ?</span>
+                  <span style={{ color: 'var(--node-title)' }}>Supprimer ce que tu as écrit sur ces deux notes ?</span>
                   <button className={discret} style={{ color: 'var(--node-meta)' }} onClick={() => setASupprimer(null)}>Annuler</button>
                   <button className={`${discret} font-semibold`} style={{ color: '#ef4444' }} onClick={() => supprimer(s.id)}>Oui, supprimer</button>
                 </div>
