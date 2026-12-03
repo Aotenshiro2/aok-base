@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import ClasserTrades from './ClasserTrades'
 import { lignesCD, reprendrePhrases } from '@/lib/rituel-trades-pur'
+import ListeDuSoir from './ListeDuSoir'
 import { Plus, Trash2, Sunrise, Moon, CheckCircle2, FileText, Target } from 'lucide-react'
 
 export type RitualData = {
@@ -138,6 +139,8 @@ function RitualCard({ r, onDelete, notes }: { r: RitualData; onDelete: () => voi
 
       {/* 0.7 : les trades du jour juste avant le cooldown, pour classer et relire ses C/D avant d'écrire */}
       <NotesDuJour notes={notes} />
+      {/* Choix du 03/12/2026 : tous les trades du jour sans note, Carnet et broker, A/B/C d'un clic */}
+      <ListeDuSoir jour={r.createdAt} />
 
       {/* Cooldown */}
       <div className="px-4 py-3.5" style={{ borderTop: '1px solid var(--float-border)', background: 'var(--canvas-bg)' }}>
