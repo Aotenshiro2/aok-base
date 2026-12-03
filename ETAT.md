@@ -1,5 +1,9 @@
 # ETAT du journal d etudes
 
+## 0.3 ET 0.9 FAITS (04/12/2026, « go all » de Brice relaye par Yume)
+- 0.3 relectures orphelines : 24 canvas note-study sans noeud, sans lien, sans note membre, jamais relus (7 membres, du 24/03 au 30/11) supprimes en base, liste comptee avant. Rien de visible ne change (/review les ignorait deja) ; un canvas se recree a l'ouverture de la note. Sauvegarde des lignes : notes partagees de Yume, journal-0.3-canvas-vides-sauvegarde.json. Les 13 canvas note-map vides (accueils des membres) ne sont PAS des relectures : gardes.
+- 0.9 secrets : historique git scanne (847 commits), seul secret reel = l'URL Railway, service supprime le 30/11. Detail dans TODO.md (checklist pre-beta). Pas de reecriture d'historique.
+
 ## SIX CHOIX EN LIGNE (03/12/2026, « go all » de Brice ; branche journal-friction poussee sur master, 4b7a3ef ; une migration additive)
 - Periode d'Analytics : selecteur 30 / 90 / 365 jours.
 - Erreurs : bouton « Reprendre mes phrases C/D » dans le rituel.
@@ -9,7 +13,7 @@
 - Mapper : rien a coder.
 - Verifs : verifier-liste-du-soir, pattern-captures, panneau-note, rituel-trades, analytics-quand, table-etude verts ; next build et tsc verts. Non teste a l'ecran.
 - Hors de ce chantier : scripts/verifier-parrainage.mjs (Live Club) echoue en ENOENT, il lit un fichier de migration d'un autre depot (sites/Aoknowledgecom). A corriger par la session parrainage.
-- Restent sans go : 0.3 (suppression) et 0.9 (secrets).
+- 0.3 et 0.9 : faits le 04/12, voir le bloc au-dessus.
 
 ## CARNET 1.13.0 : CAPTURES TRADINGVIEW EN TRADES A NOTER, COTE JOURNAL (01/12/2026, « Oui, maintenant » de Brice ; branche journal-friction, poussee sur master ; aucune migration)
 - POST /api/carnet/extraire-trades (soeur de lire-ordre, meme moteur, CORS, Bearer, une image par appel) : { extensionNoteId, messageRef, url } rend { nature, trades, remarque, quota }. Url reconstruite cote serveur depuis le dossier extension-images/<userId>/images/ du membre (rien d'autre). Seule une lecture 'graphique' compte au quota (poste 'document') ; 'releve' et 'autre' vont sur le poste 'capture_classement', hors compteur. Rien n'est ecrit, rien vers Pilotage.

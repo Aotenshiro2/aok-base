@@ -122,11 +122,11 @@ Plan et état par version : `ROADMAP.md`, section « Plan des versions 0.3 à 0.
 - [x] 0.6 chantier A/B/C en tête du Rituel
 - [x] 0.7 notes du même jour sous chaque séance
 - [x] 0.9 accueil aligné sur les trois temps du guide
-- [ ] 0.3 retirer les relectures orphelines
+- [x] 0.3 retirer les relectures orphelines (04/12, go de Brice relaye par Yume : 24 canvas note-study vides supprimes, sauvegarde dans les notes de Yume, journal-0.3-canvas-vides-sauvegarde.json)
 - [ ] 0.4 R, jours, heures dans /analytics (règle des 10 occurrences)
 - [ ] 0.7 cooldown qui reprend les C/D du jour
 - [x] 0.8 /market supprime le 30/11 (go de Brice)
-- [ ] 0.9 checklist de secrets (Brice)
+- [x] 0.9 checklist de secrets (04/12 : historique verifie, seul le mot de passe Railway, service supprime le 30/11)
 
 ---
 
@@ -464,8 +464,14 @@ pilotage.aoknowledge.com.** Vérifier aussi Supabase → Auth → URL Configurat
       (truthful-determination) supprimé par Brice**, service déjà éteint (essai
       expiré), aucune référence Railway dans le code ni la configuration. Le
       mot de passe resté dans l'historique ne mène plus nulle part.
-- [ ] Purge/vérification générale des secrets dans l'historique avant toute
-      distribution.
+- [x] Purge/vérification générale des secrets dans l'historique avant toute
+      distribution. **FAIT le 04/12/2026** : 847 commits scannés (URL postgres avec
+      mot de passe, JWT, sk_, whsec_, sk-ant, re_, ghp_, AKIA, kit_, AIza, affectations
+      secret/password/token). 12 occurrences, aucune dans HEAD : 4 = l'URL Railway
+      (CLAUDE.md, NEXT_STEPS, RESUME, TODO du 15/10/2025, service supprimé, mène nulle
+      part) ; 8 = valeurs d'essai des vérificateurs (« secret-de-test… », « factice »)
+      ou exemple de documentation (whsec de verifier-rebonds-email). Aucune purge
+      d'historique : rien de vivant à cacher, et réécrire master serait un autre go.
 
 ---
 
