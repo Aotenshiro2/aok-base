@@ -44,9 +44,12 @@ import { oublierDroitsDuCompte } from '@/lib/trouver-cours'
 import {
   OFFRES_PAYPAL, OFFRE_CLUB, URL_RESERVATION_COACHING, corpsCommande, htmlEmailClub, issuePayPal, lienReservation, modeleEmailClub,
   requeteCapture, texteEmailClub, ventePubliqueDe,
-  type CleOffre, type ModeleEmailClub, type OffrePayPal, type Titulaire,
+  type CleOffre, type ModeleEmailClub, type OffrePayPal, type Titulaire, type Utm,
 } from './club-paypal-pur'
-import { SQL_COMPTES_DE_EMAIL, SQL_MEMBRE_OFFRE, SQL_POSER_ACHAT_PAYPAL, SQL_POSER_ACHAT_PAYPAL_REGROUPE, SQL_PRIX_OFFRE } from './requetes'
+import {
+  SQL_COMPTES_DE_EMAIL, SQL_MEMBRE_OFFRE, SQL_NOTER_ORIGINE_COMMANDE, SQL_POSER_ACHAT_PAYPAL, SQL_POSER_ACHAT_PAYPAL_REGROUPE,
+  SQL_PRIX_OFFRE,
+} from './requetes'
 
 const DELAI_MS = 15_000
 
@@ -176,6 +179,18 @@ export async function creerCommande(
   const o = await appeler(c, '/v2/checkout/orders', { corps: corpsCommande(p) })
   if (typeof o.id !== 'string') throw new ErreurPayPal(502, 'reponse')
   return o.id
+}
+
+/**
+ * (03/12/2026) Note l'origine marketing (UTM) d'une commande creee. Jette si
+ * la base refuse (table absente tant que la migration 20261203230000 n'est
+ * pas appliquee) : l'appelant le note et la vente continue.
+ */
+export async function noterOrigineCommande(p: { orderId: string; offre: CleOffre; essai: boolean; utm: Utm }): Promise<void> {
+  await prisma.$executeRawUnsafe(
+    SQL_NOTER_ORIGINE_COMMANDE, p.orderId, p.offre, p.essai,
+    p.utm.utm_source ?? null, p.utm.utm_medium ?? null, p.utm.utm_campaign ?? null, p.utm.utm_term ?? null, p.utm.utm_content ?? null,
+  )
 }
 
 export function lireCommandePayPal(c: { clientId: string; secret: string }, orderId: string): Promise<Record<string, unknown>> {

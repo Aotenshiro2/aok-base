@@ -322,6 +322,36 @@ export function lireCustomId(v: unknown): Titulaire | null {
   return null
 }
 
+/**
+ * (03/12/2026) L'origine marketing d'une commande : les UTM de la premiere
+ * visite que le site a gardes (src/lib/utm.ts du site v3, seulement apres
+ * l'accord de mesure d'audience). Ils ne vont PAS dans custom_id (le
+ * titulaire, relu a la capture) : la route de la commande les note dans
+ * academie_commandes_origine, reliee a l'achat par l'identifiant de la
+ * commande (academie_acces.reference = order_id).
+ */
+export const NOMS_UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const
+export type Utm = Partial<Record<(typeof NOMS_UTM)[number], string>>
+
+/** Meme regle que le site (et que Stripe) : lettres, chiffres, tiret, souligne ; 150 caracteres au plus. */
+function valeurUtm(v: unknown): string | null {
+  if (typeof v !== 'string') return null
+  const t = v.trim().replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 150)
+  return t && /[A-Za-z0-9]/.test(t) ? t : null
+}
+
+/** Les UTM lus dans le corps de la commande, ou null (absents, illisibles ou vides). Tout autre champ est ignore. */
+export function utmCommande(v: unknown): Utm | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null
+  const o = v as Record<string, unknown>
+  const u: Utm = {}
+  for (const n of NOMS_UTM) {
+    const x = valeurUtm(o[n])
+    if (x) u[n] = x
+  }
+  return Object.keys(u).length ? u : null
+}
+
 export type Decision = 'ok' | 'ferme' | 'jeton' | 'droit'
 
 /**
