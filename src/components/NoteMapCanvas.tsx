@@ -30,6 +30,7 @@ import {
 } from 'lucide-react'
 import { lireCours, libelleCours, slugsAcademie } from '@/lib/cours-pur'
 import { NoteData, CanvasData, MessageData } from '@/types'
+import PanneauNote from './PanneauNote'
 import { GroupNode, GROUP_COLORS, sortParentsFirst, type GroupHandlers } from './StudyCanvas'
 import { canvasEdgeTypes, avecSurvol } from './CanvasEdge'
 import { PoigneesCardinales } from './canvas/poignees'
@@ -1088,15 +1089,18 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
 
 
   // Double-clic = OUVRIR le poste de travail de la note (décision Brice 17/07 —
-  // remplace l'ancien dépliage sur place, jugé inexploitables)
+  // remplace l'ancien dépliage sur place, jugé inexploitables). Depuis le choix
+  // du 03/12/2026 : en panneau à droite, la carte reste derrière, Echap referme.
+  const [panneau, setPanneau] = useState<{ id: string; titre: string } | null>(null)
+  const fermerPanneau = useCallback(() => setPanneau(null), [])
   const handleNodeDoubleClick = useCallback((_: React.MouseEvent, node: Node) => {
     if (singleClickTimerRef.current) {
       clearTimeout(singleClickTimerRef.current)
       singleClickTimerRef.current = null
     }
     if (node.type !== 'noteMap') return
-    router.push(`/notes/${node.id}`)
-  }, [router])
+    setPanneau({ id: node.id, titre: notes.find(n => n.id === node.id)?.title?.trim() || 'Note sans titre' })
+  }, [notes])
 
   const handleNodeDragStop: OnNodeDrag = useCallback(async (_, node) => {
     // Nœud-concept ou « 1 + 1 = 3 » déplacé : position seulement (id RF = id DB)
@@ -1983,6 +1987,7 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
           </ReactFlow>
         </div>
       </div>
+      {panneau && <PanneauNote noteId={panneau.id} titre={panneau.titre} onFermer={fermerPanneau} />}
     </div>
   )
 }
