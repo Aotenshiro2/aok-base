@@ -123,8 +123,8 @@ Plan et état par version : `ROADMAP.md`, section « Plan des versions 0.3 à 0.
 - [x] 0.7 notes du même jour sous chaque séance
 - [x] 0.9 accueil aligné sur les trois temps du guide
 - [x] 0.3 retirer les relectures orphelines (04/12, go de Brice relaye par Yume : 24 canvas note-study vides supprimes, sauvegarde dans les notes de Yume, journal-0.3-canvas-vides-sauvegarde.json)
-- [ ] 0.4 R, jours, heures dans /analytics (règle des 10 occurrences)
-- [ ] 0.7 cooldown qui reprend les C/D du jour
+- [x] 0.4 R, jours, heures dans /analytics (règle des 10 occurrences)
+- [x] 0.7 cooldown qui reprend les C/D du jour
 - [x] 0.8 /market supprime le 30/11 (go de Brice)
 - [x] 0.9 checklist de secrets (04/12 : historique verifie, seul le mot de passe Railway, service supprime le 30/11)
 
