@@ -59,16 +59,22 @@ export async function POST(req: NextRequest) {
   // ensemble lisaient tous deux le fil avant la ligne « Équipe prévenue ».
   // L'escalade se prend par un update conditionnel (verrou de ligne) : un
   // second appel dans les 60 s ne change rien, ne previent personne, et le
-  // widget lit notified = true.
+  // widget lit notified = true. L'appel qui a pris le verrou et n'a prevenu
+  // personne le rend (escalatedAt remis a sa valeur d'avant, plus bas) : un
+  // doublon voit donc soit un appel encore en cours, soit un appel qui a
+  // prevenu l'equipe (ligne posee, ou deja prevenue dans les 10 minutes).
   let doublon = false
+  let verrou: { pose: Date; avant: Date | null } | null = null
   if (threadId) {
     thread = await prisma.supportThread.findFirst({ where: { id: threadId, userId } })
     if (thread) {
+      const pose = new Date()
       const pris = await prisma.supportThread.updateMany({
-        where: { id: thread.id, OR: [{ escalatedAt: null }, { escalatedAt: { lt: new Date(Date.now() - 60_000) } }] },
-        data: { escalatedAt: new Date() },
+        where: { id: thread.id, OR: [{ escalatedAt: null }, { escalatedAt: { lt: new Date(pose.getTime() - 60_000) } }] },
+        data: { escalatedAt: pose },
       })
       doublon = pris.count === 0
+      if (!doublon) verrou = { pose, avant: thread.escalatedAt }
     }
   }
 
@@ -184,6 +190,15 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       console.error('[support/escalate] ligne equipe prevenue non posee:', err)
     }
+  }
+
+  // Personne de prevenu : le verrou est rendu (escalatedAt d'avant, si personne
+  // ne l'a change entre-temps), pour qu'un nouvel essai puisse prevenir.
+  if (verrou && !notified) {
+    await prisma.supportThread.updateMany({
+      where: { id: thread.id, escalatedAt: verrou.pose },
+      data: { escalatedAt: verrou.avant },
+    }).catch(err => console.error('[support/escalate] verrou non rendu:', err))
   }
 
   // `email` reste pour les clients v1 (mailto de secours quand notified=false).

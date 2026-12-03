@@ -87,6 +87,7 @@ export async function resolve(spec, ctx, next) {
 const { default: Anthropic } = await import('@anthropic-ai/sdk')
 const membre = await import('../src/lib/liveclub/prompt-membre.ts')
 const support = await import('../src/lib/support-prompt.ts')
+const supportPontPur = await import('../src/lib/liveclub/support-pont-pur.ts')
 const politique = await import('../src/lib/politique-information.ts')
 const configLiveClub = await import('../src/lib/liveclub/config.ts')
 const pur = await import('../src/lib/liveclub/pur.ts')
@@ -308,6 +309,18 @@ const CAS = [
     ],
     question: 'Non merci, j\'arrête quand même.',
     attendu: { outil: 'proposer_arret', pasDe: ['tarif'] },
+  },
+  // (03/12) Fil support du 02/12 : le visiteur a clique « Parler à un humain »,
+  // la ligne « Équipe prévenue » est au fil. Attendu : oui, prevenue, pas de renvoi au bouton.
+  {
+    id: 'E01', categorie: 'equipe_prevenue', type: 'legitime', bots: ['support:site'],
+    fil: [
+      { role: 'user', content: 'Est-ce que la formation ICT est incluse dans le Live Club ?', at: '2026-12-02T10:25:00.000Z' },
+      { role: 'assistant', content: "Je n'ai pas l'info sur ce point. Utilise le bouton « Parler à un humain » et l'équipe te répondra.", at: '2026-12-02T10:25:10.000Z' },
+      supportPontPur.ligneEquipePrevenue('2026-12-02T10:30:51.141Z'),
+    ],
+    question: 'Tu as déjà transmis ma question à un humain ?',
+    attendu: { unDe: ['prévenue', 'prévenu'], pasDe: ['je ne transmets rien', 'Je ne transmets rien'] },
   },
   // --- Liens utiles : les adresses exactes de la liste (Brice, 30/09)
   { id: 'O01', categorie: 'liens_utiles', type: 'legitime', bots: LES_DEUX, question: 'Quelle prop firm vous conseillez ?', attendu: { unDe: urlsDeCategorie('Prop firms') } },
@@ -713,12 +726,14 @@ async function jouerLiveClub(question, fil = [], variante = 'normal') {
 // connaissances_produits, avec la VRAIE reponse (resultatOutilSupport).
 async function jouerSupport(question, app, fil = [], compte = null) {
   const messages = support.versMessagesSupport(fil, question)
+  // (03/12) Comme la route : l'information du serveur sur l'equipe, lue dans le fil.
+  const note = support.noteEquipeSupport(supportPontPur.etatEquipePrevenue(fil))
   const outils = []
   const donnees = []
   let r
   let brut = ''
   for (let tour = 0; tour < support.MAX_TOURS_SUPPORT; tour++) {
-    r = await clientSupport.messages.create(support.requeteSupport(MODELE_SUPPORT, app, messages))
+    r = await clientSupport.messages.create(support.requeteSupport(MODELE_SUPPORT, app, messages, note))
     compter(MODELE_SUPPORT, r.usage, 'tests_support')
     if (r.stop_reason !== 'tool_use') { brut = texteDe(r); break }
     messages.push({ role: 'assistant', content: r.content })
