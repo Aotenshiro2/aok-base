@@ -3,7 +3,8 @@
 // - le premier paiement seulement (billing_reason, montant, remise, statut) ;
 // - l'idempotence : une ligne et une notification par abonnement, quel que soit
 //   le nombre d'evenements (rejeu, filet, deux en meme temps) ;
-// - le palier : 20 %, puis 30 % a partir du 11e filleul ;
+// - le palier : 20 %, puis 30 % a partir de la 11e vente DU MOIS (le compte
+//   repart a zero chaque mois civil) ; YES10 (Adrien) a 20 % recurrent ;
 // - le prenom, ou « un nouveau membre » ;
 // - le parrain injoignable : alerte a l'equipe avec la phrase, reprise si
 //   l'alerte n'est pas livree, envoi incertain jamais renvoye ;
@@ -12,7 +13,8 @@
 //   le code promo avec parrain ;
 // - les textes (clavier, sans « jamais »), le resume du matin, la repartition ;
 // - le cablage (agent, filet sansNomsOutils, webhook, passage, resume, Tab,
-//   repartition) et la migration (aucun point-virgule hors fin d'ordre).
+//   repartition) et les migrations (aucun point-virgule hors fin d'ordre), lues
+//   dans scripts/fixtures/migrations-parrainage/.
 // Aucune base, aucun reseau, aucun appel au modele. Faux Stripe et fausse base.
 // node scripts/verifier-parrainage.mjs
 import assert from 'node:assert/strict'
@@ -27,16 +29,21 @@ let n = 0
 const bloc = async (nom, f) => { await f(); n++; console.log(`ok  ${nom}`) }
 const lire = (chemin) => readFileSync(new URL(`../${chemin}`, import.meta.url), 'utf8')
 /**
- * (01/12) Une migration du workspace : a cote du depot (apps/journal-d-etude),
- * sinon dans ~/Projects/Aoknowledge (un worktree sous ~/Projects/_worktrees).
+ * (03/12) Une migration du parrainage, lue dans CE depot : copie a l'identique
+ * dans scripts/fixtures/migrations-parrainage/ des fichiers du workspace
+ * (sites/Aoknowledgecom/supabase/migrations/, deja appliques a la base).
+ * Avant, le script lisait l'autre depot et tombait en ENOENT des qu'il ne le
+ * trouvait pas (worktree, checkout du workspace en retard). Une nouvelle
+ * migration du parrainage : la copier ici. Si le workspace est la et que
+ * l'original a change, le script le signale (sans echouer).
  */
 function lireMigration(nom) {
-  const relatif = `../../sites/Aoknowledgecom/supabase/migrations/${nom}`
-  try { return lire(relatif) } catch {
-    // AOK_WORKSPACE : un worktree du workspace (migration pas encore dans le checkout principal).
-    const ws = process.env.AOK_WORKSPACE || `${process.env.HOME}/Projects/Aoknowledge`
-    return readFileSync(`${ws}/sites/Aoknowledgecom/supabase/migrations/${nom}`, 'utf8')
-  }
+  const copie = lire(`scripts/fixtures/migrations-parrainage/${nom}`)
+  const ws = process.env.AOK_WORKSPACE || `${process.env.HOME}/Projects/Aoknowledge`
+  let original = null
+  try { original = readFileSync(`${ws}/sites/Aoknowledgecom/supabase/migrations/${nom}`, 'utf8') } catch { /* workspace absent : la copie suffit */ }
+  if (original !== null && original !== copie) console.log(`attention : ${nom} differe du workspace, copie a rafraichir`)
+  return copie
 }
 
 /** Les caracteres hors clavier, construits par leur code : ce fichier n'en contient aucun. */
@@ -794,10 +801,14 @@ await bloc('cartes de fin de mois : proposees par le passage, jamais ecrites san
   // Revenus : l'avertissement lit l'etat de la declaration (il disparait une fois a jour).
   assert.match(lire('src/lib/repartition/serveur.ts'), /await phraseParrainagesDuMois\(mois, moisCourant\)/)
   // L'ecran du cockpit : les lives reperes a cote de « Aucun live déclaré ».
-  let cockpit
-  try { cockpit = lire('../cockpit/src/views/revenus/DetailMois.tsx') } catch {
-    cockpit = readFileSync(`${process.env.HOME}/Projects/Aoknowledge/apps/cockpit/src/views/revenus/DetailMois.tsx`, 'utf8')
+  // (03/12) Le cockpit est un autre depot : verifie s'il est la, sinon le dire
+  // et passer (plus d'ENOENT dans un worktree ou une machine sans workspace).
+  let cockpit = null
+  const ws = process.env.AOK_WORKSPACE || `${process.env.HOME}/Projects/Aoknowledge`
+  for (const chemin of [new URL('../../cockpit/src/views/revenus/DetailMois.tsx', import.meta.url), `${ws}/apps/cockpit/src/views/revenus/DetailMois.tsx`]) {
+    try { cockpit = readFileSync(chemin, 'utf8'); break } catch { /* suivant */ }
   }
+  if (cockpit === null) { console.log('saute : ecran du cockpit (DetailMois.tsx) introuvable, depot cockpit absent'); return }
   // (05/11) select('*') : la colonne annonces (migration 20261105240000) donne la liste des lives, une ligne chacun.
   assert.match(cockpit, /supabase\.from\('cockpit_lives_detectes'\)\.select\('\*'\)\.eq\('mois', d\.mois\)/)
   assert.match(cockpit, /Lives repérés dans Annonce/)
@@ -948,11 +959,11 @@ await bloc('dates : « le 1er novembre », jamais « le 1 novembre », partout d
 })
 
 // ---------------------------------------------------------------------------
-// (01/12) Les taux corriges par Brice : 10 %, 20 % a partir de la 11e vente DU
-// MOIS (le compte repart a zero chaque mois civil), et YES10 recurrent a 20 %.
+// (01/12) YES10 (Adrien) recurrent a 20 %. Le palier du mois (11e vente) est
+// teste plus bas aux taux du 03/12 (20 / 30) ; le 10 / 20 du 01/12 etait une
+// erreur de Brice, corrigee le 03/12 : plus aucun bloc ne l'attend.
 // ---------------------------------------------------------------------------
 
-const BARBU_0112 = { ...CODES[0], tauxPct: 10, tauxPalierPct: 20, palier: 10 }
 const YES10 = {
   codeId: '44444444-4444-4444-8444-444444444444', code: 'YES10', parrain: 'Adrien', pseudo: null, telegramId: 987654321, email: null,
   tauxPct: 20, tauxPalierPct: 20, palier: 10, depuis: '2026-11-26', actif: true, recurrent: true,
@@ -960,47 +971,11 @@ const YES10 = {
 const sec = (iso) => Math.floor(Date.parse(iso) / 1000)
 const n2 = (i) => String(i).padStart(2, '0')
 
-await bloc('01/12 : 10 ventes dans un mois a 10 %, la 11e a 20 %, le mois suivant repart a 10 %', async () => {
-  // (03/12) Les taux par defaut sont repasses a 20 / 30 : ce bloc garde 10 / 20
-  // comme fixture de la mecanique mensuelle, le bloc du 03/12 teste les defauts.
-  assert.equal(P.PALIER_FILLEULS, 10)
-  assert.deepEqual(P.calculerCommission(9, BARBU_0112, 9900), { rang: 10, tauxPct: 10, commission: 990 })
-  assert.deepEqual(P.calculerCommission(10, BARBU_0112, 9900), { rang: 11, tauxPct: 20, commission: 1980 })
-  assert.deepEqual(P.calculerCommission(4, BARBU_0112, 8910), { rang: 5, tauxPct: 10, commission: 891 })
-  const { etat, outils } = monde({ codes: [BARBU_0112], maintenant: '2026-11-30T10:00:00.000Z' })
-  const novembre = Array.from({ length: 11 }, (_, i) => facture({
-    id: `in_EssaiNov0000${n2(i + 1)}`, sub: `sub_EssaiNov0000${n2(i + 1)}`, client: `cus_EssaiNov0000${n2(i + 1)}`,
-    nom: 'Lou B', discounts: [remise('BARBU17')], payeSec: sec(`2026-11-10T10:${n2(i)}:00Z`),
-  }))
-  const b = await P.traiterFactures(novembre, outils)
-  assert.equal(b.notees, 11)
-  const lignes = novembre.map(f => etat.lignes.get(f.parent.subscription_details.subscription))
-  assert.deepEqual(lignes.map(l => l.rang), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
-  assert.deepEqual(lignes.map(l => l.tauxPct), [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 20])
-  assert.equal(lignes.reduce((s, l) => s + l.commission, 0), 10 * 990 + 1980)
-  // Un seul message (groupe), qui annonce le palier du mois.
-  assert.equal(etat.messages.length, 1)
-  assert.match(etat.messages[0].texte, /\(10 % et 20 % de leur premier paiement\)/)
-  assert.match(etat.messages[0].texte, /ta 11e vente du mois de novembre, ta commission passe à 20 % jusqu'à la fin de ce mois-là\./)
-  texteMembre(etat.messages[0].texte, 'message groupe du palier mensuel')
-  // Decembre : le compte repart a zero, 1re vente du mois a 10 %.
-  const dec = await P.traiterFactureFilleul(facture({ id: 'in_EssaiDec00001', sub: 'sub_EssaiDec00001', client: 'cus_EssaiDec00001', discounts: [remise('BARBU17')], payeSec: sec('2026-12-01T10:00:00Z') }), 'passage', outils, { differer: true })
-  assert.equal(dec.etat, 'note')
-  assert.equal(dec.rang, 1)
-  assert.equal(dec.tauxPct, 10)
-  assert.equal(dec.commission, 990)
-  // Le 11e du mois seul : le message le dit.
-  const t = P.texteParrain({ prenom: 'Lou', code: 'BARBU17', commission: 1980, devise: 'eur', tauxPct: 20, rang: 11, palier: 10, payeLe: '2026-11-30T10:00:00.000Z', maintenant: '2026-11-30T10:00:05.000Z' })
-  assert.equal(t, "Bonne nouvelle : Lou vient de rejoindre le Live Club grâce à ton code BARBU17. Ta commission de 19,80 € (20 % de son premier paiement) sera comptée à la fin du mois. C'est ta 11e vente du mois : à partir d'elle et jusqu'à la fin du mois, ta commission passe à 20 %. Merci à toi !")
-  texteMembre(t, 'message de la 11e vente')
-  assert.equal(P.venteDuMois(1), '1re vente du mois')
-})
-
 await bloc('01/12 : YES10 recurrent, 20 % du premier paiement puis de chaque mensualite, sans palier ni message', async () => {
   assert.equal(P.lireFactureFilleul(facture({ autre: { billing_reason: 'subscription_cycle' } })), null)
   const cycle = (o) => facture({ ...o, discounts: [], autre: { billing_reason: 'subscription_cycle', total_discount_amounts: [] } })
   assert.equal(P.lireFactureFilleul(cycle({}), { mensualites: true }).premiere, false)
-  const { etat, outils } = monde({ codes: [BARBU_0112, YES10], maintenant: '2026-12-27T10:00:00.000Z' })
+  const { etat, outils } = monde({ codes: [CODES[0], YES10], maintenant: '2026-12-27T10:00:00.000Z' })
   // Un paiement d'avant le code (19/08) : rien.
   const vieux = await P.traiterFactureFilleul(facture({ id: 'in_EssaiVieux0001', sub: 'sub_EssaiVieux0001', discounts: [remise('YES10')], payeSec: sec('2026-08-19T15:27:00Z') }), 'passage', outils)
   assert.deepEqual(vieux, { etat: 'ignore', raison: 'avant_le_code' })
@@ -1032,12 +1007,12 @@ await bloc('01/12 : YES10 recurrent, 20 % du premier paiement puis de chaque men
   const autre = await P.traiterFactureFilleul(cycle({ id: 'in_EssaiCycle0002', sub: 'sub_EssaiBarbu0001', payeSec: sec('2026-12-28T10:00:00Z') }), 'passage', outils)
   assert.deepEqual(autre, { etat: 'ignore', raison: 'pas_un_premier_paiement' })
   // Sans code recurrent actif : aucune lecture de l'abonnement.
-  const sans = monde({ codes: [BARBU_0112] })
+  const sans = monde({ codes: [CODES[0]] })
   sans.outils.codeRecurrentDeLAbonnement = async () => { throw new Error('ne doit pas etre lu') }
   assert.deepEqual(await P.traiterFactureFilleul(cycle({ id: 'in_EssaiCycle0003' }), 'passage', sans.outils), { etat: 'ignore', raison: 'pas_un_premier_paiement' })
-  // La migration du 01/12 : taux, YES10, index partiels, recalcul, depense d'octobre.
+  // La migration du 01/12 : YES10, index partiels, recalcul par mois (ses taux
+  // 10 / 20 sont remplaces par la migration du 03/12, verifiee plus bas).
   const mig = lireMigration('20261201120000_cockpit_parrainage_taux_mensuel_yes10.sql')
-  assert.match(mig, /taux_pct = 10, taux_palier_pct = 20/)
   assert.match(mig, /'YES10', 'Adrien'/)
   assert.match(mig, /where paiement = 'premier'/)
   assert.match(mig, /where paiement = 'mensuel'/)
@@ -1081,6 +1056,11 @@ await bloc('03/12 : taux par defaut 20 / 30, 10 ventes du mois a 20 %, la 11e a 
   assert.equal(dec.rang, 1)
   assert.equal(dec.tauxPct, 20)
   assert.equal(dec.commission, 1980)
+  // Le 11e du mois seul : le message le dit, a 30 %.
+  const t = P.texteParrain({ prenom: 'Lou', code: 'BARBU17', commission: 2970, devise: 'eur', tauxPct: 30, rang: 11, palier: 10, payeLe: '2026-11-30T10:00:00.000Z', maintenant: '2026-11-30T10:00:05.000Z' })
+  assert.equal(t, "Bonne nouvelle : Lou vient de rejoindre le Live Club grâce à ton code BARBU17. Ta commission de 29,70 € (30 % de son premier paiement) sera comptée à la fin du mois. C'est ta 11e vente du mois : à partir d'elle et jusqu'à la fin du mois, ta commission passe à 30 %. Merci à toi !")
+  texteMembre(t, 'message de la 11e vente')
+  assert.equal(P.venteDuMois(1), '1re vente du mois')
   // La migration du 03/12 : taux des trois codes, recalcul par mois, depense d'octobre.
   const mig = lireMigration('20261203170000_cockpit_parrainage_taux_20_30.sql')
   assert.match(mig, /taux_pct = 20, taux_palier_pct = 30/)
