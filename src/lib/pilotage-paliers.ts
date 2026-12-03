@@ -392,6 +392,12 @@ export type AbonnementLu = {
   essai: boolean
   /** La facture la plus recente (in_...), pour retrouver la charge. */
   facture: string | null
+  /**
+   * (03/12/2026) Le debut de l'abonnement chez Stripe (start_date, sinon created) :
+   * la date d'achat comparee a la fenetre des offres offertes (academie_offres_cadeaux).
+   * Jamais la date de l'evenement : un renouvellement n'est pas un achat.
+   */
+  debutLe: Date | null
 }
 
 /**
@@ -422,6 +428,8 @@ export function lireAbonnement(s: Record<string, unknown>, prixVersOffre: (prix:
     userId: ref && UUID.test(ref) ? ref.toLowerCase() : null,
     essai: meta.essai === '1',
     facture: idDe(s.latest_invoice),
+    debutLe: typeof s.start_date === 'number' ? new Date(s.start_date * 1000)
+      : typeof s.created === 'number' ? new Date(s.created * 1000) : null,
   }
 }
 

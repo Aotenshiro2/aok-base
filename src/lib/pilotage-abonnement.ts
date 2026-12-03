@@ -23,13 +23,14 @@
 import { prisma } from '@/lib/db'
 import { appeler, appelerAvecRemise, cleAchat, ErreurStripe } from '@/lib/academie/achat'
 import type { RemiseCheckout } from '@/lib/code-promo-pur'
-import { messageErreur } from '@/lib/liveclub/pur'
+import { messageErreur, relationAbsente } from '@/lib/liveclub/pur'
+import { oublierDroitsDuCompte } from '@/lib/trouver-cours'
 import {
   CATALOGUE_ABONNEMENTS, SITE_PILOTAGE, SLUGS_ABONNEMENTS, chargeDesPaiements, corpsSessionAbonnement, estSlugAbonnement, estSlugMax, lireAbonnement, produitAbonnementDe,
   type ProduitAbonnement, type SlugAbonnement, type SlugOffrePilotage,
 } from '@/lib/pilotage-paliers'
 import {
-  SQL_ABONNEMENTS_DU_MEMBRE, SQL_FERMER_ABONNEMENT, SQL_POSER_ABONNEMENT, SQL_PRIX, SQL_RETIRER_ABONNEMENT,
+  SQL_ABONNEMENTS_DU_MEMBRE, SQL_FERMER_ABONNEMENT, SQL_POSER_ABONNEMENT, SQL_POSER_CADEAUX, SQL_PRIX, SQL_RETIRER_ABONNEMENT,
 } from '@/lib/pilotage-requetes'
 import { estMarqueSoutien } from '@/lib/soutien-pur'
 import { montantPayeEur } from '@/lib/max-pur'
@@ -120,6 +121,35 @@ async function nommerPaiement(cle: string, charge: string, slug: SlugAbonnement)
 }
 
 /**
+ * (03/12/2026, Noel) Les offres offertes avec cet abonnement (academie_offres_cadeaux :
+ * le Duo annuel achete du 14/12 au 24/12/2026 ouvre la Rediffusion des Lives) : la
+ * fenetre est comparee au DEBUT de l'abonnement chez Stripe. Idempotent (une ligne
+ * par abonnement et par offre offerte). Table absente (migration pas appliquee) :
+ * rien, un avertissement. Autre erreur : elle remonte (le webhook rend 500, Stripe rejoue).
+ */
+export async function poserCadeaux(p: {
+  userId: string | null; email: string | null; slug: SlugAbonnement; abonnementId: string; debutLe: Date | null
+}): Promise<number> {
+  if (!p.debutLe) return 0
+  let crees = 0
+  try {
+    const l = (await prisma.$queryRawUnsafe<{ cadeaux: number; crees: number }[]>(
+      SQL_POSER_CADEAUX, p.userId, p.email, p.slug, p.abonnementId, p.debutLe,
+    ))[0]
+    crees = l?.crees ?? 0
+  } catch (err) {
+    if (!relationAbsente(err)) throw err
+    console.warn('[pilotage/achat] academie_offres_cadeaux absente : aucune offre offerte posee')
+    return 0
+  }
+  if (crees > 0) {
+    if (p.userId) oublierDroitsDuCompte(p.userId)
+    console.info(`[pilotage/achat] ${crees} offre(s) offerte(s) avec ${p.slug}`)
+  }
+  return crees
+}
+
+/**
  * Relit l'abonnement chez Stripe et ecrit le droit. `extra` : ce que la
  * session Checkout sait (compte, email du paiement, case de retractation).
  * Idempotent : la confirmation de la page et le webhook ecrivent la meme ligne.
@@ -161,6 +191,7 @@ export async function synchroniserAbonnement(cle: string, abonnementId: string, 
     charge ? `stripe:${charge}` : null,
   ))[0]
   if (!l || l.offre_connue === 0) return { ok: false, raison: 'offre_inconnue' }
+  await poserCadeaux({ userId, email, slug: ab.offre, abonnementId: ab.id, debutLe: ab.debutLe })
   if (charge) await nommerPaiement(cle, charge, ab.offre)
   return { ok: true, etat: 'ouvert', slug: ab.offre, cree: l.cree > 0, userId, email, essai, fin: ab.fin, soutien: estMarqueSoutien(brut.metadata) }
 }

@@ -243,6 +243,10 @@ bloc('achat : session relue, abonnement relu (fin + 3 jours, offre par metadata 
   assert.equal(a.clientEmail, 'client@exemple.fr')
   assert.equal(a.userId, uid)
   assert.equal(a.facture, 'in_123456')
+  // (03/12/2026, Noel) Le debut de l'abonnement (start_date, sinon created) : la date d'achat des offres offertes.
+  assert.equal(a.debutLe, null)
+  assert.equal(P.lireAbonnement({ ...ab, start_date: 1797202800, created: 1 }).debutLe.toISOString(), '2026-12-13T23:00:00.000Z')
+  assert.equal(P.lireAbonnement({ ...ab, created: 1797202800 }).debutLe.toISOString(), '2026-12-13T23:00:00.000Z')
   // Sans metadata : l'offre par le prix ; prix inconnu : pas Pilotage.
   const sansMeta = { ...ab, metadata: {} }
   assert.equal(P.lireAbonnement(sansMeta, p => (p === 'price_duo' ? 'premium-duo-annuel' : null)).offre, 'premium-duo-annuel')

@@ -46,6 +46,42 @@ select (select count(*)::int from o) as offre_connue,
        (select count(*)::int from ins) as ecrit
 `
 
+/**
+ * (03/12/2026, Noel : go de Brice, carte noel-duo-rediffusion-0312) Les offres
+ * OFFERTES avec l'offre achetee (table academie_offres_cadeaux, migration
+ * 20261203190000) quand l'abonnement a commence dans leur fenetre, bornes
+ * comprises (convention de academie_offres.vente_debut / vente_fin). Une ligne
+ * academie_acces par offre offerte, comme un achat a l'unite (SQL_POSER_ACHAT
+ * de l'academie : sans fin) : source stripe, reference cadeau:<sub_...>:<slug>
+ * (jamais « sub_... » : ce n'est pas un abonnement, et la fin de l'abonnement
+ * ne la retire pas), montant et paiement vides (l'argent est compte une fois,
+ * sur la ligne de l'abonnement, comme le pack de SQL_POSER_ACHAT_PAYPAL_REGROUPE).
+ * Idempotent par academie_acces_stripe_reference_idx : rejouee, rien n'est cree,
+ * une ligne retiree le reste.
+ * $1 = user_id ou null, $2 = email ou null, $3 = slug de l'offre achetee,
+ * $4 = sub_..., $5 = debut de l'abonnement (start_date chez Stripe).
+ */
+export const SQL_POSER_CADEAUX = `
+with c as (
+  select g.id as cadeau_id, g.slug as cadeau_slug
+    from public.academie_offres_cadeaux x
+    join public.academie_offres a on a.id = x.offre_id and a.slug = $3::text
+    join public.academie_offres g on g.id = x.cadeau_offre_id
+   where $5::timestamptz >= x.vente_debut and $5::timestamptz <= x.vente_fin
+),
+ins as (
+  insert into public.academie_acces (user_id, email, offre_id, source, reference, montant_eur, debut, fin,
+                                     renonciation_retractation_le, pose_par, note, paiement_id, cote)
+  select $1::uuid, $2::text, c.cadeau_id, 'stripe', left('cadeau:' || $4::text || ':' || c.cadeau_slug, 300), null, now(), null,
+         null, 'stripe', left('Offert avec ' || $3::text || ', abonnement commence le '
+           || to_char($5::timestamptz at time zone 'Europe/Paris', 'DD/MM/YYYY HH24:MI') || ' (heure de Paris)', 1000), null, 'brice'
+    from c
+  on conflict (reference) where source = 'stripe' and reference is not null do nothing
+  returning id
+)
+select (select count(*)::int from c) as cadeaux, (select count(*)::int from ins) as crees
+`
+
 /** Abonnement impaye ou en pause : le droit se ferme (fin = maintenant), la ligne reste et se rouvre au paiement. $1 = sub_... */
 export const SQL_FERMER_ABONNEMENT = `
 update public.academie_acces set fin = now()
