@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import { prisma } from '@/lib/db'
 import StudyLayout from '@/components/StudyLayout'
+import EchapVersLaCarte from '@/components/EchapVersLaCarte'
 import { segmentsLiesAuBroker } from '@/lib/fiche-trade-serveur'
 import { MessageData, CanvasData } from '@/types'
 
@@ -104,11 +105,14 @@ export default async function StudyNotePage({ params }: { params: Promise<{ note
   }
 
   return (
-    <StudyLayout
-      note={noteWithMessages}
-      canvas={canvasData}
-      isDiverged={isDiverged}
-      tradesLies={[...tradesLies]}
-    />
+    <>
+      <EchapVersLaCarte />
+      <StudyLayout
+        note={noteWithMessages}
+        canvas={canvasData}
+        isDiverged={isDiverged}
+        tradesLies={[...tradesLies]}
+      />
+    </>
   )
 }
