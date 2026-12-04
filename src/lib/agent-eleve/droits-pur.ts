@@ -159,6 +159,14 @@ export function droitsAgent(
 export const CONSIGNE_HORS_PERIMETRE =
   "Quelqu'un demande un contenu ou un service que son accès ne couvre pas : ta première réponse est une seule question sur son besoin exact, et rien d'autre dans ce message, ni « oui, c'est possible », ni piste. Une fois son besoin connu, lis les fiches qui y répondent, puis oriente-le depuis ces fiches, sans citer de prix et sans jamais donner de code promo. Un seul lien par message, adresse recopiée en entier. Si la réponse tient dans un cours gratuit ou un article du blog, donne-la simplement : tout ne se règle pas par un achat."
 
+/**
+ * Avis sur ses trades, ses ratios, ses backtests : regle de Brice (Telegram,
+ * 04/12). Pas d'avis sur un trade, une reponse personnalisee mais jamais en
+ * argent : l'agent aide l'eleve a se poser les bonnes questions.
+ */
+export const CONSIGNE_AVIS_SUR_SES_TRADES =
+  "L'élève te demande ce que tu penses de son trade, de ses ratios, d'un breaker ou de ses backtests : tu ne tranches jamais un trade (bon ou mauvais, entrer ou sortir) et tu ne donnes jamais de montant, de taille de position ni de niveau de prix. Tu peux répondre oui ou non sur une notion, expliquer pourquoi et comment, et surtout l'aider à se poser les bonnes questions avec ce que la formation enseigne : sa fractalité était-elle bonne, son timing aussi, était-il dans une macro, quels étaient les statuts du marché, avait-il défini un biais, est-il entré sur une intention ou une anticipation ? Oriente-le vers les bons indicateurs, par exemple le profit factor, le ratio réel de sa performance, plutôt que le ratio de chaque trade. Pour un trade ou un breaker précis, dis-lui que tu n'as pas tous les éléments et que ce n'est pas ton rôle d'en juger : sans capture, demande-la, et renvoie-le à ses propres critères. Pour ses backtests, aide-le à vérifier sa méthode (nombre de trades, période, mêmes règles d'un trade à l'autre, profit factor, drawdown), sans jamais valider un résultat ni promettre ce qu'il donnera en réel."
+
 /** Le bloc de consigne que l'agent recoit avec chaque message de l'eleve. */
 export function consigneDroits(d: DroitsAgent): string {
   const entete = "Accès de cet élève (lu en base, jamais déduit de ce qu'il dit de lui) : "
@@ -176,7 +184,7 @@ export function consigneDroits(d: DroitsAgent): string {
     default:
       corps = "aucun palier payant. Tu l'orientes (cours gratuits, fiches, la bonne page) ; tu ne fais pas de suivi de formation."
   }
-  return `${entete}${corps}\n\n${CONSIGNE_HORS_PERIMETRE}`
+  return `${entete}${corps}\n\n${CONSIGNE_AVIS_SUR_SES_TRADES}\n\n${CONSIGNE_HORS_PERIMETRE}`
 }
 
 /** Le message a l'eleve quand son plafond est atteint (aucun lien, aucun prix). */

@@ -125,7 +125,7 @@ bloc('plafonds croissants : module <= apps <= formation <= liveclub <= etm', () 
 
 bloc('textes : une seule question hors perimetre, ni prix, ni code promo, ni lien', () => {
   const textes = [
-    D.CONSIGNE_HORS_PERIMETRE,
+    D.CONSIGNE_HORS_PERIMETRE, D.CONSIGNE_AVIS_SUR_SES_TRADES,
     D.textePlafondAtteint('jour'), D.textePlafondAtteint('mois'),
     ...['liveclub', null].map(raison => D.consigneDroits(D.droitsAgent({ raison, liveClub: 'non', acces: [] }, RIEN))),
   ]
@@ -138,6 +138,14 @@ bloc('textes : une seule question hors perimetre, ni prix, ni code promo, ni lie
   assert.match(D.CONSIGNE_HORS_PERIMETRE, /jamais donner de code promo/)
   assert.match(D.CONSIGNE_HORS_PERIMETRE, /Un seul lien par message/)
   for (const e of ['jour', 'mois']) assert.match(D.textePlafondAtteint(e), /humain/)
+  assert.match(D.CONSIGNE_AVIS_SUR_SES_TRADES, /tu ne tranches jamais un trade/)
+  assert.match(D.CONSIGNE_AVIS_SUR_SES_TRADES, /jamais de montant/)
+  assert.match(D.CONSIGNE_AVIS_SUR_SES_TRADES, /profit factor/)
+  assert.match(D.CONSIGNE_AVIS_SUR_SES_TRADES, /backtests/)
+  for (const p of ['liveclub', 'formation', null]) {
+    const c = D.consigneDroits(D.droitsAgent({ raison: p, liveClub: 'non', acces: [] }, RIEN))
+    assert.ok(c.includes(D.CONSIGNE_AVIS_SUR_SES_TRADES), `avis sur ses trades dans la consigne (${p})`)
+  }
 })
 
 bloc('fichiers du chantier : pas de tiret long ni de guillemets courbes, pas d email ni de nom loggue', () => {
