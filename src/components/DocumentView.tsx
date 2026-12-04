@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 import { GripVertical } from 'lucide-react'
 import { MessageData, CanvasNodeData } from '@/types'
 import { parseBlockContent } from '@/lib/utils'
-import { GROUP_COLORS, TradeBadge, TradeMeta } from './StudyCanvas'
+import { GROUP_COLORS, TradeBadge, type TradeMeta } from './study/partages'
 import ImageLightbox from './ImageLightbox'
 import { useIsMobile } from '@/hooks/useIsMobile'
 

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { MessageData } from '@/types'
 import { truncateText, parseBlockContent } from '@/lib/utils'
-import { TradeBadge, TradeMeta } from './StudyCanvas'
+import { TradeBadge, type TradeMeta } from './study/partages'
 import { useIsMobile } from '@/hooks/useIsMobile'
 
 interface MessagePanelProps {

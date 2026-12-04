@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Check, SkipForward, ArrowRight, ExternalLink, TrendingUp, BookOpen, CalendarDays, Plus, FolderPlus, ChevronRight, ChevronDown, Layers, Pencil } from 'lucide-react'
 import { AnnotationData, MessageData, CanvasNodeData } from '@/types'
 import DocumentView from './DocumentView'
-import { TradeMeta } from './StudyCanvas'
+import type { TradeMeta } from './study/partages'
 
 // Une note à relire = une note réorganisée. On relit d'abord la réorganisation
 // (structure, blocs, images en grand) ; le verdict A/B/C n'est central que pour
