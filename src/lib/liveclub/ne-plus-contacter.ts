@@ -13,7 +13,8 @@
 // lire cet etat courant (sqlNePlusContacter), plus le simple « exists ».
 //
 // Qui lit le marqueur : les envois a NOTRE initiative seulement (conseils
-// d'accueil du passage, lanceur bf-anciens). Jamais les reponses du bot, ni
+// d'accueil du passage, lanceur bf-anciens, et depuis le 04/12 le relais
+// d'accueil d'Alex : un membre marque ne lui est plus transmis). Jamais les reponses du bot, ni
 // l'entree dans le groupe, ni l'indicateur, ni une reprise d'abonnement.
 
 import { Prisma } from '@prisma/client'
@@ -32,14 +33,27 @@ export const ETAPE_REPRISE_MESSAGES = 'Veut de nouveau recevoir nos messages : m
 /**
  * L'etat courant, en SQL (booleen, vrai = marque) : la derniere ligne pose ou
  * levee de la personne. A coller dans un select ou un where (passage, lanceur).
+ * (04/12) telegramId peut aussi etre une colonne (Prisma.sql`g.telegram_id`) :
+ * le meme calcul pour toute une liste (relais d'accueil d'Alex).
  */
-export function sqlNePlusContacter(telegramId: number): Prisma.Sql {
+export function sqlNePlusContacter(telegramId: number | Prisma.Sql): Prisma.Sql {
   return Prisma.sql`coalesce((
       select e.regle = ${REGLE_NE_PLUS_CONTACTER} from public.cockpit_liveclub_gestes e
       where e.telegram_id = ${telegramId}::bigint and e.geste = 'rappel' and e.resultat = 'fait'
         and e.regle in (${REGLE_NE_PLUS_CONTACTER}, ${REGLE_NE_PLUS_CONTACTER_LEVE})
       order by e.fait_le desc, e.geste_id desc
       limit 1), false)`
+}
+
+/**
+ * (04/12) Les comptes marques aujourd'hui (etat courant, levee comprise) : une
+ * colonne telegram_id. Pour une liste, la ou une requete par compte serait de
+ * trop (relais d'accueil d'Alex).
+ */
+export function sqlComptesNePlusContacter(): Prisma.Sql {
+  return Prisma.sql`select distinct g.telegram_id from public.cockpit_liveclub_gestes g
+    where g.geste = 'rappel' and g.resultat = 'fait' and g.regle = ${REGLE_NE_PLUS_CONTACTER}
+      and ${sqlNePlusContacter(Prisma.sql`g.telegram_id`)}`
 }
 
 /** Le marqueur est-il pose (etat courant) ? null = base illisible (l'appelant n'envoie rien dans le doute). */

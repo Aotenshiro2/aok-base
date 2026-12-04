@@ -16,7 +16,8 @@
 // SOURCES : cockpit_membres_risque (motifs accueil et silence seulement, lus
 // ainsi en SQL et refiltres en pur), les comptes rattaches et le registre du
 // groupe (cockpit_telegram_membres), l'equipe (cockpit_telegram_comptes), les
-// exemptions en cours, les marques « fait » (cockpit_actions_traitees), la
+// exemptions en cours, les marques « ne plus contacter » (04/12, etat courant :
+// sqlComptesNePlusContacter ; un compte marque ecarte le membre entier), les marques « fait » (cockpit_actions_traitees), la
 // memoire du relais (cockpit_liveclub_relais_episodes), et le statut en
 // direct dans le groupe (getChatMember) des membres a transmettre : un admin
 // ou un compte sorti depuis la derniere collecte est ecarte. Toute lecture
@@ -54,6 +55,7 @@ import { appelTelegram, envoyer, repondreBouton, statutDansLeGroupe } from './te
 import { jourParis } from './passage-regles'
 import { messageErreur, relationAbsente } from './pur'
 import { sourcesAContacter } from './contact-instantane'
+import { sqlComptesNePlusContacter } from './ne-plus-contacter'
 import {
   cleEcartRelais, cleEpisodeRelais, clavierApresFait, decisionBoutonRelais, ecartsPourRelais, lignesPourRelais, lireBoutonRelais,
   messagesEcarts, messagesRelais, motifsDuRelais, noteMarqueRelais, textePresentation,
@@ -103,6 +105,8 @@ type Donnees = {
   candidats: CandidatRelais[]
   equipe: Set<number>
   exemptes: Set<number>
+  /** (04/12) Comptes marques « ne plus contacter » (etat courant). */
+  nePlusContacter: Set<number>
   traitees: Set<string>
   /** Episodes deja transmis (ou en cours d'envoi), par relais. */
   transmis: Map<number, Set<string>>
@@ -163,7 +167,7 @@ async function lireDonnees(db: Client, o: { avecReserves: boolean }): Promise<Do
     .map(r => ({ telegramId: Number(r.telegram_id), nom: r.nom, motifs: motifsDuRelais(r.motifs), presenteLe: r.presente_le?.toISOString() ?? null }))
     .filter(r => Number.isSafeInteger(r.telegramId) && r.telegramId > 0 && r.motifs.length > 0)
   if (relais.length === 0) {
-    return { relais, candidats: [], equipe: new Set(), exemptes: new Set(), traitees: new Set(), transmis: new Map(), candidatsEcarts: [], ecartsEnvoyes: new Map() }
+    return { relais, candidats: [], equipe: new Set(), exemptes: new Set(), nePlusContacter: new Set(), traitees: new Set(), transmis: new Map(), candidatsEcarts: [], ecartsEnvoyes: new Map() }
   }
 
   // Les deux fenetres du relais, et elles seules : echec et prelevement ne sont jamais lus ici.
@@ -203,6 +207,8 @@ async function lireDonnees(db: Client, o: { avecReserves: boolean }): Promise<Do
   const exemptes = await db.$queryRaw<{ telegram_id: bigint }[]>`
     select telegram_id from public.cockpit_liveclub_exemptions
     where retire_le is null and (jusquau is null or jusquau >= current_date)`
+  // (04/12) Ne plus contacter : meme etat courant que le passage (illisible = on jette, rien ne part).
+  const marques = await db.$queryRaw<{ telegram_id: bigint }[]>(sqlComptesNePlusContacter())
   const traitees = await db.$queryRaw<{ membre_id: string; motif: string }[]>`
     select membre_id::text as membre_id, motif from public.cockpit_actions_traitees where motif like 'a_risque:%'`
   // La memoire : les episodes partis, plus (hors apercu) ceux reserves par un passage en cours.
@@ -223,6 +229,7 @@ async function lireDonnees(db: Client, o: { avecReserves: boolean }): Promise<Do
     candidats,
     equipe: new Set(equipe.map(e => Number(e.telegram_id))),
     exemptes: new Set(exemptes.map(e => Number(e.telegram_id))),
+    nePlusContacter: new Set(marques.map(m => Number(m.telegram_id))),
     traitees: new Set(traitees.map(t => cleEpisodeRelais(t.membre_id, t.motif))),
     transmis,
     ...(await lireEcarts(db, relais.map(r => r.telegramId), o)),
@@ -237,7 +244,9 @@ async function lireDonnees(db: Client, o: { avecReserves: boolean }): Promise<Do
 type ParRelais = { lignes: Map<number, LigneRelais[]>; ecarts: Map<number, EcartRelais[]> }
 
 async function lignesParRelais(d: Donnees, o: { enDirect: boolean }): Promise<ParRelais> {
-  const excl: ExclusionsRelais = { equipe: d.equipe, exemptes: d.exemptes, relais: new Set(d.relais.map(r => r.telegramId)) }
+  const excl: ExclusionsRelais = {
+    equipe: d.equipe, exemptes: d.exemptes, relais: new Set(d.relais.map(r => r.telegramId)), nePlusContacter: d.nePlusContacter,
+  }
   const calculer = (e: ExclusionsRelais): ParRelais => ({
     lignes: new Map(d.relais.map(r => [r.telegramId, lignesPourRelais(d.candidats, r, e, {
       traitees: d.traitees, dejaTransmis: d.transmis.get(r.telegramId) ?? new Set(),

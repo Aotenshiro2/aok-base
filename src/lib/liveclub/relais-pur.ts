@@ -112,6 +112,11 @@ export type ExclusionsRelais = {
    * sur le registre ; null = illisible (le registre decide).
    */
   statutsDirects?: ReadonlyMap<number, string | null>
+  /**
+   * (04/12) Comptes marques « ne plus contacter » (etat courant, levee
+   * comprise : sqlComptesNePlusContacter). Absent = aucun compte marque.
+   */
+  nePlusContacter?: ReadonlySet<number>
 }
 
 /** Ce qu'un relais recoit d'un membre. Aucun champ d'email, de montant ni d'abonnement. */
@@ -146,13 +151,14 @@ function dansLeGroupe(c: CompteDuMembre, excl: ExclusionsRelais): boolean {
 
 /**
  * Le compte par lequel le relais peut joindre le membre, ou null. Un seul
- * compte de l'equipe, exempte, relais, admin ou createur ecarte le membre
- * entier ; sinon le premier compte present dans le groupe ; aucun = hors
+ * compte de l'equipe, exempte, relais, admin, createur ou marque « ne plus
+ * contacter » (04/12) ecarte le membre entier ; sinon le premier compte present dans le groupe ; aucun = hors
  * groupe, ecarte.
  */
 export function compteAJoindre(comptes: readonly CompteDuMembre[], excl: ExclusionsRelais): CompteDuMembre | null {
   for (const c of comptes) {
     if (excl.equipe.has(c.telegramId) || excl.exemptes.has(c.telegramId) || excl.relais.has(c.telegramId)) return null
+    if (excl.nePlusContacter?.has(c.telegramId)) return null
     if (STATUTS_ADMIN.has(statutDe(c, excl) ?? '')) return null
   }
   return comptes.find(c => dansLeGroupe(c, excl)) ?? null

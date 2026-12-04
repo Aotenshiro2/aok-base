@@ -82,6 +82,11 @@ bloc('exclusions : equipe, admins, exemptes, relais, hors groupe', () => {
   assert.deepEqual(ids(lignesPourRelais([ok, candidat(22, 'silence'), candidat(23, 'silence')], alex, direct, sans)), ['m23'])
   // Un compte « restricted » present au registre reste joignable.
   assert.ok(compteAJoindre([compte(24, { statutTg: 'restricted' })], vide))
+  // (04/12) Ne plus contacter : un compte marque ecarte le membre entier (meme un de ses deux comptes) ; sans marque, rien ne change.
+  const tous3 = [ok, deux, candidat(25, 'silence')]
+  assert.deepEqual(ids(lignesPourRelais(tous3, alex, vide, sans)), ['m21', 'm19', 'm25'])
+  assert.deepEqual(ids(lignesPourRelais(tous3, alex, { ...vide, nePlusContacter: new Set([19, 211]) }, sans)), ['m25'])
+  assert.equal(compteAJoindre([compte(26)], { ...vide, nePlusContacter: new Set([26]) }), null)
 })
 
 bloc('memoire du relais : une fois par episode, jamais un episode fait, pas de doublon', () => {
@@ -290,6 +295,8 @@ bloc('ecarts : deux @ valides et differents sur un compte joignable, une fois pa
   assert.equal(ecartsPourRelais(tous, alex, excl, { dejaEnvoyes: new Set([cleEcartRelais('m1', 'rrafick', 'autre_pseudo')]) }).length, 1)
   // Le statut direct prime : sorti du groupe depuis la collecte = ecarte.
   assert.deepEqual(ecartsPourRelais(tous, alex, { ...excl, statutsDirects: new Map([[1, 'left']]) }, { dejaEnvoyes: new Set() }), [])
+  // (04/12) Marque « ne plus contacter » = ecarte des @ a verifier aussi.
+  assert.deepEqual(ecartsPourRelais(tous, alex, { ...excl, nePlusContacter: new Set([1]) }, { dejaEnvoyes: new Set() }), [])
 })
 
 bloc('ecarts : le message d Alex, apres la liste, sans argent ni email', () => {
@@ -412,6 +419,15 @@ bloc('boutons Valider / Refuser : equipe seulement, une seule decision, aucun ra
   assert.match(mig, /before update on public\.cockpit_membres\s+for each row execute function public\.cockpit_membres_pseudo_corrige\(\)/)
   assert.match(mig, /on public\.cockpit_liveclub_corrections_pseudo \(membre_id\) where statut = 'validee'/)
   for (const l of mig.split('\n').filter(l => l.trim().startsWith('--'))) assert.ok(!l.includes(';'), `point-virgule en commentaire : ${l}`)
+})
+
+bloc('ne plus contacter (04/12) : le relais lit l etat courant des marques et le passe aux exclusions', () => {
+  const t = readFileSync(new URL('../src/lib/liveclub/relais.ts', import.meta.url), 'utf8')
+  assert.match(t, /const marques = await db\.\$queryRaw<\{ telegram_id: bigint \}\[\]>\(sqlComptesNePlusContacter\(\)\)/)
+  assert.match(t, /nePlusContacter: new Set\(marques\.map\(m => Number\(m\.telegram_id\)\)\)/)
+  assert.match(t, /nePlusContacter: d\.nePlusContacter/)
+  const s = readFileSync(new URL('../src/lib/liveclub/ne-plus-contacter.ts', import.meta.url), 'utf8')
+  assert.match(s, /and \$\{sqlNePlusContacter\(Prisma\.sql`g\.telegram_id`\)\}/)
 })
 
 console.log(`\n${n} blocs verifies, tout est bon.`)
