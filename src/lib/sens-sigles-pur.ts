@@ -18,25 +18,40 @@ import { cles, plier, type TermeIndex } from './glossaire-pur'
 export const SENS_LIBRE_MAX = 80
 
 /** Forme d'un sigle : 2 à 5 caractères, sans espace, au moins une lettre
- *  (« PP », « OTE », « H4 »). La forme ne suffit pas : voir `sensDuSigle`. */
+ *  (« PP », « OTE », « H4 »). Indicatif : la question suit la règle de
+ *  `sensDuSigle`, pas la forme du nom. */
 export function formeDeSigle(nom: string): boolean {
   const n = nom.trim()
   return /^[\p{L}\d]{2,5}$/u.test(n) && /\p{L}/u.test(n)
 }
 
+/** Un sigle tel que le glossaire l'écrit : ENTIÈREMENT en capitales, 2 à 5
+ *  caractères, au moins une lettre (« FVG », « OB », « H4 »). Les mots ordinaires
+ *  y sont écrits avec une seule majuscule (« Long », « Bull », « Macro »). */
+export function sigleEcrit(s: string): boolean {
+  const n = s.trim()
+  return /^[\p{Lu}\d]{2,5}$/u.test(n) && /\p{L}/u.test(n)
+}
+
 /** Les sens du glossaire à proposer au membre pour ce nom de concept, ou [] s'il
- *  n'y a pas de question à poser. Question seulement quand le nom a la forme d'un
- *  sigle ET qu'au moins un terme correspond par un synonyme ou son nom anglais,
- *  pas par son nom à lui (« Order block » se lit tel quel, « OB » se demande).
- *  Tous les termes qui correspondent sont proposés (« macro » : deux sens). */
+ *  n'y a pas de question à poser (règle du 04/12/2026, sur les données de prod).
+ *  Question quand :
+ *   (a) le nom correspond (casse, accents, pluriel près) à un synonyme ou un nom
+ *       anglais écrit en capitales au glossaire (« pp », « fvg » : oui ; « long »,
+ *       « bull » : non, le glossaire les écrit « Long », « Bull ») ;
+ *   (b) OU le nom correspond à 2 termes ou plus, quelle que soit sa forme
+ *       (« macro » : macroéconomie et fenêtre horaire ICT).
+ *  Tous les termes qui correspondent sont proposés. */
 export function sensDuSigle<T extends TermeIndex>(nom: string, termes: T[]): T[] {
-  if (!formeDeSigle(nom)) return []
   const voulues = cles(nom)
+  if (!voulues.length || voulues[0].length < 2) return []
   const touche = (s: string) => cles(s).some(k => voulues.includes(k))
   const parNom = (t: T) => touche(t.terme)
-  const parAutre = (t: T) => t.synonymes.some(touche) || (t.anglais ? touche(t.anglais) : false)
-  const trouves = termes.filter(t => parNom(t) || parAutre(t))
-  if (!trouves.some(t => !parNom(t) && parAutre(t))) return []
+  const autres = (t: T) => [...t.synonymes, ...(t.anglais ? [t.anglais] : [])]
+  const trouves = termes.filter(t => parNom(t) || autres(t).some(touche))
+  const regleA = trouves.some(t => autres(t).some(s => sigleEcrit(s) && touche(s)))
+  const regleB = trouves.length >= 2
+  if (!regleA && !regleB) return []
   // Même ordre que trouverTermes : le terme dont le titre est le mot passe devant.
   return trouves.sort((a, b) => Number(parNom(b)) - Number(parNom(a)))
 }

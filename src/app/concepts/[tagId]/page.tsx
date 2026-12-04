@@ -11,7 +11,6 @@ import { LONGUEUR_MIN_TEXTE, suggererNotes } from '@/lib/concepts/suggestions-pu
 import { KIND_SYNTHESE, trierSyntheses } from '@/lib/concepts/synthese-pur'
 import { tradesDuConcept } from '@/lib/trade-concept-pur'
 import { liensDuConcept } from '@/lib/trade-concept-serveur'
-import { formeDeSigle } from '@/lib/sens-sigles-pur'
 import { lireSens } from '@/lib/sens-sigles-serveur'
 
 // Toujours frais : un tag posé il y a dix secondes doit apparaître ici.
@@ -113,9 +112,11 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     Promise.all([
       leconsDuConcept(userId, tag.name),
       termesDuConcept(tag.name),
-      // Sigles (04/12/2026) : le sens que CE membre donne à ce concept. Lu
-      // seulement quand le nom a la forme d'un sigle ; table absente = pas de question.
-      formeDeSigle(tag.name) ? lireSens(userId, tag.id) : Promise.resolve({ tablePresente: false, reponse: null }),
+      // Sigles (04/12/2026) : le sens que CE membre donne à ce concept (une
+      // lecture indexée). Table absente = pas de question. La règle qui décide
+      // de la question est dans sens-sigles-pur (sigle en capitales au
+      // glossaire, ou nom à plusieurs sens), pas dans la forme du nom.
+      lireSens(userId, tag.id),
     ]),
   ])
   const seanceParId = new Map(seancesBrutes.map(n => [n.id, n]))

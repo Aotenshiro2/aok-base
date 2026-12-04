@@ -11,37 +11,48 @@ let n = 0
 const bloc = (nom, f) => { f(); n++; console.log('ok ', nom) }
 const lire = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
 
-// Un petit glossaire a la forme du vrai (termes valides).
+// Un petit glossaire a la forme du vrai (termes valides) : comme en prod, les
+// vrais sigles sont ecrits en CAPITALES dans synonymes, les mots ordinaires avec
+// une seule majuscule (Long, Bull, Macro).
 const terme = (id, nom, synonymes = [], anglais = null, definition = 'Definition de ' + nom + '. Suite.') =>
   ({ id, terme: nom, nomNormalise: nom.toLowerCase(), synonymes, anglais, definition, explication: null, nbPages: 0 })
 const GLOSSAIRE = [
-  terme('ob', 'Order block', ['ob', 'bloc d ordre'], 'Order block'),
-  terme('pp', 'Point de pression', ['pp']),
-  terme('ms', 'Market shift', ['ms']),
-  terme('smt', 'Divergence', ['smt', 'smt divergence']),
-  terme('m1', 'Macro (fenetre horaire)', ['macro', 'macros']),
-  terme('m2', 'Macroeconomie', ['macro', 'eco']),
-  terme('fvg', 'FVG', ['fair value gap']),
+  terme('ob', 'Order block', ['OB', 'bloc d ordre'], 'Order block'),
+  terme('pp', 'Point de pression', ['PP']),
+  terme('ms', 'Market shift', ['MS']),
+  terme('smt', 'Divergence', ['SMT', 'SMT divergence']),
+  terme('m1', 'Macro (fenetre horaire)', ['Macro', 'Macros']),
+  terme('m2', 'Macroeconomie', ['Macro', 'Eco']),
+  terme('fvg', 'Fair value gap', ['FVG', 'Imbalance']),
+  terme('long', 'Position acheteuse', ['Long']),
+  terme('bull', 'Haussier', ['Bull'], 'Bullish'),
+  terme('atr', 'ATR', []),
 ]
 const termesDuNom = nom => G.trouverTermes(nom, GLOSSAIRE)
 
-bloc('sigle reconnu ou pas : « PP » oui, « Order block » non, « lundi » non', () => {
-  assert.equal(S.formeDeSigle('PP'), true)
-  assert.equal(S.formeDeSigle(' OTE '), true)
-  assert.equal(S.formeDeSigle('H4'), true)
-  assert.equal(S.formeDeSigle('Order block'), false)
-  assert.equal(S.formeDeSigle('P'), false)
-  assert.equal(S.formeDeSigle('123'), false)
-  assert.equal(S.formeDeSigle('liquidite'), false)
+bloc('sigle reconnu ou pas : « PP » et « fvg » oui ; « Order block », « lundi », « long », « bull » non', () => {
+  assert.equal(S.sigleEcrit('PP'), true)
+  assert.equal(S.sigleEcrit('H4'), true)
+  assert.equal(S.sigleEcrit('Long'), false)
+  assert.equal(S.sigleEcrit('Macro'), false)
+  assert.equal(S.sigleEcrit('123'), false)
+  assert.equal(S.sigleEcrit('SMT divergence'), false)
   assert.deepEqual(S.sensDuSigle('PP', GLOSSAIRE).map(t => t.id), ['pp'])
   assert.deepEqual(S.sensDuSigle('pp', GLOSSAIRE).map(t => t.id), ['pp'], 'casse ignoree')
-  assert.deepEqual(S.sensDuSigle('Order block', GLOSSAIRE), [], 'pas la forme d un sigle')
-  assert.deepEqual(S.sensDuSigle('lundi', GLOSSAIRE), [], 'forme de sigle mais rien au glossaire')
+  assert.deepEqual(S.sensDuSigle('fvg', GLOSSAIRE).map(t => t.id), ['fvg'], 'fvg en minuscules : oui (regle a)')
+  assert.deepEqual(S.sensDuSigle('Order block', GLOSSAIRE), [], 'nom du terme, un seul sens')
+  assert.deepEqual(S.sensDuSigle('lundi', GLOSSAIRE), [], 'rien au glossaire')
+  assert.deepEqual(S.sensDuSigle('long', GLOSSAIRE), [], 'mot ordinaire (Long) : pas de question')
+  assert.deepEqual(S.sensDuSigle('bull', GLOSSAIRE), [], 'mot ordinaire (Bull) : pas de question')
   assert.deepEqual(S.sensDuSigle('BB', GLOSSAIRE), [], 'sigle inconnu du glossaire : pas de question')
-  assert.deepEqual(S.sensDuSigle('FVG', GLOSSAIRE), [], 'nom du terme lui-meme : pas de question')
+  assert.deepEqual(S.sensDuSigle('atr', GLOSSAIRE), [], 'nom du terme lui-meme, sans synonyme : pas de question')
+  const b = S.affichageSens({ nom: 'long', termesDuNom: termesDuNom('long'), reponse: null, tablePresente: true })
+  assert.equal(b.mode, 'normal')
 })
 
-bloc('un sigle a deux sens au glossaire (« macro ») : les deux proposes', () => {
+bloc('un mot a deux sens au glossaire (« macro », regle b) : les deux proposes', () => {
+  assert.equal(S.sigleEcrit('Macro'), false, 'la regle a ne joue pas pour macro')
+  assert.deepEqual(S.sensDuSigle('Macro', GLOSSAIRE).map(t => t.id).sort(), ['m1', 'm2'])
   const sens = S.sensDuSigle('macro', GLOSSAIRE)
   assert.deepEqual(sens.map(t => t.id).sort(), ['m1', 'm2'])
   const a = S.affichageSens({ nom: 'macro', termesDuNom: termesDuNom('macro'), reponse: null, tablePresente: true })
