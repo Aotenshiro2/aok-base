@@ -68,6 +68,9 @@ const DEFINITIONS = {
   // Pilotage 0.4 (10/11/2026) : la cause « Autre » d'un compte passé au cimetière, dite par le membre en
   // quelques mots (texte court normalisé). Lue par scripts/lire-causes-cimetiere.mjs, regroupée par texte
   // proche : une proposition qui revient souvent peut rejoindre la liste des causes de Pilotage.
+  // (04/12/2026) Un fichier confie a l'equipe depuis Pilotage : la carte se cree DES LE PREMIER (pas de seuil),
+  // par partage-imports.ts, une demande par fichier (nom, extension, reponses du membre).
+  'pilotage.import_confie': { apps: 'serveur', genre: 'impasse', titre: 'Pilotage : imports non reconnus confiés', contexte: {} },
   'pilotage.cause_autre': { apps: ['pilotage'], genre: 'impasse', titre: "Pilotage : cause « Autre » d'un compte cramé", contexte: { cause: 'texte' } },
   'carnet.capture_impossible': { apps: ['extension'], genre: 'refus', titre: 'Carnet : capture impossible', contexte: { plateforme: 'plateforme', raison: 'jeton' } },
   'carnet.sync_echec': { apps: ['extension'], genre: 'refus', titre: 'Carnet : synchronisation en échec', contexte: { code: 'jeton' } },

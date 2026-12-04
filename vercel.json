@@ -4,6 +4,7 @@
   "regions": ["fra1"],
   "crons": [
     { "path": "/api/cron/liveclub", "schedule": "0 7 * * *" },
-    { "path": "/api/cron/kit-defauts", "schedule": "0 5 * * *" }
+    { "path": "/api/cron/kit-defauts", "schedule": "0 5 * * *" },
+    { "path": "/api/cron/pilotage-documents", "schedule": "30 1 * * *" }
   ]
 }
