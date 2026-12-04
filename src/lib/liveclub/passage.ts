@@ -1167,6 +1167,11 @@ async function tacheBroker(ctx: Contexte) {
       const reprend = await accesDePauseQuiReprend(l.acces_id)
       if (reprend === 'inconnu') { s.inconnus++; continue }
       if (reprend) { s.ignores++; continue }
+      // (04/12) Un autre acces de la meme adresse prend le relais (formation
+      // enchainee apres un broker) : pas de « ton acces se termine ».
+      const relais = await accesPrendLeRelais(l.email, l.acces_id, jusquau)
+      if (relais === 'inconnu') { s.inconnus++; continue }
+      if (relais) { s.ignores++; continue }
       // Deja abonne (ou autre droit) : pas de rappel « abonne-toi ».
       try {
         const abonnements = await abonnementsLiveClubParEmail(l.email)
@@ -1244,6 +1249,21 @@ async function tacheBroker(ctx: Contexte) {
  * retente. true = parti.
  * (04/12) Motif 'formation' : regle 'formation_fin_message', textes de la formation.
  */
+/** (04/12) Un autre acces de la meme adresse, en cours ou deja demarre, va-t-il plus loin que `jusquau` ? */
+async function accesPrendLeRelais(email: string, accesId: string, jusquau: string): Promise<boolean | 'inconnu'> {
+  try {
+    const r = await prisma.$queryRaw<{ n: number }[]>`
+      select count(*)::int as n from public.cockpit_liveclub_acces
+      where lower(email) = lower(${email}) and acces_id <> ${accesId}::uuid
+        and retire_le is null and sorti_le is null and jusquau > ${jusquau}::date
+        and (mois_a_l_entree is null or entre_le is not null)`
+    return (r[0]?.n ?? 0) > 0
+  } catch (err) {
+    console.warn(`[liveclub/passage] relais illisible pour ${accesId} : ${messageErreur(err)}`)
+    return 'inconnu'
+  }
+}
+
 async function messageFinBroker(ctx: Contexte, accesId: string, telegramId: number, email: string | null, motif = 'broker'): Promise<boolean> {
   const regle = reglesAcces(motif).finMessage
   let reserve: bigint | null

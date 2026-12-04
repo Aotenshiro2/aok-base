@@ -213,7 +213,7 @@ export async function droitLiveClub(telegramId: number, opts: { exemptionIgnoree
     const email = rattachement?.email ?? null
     const lignes = await prisma.$queryRaw<LigneAcces[]>`
       select acces_id, jusquau, motif, mois_a_l_entree, entre_le from public.cockpit_liveclub_acces
-      where retire_le is null and sorti_le is null and jusquau >= current_date
+      where retire_le is null and sorti_le is null and jusquau >= current_date and debut <= current_date
         and (telegram_id = ${telegramId}
           or (${email}::text is not null and lower(email) = lower(${email})))
       order by jusquau desc

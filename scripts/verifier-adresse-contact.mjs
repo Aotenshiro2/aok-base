@@ -347,7 +347,7 @@ await bloc('webhook Resend : un refus sur l adresse de contact retrouve l acces,
   assert.match(s, /if \(!acces\) \{\n\s+const c = await accesParAdresseContact\(email\)/)
   assert.match(s, /acces = \{ accesId: c\.accesId, telegramId: c\.telegramId, actif: c\.actif, parContact: true, emailAcces: c\.emailAcces \}/)
   assert.match(s, /const autres = acces \? \[\] : await autresAdressesDuCompte\(email\)/)
-  assert.match(s, /where lower\(email\) = any\(\$\{autres\}::text\[\]\) and motif = 'broker'/)
+  assert.match(s, /where lower\(email\) = any\(\$\{autres\}::text\[\]\) and motif in \('broker', 'formation'\)/)
   assert.match(s, /actif: l\[0\]\.actif === true, parCompte: true, emailAcces: l\[0\]\.email_acces,/)
   assert.match(s, /and \(lower\(email\) = \$\{email\} or lower\(email\) = any\(\$\{autres\}::text\[\]\)/)
   assert.equal(R.quoiAdresse({ acces: { telegramId: 42, parCompte: true, emailAcces: BROKER }, clientStripe: null, telegramIds: [42] }),

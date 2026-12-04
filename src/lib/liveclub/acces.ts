@@ -60,6 +60,12 @@ export type ResultatAccesBroker = {
   /** accorde seulement : l'email d'invitation est-il parti ? */
   emailEnvoye?: boolean
   /**
+   * (04/12) accorde seulement, formation : l'email a deja un acces broker en
+   * cours ; les mois de la formation partent le lendemain de sa fin, sans
+   * invitation (la personne a deja la sienne). jusquau = fin de la formation.
+   */
+  enchaine?: boolean
+  /**
    * accorde seulement : l'acces existait deja (rien n'est prolonge), mais son
    * invitation n'etait jamais partie ; ce collage l'a renvoyee (ou retentee).
    */
@@ -197,8 +203,35 @@ async function accorderUn(
   //    jusquau = la date limite pour entrer (entrer_avant).
   let accesId: string
   let jusquau: string
+  // (04/12) Formation sur un email qui a deja un acces broker en cours : la
+  //    personne est (ou sera) dans le groupe par le broker, une premiere
+  //    entree ne viendrait jamais. Les mois de la formation prennent le
+  //    relais le lendemain de la fin du broker, deja demarres (entre_le
+  //    pose), sans invitation. Lecture ratee = echec, a refaire.
+  let relais: { jusquau: Date; telegram_id: bigint | null } | null = null
+  if (motif === 'formation') {
+    try {
+      const b = await prisma.$queryRaw<{ jusquau: Date; telegram_id: bigint | null }[]>`
+        select jusquau, telegram_id from public.cockpit_liveclub_acces
+        where lower(email) = ${email} and motif = 'broker'
+          and retire_le is null and sorti_le is null and jusquau >= current_date
+        order by jusquau desc
+        limit 1`
+      relais = b[0] ?? null
+    } catch (err) {
+      return { email, resultat: 'echec', erreur: erreurBase(err) }
+    }
+  }
   try {
-    const lignes = motif === 'formation'
+    const lignes = relais
+      ? await prisma.$queryRaw<{ acces_id: string; jusquau: Date }[]>`
+      insert into public.cockpit_liveclub_acces (email, motif, source, debut, jusquau, mois_a_l_entree, entrer_avant, entre_le, telegram_id, pose_par, note)
+      values (${email}, 'formation', null, ${relais.jusquau}::date + 1,
+              (${relais.jusquau}::date + 1 + make_interval(months => ${mois}::int))::date, ${mois}::smallint,
+              current_date + ${JOURS_ENTREE_FORMATION}::int, now(), ${relais.telegram_id}::bigint, ${acteur}, ${note})
+      on conflict do nothing
+      returning acces_id, jusquau`
+      : motif === 'formation'
       ? await prisma.$queryRaw<{ acces_id: string; jusquau: Date }[]>`
       insert into public.cockpit_liveclub_acces (email, motif, source, debut, jusquau, mois_a_l_entree, entrer_avant, pose_par, note)
       values (${email}, 'formation', null, current_date,
@@ -221,19 +254,23 @@ async function accorderUn(
 
   // 4. Le jeton et l'email. L'acces reste accorde meme si l'email ne part
   //    pas : invite_envoyee_le reste vide, et recoller l'email le renverra.
-  const { emailEnvoye, erreur } = await envoyerInvitation(accesId, email, jusquau, mois)
+  const { emailEnvoye, erreur } = relais
+    ? { emailEnvoye: false, erreur: undefined as string | undefined }
+    : await envoyerInvitation(accesId, email, jusquau, mois)
 
   await journaliserGesteLiveClub(
     {
       geste: 'acces_broker', resultat: 'fait', regle: regles.octroi,
       details: {
         acces_id: accesId, jusquau, mois, source, email_envoye: emailEnvoye,
-        ...(motif === 'formation' ? { motif, entrer_avant: jusquau, demarre: 'a_la_premiere_entree' } : {}),
+        ...(relais
+          ? { motif, demarre: 'apres_le_broker', fin_broker: dateIso(relais.jusquau) }
+          : motif === 'formation' ? { motif, entrer_avant: jusquau, demarre: 'a_la_premiere_entree' } : {}),
       },
     },
     { telegramId: null, acteur },
   )
-  return { email, resultat: 'accorde', jusquau, emailEnvoye, ...(erreur ? { erreur } : {}) }
+  return { email, resultat: 'accorde', jusquau, emailEnvoye, ...(relais ? { enchaine: true } : {}), ...(erreur ? { erreur } : {}) }
 }
 
 type LigneAccesExistant = { acces_id: string; jusquau: Date; a_relancer: boolean }
@@ -304,6 +341,21 @@ export async function envoyerInvitation(
  */
 export async function demarrerAccesALEntree(accesId: string | null | undefined, telegramId: number): Promise<string | null> {
   if (!Number.isSafeInteger(telegramId)) return null
+  // (04/12) Une formation enchainee apres un broker pas encore entre : elle
+  // recoit le compte Telegram de l'entree, pour sa propre fin plus tard.
+  if (accesId) {
+    try {
+      await prisma.$executeRaw`
+        update public.cockpit_liveclub_acces f set telegram_id = ${telegramId}::bigint
+        from public.cockpit_liveclub_acces b
+        where b.acces_id::text = ${accesId}::text and f.acces_id <> b.acces_id
+          and lower(f.email) = lower(b.email) and f.motif = 'formation'
+          and f.telegram_id is null and f.entre_le is not null
+          and f.retire_le is null and f.sorti_le is null`
+    } catch (err) {
+      console.warn(`[liveclub/acces] formation enchainee sans compte pour u${telegramId} : ${messageErreur(err)}`)
+    }
+  }
   try {
     const lignes = await prisma.$queryRaw<{ acces_id: string; jusquau: Date }[]>`
       update public.cockpit_liveclub_acces
