@@ -35,7 +35,8 @@ bloc('trois trades sur une image : chacun retrouve la capture, sans doublon', ()
 })
 
 bloc('les routes a-classer et synthese passent par captureRef', () => {
-  for (const p of ['src/app/api/trades/a-classer/route.ts', 'src/app/api/trades/synthese/route.ts']) {
+  // Lectures sorties des routes le 04/12/2026 (partagees avec les pages /trades/a-classer et /journal).
+  for (const p of ['src/lib/trades-a-classer-lecture.ts', 'src/lib/synthese-trades-lecture.ts']) {
     const s = lire(p)
     assert.match(s, /liensCaptureRef/)
     assert.match(s, /capturesAvecCaptureRef/)

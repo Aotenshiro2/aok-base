@@ -326,7 +326,7 @@ bloc('brief J2 : sorties du broker = executions de la premiere position, par sor
   const r = S.synthetiser({ notes, positions, jugements: [], captures: [], periode, executions: [{ id: 'a', positionId: 'a', prixEntree: 20001, prixSortie: 20030, quantite: 1, sortiLe: t('10:20') }] })
   assert.deepEqual(r.trades.map(x => [x.segmentId, x.ordre]), [['s2', 2], ['s1', 1]])
   assert.deepEqual(r.trades.find(x => x.segmentId === 's1').effectif.sorties, [{ entree: 20001, prix: 20030, quantite: 1, le: iso('10:20') }])
-  assert.match(lire('../src/app/api/trades/synthese/route.ts'), /periode,\s*executions,\s*\}\)/)
+  assert.match(lire('../src/lib/synthese-trades-lecture.ts'), /periode,\s*executions,\s*\}\)/)
 })
 
 bloc('bornes et captures : date seule (jour compris) ou instant ISO, illisible = NaN ; URL http(s) seulement', () => {
@@ -350,12 +350,15 @@ bloc('route GET /api/trades/synthese : jeton ou cookie, CORS, lecture seule, cha
   assert.match(route, /export async function OPTIONS\(req: NextRequest\) \{\s*return corsPreflight\(req, METHODES\)/)
   assert.match(route, /const userId = await getUserId\(req\)\s*if \(!userId\) return NextResponse\.json\(\{ error: 'Non connecté\.' \}, \{ status: 401, headers: cors \}\)/)
   assert.ok(!/export async function (POST|PATCH|PUT|DELETE)/.test(route), 'lecture seule')
-  assert.ok(!/\.(create|update|upsert|delete)(Many)?\(/.test(route), 'aucune ecriture')
-  assert.match(route, /executionsDuMembre\(userId\)/)
-  assert.match(route, /prisma\.note\.findMany\(\{ where: \{ userId, deletedAt: null \}/)
-  assert.match(route, /prisma\.annotation\.findMany\(\{\s*where: \{ userId, tradeRef: \{ in: refs \} \}/)
+  // La lecture vit dans synthese-trades-lecture.ts (04/12/2026), partagee avec la page /journal.
+  assert.match(route, /const synthese = await lireSyntheseTrades\(userId, periode\)/)
+  const lecture = lire('../src/lib/synthese-trades-lecture.ts')
+  for (const s of [route, lecture]) assert.ok(!/\.(create|update|upsert|delete)(Many)?\(/.test(s), 'aucune ecriture')
+  assert.match(lecture, /executionsDuMembre\(userId\)/)
+  assert.match(lecture, /prisma\.note\.findMany\(\{ where: \{ userId, deletedAt: null \}/)
+  assert.match(lecture, /prisma\.annotation\.findMany\(\{\s*where: \{ userId, tradeRef: \{ in: refs \} \}/)
   // Message n'a pas de userId : borne par sa note.
-  assert.match(route, /prisma\.message\.findMany\(\{\s*where: \{ tradeRef: \{ in: refs \}, type: \{ in: \[\.\.\.IMAGE_TYPES\] \}, note: \{ userId, deletedAt: null \} \}/)
+  assert.match(lecture, /prisma\.message\.findMany\(\{\s*where: \{ tradeRef: \{ in: refs \}, type: \{ in: \[\.\.\.IMAGE_TYPES\] \}, note: \{ userId, deletedAt: null \} \}/)
   assert.match(route, /if \(Number\.isNaN\(depuis\) \|\| Number\.isNaN\(jusqu\)\) \{\s*return NextResponse\.json\(\{ error: [^}]*\}, \{ status: 400, headers: cors \}\)/)
   // Le module de calcul n'importe que des modules purs.
   const pur = lire('../src/lib/synthese-trades-pur.ts')

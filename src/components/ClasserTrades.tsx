@@ -24,7 +24,7 @@ const ISSUE: Record<string, string> = { gain: 'Gain', perte: 'Perte', be: 'BE' }
 
 const affiche = (g: string) => g.replace('-', '−')
 
-export default function ClasserTrades({ noteId, onClasse }: { noteId?: string; onClasse?: () => void }) {
+export default function ClasserTrades({ noteId, onClasse, premiereLecture }: { noteId?: string; onClasse?: () => void; premiereLecture?: Promise<TradeAClasser[] | null> }) {
   const [file, setFile] = useState<TradeAClasser[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [i, setI] = useState(0)
@@ -37,12 +37,19 @@ export default function ClasserTrades({ noteId, onClasse }: { noteId?: string; o
 
   useEffect(() => {
     let actif = true
-    fetch(`/api/trades/a-classer${noteId ? `?noteId=${encodeURIComponent(noteId)}` : ''}`)
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then(d => { if (actif) setFile(Array.isArray(d?.trades) ? d.trades : []) })
+    // Vue globale : la page serveur (/trades/a-classer) a déjà lu la file, pas d'appel
+    // au montage (04/12/2026) ; null = lecture échouée, même message qu'un appel en échec.
+    // Promise.resolve : la promesse venue du serveur est un thenable qu'on ne peut pas enchaîner.
+    const lue: Promise<TradeAClasser[]> = premiereLecture
+      ? Promise.resolve(premiereLecture).then(t => t ?? Promise.reject(new Error('lecture')))
+      : fetch(`/api/trades/a-classer${noteId ? `?noteId=${encodeURIComponent(noteId)}` : ''}`)
+        .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then(d => (Array.isArray(d?.trades) ? d.trades : []))
+    lue
+      .then(t => { if (actif) setFile(t) })
       .catch(() => { if (actif) setErreur('Impossible de charger tes trades. Réessaie dans un instant.') })
     return () => { actif = false }
-  }, [noteId])
+  }, [noteId, premiereLecture])
 
   useEffect(() => { if (grade) champ.current?.focus() }, [grade])
 
