@@ -24,7 +24,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import {
   Sun, Moon, Map as MapIcon, Grid3x3, ChevronDown, ChevronLeft, ChevronRight,
-  BookOpen, Lightbulb, BookMarked, BarChart2, FileText, RefreshCw,
+  BookOpen, Lightbulb, BookMarked, CalendarDays, BarChart2, FileText, RefreshCw,
   Pencil, Star, FolderPlus, Compass, Sunrise, Layers, Eye, EyeOff, Hash,
   MoreHorizontal, History, GraduationCap,
 } from 'lucide-react'
@@ -86,6 +86,7 @@ const MODES = [
   { label: 'Carte A/B/C-game',      href: '/game',      Icon: Layers,     match: (p: string) => p === '/game' },
   { label: 'Rituel de séance',      href: '/session',   Icon: Sunrise,    match: (p: string) => p === '/session' },
   { label: 'Documenter mes trades', href: '/journal',   Icon: BookMarked, match: (p: string) => p === '/journal' },
+  { label: 'Journal du jour',       href: '/journal/jour', Icon: CalendarDays, match: (p: string) => p.startsWith('/journal/jour') },
 ]
 
 // ─── Source badge ─────────────────────────────────────────────────────────────

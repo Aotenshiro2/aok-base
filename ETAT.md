@@ -8,6 +8,26 @@
 - Politique de confidentialite : section « L'assistant du Live Club » dans le workspace (sites/Aoknowledgecom/v3/src/pages/PrivacyPage.tsx), branche locale bot-textes-0512 du workspace, NON poussee.
 - Meme branche, textes valides par Brice le 05/12 (page « Bot du Live Club : 5 textes », cartes t7 t8 t9) : t8 aiguiller sans conseiller dans prompt-membre.ts (regle « Ce que tu ne fais PAS », avec l'exemple du breaker) ; le bot ne lit pas les images, une capture en prive part a l'equipe (recevoirImageMembre) et le prompt le dit. t9 les lots : TEXTE_LOTS_MEMBRE (lots-pur.ts), dit mot pour mot par consigneLots quand un membre aux lots attendus pose une question sur ses lots ; l'admission, les relances, les emails et la FAQ gardent « 2 lots sur le NAS, 30 secondes ». t7 (depot de 1 000 EUR pour 6 mois, seulement si on le demande) deja dans docs/connaissances/live-club.md depuis 909e80c. Verifs : node scripts/verifier-mentions-bot.mjs (11 tests), verifier-suivi-lots.mjs (asserts t9 ok, echec preexistant plus loin sur agent-membre.ts).
 
+## JOURNAL DU JOUR : CALENDRIER, MARCHES, ANALYSE TOP-DOWN PAR UT (04/12/2026, branche journal-du-jour, commite NON pousse ; migration 20261204230000 ECRITE, NON appliquee)
+
+- Brice, 04/12 : « le carnet sert a prendre les informations, le journal sert a les documenter et a les parcourir ».
+  Modele : le journal Notion d'Adrien. Page /journal/jour (espace « Journal du jour » dans le menu des espaces, apres
+  « Documenter mes trades ») : vue mois et vue semaine, chaque jour liste ses marches (tires des notes : titre
+  TradingView, puis ?symbol= de l'adresse, puis instrument des trades ; une capture d'UT prend le symbole de sa legende),
+  case « Complete » par jour et marche ; un clic ouvre l'analyse top-down : un bandeau de couleur par UT, de la plus
+  grande a la plus petite (regles d'UT du Carnet recopiees), captures et lignes, puis « Sans UT », lien vers les notes.
+- Case « Complete » : SANS nouvelle table, dans MemoireMembre (deja en base) : app « journal », cle « jour-AAAA-MM-JJ »,
+  valeur { libelle, valeur: [marches] }, source « journal ». /api/memoire n'accepte que app=pilotage : ces lignes ne
+  sortent pas par la. Table absente : PUT /api/journal/jour = 503, case grisee.
+- Restauration Carnet <- Journal : GET /api/notes ne rendait AUCUN bloc (le Carnet restaurait une note sans blocs, donc
+  sans rangement). Il rend maintenant les blocs (tags et rangement compris) quand l'en-tete X-Extension-Source est la
+  (pull du Carnet) ou ?messages=1. Le rangement (captureUT, uniteTemps, etapeRoutine, ligneUT, legende) est garde par
+  POST /api/notes dans Message."rangement" (jsonb) : colonne A AJOUTER par
+  prisma/migrations-manual/20261204230000_message_rangement.sql. Colonne HORS schema Prisma (SQL brut) : tant qu'elle
+  manque, rien ne casse, le rangement n'est simplement ni garde ni rendu (tout va dans « Sans UT »).
+- Logique pure : src/lib/journal-du-jour-pur.ts ; base : src/lib/journal-du-jour-serveur.ts ; route : /api/journal/jour ;
+  verification : node scripts/verifier-journal-du-jour.mjs (11 blocs).
+
 ## PILOTAGE : IMPORTS NON RECONNUS CONFIES A L'EQUIPE, FILE D'ATTENTE DES FICHIERS (04/12/2026, go de Brice ; branche pilotage-partage-imports, mise en ligne mise-en-ligne-2026-12-04d ; migration 20261204200000 APPLIQUEE avant le deploiement)
 - Contrat : pilotage-trader/docs/partage-imports-non-reconnus.md (client Pilotage deja code, mis en ligne par Yume). Code : src/lib/partage-imports.ts (serveur), partage-imports-pur.ts (regles).
 - POST /api/pilotage/documents/garder { nom, type, data, enFile } : original au coffre SANS lecture ni compteur (lectureType 'non-lu'), file = 'attente' par defaut ; enFile false = garde pour etre confie. Memes controles que lire (session, 4,5 Mo, place du coffre : 413 plein, 503 panne).
