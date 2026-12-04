@@ -217,6 +217,8 @@ export function evenementDeGeste(
       if (regle === 'bot_bloque') return { rubrique: 'sorties', detail: 'a bloqué le bot des membres (accès gratuit par le broker) : sorti du groupe sans blocage' }
       return { rubrique: 'sorties', detail: "sorti du groupe par l'équipe" }
     case 'fin_acces':
+      // (04/12) Le Live Club inclus avec la formation.
+      if (regle === 'formation_fin') return { rubrique: 'sorties', detail: 'sorti du groupe : fin du Live Club inclus avec la formation' }
       return regle === 'fin_exemption' || d.motif === 'fin_exemption'
         ? { rubrique: 'sorties', detail: "sorti du groupe : fin de l'accès offert" }
         : { rubrique: 'sorties', detail: "sorti du groupe : fin de l'accès broker" }

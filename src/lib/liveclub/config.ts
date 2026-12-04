@@ -121,6 +121,22 @@ export const PLAFOND_MESSAGES_IA_JOUR = 30
 export const MOIS_ACCES_BROKER = 6
 
 /**
+ * (04/12, Brice option A du 17/11) LE LIVE CLUB INCLUS AVEC LA FORMATION :
+ * un acces sans abonnement (motif 'formation', cockpit_liveclub_acces) de
+ * MOIS_ACCES_FORMATION mois, qui part de la PREMIERE ENTREE dans le groupe
+ * (demande d'adhesion acceptee par le bot, demarrerAccesALEntree), pas du
+ * jour de l'achat. Pas d'abonnement, pas de carte : rien ne peut etre preleve.
+ */
+export const MOIS_ACCES_FORMATION = 3
+
+/**
+ * (04/12) Delai pour entrer dans le groupe apres l'octroi d'un acces
+ * formation, en jours. Passe ce delai sans entree, l'acces s'eteint sans
+ * sortie ni message de fin. CHOIX A CONFIRMER par Brice : 60 jours par defaut.
+ */
+export const JOURS_ENTREE_FORMATION = 60
+
+/**
  * (01/11) LES CONDITIONS DE L'OFFRE « pause de l'abonnement + acces par depot
  * broker » (pause-depot-pur.ts), telles que le bot les donne a un abonne qui
  * la demande. Remplies le 01/11 (Brice, via Tab, note f7127abc). Tant qu'une

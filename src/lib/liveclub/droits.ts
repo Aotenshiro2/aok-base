@@ -19,7 +19,10 @@ import { abonnementsLiveClubDuClient, abonnementsLiveClubParEmail, type Abonneme
 import { lireProduitsLiveClub } from './produits'
 import { depotsPerdusDesAcces, lotsDesAcces } from './lots-lecture'
 import type { EtatLots } from './lots-pur'
-import { dateIso, detteOuverte, finDuDroit, meilleurAbonnement, messageErreur, normaliserEmail, relationAbsente, type Dette } from './pur'
+import {
+  accesAttendSonEntree, dateIso, detteOuverte, finDuDroit, meilleurAbonnement, messageErreur, normaliserEmail, relationAbsente,
+  type Dette, type MotifAcces,
+} from './pur'
 import { emailsDuCompte } from './compte-pur'
 
 export { meilleurAbonnement }
@@ -55,6 +58,17 @@ export type Droit = {
    * et comment revenir (regulariser avec l'equipe, ou s'abonner).
    */
   depotPerdu?: { commissionId: string }
+  /**
+   * (04/12) Raison 'acces_broker' seulement : le motif de la ligne de
+   * cockpit_liveclub_acces. 'formation' = Live Club inclus avec la formation.
+   */
+  motifAcces?: MotifAcces
+  /**
+   * (04/12) Acces formation pas encore demarre (personne pas encore entree) :
+   * `fin` n'est que la date limite pour entrer. L'acceptation de la demande
+   * d'adhesion le demarre (demarrerAccesALEntree, acces.ts).
+   */
+  entreeAttendue?: boolean
   /** Sources illisibles (codes courts, sans donnee personnelle), pour les logs. */
   erreurs?: string[]
 }
@@ -82,7 +96,7 @@ async function autresEmailsDeLaFiche(membreId: string | null, emailRattache: str
     .slice(0, MAX_AUTRES_EMAILS_FICHE)
 }
 
-type LigneAcces = { acces_id: string; jusquau: Date }
+type LigneAcces = { acces_id: string; jusquau: Date; motif: string; mois_a_l_entree: number | null; entre_le: Date | null }
 type LigneManuel = { acces_jusquau: Date }
 
 /**
@@ -198,7 +212,7 @@ export async function droitLiveClub(telegramId: number, opts: { exemptionIgnoree
   try {
     const email = rattachement?.email ?? null
     const lignes = await prisma.$queryRaw<LigneAcces[]>`
-      select acces_id, jusquau from public.cockpit_liveclub_acces
+      select acces_id, jusquau, motif, mois_a_l_entree, entre_le from public.cockpit_liveclub_acces
       where retire_le is null and sorti_le is null and jusquau >= current_date
         and (telegram_id = ${telegramId}
           or (${email}::text is not null and lower(email) = lower(${email})))
@@ -224,6 +238,9 @@ export async function droitLiveClub(telegramId: number, opts: { exemptionIgnoree
       return {
         statut: 'oui', raison: 'acces_broker', ...base, accesId: l.acces_id, fin: dateIso(l.jusquau),
         ...(etat ? { lots: etat } : {}),
+        // (04/12) Le Live Club inclus avec la formation : le bot le dit comme tel.
+        ...(l.motif === 'formation' ? { motifAcces: 'formation' as const } : {}),
+        ...(accesAttendSonEntree(l) ? { entreeAttendue: true } : {}),
       }
     }
   } catch (err) {

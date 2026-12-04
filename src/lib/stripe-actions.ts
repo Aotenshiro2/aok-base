@@ -26,13 +26,13 @@ import {
   finPeriodeAbonnement, calculerReprisePause, decouperEmails, normaliserEmail, preparerPoseDePause,
   effacementMetadonneesPause, resumerAbonnement, expurgerLiensInvitation, lireTelegramId,
   dateIso, formaterDateFr, lireParamsExemption, uuidDeActeur, refusReintegration,
-  etapeApresExemption, etapeApresReintegration, etapeApresAccesBroker,
+  etapeApresExemption, etapeApresReintegration, etapeApresAccesBroker, lireMotifAcces, libelleAcces,
   lireParamsLienPaiement, lireParamsMarquageLiveClub, lireTarifStripe, choisirTarif, libelleTarif,
   refusLienLiveClub, corpsLienPaiement, urlLienAvecEmail, phraseLienPaiementCree, phraseProduitCree,
   masquerCleStripe, estRefusDePermission, permissionLienPaiementManquante, type TarifLu,
   lireParamsAbonnementReserve, lireParamsRetraitReserve, NOM_PRODUIT_TARIFS_RESERVES,
 } from '@/lib/liveclub/pur'
-import { URL_BIENVENUE_LIVECLUB, cleStripeLecture, estProduitLiveClub, nomBot } from '@/lib/liveclub/config'
+import { JOURS_ENTREE_FORMATION, MOIS_ACCES_FORMATION, URL_BIENVENUE_LIVECLUB, cleStripeLecture, estProduitLiveClub, nomBot } from '@/lib/liveclub/config'
 import { inscrireProduitLiveClub, lireProduitsLiveClub, produitsLiveClub } from '@/lib/liveclub/produits'
 import { tracerGeste } from '@/lib/liveclub/support-pont'
 import {
@@ -807,10 +807,15 @@ export function validerAction(brut: unknown): ActionAgent | string {
     const emails = [...new Set(morceaux.map(e => normaliserEmail(e) as string))]
     if (emails.length > 50) return '50 emails au plus par carte : découpe la liste.'
     const note = p.note == null ? null : String(p.note).trim().slice(0, 200) || null
-    // (29/10) La duree demandee, de 1 a 24 mois (6 par defaut).
-    const mois = lireMoisAcces(p.mois)
+    // (04/12) Le motif : 'broker' (defaut, cartes d'avant) ou 'formation'
+    // (Live Club inclus avec la formation, MOIS_ACCES_FORMATION mois qui
+    // partent de la premiere entree dans le groupe).
+    const motif = lireMotifAcces(p.motif)
+    if (motif !== 'broker' && motif !== 'formation') return motif
+    // (29/10) La duree demandee, de 1 a 24 mois (6 par defaut ; formation : 3).
+    const mois = motif === 'formation' && (p.mois == null || p.mois === '') ? MOIS_ACCES_FORMATION : lireMoisAcces(p.mois)
     if (typeof mois === 'string') return mois
-    return { type: 'acces_broker', compte: 'telegram', params: { emails, note, mois } }
+    return { type: 'acces_broker', compte: 'telegram', params: { emails, note, mois, ...(motif === 'formation' ? { motif } : {}) } }
   }
 
   // Marquer un produit EXISTANT comme produit Live Club (13/10) : une ligne
@@ -1047,6 +1052,17 @@ export function resumeAction(a: ActionAgent): string {
       : 'sans date de fin (permanente)'
     return `Exempter ${p.qui} (u${p.telegram_id}) au Live Club, motif ${p.motif}, ${fin}. `
       + `Il entre ensuite tout seul par le bot, sans abonnement. Refusé d'office s'il a déjà une exemption active.`
+      + (p.note ? ` Note : ${p.note}` : '')
+  }
+  if (a.type === 'acces_broker' && p.motif === 'formation') {
+    const emails = (p.emails as string[]) ?? []
+    const mois = typeof p.mois === 'number' ? p.mois : MOIS_ACCES_FORMATION
+    return `Accorder ${mois} mois de Live Club inclus avec la formation à ${emails.length} `
+      + `acheteur${emails.length > 1 ? 's' : ''} : ${emails.join(', ')}. `
+      + `Les ${mois} mois démarrent à la première entrée dans le groupe, à faire dans les ${JOURS_ENTREE_FORMATION} jours (sinon l'accès s'éteint). `
+      + `Chacun reçoit un email de support@ avec son lien personnel vers le bot. `
+      + `Non renouvelable : une adresse qui a déjà eu le Live Club inclus avec la formation est refusée, `
+      + `et une adresse déjà abonnée est signalée sans rien accorder.`
       + (p.note ? ` Note : ${p.note}` : '')
   }
   if (a.type === 'acces_broker') {
@@ -1538,14 +1554,17 @@ export async function executerAction(a: ActionAgent, acteur = 'agent'): Promise<
       acteur, note: typeof a.params.note === 'string' ? a.params.note : null,
       // (29/10) Une carte d'avant le 29/10 n'a pas de duree : 6 mois, comme alors.
       mois: typeof a.params.mois === 'number' ? a.params.mois : undefined,
+      // (04/12) Live Club inclus avec la formation : 3 mois a la premiere entree.
+      ...(a.params.motif === 'formation' ? { motif: 'formation' as const } : {}),
     })
+    const libelle = libelleAcces(a.params.motif === 'formation' ? 'formation' : 'broker')
     const lignes = resultats.map(r => {
       switch (r.resultat) {
         case 'accorde':
           return `${r.email} : ${r.renvoi ? 'accès déjà accordé, invitation renvoyée,' : 'accordé'} jusqu'au ${r.jusquau}`
             + (r.emailEnvoye ? ', email parti' : `, ATTENTION email PAS parti (${r.erreur ?? '?'})`)
         case 'deja_accorde':
-          return `${r.email} : déjà eu un accès broker${r.jusquau ? ` (jusqu'au ${r.jusquau})` : ''}, non renouvelable, rien fait`
+          return `${r.email} : déjà eu ${libelle === 'accès broker' ? 'un accès broker' : 'le ' + libelle}${r.jusquau ? ` (jusqu'au ${r.jusquau})` : ''}, non renouvelable, rien fait`
         case 'deja_abonne':
           return `${r.email} : déjà abonné au Live Club, rien accordé`
         case 'invalide':
@@ -1565,7 +1584,7 @@ export async function executerAction(a: ActionAgent, acteur = 'agent'): Promise<
       ? lignes.filter((_l, i) => !(resultats[i].resultat === 'accorde' && resultats[i].emailEnvoye))
       : lignes
     // La derniere ligne dit l'etape humaine suivante (08/10).
-    return `Accès broker : ${accordes} accordé${accordes > 1 ? 's' : ''} sur ${resultats.length}.`
+    return `${libelle === 'accès broker' ? 'Accès broker' : libelle} : ${accordes} accordé${accordes > 1 ? 's' : ''} sur ${resultats.length}.`
       + (detail.length ? `\n${detail.join('\n')}` : ' Tous les emails sont partis.')
       + `\n${etapeApresAccesBroker(resultats, nomBot())}`
   }
