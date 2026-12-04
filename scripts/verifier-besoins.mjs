@@ -1246,7 +1246,7 @@ const SG = await import('../src/lib/besoins/signaux.ts')
 const POL = await import('../src/lib/politique-information.ts')
 
 const CLES_CONTRAT = [
-  'pilotage.import_releve_non_reconnu', 'pilotage.import_broker_autre', 'pilotage.import_erreur', 'pilotage.cause_autre',
+  'pilotage.import_releve_non_reconnu', 'pilotage.import_broker_autre', 'pilotage.import_erreur', 'pilotage.cause_autre', 'pilotage.import_confie',
   'carnet.capture_impossible', 'carnet.sync_echec', 'carnet.export_echec',
   'academie.recherche_vide', 'academie.video_illisible', 'journal.import_echec',
   'site.page_introuvable', 'site.paiement_refuse', 'bot.bouton_perime', 'bot.message_non_compris',
@@ -1255,7 +1255,7 @@ const CLES_CONTRAT = [
 
 await bloc('signaux, liste fermee : les cles du contrat et elles seules, forme d une cle de carte, titres fixes, refus = bug, impasse = blocage', () => {
   assert.deepEqual([...SP.CLES_SIGNAUX].sort(), [...CLES_CONTRAT].sort())
-  const serveur = ['bot.bouton_perime', 'bot.message_non_compris', 'bot.info_absente', 'bot.agent_echec', 'bot.transmis_sans_reponse', 'site.info_absente']
+  const serveur = ['bot.bouton_perime', 'bot.message_non_compris', 'bot.info_absente', 'bot.agent_echec', 'bot.transmis_sans_reponse', 'site.info_absente', 'pilotage.import_confie']
   for (const cle of SP.CLES_SIGNAUX) {
     const d = SP.SIGNAUX[cle]
     assert.match(cle, SP.RE_CLE_CARTE)
