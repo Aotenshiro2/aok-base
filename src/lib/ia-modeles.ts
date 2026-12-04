@@ -45,11 +45,14 @@ export const MODELES_ETUDE: ModeleEtude[] = [
     coutEtudeMicros: 12_000,
   },
   {
-    id: 'claude-haiku-4-5',
-    nom: 'Haiku 4.5',
+    // (04/12/2026) Haiku 5.5 remplace Haiku 4.5 : dix fois moins cher.
+    // Estimation, pas un relevé de banc : 4.5 coûtait 7 000, la réflexion
+    // (effort low) s'ajoute à un dixième du prix.
+    id: 'claude-haiku-5-5',
+    nom: 'Haiku 5.5',
     detail: 'Le plus rapide et le plus économique. Fiable pour résumer, moins à l’aise pour lire un graphique.',
     requis: 'premium',
-    coutEtudeMicros: 7_000,
+    coutEtudeMicros: 1_000,
   },
 ]
 
@@ -74,6 +77,9 @@ export function modeleParDefaut(niveau: NiveauIA): string {
  * une préférence bidouillée ne débloque rien.
  */
 export function resoudreModeleEtude(prefere: string | null | undefined, niveau: NiveauIA): string {
+  // (04/12/2026) Un membre qui avait choisi Haiku 4.5 passe sur Haiku 5.5 à la
+  // lecture, sans réécrire sa préférence en base.
+  if (prefere && /^claude-haiku-4-5/.test(prefere)) prefere = 'claude-haiku-5-5'
   if (prefere && modeleAutorise(prefere, niveau)) return prefere
   return modeleParDefaut(niveau)
 }

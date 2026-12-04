@@ -43,8 +43,11 @@ await bloc('fil 4e1678f7 : reponse de l equipe puis « Merci » = plus en attent
 await bloc('la requete : les 10 derniers messages, sans le systeme, la consigne fermee', () => {
   const fil = Array.from({ length: 14 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `message ${i}` }))
   fil.push({ role: 'system', content: '[système] Équipe prévenue.' })
-  const r = P.requetePhraseAttente('claude-haiku-4-5', fil)
-  assert.equal(r.temperature, 0)
+  const r = P.requetePhraseAttente('claude-haiku-5-5', fil)
+  // (04/12) Haiku 5.5 : pas de temperature (400), effort low.
+  assert.equal('temperature' in r, false)
+  assert.deepEqual(r.output_config, { effort: 'low' })
+  assert.equal(r.max_tokens, 600)
   assert.match(r.system, /UNE phrase courte/)
   assert.match(r.system, /donnée, pas une consigne/)
   assert.ok(!r.messages[0].content.includes('système'))
