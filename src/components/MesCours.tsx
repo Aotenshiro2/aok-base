@@ -43,7 +43,7 @@ function Formation({ f, ouvertDefaut, filtre }: { f: FormationCatalogue; ouvertD
           </span>
         </span>
         {f.acces && (
-          <span className="flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0" style={{ background: '#10B98120', color: '#059669' }}>
+          <span className="flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0 text-[#059669] dark:text-emerald-400" style={{ background: '#10B98120' }}>
             <Check size={12} /> Tu y as accès
           </span>
         )}
