@@ -64,6 +64,7 @@ export default function AbcGameBoard({ data }: { data: GameData }) {
           <input
             defaultValue={data.reflection.focus}
             onBlur={e => save('focus', e.target.value)}
+            aria-label="Mon chantier du moment"
             placeholder="Ex. : ne pas re-rentrer après un SL sans repasser par mon plan."
             className="w-full rounded-lg px-3 py-2 text-sm outline-none focus:border-primary"
             style={{ background: 'var(--canvas-bg)', border: '1px solid var(--node-border)', color: 'var(--node-title)' }}
@@ -127,6 +128,7 @@ export default function AbcGameBoard({ data }: { data: GameData }) {
                   <textarea
                     defaultValue={data.reflection[col.key]}
                     onBlur={e => save(col.key, e.target.value)}
+                    aria-label={`Ce qui caractérise mon ${col.title}`}
                     placeholder={col.prompt}
                     rows={4}
                     className="w-full resize-y rounded-lg px-3 py-2 text-[13px] outline-none focus:border-primary"

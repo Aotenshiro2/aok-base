@@ -266,6 +266,7 @@ function PatternCard({ p, onDelete, capturesNotes }: { p: PatternData; onDelete:
           <ChevronDown size={16} style={{ transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 0.2s' }} />
         </button>
         <input
+          aria-label="Nom du pattern"
           defaultValue={p.name}
           onBlur={e => { if (e.target.value.trim() && e.target.value !== p.name) patch(p.id, 'name', e.target.value.trim()) }}
           className="flex-1 min-w-0 bg-transparent text-sm font-semibold outline-none"
@@ -304,6 +305,7 @@ function PatternCard({ p, onDelete, capturesNotes }: { p: PatternData; onDelete:
                   <textarea
                     defaultValue={p[r.key] ?? ''}
                     onBlur={e => { if (e.target.value !== (p[r.key] ?? '')) patch(p.id, r.key, e.target.value) }}
+                    aria-label={r.label}
                     placeholder={r.hint}
                     rows={1}
                     className="w-full resize-y rounded-lg px-2.5 py-1.5 text-[13px] outline-none"
@@ -323,6 +325,7 @@ function PatternCard({ p, onDelete, capturesNotes }: { p: PatternData; onDelete:
             <textarea
               defaultValue={p.correction ?? ''}
               onBlur={e => { if (e.target.value !== (p.correction ?? '')) patch(p.id, 'correction', e.target.value) }}
+              aria-label="Garde-fou, la phrase à te dire au déclencheur"
               placeholder="« Respire, observe, exécute le plan. » — ta logique de correction en temps réel"
               rows={1}
               className="w-full resize-y rounded-lg px-2.5 py-1.5 text-[13px] outline-none"

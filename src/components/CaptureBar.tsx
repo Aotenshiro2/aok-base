@@ -300,6 +300,7 @@ export default function CaptureBar({ noteId, noteTitle, onMessageAdded }: Captur
           }}
           onKeyDown={handleKeyDown}
           disabled={busy}
+          aria-label={disabled ? 'Capturer' : `Écrire dans ${noteTitle ?? 'la note'}`}
           placeholder={disabled
             ? 'Tape /guide pour l’aide — ou choisis une note pour écrire'
             : `Écrire dans « ${noteTitle ?? ''} » — ou tape / pour une commande`

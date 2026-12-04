@@ -49,7 +49,7 @@ export default function OuTuButes({ conceptId, lignes }: { conceptId: string; li
   const carte = (l: LigneFriction, ecartee: boolean) => {
     const contenu = (
       <>
-        <span className="text-[10px] font-bold min-w-5 h-5 px-0.5 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${COULEUR_GRADE[l.grade[0]] ?? '#ef4444'}22`, color: COULEUR_GRADE[l.grade[0]] ?? '#ef4444' }}>
+        <span className={`text-[10px] font-bold min-w-5 h-5 px-0.5 rounded-full flex items-center justify-center flex-shrink-0 ${l.grade[0] === 'D' ? 'text-[#991b1b] dark:text-red-300' : ''}`} style={{ background: `${COULEUR_GRADE[l.grade[0]] ?? '#ef4444'}22`, color: l.grade[0] === 'D' ? undefined : COULEUR_GRADE[l.grade[0]] ?? '#ef4444' }}>
           {l.grade.replace('-', '−')}
         </span>
         <div className="min-w-0 flex-1">

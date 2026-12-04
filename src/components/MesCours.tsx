@@ -43,7 +43,7 @@ function Formation({ f, ouvertDefaut, filtre }: { f: FormationCatalogue; ouvertD
           </span>
         </span>
         {f.acces && (
-          <span className="flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0" style={{ background: '#10B98120', color: '#059669' }}>
+          <span className="flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0 text-[#059669] dark:text-emerald-400" style={{ background: '#10B98120' }}>
             <Check size={12} /> Tu y as accès
           </span>
         )}
@@ -121,7 +121,7 @@ export default function MesCours({ formations, equipe = false }: { formations: F
 
         <label className="flex items-center gap-2 px-3 py-2 rounded-xl mb-5" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
           <Search size={14} style={{ color: 'var(--node-meta)' }} />
-          <input value={recherche} onChange={e => setRecherche(e.target.value)} placeholder="Chercher une leçon ou une note"
+          <input value={recherche} onChange={e => setRecherche(e.target.value)} aria-label="Chercher une leçon ou une note" placeholder="Chercher une leçon ou une note"
             className="flex-1 bg-transparent outline-none text-sm" style={{ color: 'var(--node-title)' }} />
         </label>
 

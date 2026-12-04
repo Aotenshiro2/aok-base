@@ -131,7 +131,7 @@ export default function LiensEquipe({ initial }: { initial: ConceptAValider[] })
 
         <label className="flex items-center gap-2 px-3 py-2 rounded-xl mb-4" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
           <Search size={14} style={{ color: 'var(--node-meta)' }} />
-          <input value={recherche} onChange={e => setRecherche(e.target.value)} placeholder="Chercher un concept"
+          <input value={recherche} onChange={e => setRecherche(e.target.value)} aria-label="Chercher un concept" placeholder="Chercher un concept"
             className="flex-1 bg-transparent outline-none text-sm" style={{ color: 'var(--node-title)' }} />
         </label>
 

@@ -73,6 +73,7 @@ function Field({ id, field, def, label, hint, tint, reprise = [] }: { id: string
         ref={zone}
         defaultValue={def}
         onBlur={e => envoyer(e.target.value)}
+        aria-label={label}
         placeholder={hint}
         rows={1}
         className="w-full resize-y rounded-lg px-2.5 py-1.5 text-[13px] outline-none"
@@ -93,6 +94,7 @@ function EmotionGauge({ id, initial }: { id: string; initial: number | null }) {
         <span className="text-[11px] font-semibold" style={{ color }}>{level} · {label}</span>
       </div>
       <input
+        aria-label="Émotion accumulée au démarrage"
         type="range" min={0} max={100} value={level}
         onChange={e => setLevel(Number(e.target.value))}
         onPointerUp={() => patch(id, 'emotionLevel', level)}

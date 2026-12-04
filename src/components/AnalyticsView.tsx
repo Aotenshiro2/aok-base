@@ -8,6 +8,9 @@ import { fmtR, partGagnants, lignesSignificatives, PERIODES, type Issues } from 
 const GRADES = ['A', 'B', 'C'] as const
 const GRADES_AVEC_D = ['A', 'B', 'C', 'D'] as const
 const GRADE_COLOR: Record<string, string> = { A: '#22c55e', B: '#f59e0b', C: '#ef4444', D: '#991b1b' }
+// Texte d'une lettre : le D (#991b1b) est illisible sur fond sombre, il prend red-300 en sombre comme dans NoteReader.
+const classeTexteGrade = (g: string) => (g === 'D' ? 'text-[#991b1b] dark:text-red-300' : '')
+const styleTexteGrade = (g: string) => (g === 'D' ? undefined : { color: GRADE_COLOR[g] })
 const CAUSES = [
   { key: 'technique', label: 'Technique' },
   { key: 'connaissance', label: 'Connaissance' },
@@ -88,7 +91,7 @@ function Quand({ q }: { q: NonNullable<AnalyticsStats['quand']> }) {
           {r.seuilEquilibre !== null && <p className="text-xs mb-2" style={{ color: 'var(--node-meta)' }}>À ce ratio, ton win rate d&apos;équilibre est {r.seuilEquilibre.toFixed(0)} %.</p>}
           {avecR.length > 0 && (
             <p className="text-xs" style={{ color: 'var(--node-title)' }}>
-              {avecR.map(g => <span key={g} className="mr-3"><span className="font-semibold" style={{ color: GRADE_COLOR[g] }}>{g}</span> {fmtR(r.parGrade[g].somme)} R ({r.parGrade[g].n})</span>)}
+              {avecR.map(g => <span key={g} className="mr-3"><span className={`font-semibold ${classeTexteGrade(g)}`} style={styleTexteGrade(g)}>{g}</span> {fmtR(r.parGrade[g].somme)} R ({r.parGrade[g].n})</span>)}
             </p>
           )}
         </div>
@@ -154,7 +157,7 @@ export default function AnalyticsView({ stats }: { stats: AnalyticsStats }) {
           <div className="flex items-end gap-3 mb-5">
             {lettres.map(grade => (
               <div key={grade} className="flex-1 text-center">
-                <div className="text-2xl font-bold" style={{ color: GRADE_COLOR[grade] }}>{g[grade]}</div>
+                <div className={`text-2xl font-bold ${classeTexteGrade(grade)}`} style={styleTexteGrade(grade)}>{g[grade]}</div>
                 <div className="text-[11px]" style={{ color: 'var(--node-meta)' }}>{grade}</div>
               </div>
             ))}
@@ -196,7 +199,7 @@ export default function AnalyticsView({ stats }: { stats: AnalyticsStats }) {
                 <tbody>
                   {lettres.map(grade => (
                     <tr key={grade}>
-                      <td className="px-3 py-1.5 font-semibold" style={{ color: GRADE_COLOR[grade] }}>{grade}</td>
+                      <td className={`px-3 py-1.5 font-semibold ${classeTexteGrade(grade)}`} style={styleTexteGrade(grade)}>{grade}</td>
                       {OUTCOMES.map(o => {
                         const v = stats.calibration[grade]?.[o.key] ?? 0
                         return <td key={o.key} className="px-3 py-1.5 text-center rounded" style={{ color: v ? 'var(--node-title)' : 'var(--node-meta)', background: v ? `${o.color}18` : 'transparent', fontWeight: v ? 600 : 400 }}>{v}</td>
