@@ -43,6 +43,8 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
+  /* Anneau de focus : bleu de la marque (--ao-blue-hover), au moins 3:1 sur les fonds clairs (#e5e7e9 compris) */
+  --focus-ring: hsl(var(--ao-blue-hover));
 
   /* Canvas specific */
   --canvas-bg: #f1f3f4;
@@ -171,6 +173,8 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+  /* Anneau de focus en sombre : --ao-blue du theme sombre, au moins 4:1 sur les fonds sombres */
+  --focus-ring: hsl(var(--ao-blue));
 
   /* Canvas specific */
   --canvas-bg: #202124;
@@ -286,7 +290,7 @@
 
   /* Focus visible pour accessibilité */
   *:focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 
@@ -658,7 +662,7 @@ input[type="search"]::-moz-selection {
   }
 
   .note-card.selected {
-    outline: 2px solid var(--ring);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
     border-color: transparent;
   }
@@ -732,7 +736,7 @@ input[type="search"]::-moz-selection {
   }
 
   .btn:focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 
@@ -814,7 +818,7 @@ input[type="search"]::-moz-selection {
   .input:focus-visible {
     outline: 2px solid transparent;
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px var(--ring);
+    box-shadow: 0 0 0 2px var(--focus-ring);
   }
 
   .input::placeholder {
