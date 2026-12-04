@@ -133,4 +133,34 @@ ok('le clic du bot passe avant le verrou du compte, et par sa propre porte', () 
   assert.ok(s.includes('destinataireDuClic(dest, telegramId)'))
 })
 
+// (04/12) lives Google Meet de Brice : meme demande, sans participants, lecon parfois en brouillon
+ok('meet : la ligne dit live Google Meet, pas participants inconnus', () => {
+  const t = R.texteDemande({ ...infos, animateur: 'Brice', participants: null, nature: null, meet: true })
+  assert.ok(t.includes('Brice, mardi 17/11 à 09:00, 1 h 04, live Google Meet.'))
+  assert.ok(!t.includes('participants inconnus'))
+})
+ok('meet : brouillon = pas en ligne, le controle est donne', () => {
+  const t = R.texteDemande({ ...infos, participants: null, meet: true, brouillon: true, controle: 'mot de passe à 1:08:19', lien: 'https://aoknowledge.com/academie/rediffusion-des-lives/x' })
+  assert.ok(t.includes('\nContrôle : mot de passe à 1:08:19.\n'))
+  assert.ok(t.includes("La leçon est en brouillon à l'Académie"))
+  assert.ok(!t.includes('déjà en ligne'))
+  assert.ok(t.includes('\nNe pas publier : pas de post.\n'))
+  assert.ok(R.texteRelance({ ...infos, brouillon: true }).includes('reste en brouillon'))
+  assert.ok(R.texteRelance(infos).includes('reste en ligne'))
+})
+ok('meet : animateur Brice', () => {
+  assert.equal(R.animateurBrice('Brice'), 'Brice')
+  assert.equal(R.animateurBrice('Mel'), null)
+  assert.equal(R.animateurDuCircuit('Brice'), null)
+})
+ok('meet : demande-creer accepte DRV- sans zoom_uuid, LCZ- toujours avec', () => {
+  const s = readFileSync(new URL('./replays-zoom.mjs', import.meta.url), 'utf8')
+  const m = s.match(/const CLE_MEET = (\/.+\/)\n/)
+  const re = new RegExp(m[1].slice(1, -1))
+  assert.ok(re.test('DRV-2026-12-03-puw-dvyy-cft'))
+  assert.ok(!re.test('DRV-2026-12-03-puw-dvyy-cf'))
+  assert.ok(s.includes('(CLE_ZOOM.test(cle) && zoomUuid) || CLE_MEET.test(cle)'))
+  assert.ok(s.includes('textes({ ...infos, ...infosLigne(l) }, id)'))
+})
+
 console.log(`${n} verifications passees`)

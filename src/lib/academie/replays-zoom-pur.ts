@@ -56,6 +56,10 @@ export type InfosDemande = {
   lien?: string | null
   /** (30/11 soir) les constats du controle automatique, deja mis en forme : « mise en cause à 1:19:55, nom complet à 1:11:10 ». */
   controle?: string | null
+  /** (04/12) live Google Meet de Brice (replays_meet.py) : pas de nombre de participants, la ligne le dit. */
+  meet?: boolean
+  /** (04/12) la lecon est restee en BROUILLON (controle automatique) : elle n'est pas en ligne et y reste. */
+  brouillon?: boolean
 }
 
 /** Un lien de lecon de l'Academie, sinon null (rien d'autre ne part dans la demande). */
@@ -126,7 +130,8 @@ export function texteDemande(i: InfosDemande): string {
   const lignes: string[] = []
   if (rouges.length > 0) lignes.push(`🔴 SIGNAL ROUGE : ${rouges.join(', ')}.`)
   lignes.push(`Replay à poster dans le sujet Replay : ${propre(i.titre, 160) || 'Live Club'}`)
-  lignes.push(`${propre(i.animateur, 60) || '?'}, ${quandParis(i.debut)}, ${dureeTexte(i.duree_s)}, ${typeof i.participants === 'number' ? `${i.participants} participant${i.participants > 1 ? 's' : ''}` : 'participants inconnus'}.`)
+  const qui = typeof i.participants === 'number' ? `${i.participants} participant${i.participants > 1 ? 's' : ''}` : i.meet ? 'live Google Meet' : 'participants inconnus'
+  lignes.push(`${propre(i.animateur, 60) || '?'}, ${quandParis(i.debut)}, ${dureeTexte(i.duree_s)}, ${qui}.`)
   if (i.hors_calendrier) lignes.push('Pas au calendrier.')
   if (i.masterclass) lignes.push(`Déjà en ligne dans Masterclass (${propre(i.masterclass, 100)}) : à poster aussi dans le sujet Replay ?`)
   if (i.nature) {
@@ -136,9 +141,10 @@ export function texteDemande(i: InfosDemande): string {
   const controle = propre(i.controle, 160).replace(/\.+$/, '')
   if (controle) lignes.push(`Contrôle : ${controle}.`)
   const lien = lienAcademie(i.lien)
-  lignes.push(lien ? `La leçon est déjà en ligne à l'Académie : ${lien}` : "La leçon est déjà en ligne à l'Académie.")
+  if (i.brouillon) lignes.push("La leçon est en brouillon à l'Académie (contrôle automatique) : elle n'est pas en ligne et y reste, quel que soit le choix.")
+  else lignes.push(lien ? `La leçon est déjà en ligne à l'Académie : ${lien}` : "La leçon est déjà en ligne à l'Académie.")
   lignes.push('Publier : la vidéo part dans le sujet Replay du Live Club.')
-  lignes.push('Ne pas publier : pas de post, la leçon reste en ligne.')
+  lignes.push(i.brouillon ? 'Ne pas publier : pas de post.' : 'Ne pas publier : pas de post, la leçon reste en ligne.')
   lignes.push('Sans réponse, rien ne part dans le sujet Replay. Le premier qui répond tranche.')
   return lignes.join('\n')
 }
@@ -149,7 +155,9 @@ export function texteRelance(i: InfosDemande): string {
   return [
     `Relance : le post du replay du ${quandParis(i.debut)} (${propre(i.titre, 80) || 'Live Club'}, ${propre(i.animateur, 60) || '?'}) dans le sujet Replay attend toujours une réponse.`,
     ...(rouges.length > 0 ? [`🔴 SIGNAL ROUGE : ${rouges.join(', ')}.`] : []),
-    'Sans réponse, la vidéo ne part pas dans le sujet Replay (la leçon reste en ligne à l\'Académie). Pas d\'autre relance.',
+    i.brouillon
+      ? 'Sans réponse, la vidéo ne part pas dans le sujet Replay (la leçon reste en brouillon à l\'Académie). Pas d\'autre relance.'
+      : 'Sans réponse, la vidéo ne part pas dans le sujet Replay (la leçon reste en ligne à l\'Académie). Pas d\'autre relance.',
   ].join('\n')
 }
 
@@ -238,6 +246,12 @@ export function animateurDuCircuit(animateur: unknown): string | null {
   if (mel) return 'Mélanie'
   if (adrien) return 'Adrien'
   return null
+}
+
+/** (04/12) Un live de Brice (calendrier : « Brice », « Aotenshiro ») : le circuit des lives Google Meet (replays_meet.py). */
+export function animateurBrice(animateur: unknown): string | null {
+  const t = typeof animateur === 'string' ? animateur.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() : ''
+  return /\b(brice|aotenshiro)\b/.test(t) ? 'Brice' : null
 }
 
 export function fenetreSurveillance(debut: string): { du: number; au: number } {

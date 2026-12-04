@@ -10,15 +10,19 @@
  * service, et academie_replays_zoom aussi (migration 20261128235000_academie_replays_zoom.sql).
  *
  *   calendrier --du ISO --au ISO      les lives de Mel et d'Adrien (aok_lives_entre + cockpit_lives_ajoutes)
+ *              [--animateur brice]    (04/12) les lives de Brice a la place (Google Meet, replays_meet.py)
  *   rapprocher                        stdin { lives, enregistrements } -> paires, sans live, sans enregistrement
  *   apercu                            stdin { infos } -> les textes, sans rien ecrire (simulation)
  *   destinataires                     Brice et Mel (cockpit_telegram_comptes), Adrien (admins du Live Club), filtres
  *                                     par DESTINATAIRES_ACTIFS (30/11 : Adrien hors boucle)
  *   demande-destinataires --id N      applique DESTINATAIRES_ACTIFS a une demande en attente (rien n'est envoye)
  *   demande-creer                     stdin { cle, zoom_uuid, infos, signaux } -> la demande (une par cle)
+ *                                     (04/12) cle LCZ-... (Zoom, zoom_uuid exige) ou DRV-AAAA-MM-JJ-abc-defg-hij
+ *                                     (live Google Meet de Brice, sans zoom_uuid : migration 20261204090000)
  *   demande-messages                  stdin { id, messages: [{ telegram_id, message_id }] }
  *   demande-lire --cle CLE            statut, decide_par, decide_le, relance_le
- *   demande-relance --id N            la relance, UNE fois, si personne n'a tranche (statut relu ici)
+ *   demande-relance --id N            la relance, UNE fois, si personne n'a tranche (statut relu ici) ;
+ *                                     stdin { brouillon } (04/12) : la lecon est restee en brouillon
  *   demande-publie                    stdin { id, slug } : 'valide' -> 'publie' (depuis le 30/11 au soir : la video
  *                                     est postee dans le sujet Replay ; la lecon, elle, est en ligne sans clic)
  *
@@ -53,8 +57,10 @@ function isoDe(v) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString()
 }
 
-async function calendrier(du, au) {
+async function calendrier(du, au, qui) {
   if (!isoDe(du) || !isoDe(au)) throw new Error('--du et --au : dates ISO attendues')
+  // (04/12) --animateur brice : les lives de Brice (Google Meet), pour les passages de replays_meet.py.
+  const animateurDe = qui === 'brice' ? R.animateurBrice : R.animateurDuCircuit
   const prog = await lire(
     `select cle, titre, animateur, debut, duree_min, acces, statut, type_live
        from public.aok_lives_entre($1::timestamptz, $2::timestamptz)
@@ -65,14 +71,14 @@ async function calendrier(du, au) {
       where debut >= $1::timestamptz and debut < $2::timestamptz order by debut`, du, au)
   const lives = []
   for (const l of prog) {
-    const animateur = R.animateurDuCircuit(l.animateur)
+    const animateur = animateurDe(l.animateur)
     if (!animateur) continue
     lives.push({ cle: `prog:${l.cle}`, debut: isoDe(l.debut), animateur, titre: String(l.titre ?? '').slice(0, 120) || 'Live Club',
       source: 'programme', acces: l.acces, type_live: l.type_live ?? null, duree_min: l.duree_min })
   }
   // Un live du flyer (cockpit_lives_ajoutes) deja au programme a 30 min pres : un seul live, l'animateur complete.
   for (const a of ajouts) {
-    const animateur = R.animateurDuCircuit(a.intervenant)
+    const animateur = animateurDe(a.intervenant)
     if (!animateur) continue
     const debut = isoDe(a.debut)
     const meme = lives.find(l => Math.abs(new Date(l.debut).getTime() - new Date(debut).getTime()) <= R.TOLERANCE_MIN * 60_000)
@@ -81,7 +87,7 @@ async function calendrier(du, au) {
       continue
     }
     lives.push({ cle: `ajout:${a.id}`, debut, animateur,
-      titre: 'Live Club avec Adrien', source: 'ajout', acces: a.offre_id === 'live-club' ? 'live_club' : String(a.offre_id ?? ''), type_live: null, duree_min: null })
+      titre: qui === 'brice' ? 'Live de Brice' : 'Live Club avec Adrien', source: 'ajout', acces: a.offre_id === 'live-club' ? 'live_club' : String(a.offre_id ?? ''), type_live: null, duree_min: null })
   }
   lives.sort((a, b) => a.debut.localeCompare(b.debut))
   return lives
@@ -113,8 +119,15 @@ function infosDe(o) {
     masterclass: typeof i.masterclass === 'string' && i.masterclass ? i.masterclass : null,
     lien: R.lienAcademie(i.lien),
     controle: typeof i.controle === 'string' && i.controle ? i.controle.slice(0, 200) : null,
+    meet: i.meet === true,
+    brouillon: i.brouillon === true,
   }
 }
+
+// (04/12) Cle d'une demande : LCZ-... (enregistrement Zoom, zoom_uuid exige) ou DRV-... (live Google Meet de Brice,
+// enregistrement sur le Drive : pas de zoom_uuid).
+const CLE_ZOOM = /^LCZ-\d{4}-\d{2}-\d{2}-[0-9a-f]{8}$/
+const CLE_MEET = /^DRV-\d{4}-\d{2}-\d{2}-[a-z]{3}-[a-z]{4}-[a-z]{3}$/
 
 function textes(infos, id) {
   return {
@@ -133,7 +146,7 @@ function infosLigne(l) {
 async function main() {
   switch (cmd) {
     case 'calendrier':
-      return sortir({ lives: await calendrier(opt('du'), opt('au')) })
+      return sortir({ lives: await calendrier(opt('du'), opt('au'), opt('animateur')) })
     case 'rapprocher': {
       const e = entree()
       return sortir(R.rapprocher(e.lives ?? [], e.enregistrements ?? [], Number(e.tolerance_min) || R.TOLERANCE_MIN))
@@ -146,14 +159,16 @@ async function main() {
       const e = entree()
       const infos = infosDe(e)
       const cle = String(e.cle ?? '')
-      if (!/^LCZ-\d{4}-\d{2}-\d{2}-[0-9a-f]{8}$/.test(cle) || !infos.debut || !String(e.zoom_uuid ?? '')) throw new Error('demande illisible')
+      const zoomUuid = String(e.zoom_uuid ?? '')
+      const cleOk = (CLE_ZOOM.test(cle) && zoomUuid) || CLE_MEET.test(cle)
+      if (!cleOk || !infos.debut) throw new Error('demande illisible')
       const dest = await destinataires()
       if (dest.length === 0) throw new Error('aucun destinataire')
       await lire(
         `insert into public.academie_replays_zoom (cle, zoom_uuid, live_debut, animateur, titre, duree_s, participants, nature, nature_raison, signaux, destinataires)
          values ($1, $2, $3::timestamptz, $4, $5, $6, $7, $8, $9, $10::text[], $11::jsonb)
          on conflict (cle) do nothing`,
-        cle, String(e.zoom_uuid), infos.debut, infos.animateur.slice(0, 60), infos.titre.slice(0, 200),
+        cle, zoomUuid || null, infos.debut, infos.animateur.slice(0, 60), infos.titre.slice(0, 200),
         infos.duree_s === null ? null : Math.round(infos.duree_s), infos.participants, infos.nature, infos.nature_raison?.slice(0, 400) ?? null,
         R.signauxRouges(infos), JSON.stringify(dest))
       const l = (await lire(`select ${LIGNE} from public.academie_replays_zoom where cle = $1`, cle))[0]
@@ -162,7 +177,9 @@ async function main() {
       if (l.statut !== 'en_attente_validation' || (l.destinataires ?? []).some(d => d.message_id)) {
         return sortir({ id, statut: l.statut, texte: null })
       }
-      return sortir({ id, statut: l.statut, ...textes(infosLigne(l), id), destinataires: R.lireDestinataires(l.destinataires) })
+      // (04/12) Les lignes que la base ne garde pas (lien de la lecon, controle, pas au calendrier, Masterclass, Meet,
+      // brouillon) viennent de l'entree : avant, seul l'apercu les montrait, la vraie demande les perdait.
+      return sortir({ id, statut: l.statut, ...textes({ ...infos, ...infosLigne(l) }, id), destinataires: R.lireDestinataires(l.destinataires) })
     }
     case 'demande-messages': {
       const e = entree()
@@ -186,7 +203,7 @@ async function main() {
           where id = $1 and statut = 'en_attente_validation' and relance_le is null
           returning ${LIGNE}`, id))[0]
       if (!l) return sortir({ id, texte: null })
-      return sortir({ id, texte: R.texteRelance(infosLigne(l)), clavier: R.clavierDemande(id), destinataires: actifs(R.lireDestinataires(l.destinataires)) })
+      return sortir({ id, texte: R.texteRelance({ ...infosLigne(l), brouillon: entree().brouillon === true }), clavier: R.clavierDemande(id), destinataires: actifs(R.lireDestinataires(l.destinataires)) })
     }
     case 'demande-destinataires': {
       // Applique DESTINATAIRES_ACTIFS a une demande deja en base (encore en attente) : un retire ne recoit plus ni
