@@ -4,9 +4,10 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Check, SkipForward, ArrowRight, ExternalLink, TrendingUp, BookOpen, CalendarDays, Plus, FolderPlus, ChevronRight, ChevronDown, Layers, Pencil } from 'lucide-react'
-import { AnnotationData, MessageData, CanvasNodeData } from '@/types'
+import { AnnotationData, MessageData, CanvasNodeData, TradePrixData } from '@/types'
 import DocumentView from './DocumentView'
-import type { TradeMeta } from './study/partages'
+import { TradeBadge, type TradeMeta } from './study/partages'
+import { resumePrix } from '@/lib/relecture-contenus-pur'
 
 // Une note à relire = une note réorganisée. On relit d'abord la réorganisation
 // (structure, blocs, images en grand) ; le verdict A/B/C n'est central que pour
@@ -19,7 +20,9 @@ export type ReviewNote = {
   messages: MessageData[]
   verdicts: AnnotationData[]
   /** `fiche` : le lien vers la fiche du trade (brief J2), null sans prix ni trade du broker. */
-  trades: { id: string; outcome: string | null; startedAt: number | null; fiche?: string | null }[]
+  trades: { id: string; outcome: string | null; startedAt: number | null; fiche?: string | null
+    /** Les prix tapés dans le Carnet (Note.trades), lus tels quels pour la ligne de prix (04/12/2026). */
+    prix?: TradePrixData | null; r?: number | null; instrument?: string | null }[]
   /** 0.3 : les concepts reliés à la note, chacun ouvre sa page d'étude. */
   concepts?: { id: string; name: string }[]
 }
@@ -225,6 +228,30 @@ function RelectureCard({ item, onRead, onRemind, onSkip, onJudged, onRework }: {
         </div>
       )}
 
+      {/* Les trades de la note et leurs prix (04/12/2026) : ce qui a été tapé
+          dans le Carnet se relit ici, sans ouvrir la fiche. Le badge reste
+          celui des blocs, et il ouvre la fiche quand elle existe. */}
+      {item.trades.length > 0 && (
+        <div className="px-4 sm:px-5 py-2 space-y-1.5" style={{ borderBottom: '1px solid var(--float-border)' }} aria-label="Les trades de la note">
+          {item.trades.map(t => {
+            const m = tradeMeta[t.id]
+            const morceaux = resumePrix(t)
+            return (
+              <div key={t.id} className="flex items-center gap-x-2 gap-y-1 flex-wrap">
+                {m && <TradeBadge meta={m} />}
+                {morceaux.length > 0 ? morceaux.map((p, i) => (
+                  <span key={i} className="text-[11px] whitespace-nowrap" style={{ color: 'var(--node-meta)' }}>
+                    {p.valeur ? <>{p.label} <span className="font-medium tabular-nums" style={{ color: 'var(--node-title)' }}>{p.valeur}</span></> : <span className="font-medium" style={{ color: 'var(--node-title)' }}>{p.label}</span>}
+                  </span>
+                )) : (
+                  <span className="text-[11px]" style={{ color: 'var(--node-meta)', opacity: 0.7 }}>Pas de prix saisis</span>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+
       {/* 0.1.7 — variante C du labo `/labo-relecture`, choisie par Brice le
           31/08. Au bureau : le document à gauche, le re-jugement dans sa propre
           colonne à droite — on ne scrolle plus pour passer de ce qu'on relit à
@@ -239,7 +266,7 @@ function RelectureCard({ item, onRead, onRemind, onSkip, onJudged, onRework }: {
           className={`px-4 sm:px-5 py-4 overflow-y-auto max-h-[48vh] ${aJuger ? 'md:flex-1 md:min-w-0 md:border-r md:max-h-[52vh]' : ''}`}
           style={{ borderColor: 'var(--float-border)' }}
         >
-          <DocumentView nodes={item.nodes} messages={item.messages} readOnly embedded tradeMeta={tradeMeta} />
+          <DocumentView nodes={item.nodes} messages={item.messages} readOnly embedded avecNonPlaces tradeMeta={tradeMeta} />
         </div>
 
         {aJuger && (
