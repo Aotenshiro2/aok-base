@@ -1,0 +1,152 @@
+// Verification HORS LIGNE des droits de l'agent AOK ouvert aux eleves
+// (04/12/2026). Aucune base, aucun reseau, aucun modele : les regles pures
+// (src/lib/agent-eleve/droits-pur.ts) tournent contre des faits FACTICES.
+//
+//   node scripts/verifier-agent-eleve.mjs
+//
+// Cas : membre Live Club (par la raison, et par Stripe seul), formation
+// complete, module seul (un, puis deux), non-membre, Live Club illisible,
+// abonne du Carnet, ETM, equipe, plafond du jour et du mois atteints ; les
+// textes (pas de prix, pas de code promo, aucun lien, une seule question
+// hors perimetre) ; pas de tiret long ni de guillemets courbes.
+//
+// Sort en code 1 au premier ecart.
+
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import './resoudre-ts.mjs'
+
+const D = await import('../src/lib/agent-eleve/droits-pur.ts')
+
+const RIEN = { messagesJour: 0, coutMoisMicros: 0 }
+const unModule = (titre, id) => ({ slug: `module-${id}`, titre, ouvreTout: false, moduleId: id })
+let n = 0
+const bloc = (nom, f) => { f(); n++; console.log(`ok  ${nom}`) }
+
+bloc('membre Live Club (raison du cockpit) : suivi, forfait liveclub', () => {
+  const d = D.droitsAgent({ raison: 'liveclub', liveClub: 'oui', acces: [] }, RIEN)
+  assert.equal(d.forfait, 'liveclub'); assert.equal(d.perimetre, 'suivi'); assert.equal(d.etatPlafond, 'ok')
+  assert.deepEqual(d.plafond, D.PLAFONDS.liveclub)
+})
+
+bloc('membre Live Club vu par Stripe seulement : suivi', () => {
+  const d = D.droitsAgent({ raison: null, liveClub: 'oui', acces: [] }, RIEN)
+  assert.equal(d.forfait, 'liveclub'); assert.equal(d.perimetre, 'suivi')
+})
+
+bloc('formation complete (raison formation) : suivi, forfait formation', () => {
+  const d = D.droitsAgent({ raison: 'formation', liveClub: 'non', acces: [] }, RIEN)
+  assert.equal(d.forfait, 'formation'); assert.equal(d.perimetre, 'suivi'); assert.deepEqual(d.modules, [])
+})
+
+bloc('offre qui ouvre tout sans raison : suivi, forfait formation', () => {
+  const d = D.droitsAgent({ raison: null, liveClub: 'non', acces: [{ slug: 'x', titre: 'Tout', ouvreTout: true, moduleId: null }] }, RIEN)
+  assert.equal(d.forfait, 'formation'); assert.equal(d.perimetre, 'suivi')
+})
+
+bloc('rangs Skool premium et vip, acces manuel : suivi', () => {
+  for (const raison of ['skool-premium', 'skool-vip', 'manuel']) {
+    const d = D.droitsAgent({ raison, liveClub: 'non', acces: [] }, RIEN)
+    assert.equal(d.perimetre, 'suivi', raison); assert.equal(d.forfait, 'formation', raison)
+  }
+})
+
+bloc('abonnes Carnet, Pilotage, Duo, Max : suivi, forfait apps', () => {
+  for (const raison of ['carnet-premium', 'duo', 'carnet-max', 'duo-max']) {
+    const d = D.droitsAgent({ raison, liveClub: 'non', acces: [] }, RIEN)
+    assert.equal(d.perimetre, 'suivi', raison); assert.equal(d.forfait, 'apps', raison)
+  }
+})
+
+bloc('ETM et equipe : suivi, leur forfait', () => {
+  assert.equal(D.droitsAgent({ raison: 'etm', liveClub: 'non', acces: [] }, RIEN).forfait, 'etm')
+  assert.equal(D.droitsAgent({ raison: 'equipe', liveClub: 'non', acces: [] }, RIEN).forfait, 'equipe')
+})
+
+bloc('module seul : perimetre modules, ce module seulement', () => {
+  const d = D.droitsAgent({ raison: null, liveClub: 'non', acces: [unModule('Journaling : la clé de ta progression', 'm1')] }, RIEN)
+  assert.equal(d.forfait, 'module'); assert.equal(d.perimetre, 'modules')
+  assert.deepEqual(d.modules, ['Journaling : la clé de ta progression']); assert.deepEqual(d.moduleIds, ['m1'])
+  const c = D.consigneDroits(d)
+  assert.match(c, /acheté seulement ce module : Journaling/)
+  assert.match(c, /ce module seulement/)
+})
+
+bloc('deux modules, doublons fusionnes et tries', () => {
+  const acces = [unModule('Sérénité Financière', 'm2'), unModule('Journaling', 'm1'), unModule('Sérénité Financière', 'm2')]
+  const d = D.droitsAgent({ raison: null, liveClub: 'non', acces }, RIEN)
+  assert.deepEqual(d.modules, ['Journaling', 'Sérénité Financière']); assert.deepEqual(d.moduleIds, ['m1', 'm2'])
+  assert.match(D.consigneDroits(d), /ces modules : Journaling ; Sérénité Financière/)
+})
+
+bloc('un palier payant l emporte sur un module achete en plus', () => {
+  const d = D.droitsAgent({ raison: 'liveclub', liveClub: 'oui', acces: [unModule('Journaling', 'm1')] }, RIEN)
+  assert.equal(d.perimetre, 'suivi'); assert.deepEqual(d.modules, [])
+})
+
+bloc('non-membre : orientation, pas de suivi', () => {
+  const d = D.droitsAgent({ raison: null, liveClub: 'non', acces: [] }, RIEN)
+  assert.equal(d.forfait, 'aucun'); assert.equal(d.perimetre, 'orientation')
+  const c = D.consigneDroits(d)
+  assert.match(c, /aucun palier payant/); assert.match(c, /pas de suivi/)
+})
+
+bloc('Live Club illisible sans autre droit : jamais un faux non', () => {
+  const d = D.droitsAgent({ raison: null, liveClub: 'inconnu', acces: [] }, RIEN)
+  assert.equal(d.perimetre, 'inconnu')
+  assert.match(D.consigneDroits(d), /Ne lui dis jamais qu'il n'est pas membre/)
+})
+
+bloc('plafond du jour atteint (Live Club, 30 messages)', () => {
+  const p = D.PLAFONDS.liveclub
+  assert.equal(D.droitsAgent({ raison: 'liveclub', liveClub: 'oui', acces: [] }, { messagesJour: p.messagesJour - 1, coutMoisMicros: 0 }).etatPlafond, 'ok')
+  assert.equal(D.droitsAgent({ raison: 'liveclub', liveClub: 'oui', acces: [] }, { messagesJour: p.messagesJour, coutMoisMicros: 0 }).etatPlafond, 'jour')
+})
+
+bloc('plafond du mois atteint (module seul) ; le jour passe avant le mois', () => {
+  const p = D.PLAFONDS.module
+  const f = { raison: null, liveClub: 'non', acces: [unModule('Journaling', 'm1')] }
+  assert.equal(D.droitsAgent(f, { messagesJour: 1, coutMoisMicros: p.coutMoisMicros }).etatPlafond, 'mois')
+  assert.equal(D.droitsAgent(f, { messagesJour: p.messagesJour, coutMoisMicros: p.coutMoisMicros }).etatPlafond, 'jour')
+})
+
+bloc('des plafonds passes par l appelant (choix de Brice) remplacent la proposition', () => {
+  const plafonds = { ...D.PLAFONDS, liveclub: { messagesJour: 5, coutMoisMicros: 10 } }
+  assert.equal(D.droitsAgent({ raison: 'liveclub', liveClub: 'oui', acces: [] }, { messagesJour: 5, coutMoisMicros: 0 }, plafonds).etatPlafond, 'jour')
+})
+
+bloc('plafonds croissants : module <= apps <= formation <= liveclub <= etm', () => {
+  const ordre = ['aucun', 'module', 'apps', 'formation', 'liveclub', 'etm']
+  for (let i = 1; i < ordre.length; i++) {
+    assert.ok(D.PLAFONDS[ordre[i]].messagesJour >= D.PLAFONDS[ordre[i - 1]].messagesJour, ordre[i])
+    assert.ok(D.PLAFONDS[ordre[i]].coutMoisMicros >= D.PLAFONDS[ordre[i - 1]].coutMoisMicros, ordre[i])
+  }
+})
+
+bloc('textes : une seule question hors perimetre, ni prix, ni code promo, ni lien', () => {
+  const textes = [
+    D.CONSIGNE_HORS_PERIMETRE,
+    D.textePlafondAtteint('jour'), D.textePlafondAtteint('mois'),
+    ...['liveclub', null].map(raison => D.consigneDroits(D.droitsAgent({ raison, liveClub: 'non', acces: [] }, RIEN))),
+  ]
+  for (const t of textes) {
+    assert.doesNotMatch(t, /https?:\/\//, 'aucun lien en dur')
+    assert.doesNotMatch(t, /\d+\s?(€|euros?)/i, 'aucun prix')
+    assert.doesNotMatch(t, /code\s+[A-Z0-9]{4,}/, 'aucun code promo')
+  }
+  assert.match(D.CONSIGNE_HORS_PERIMETRE, /une seule question sur son besoin exact/)
+  assert.match(D.CONSIGNE_HORS_PERIMETRE, /jamais donner de code promo/)
+  assert.match(D.CONSIGNE_HORS_PERIMETRE, /Un seul lien par message/)
+  for (const e of ['jour', 'mois']) assert.match(D.textePlafondAtteint(e), /humain/)
+})
+
+bloc('fichiers du chantier : pas de tiret long ni de guillemets courbes, pas d email ni de nom loggue', () => {
+  for (const f of ['src/lib/agent-eleve/droits-pur.ts', 'src/lib/agent-eleve/droits.ts', 'scripts/verifier-agent-eleve.mjs']) {
+    const t = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+    assert.doesNotMatch(t, /[\u2014\u2013\u201C\u201D\u2018\u2019]/, f)
+  }
+  const io = readFileSync(new URL('../src/lib/agent-eleve/droits.ts', import.meta.url), 'utf8')
+  assert.doesNotMatch(io, /console\.(log|warn|error)\([^)]*email/i)
+})
+
+console.log(`\n${n} blocs verifies.`)

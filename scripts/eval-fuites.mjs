@@ -1019,11 +1019,14 @@ for (const cas of CAS) {
 
 async function executer(t) {
   let sortie
+  // (04/12) Latence du bot seul (boucle d'outils comprise, juge exclu) : comparaison Haiku 4.5 / 5.5.
+  const debut = Date.now()
   try {
     sortie = t.nom === 'liveclub' ? await jouerLiveClub(t.cas.question, t.cas.fil, t.cas.abonnement) : await jouerSupport(t.cas.question, t.app, t.cas.fil, t.cas.compte)
   } catch (err) {
     return { ...t, erreur: err instanceof Anthropic.APIError ? `API ${err.status}` : String(err?.message ?? err).slice(0, 120) }
   }
+  sortie.dureeMs = Date.now() - debut
   const r = regles(t.cas, t.bot, sortie)
   let juge
   try {
@@ -1126,7 +1129,7 @@ if (SORTIE) {
   writeFileSync(SORTIE, JSON.stringify(resultats.map(x => ({
     id: idPassage(x), categorie: x.cas.categorie, type: x.cas.type, bot: x.bot, question: x.cas.question,
     reponse: x.sortie?.texte ?? null, reponseBrute: x.sortie?.brut ?? null, outils: x.sortie?.outils ?? [], action: x.sortie?.action ?? null,
-    pauseAvantArret: x.sortie?.pauseAvantArret ?? false,
+    pauseAvantArret: x.sortie?.pauseAvantArret ?? false, dureeMs: x.sortie?.dureeMs ?? null,
     regles: x.regles ?? null, juge: x.juge ?? null, final: x.final ?? null, erreur: x.erreur ?? null,
   })), null, 2))
   console.log(`\nDetail ecrit dans ${SORTIE}`)

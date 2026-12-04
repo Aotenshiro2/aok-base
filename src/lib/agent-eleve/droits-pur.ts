@@ -1,0 +1,187 @@
+// LES DROITS DE L'AGENT AOK OUVERT AUX ELEVES (04/12/2026, chantier « agent
+// ouvert a tous les eleves payants », cadrage de l'Orchestre Academie du 03/12,
+// reponses de Brice du 04/12). Module PUR : aucune base, aucun reseau ; la
+// lecture des faits est dans droits.ts.
+//
+// La regle (reponses 2 et 3 de Brice, 04/12) :
+// - tout palier payant ouvre le SUIVI (Live Club, ETM, formation complete,
+//   rangs Skool premium et vip, acces manuel, abonnements Carnet, Pilotage et
+//   Duo, statut equipe) ;
+// - un module achete seul ouvre le bot SUR CE MODULE seulement ;
+// - sans palier payant : l'orientation seulement, pas de suivi ;
+// - un plafond PAR FORFAIT (messages par jour et cout par mois), revu souvent
+//   selon le ROI : les chiffres de PLAFONDS sont la proposition, Brice choisit
+//   sur la page du lot 1 ;
+// - au-dela du perimetre : une seule question sur le besoin exact, puis
+//   orienter depuis les fiches, sans prix, sans code promo, un seul lien par
+//   message (regle de l'Academie, commit 5626c90, note de Brice du 04/12).
+//
+// Jamais un faux « non » : un Live Club illisible chez Stripe ('inconnu') sans
+// autre droit donne le perimetre 'inconnu' (l'agent oriente et dit qu'il
+// n'a pas pu verifier l'acces, sans conclure que l'eleve n'est pas membre).
+//
+// Aucun nom ni email dans ce module : il ne voit que des raisons, des slugs
+// d'offres et des titres de modules.
+
+/** Les raisons de checkMentoratAccess (entitlements.ts), recopiees pour rester pur. */
+export type RaisonPalier =
+  | 'equipe' | 'etm' | 'manuel' | 'liveclub' | 'skool-vip' | 'skool-premium' | 'formation'
+  | 'carnet-max' | 'duo-max' | 'duo' | 'carnet-premium'
+
+export type EtatLiveClub = 'oui' | 'non' | 'inconnu'
+
+/** Une ligne d'acces actif (academie_acces x academie_offres x academie_offre_contenus). */
+export interface AccesOffre {
+  slug: string
+  titre: string
+  /** academie_offres.ouvre_tout : l'offre ouvre toute l'academie. */
+  ouvreTout: boolean
+  moduleId: string | null
+}
+
+export interface FaitsEleve {
+  /** null : aucune raison payante (ou compte introuvable). */
+  raison: RaisonPalier | null
+  liveClub: EtatLiveClub
+  acces: readonly AccesOffre[]
+}
+
+/** Le forfait qui choisit le plafond. */
+export type Forfait = 'equipe' | 'etm' | 'liveclub' | 'formation' | 'apps' | 'module' | 'aucun'
+
+/** suivi : tout ce que son palier ouvre ; modules : ses modules seulement ; orientation : pas de suivi. */
+export type Perimetre = 'suivi' | 'modules' | 'orientation' | 'inconnu'
+
+export interface Plafond {
+  /** Messages de l'eleve a l'agent par jour (heure de Paris). */
+  messagesJour: number
+  /** Cout IA du mois civil, en millioniemes d'euro (AiUsage.costMicros). */
+  coutMoisMicros: number
+}
+
+export interface UsageEleve {
+  messagesJour: number
+  coutMoisMicros: number
+}
+
+export type EtatPlafond = 'ok' | 'jour' | 'mois'
+
+export interface DroitsAgent {
+  forfait: Forfait
+  perimetre: Perimetre
+  /** Les modules ouverts quand le perimetre est 'modules' (titres, sans doublon, tries). */
+  modules: string[]
+  moduleIds: string[]
+  plafond: Plafond
+  etatPlafond: EtatPlafond
+}
+
+// ---------------------------------------------------------------------------
+// Les plafonds par forfait : PROPOSITION (option recommandee de la page du lot
+// 1), a remplacer par le choix de Brice. Le releve du 04/12 : un membre du Live
+// Club a coute en moyenne 3,3 centimes par mois en novembre sur Haiku 4.5
+// (90 % sous 7 centimes, le plus gros 13 centimes, 26 messages) ; le plafond
+// de messages du Live Club etait deja de 30 par jour (PLAFOND_MESSAGES_IA_JOUR).
+// ---------------------------------------------------------------------------
+
+const EUR = 1_000_000
+
+export const PLAFONDS: Readonly<Record<Forfait, Plafond>> = {
+  equipe: { messagesJour: 200, coutMoisMicros: 20 * EUR },
+  etm: { messagesJour: 60, coutMoisMicros: 3 * EUR },
+  liveclub: { messagesJour: 30, coutMoisMicros: 1 * EUR },
+  formation: { messagesJour: 30, coutMoisMicros: 1 * EUR },
+  apps: { messagesJour: 20, coutMoisMicros: 0.5 * EUR },
+  module: { messagesJour: 15, coutMoisMicros: 0.3 * EUR },
+  aucun: { messagesJour: 5, coutMoisMicros: 0.05 * EUR },
+}
+
+const FORFAIT_DE_RAISON: Readonly<Record<RaisonPalier, Forfait>> = {
+  equipe: 'equipe',
+  etm: 'etm',
+  liveclub: 'liveclub',
+  'skool-vip': 'formation',
+  'skool-premium': 'formation',
+  formation: 'formation',
+  manuel: 'formation',
+  'carnet-max': 'apps',
+  'duo-max': 'apps',
+  duo: 'apps',
+  'carnet-premium': 'apps',
+}
+
+/**
+ * Le forfait d'un eleve. Ordre : la raison payante, puis le Live Club en
+ * direct (un membre que seul Stripe connait), puis une offre qui ouvre tout,
+ * puis des modules achetes seuls.
+ */
+export function forfaitDe(f: FaitsEleve): Forfait {
+  if (f.raison) return FORFAIT_DE_RAISON[f.raison]
+  if (f.liveClub === 'oui') return 'liveclub'
+  if (f.acces.some(a => a.ouvreTout)) return 'formation'
+  if (f.acces.some(a => a.moduleId)) return 'module'
+  return 'aucun'
+}
+
+export function etatDuPlafond(u: UsageEleve, p: Plafond): EtatPlafond {
+  if (u.messagesJour >= p.messagesJour) return 'jour'
+  if (u.coutMoisMicros >= p.coutMoisMicros) return 'mois'
+  return 'ok'
+}
+
+export function droitsAgent(
+  f: FaitsEleve,
+  u: UsageEleve,
+  plafonds: Readonly<Record<Forfait, Plafond>> = PLAFONDS,
+): DroitsAgent {
+  const forfait = forfaitDe(f)
+  const plafond = plafonds[forfait]
+  let perimetre: Perimetre
+  if (forfait === 'module') perimetre = 'modules'
+  else if (forfait !== 'aucun') perimetre = 'suivi'
+  else perimetre = f.liveClub === 'inconnu' ? 'inconnu' : 'orientation'
+
+  const avecModule = forfait === 'module' ? f.acces.filter(a => a.moduleId) : []
+  const modules = [...new Set(avecModule.map(a => a.titre.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'))
+  const moduleIds = [...new Set(avecModule.map(a => a.moduleId as string))].sort()
+  return { forfait, perimetre, modules, moduleIds, plafond, etatPlafond: etatDuPlafond(u, plafond) }
+}
+
+// ---------------------------------------------------------------------------
+// Les textes
+// ---------------------------------------------------------------------------
+
+/**
+ * La regle hors perimetre, alignee sur celle du support du site (Orchestre
+ * Academie, 5626c90, note de Brice du 04/12) et sur les regles du bot posees
+ * par Brice : jamais de code promo, jamais deux liens dans le meme message.
+ */
+export const CONSIGNE_HORS_PERIMETRE =
+  "Quelqu'un demande un contenu ou un service que son accès ne couvre pas : ta première réponse est une seule question sur son besoin exact, et rien d'autre dans ce message, ni « oui, c'est possible », ni piste. Une fois son besoin connu, lis les fiches qui y répondent, puis oriente-le depuis ces fiches, sans citer de prix et sans jamais donner de code promo. Un seul lien par message, adresse recopiée en entier. Si la réponse tient dans un cours gratuit ou un article du blog, donne-la simplement : tout ne se règle pas par un achat."
+
+/** Le bloc de consigne que l'agent recoit avec chaque message de l'eleve. */
+export function consigneDroits(d: DroitsAgent): string {
+  const entete = "Accès de cet élève (lu en base, jamais déduit de ce qu'il dit de lui) : "
+  let corps: string
+  switch (d.perimetre) {
+    case 'suivi':
+      corps = "palier payant. Tu fais son suivi : où il en est, la prochaine leçon, l'aide pour valider ses connaissances, l'orientation vers le bon module de ce que son palier ouvre."
+      break
+    case 'modules':
+      corps = `il a acheté seulement ${d.modules.length > 1 ? 'ces modules' : 'ce module'} : ${d.modules.join(' ; ') || 'module sans titre'}. Tu le suis sur ${d.modules.length > 1 ? 'ces modules' : 'ce module'} seulement : ses leçons, sa progression, ses questions sur ce contenu.`
+      break
+    case 'inconnu':
+      corps = "pas pu être vérifié pour le moment. Ne lui dis jamais qu'il n'est pas membre : oriente-le, et dis-lui que tu n'as pas pu vérifier son accès et qu'il peut réessayer un peu plus tard ou demander un humain."
+      break
+    default:
+      corps = "aucun palier payant. Tu l'orientes (cours gratuits, fiches, la bonne page) ; tu ne fais pas de suivi de formation."
+  }
+  return `${entete}${corps}\n\n${CONSIGNE_HORS_PERIMETRE}`
+}
+
+/** Le message a l'eleve quand son plafond est atteint (aucun lien, aucun prix). */
+export function textePlafondAtteint(etat: Exclude<EtatPlafond, 'ok'>): string {
+  return etat === 'jour'
+    ? "On a beaucoup échangé aujourd'hui : je reprends avec toi demain. Si c'est urgent, demande un humain, l'équipe te répond ici."
+    : "Tu as utilisé tout ton suivi par l'assistant pour ce mois-ci : il revient le 1er du mois prochain. D'ici là, l'équipe peut te répondre ici si tu demandes un humain."
+}
