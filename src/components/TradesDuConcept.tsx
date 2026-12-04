@@ -34,8 +34,9 @@ export default function TradesDuConcept({ trades }: { trades: LigneTradeConcept[
           const teinte = TEINTE[t.grade[0]] ?? 'var(--node-meta)'
           const contenu = (
             <>
-              <span className="w-8 h-8 rounded-md shrink-0 flex items-center justify-center text-xs font-bold"
-                style={{ color: teinte, border: `1px solid ${teinte}66` }}>
+              {/* D : même règle que NoteReader, NoteCard et Où tu butes en sombre (balayage du 04/12). */}
+              <span className={`w-8 h-8 rounded-md shrink-0 flex items-center justify-center text-xs font-bold${t.grade[0] === 'D' ? ' text-[#991b1b] dark:text-red-300' : ''}`}
+                style={{ color: t.grade[0] === 'D' ? undefined : teinte, border: `1px solid ${teinte}66` }}>
                 {affiche(t.grade)}
               </span>
               <span className="min-w-0 flex-1">
