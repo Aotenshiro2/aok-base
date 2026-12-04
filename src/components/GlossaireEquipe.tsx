@@ -42,10 +42,10 @@ function Edition({ t, fermer, enregistrer }: { t: TermeEquipe; fermer: () => voi
   }
   return (
     <div className="px-4 pb-4 space-y-2">
-      <input value={terme} onChange={e => setTerme(e.target.value)} className="w-full text-sm px-3 py-2 rounded-lg outline-none" style={champ} />
-      <textarea value={definition} onChange={e => setDefinition(e.target.value)} rows={3} className="w-full text-[13px] px-3 py-2 rounded-lg outline-none" style={champ} />
-      <textarea value={explication} onChange={e => setExplication(e.target.value)} rows={4} placeholder="Explication plus longue (facultative)" className="w-full text-[13px] px-3 py-2 rounded-lg outline-none" style={champ} />
-      <input value={synonymes} onChange={e => setSynonymes(e.target.value)} placeholder="Synonymes, séparés par des virgules" className="w-full text-[13px] px-3 py-2 rounded-lg outline-none" style={champ} />
+      <input value={terme} onChange={e => setTerme(e.target.value)} aria-label="Terme" className="w-full text-sm px-3 py-2 rounded-lg outline-none" style={champ} />
+      <textarea value={definition} onChange={e => setDefinition(e.target.value)} rows={3} aria-label="Définition" className="w-full text-[13px] px-3 py-2 rounded-lg outline-none" style={champ} />
+      <textarea value={explication} onChange={e => setExplication(e.target.value)} rows={4} aria-label="Explication plus longue (facultative)" placeholder="Explication plus longue (facultative)" className="w-full text-[13px] px-3 py-2 rounded-lg outline-none" style={champ} />
+      <input value={synonymes} onChange={e => setSynonymes(e.target.value)} aria-label="Synonymes, séparés par des virgules" placeholder="Synonymes, séparés par des virgules" className="w-full text-[13px] px-3 py-2 rounded-lg outline-none" style={champ} />
       {erreur && <p className="text-xs font-semibold" style={{ color: ROUGE }}>{erreur}</p>}
       <div className="flex gap-2">
         <button onClick={valider} className="text-xs font-semibold px-3 py-1.5 rounded-full" style={{ background: VERT, color: '#fff' }}>Enregistrer</button>
@@ -113,7 +113,7 @@ export default function GlossaireEquipe({ initial }: { initial: TermeEquipe[] })
 
         <label className="flex items-center gap-2 px-3 py-2 rounded-xl mb-3" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
           <Search size={14} style={{ color: 'var(--node-meta)' }} />
-          <input value={recherche} onChange={e => setRecherche(e.target.value)} placeholder="Chercher un terme"
+          <input value={recherche} onChange={e => setRecherche(e.target.value)} aria-label="Chercher un terme" placeholder="Chercher un terme"
             className="flex-1 bg-transparent outline-none text-sm" style={{ color: 'var(--node-title)' }} />
         </label>
 
@@ -144,7 +144,7 @@ export default function GlossaireEquipe({ initial }: { initial: TermeEquipe[] })
         {visibles.map(t => (
           <section key={t.id} className="rounded-2xl mb-2 overflow-hidden" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
             <div className="flex items-start gap-3 px-4 py-3">
-              <input type="checkbox" className="mt-1" checked={coches.has(t.id)} onChange={() => basculer(t.id)} />
+              <input type="checkbox" className="mt-1" aria-label={`Cocher ${t.terme}`} checked={coches.has(t.id)} onChange={() => basculer(t.id)} />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold" style={{ color: 'var(--node-title)' }}>{t.terme}</p>
                 <p className="text-[13px] mt-0.5" style={{ color: 'var(--node-preview)' }}>{t.definition}</p>

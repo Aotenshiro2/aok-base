@@ -121,7 +121,7 @@ export default function MesCours({ formations, equipe = false }: { formations: F
 
         <label className="flex items-center gap-2 px-3 py-2 rounded-xl mb-5" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
           <Search size={14} style={{ color: 'var(--node-meta)' }} />
-          <input value={recherche} onChange={e => setRecherche(e.target.value)} placeholder="Chercher une leçon ou une note"
+          <input value={recherche} onChange={e => setRecherche(e.target.value)} aria-label="Chercher une leçon ou une note" placeholder="Chercher une leçon ou une note"
             className="flex-1 bg-transparent outline-none text-sm" style={{ color: 'var(--node-title)' }} />
         </label>
 

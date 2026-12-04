@@ -30,7 +30,7 @@ export const COULEUR_TON: Record<Ton, string> = {
 }
 
 /** L'anneau de focus clavier des cartes, panneaux et jours. */
-export const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-[var(--trade-bleu)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas-bg)]'
+export const FOCUS = 'outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--trade-bleu)]'
 
 export function PastilleEcart({ pastille }: { pastille: Pastille }) {
   return (

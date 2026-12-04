@@ -185,7 +185,7 @@ function AuthPage() {
                 autoComplete="email"
                 inputMode="email"
                 autoCapitalize="none"
-                placeholder="Email"
+                aria-label="Email" placeholder="Email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 readOnly={ecran === 'verif'}
@@ -220,7 +220,7 @@ function AuthPage() {
                     type={showPassword ? 'text' : 'password'}
                     name="password"
                     autoComplete="current-password"
-                    placeholder="Mot de passe"
+                    aria-label="Mot de passe" placeholder="Mot de passe"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && adresse && password && handleEmailSignIn()}

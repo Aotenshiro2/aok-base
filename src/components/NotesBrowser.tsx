@@ -41,7 +41,7 @@ export default function NotesBrowser({ notes }: { notes: NoteData[] }) {
           type="search"
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder="Rechercher une note, un dossier, un tag…"
+          aria-label="Rechercher une note, un dossier, un tag…" placeholder="Rechercher une note, un dossier, un tag…"
           className="w-full rounded-xl pl-9 pr-3 py-3 text-sm outline-none"
           style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)', color: 'var(--node-title)' }}
         />

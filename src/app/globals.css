@@ -286,9 +286,8 @@
 
   /* Focus visible pour accessibilité */
   *:focus-visible {
-    outline: 2px solid transparent;
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px hsl(var(--ring)), 0 0 0 4px hsl(var(--background));
   }
 
   /* Scrollbar styling */
@@ -659,7 +658,7 @@ input[type="search"]::-moz-selection {
   }
 
   .note-card.selected {
-    outline: 2px solid hsl(var(--ring));
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
     border-color: transparent;
   }
@@ -733,7 +732,7 @@ input[type="search"]::-moz-selection {
   }
 
   .btn:focus-visible {
-    outline: 2px solid hsl(var(--ring));
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 
@@ -815,7 +814,7 @@ input[type="search"]::-moz-selection {
   .input:focus-visible {
     outline: 2px solid transparent;
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px hsl(var(--ring));
+    box-shadow: 0 0 0 2px var(--ring);
   }
 
   .input::placeholder {

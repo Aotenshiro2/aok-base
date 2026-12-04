@@ -140,7 +140,7 @@ function VerdictRow({ v, onJudged }: { v: AnnotationData; onJudged: (grade: stri
           </button>
         ))}
       </div>
-      <textarea value={phrase} disabled={saved} onChange={e => setPhrase(e.target.value)} rows={2}
+      <textarea value={phrase} disabled={saved} onChange={e => setPhrase(e.target.value)} rows={2} aria-label="Ta phrase"
         className="w-full resize-none rounded-lg px-2.5 py-2 text-base sm:text-[13px] outline-none mb-2"
         style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)', color: 'var(--node-title)' }} />
       <div className="flex justify-end">
@@ -293,7 +293,7 @@ function RelectureCard({ item, onRead, onRemind, onSkip, onJudged, onRework }: {
             value={thought}
             onChange={e => setThought(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addThought() } }}
-            placeholder="Une idée en relisant ?"
+            aria-label="Une idée en relisant ?" placeholder="Une idée en relisant ?"
             /* 16 px sur téléphone : en dessous, iOS zoome tout seul à la mise
                au point et l'écran part de travers. */
             className="flex-1 min-w-0 rounded-lg px-3 py-2.5 text-base sm:text-[13px] outline-none"
@@ -437,7 +437,7 @@ function LibrarySection({ items }: { items: LibraryItem[] }) {
         <input
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder="Filtrer…"
+          aria-label="Filtrer…" placeholder="Filtrer…"
           className="w-full rounded-lg px-3 py-2 text-[13px] outline-none mb-2"
           style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)', color: 'var(--node-title)' }}
         />

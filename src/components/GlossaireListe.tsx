@@ -122,7 +122,7 @@ export default function GlossaireListe({ termes, ouvertInitial, equipe }: { term
 
         <label className="flex items-center gap-2 px-3 py-2 rounded-xl mb-3" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
           <Search size={14} style={{ color: 'var(--node-meta)' }} />
-          <input value={recherche} onChange={e => setRecherche(e.target.value)} placeholder="Chercher un terme, un sigle, un nom anglais"
+          <input value={recherche} onChange={e => setRecherche(e.target.value)} aria-label="Chercher un terme, un sigle, un nom anglais" placeholder="Chercher un terme, un sigle, un nom anglais"
             className="flex-1 bg-transparent outline-none text-sm" style={{ color: 'var(--node-title)' }} />
         </label>
 

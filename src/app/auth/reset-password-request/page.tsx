@@ -50,7 +50,7 @@ export default function ResetPasswordRequestPage() {
           <div className="space-y-4">
             <input
               type="email"
-              placeholder="Ton adresse email"
+              aria-label="Ton adresse email" placeholder="Ton adresse email"
               value={email}
               onChange={e => setEmail(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSubmit()}
