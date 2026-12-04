@@ -40,5 +40,8 @@ Non. Le 10% Club est le pack d'apprentissage avancé, le Live Club est l'entraî
 ### Qu'est-ce qui n'est pas dans le 10% Club ?
 Les masterclass, les replays du Live Club, les replays Premium et Deep Knowledge. Le pack contient les modules cités plus haut, avec les lives de l'académie et les Archives AOKnowledge.
 
+### Je suis dans la formation, sans le Live Club : qui peut relire mes backtests ?
+Envoie un message à Brice avec tes backtests, ou parles-en ici avec l'agent. Ce que l'agent peut relire pour toi dépendra de la formule de ton compte, une fois qu'elle sera mise en place.
+
 ### J'ai payé, je n'ai pas encore mes accès.
 L'accès s'ouvre dès que PayPal confirme le paiement, avec un email. S'il n'est pas ouvert, écris au support : l'équipe regarde.

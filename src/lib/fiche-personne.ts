@@ -131,7 +131,7 @@ async function chercherEmail(tx: Tx, email: string): Promise<{ touches: Touche[]
     const [c] = await tx.$queryRawUnsafe<{ acces: number; reserves: number }[]>(`
       select (select count(*) from public.cockpit_liveclub_acces where lower(email) = $1)::int as acces,
              (select count(*) from public.cockpit_liveclub_tarifs_reserves where lower(email) = $1)::int as reserves`, email)
-    if (c?.acces) indices.push('Cet email a un accès broker, sans compte Telegram relié pour l\'instant : voir cockpit_liveclub_acces.')
+    if (c?.acces) indices.push('Cet email a un accès broker ou un Live Club inclus avec la formation, sans compte Telegram relié pour l\'instant : voir cockpit_liveclub_acces.')
     if (c?.reserves) indices.push('Cet email a un tarif réservé, sans compte Telegram relié pour l\'instant : voir cockpit_liveclub_tarifs_reserves.')
   }
   return { touches, indices }

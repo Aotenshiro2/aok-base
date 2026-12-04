@@ -160,11 +160,11 @@ import {
 // (27/11) Ne plus recevoir nos messages : le marqueur pose par le bot (ne-plus-contacter.ts).
 import { nePlusContacterPose } from './ne-plus-contacter'
 import {
-  emailRappelPause, emailDebutPauseSansReprise, emailRetour, emailRappelFinBroker, emailFinBroker,
+  emailRappelPause, emailDebutPauseSansReprise, emailRetour, emailRappelFinAcces, emailFinAcces,
   emailSortieDesabonne, emailRappelPrelevement, emailSortieImpaye, emailReouverture, emailFinFenetre, emailBienvenue,
   emailRappelFinExemption, emailFinExemption, emailRelanceLots, emailSuspensionLots, modeleRelanceLots, modeleSuspensionLots,
   emailFermetureDepot, modeleFermetureDepot, emailRappelRepriseDepot, modeleRappelRepriseDepot,
-  modeleRappelPause, modeleDebutPauseSansReprise, modeleRetour, modeleRappelFinBroker, modeleFinBroker,
+  modeleRappelPause, modeleDebutPauseSansReprise, modeleRetour, modeleRappelFinAcces, modeleFinAcces,
   modeleSortieDesabonne, modeleRappelPrelevement, modeleRetourSortieAbusive, modeleSortieImpaye, modeleReouverture,
   modeleFinFenetre, modeleRappelFinExemption, modeleFinExemption, boutonsTelegram,
   emailVeilleImpaye, modeleVeilleImpaye,
@@ -174,6 +174,7 @@ import {
   abonnementOuvreLeGroupe, dateIso, enRetardDePaiement, etatImpaye, joursDepuisPremierEchec, limiteFenetreImpaye,
   finGraceImpaye, veilleSortieImpaye,
   messageErreur, normaliserEmail, relationAbsente, statutDonneDroit, statutTermine,
+  accesAttendSonEntree, reglesAcces,
   type Impaye,
 } from './pur'
 import {
@@ -1114,9 +1115,19 @@ async function tacheRetours(ctx: Contexte, parId: Map<string, AbonnementResume>)
 
 // ---------------------------------------------------------------------------
 // (b) Acces broker
+//
+// (04/12) Et le Live Club inclus avec la formation (motif 'formation') : meme
+// rappel J-7, meme sortie sans ban, meme message de fin, aux mots de la
+// formation (regles formation_j7, formation_fin, formation_fin_message). Un
+// acces formation qui attend encore sa premiere entree (accesAttendSonEntree)
+// n'a ni rappel ni sortie ni message : son jusquau n'est que la date limite
+// pour entrer, et il s'eteint en silence.
 // ---------------------------------------------------------------------------
 
-type LigneAcces = { acces_id: string; email: string; jusquau: Date; telegram_id: bigint | null; rappel_envoye_le: Date | null }
+type LigneAcces = {
+  acces_id: string; email: string; jusquau: Date; telegram_id: bigint | null; rappel_envoye_le: Date | null
+  motif: string; mois_a_l_entree: number | null; entre_le: Date | null
+}
 
 async function tacheBroker(ctx: Contexte) {
   const s = ctx.s.broker
@@ -1124,9 +1135,9 @@ async function tacheBroker(ctx: Contexte) {
   let lignes: LigneAcces[]
   try {
     lignes = await prisma.$queryRaw<LigneAcces[]>`
-      select acces_id, email, jusquau, telegram_id, rappel_envoye_le
+      select acces_id, email, jusquau, telegram_id, rappel_envoye_le, motif, mois_a_l_entree, entre_le
       from public.cockpit_liveclub_acces
-      where motif = 'broker' and retire_le is null and sorti_le is null
+      where motif in ('broker', 'formation') and retire_le is null and sorti_le is null
         and jusquau >= current_date - ${FENETRE_FIN_BROKER_JOURS}::int
         and jusquau <= current_date + ${FENETRE_RAPPEL_JOURS}::int
       order by jusquau`
@@ -1137,9 +1148,12 @@ async function tacheBroker(ctx: Contexte) {
 
   for (const l of lignes) {
     if (tempsEcoule(ctx)) return
+    // (04/12) Formation pas encore entree : rien a dire, personne a sortir.
+    if (accesAttendSonEntree(l)) { s.ignores++; continue }
     const jusquau = dateIso(l.jusquau)
     const tid = l.telegram_id != null ? Number(l.telegram_id) : null
     const contexte = { telegramId: tid, abonnementId: null }
+    const regles = reglesAcces(l.motif)
 
     // 1. Rappel J-7 (avec le lien d'abonnement), une fois.
     if (brokerAPrevenir(jusquau, ctx.maintenant)) {
@@ -1153,6 +1167,11 @@ async function tacheBroker(ctx: Contexte) {
       const reprend = await accesDePauseQuiReprend(l.acces_id)
       if (reprend === 'inconnu') { s.inconnus++; continue }
       if (reprend) { s.ignores++; continue }
+      // (04/12) Un autre acces de la meme adresse prend le relais (formation
+      // enchainee apres un broker) : pas de « ton acces se termine ».
+      const relais = await accesPrendLeRelais(l.email, l.acces_id, jusquau)
+      if (relais === 'inconnu') { s.inconnus++; continue }
+      if (relais) { s.ignores++; continue }
       // Deja abonne (ou autre droit) : pas de rappel « abonne-toi ».
       try {
         const abonnements = await abonnementsLiveClubParEmail(l.email)
@@ -1179,8 +1198,8 @@ async function tacheBroker(ctx: Contexte) {
         continue
       }
       if (reserve.length === 0) continue
-      const envoi = await prevenir(ctx, tid ? [tid] : [], l.email, modeleRappelFinBroker(jusquau),
-        e => emailRappelFinBroker(e, jusquau), l.acces_id)
+      const envoi = await prevenir(ctx, tid ? [tid] : [], l.email, modeleRappelFinAcces(l.motif, jusquau),
+        e => emailRappelFinAcces(e, l.motif, jusquau), l.acces_id)
       if (!envoi) {
         // Rien n'est parti : on rend la reservation, le prochain passage reessaie.
         await prisma.$executeRaw`
@@ -1188,7 +1207,7 @@ async function tacheBroker(ctx: Contexte) {
           .catch(err => erreur(ctx, 'acces_broker_ecriture', err))
       }
       await tracer(ctx, {
-        geste: 'rappel', resultat: envoi ? 'fait' : 'echec', regle: 'broker_j7',
+        geste: 'rappel', resultat: envoi ? 'fait' : 'echec', regle: regles.j7,
         details: { acces_id: l.acces_id, jusquau, ...(envoi ? { canal: envoi.canal } : {}) },
       }, { ...contexte, telegramId: envoi?.telegramId ?? tid })
       if (envoi) s.rappels_j7++
@@ -1208,7 +1227,7 @@ async function tacheBroker(ctx: Contexte) {
     if (droit === 'inconnu') { s.inconnus++; continue }
     if (droit === 'oui') { s.ignores++; continue }
 
-    const issue = await sortir(ctx, tid, { geste: 'fin_acces', regle: 'broker_fin', details: { acces_id: l.acces_id, jusquau } })
+    const issue = await sortir(ctx, tid, { geste: 'fin_acces', regle: regles.fin, details: { acces_id: l.acces_id, jusquau } })
     if (issue === 'plafond') continue
     if (issue !== 'fait') { s.echecs++; continue }
     s.sorties++
@@ -1219,7 +1238,7 @@ async function tacheBroker(ctx: Contexte) {
     } catch (err) {
       erreur(ctx, 'acces_broker_ecriture', err)
     }
-    if (await messageFinBroker(ctx, l.acces_id, tid, l.email)) s.messages_fin++
+    if (await messageFinBroker(ctx, l.acces_id, tid, l.email, l.motif)) s.messages_fin++
   }
 }
 
@@ -1228,17 +1247,34 @@ async function tacheBroker(ctx: Contexte) {
  * acces, reserve avant l'envoi (geste 'rappel', regle 'broker_fin_message').
  * Un envoi rate laisse la ligne en 'echec' : rattraperMessagesFinBroker le
  * retente. true = parti.
+ * (04/12) Motif 'formation' : regle 'formation_fin_message', textes de la formation.
  */
-async function messageFinBroker(ctx: Contexte, accesId: string, telegramId: number, email: string | null): Promise<boolean> {
+/** (04/12) Un autre acces de la meme adresse, en cours ou deja demarre, va-t-il plus loin que `jusquau` ? */
+async function accesPrendLeRelais(email: string, accesId: string, jusquau: string): Promise<boolean | 'inconnu'> {
+  try {
+    const r = await prisma.$queryRaw<{ n: number }[]>`
+      select count(*)::int as n from public.cockpit_liveclub_acces
+      where lower(email) = lower(${email}) and acces_id <> ${accesId}::uuid
+        and retire_le is null and sorti_le is null and jusquau > ${jusquau}::date
+        and (mois_a_l_entree is null or entre_le is not null)`
+    return (r[0]?.n ?? 0) > 0
+  } catch (err) {
+    console.warn(`[liveclub/passage] relais illisible pour ${accesId} : ${messageErreur(err)}`)
+    return 'inconnu'
+  }
+}
+
+async function messageFinBroker(ctx: Contexte, accesId: string, telegramId: number, email: string | null, motif = 'broker'): Promise<boolean> {
+  const regle = reglesAcces(motif).finMessage
   let reserve: bigint | null
   try {
     reserve = await reserverGeste({
-      cle: `liveclub:broker_fin_message:${accesId}`,
+      cle: `liveclub:${regle}:${accesId}`,
       deja: Prisma.sql`
         select 1 from public.cockpit_liveclub_gestes d
-        where d.geste = 'rappel' and d.regle = 'broker_fin_message' and d.resultat = 'fait'
+        where d.geste = 'rappel' and d.regle = ${regle} and d.resultat = 'fait'
           and d.details->>'acces_id' = ${accesId}`,
-      geste: 'rappel', regle: 'broker_fin_message', telegramId, abonnementId: null,
+      geste: 'rappel', regle, telegramId, abonnementId: null,
       details: { acces_id: accesId },
     })
   } catch (err) {
@@ -1246,7 +1282,7 @@ async function messageFinBroker(ctx: Contexte, accesId: string, telegramId: numb
     return false
   }
   if (reserve === null) return false
-  const envoi = await prevenir(ctx, [telegramId], email, modeleFinBroker(), e => emailFinBroker(e), accesId)
+  const envoi = await prevenir(ctx, [telegramId], email, modeleFinAcces(motif), e => emailFinAcces(e, motif), accesId)
   await cloreReservation(ctx, reserve, envoi)
   return envoi !== null
 }
@@ -1260,20 +1296,21 @@ async function messageFinBroker(ctx: Contexte, accesId: string, telegramId: numb
  */
 async function rattraperMessagesFinBroker(ctx: Contexte) {
   const s = ctx.s.broker
-  let lignes: { acces_id: string; email: string; telegram_id: bigint }[]
+  let lignes: { acces_id: string; email: string; telegram_id: bigint; motif: string }[]
   try {
+    // (04/12) Les deux motifs, chacun avec sa regle (broker_fin_message, formation_fin_message).
     lignes = await prisma.$queryRaw`
-      select a.acces_id::text as acces_id, a.email, a.telegram_id
+      select a.acces_id::text as acces_id, a.email, a.telegram_id, a.motif
       from public.cockpit_liveclub_acces a
-      where a.motif = 'broker' and a.telegram_id is not null
+      where a.motif in ('broker', 'formation') and a.telegram_id is not null
         and a.sorti_le > now() - interval '7 days'
         and exists (
           select 1 from public.cockpit_liveclub_gestes e
-          where e.geste = 'rappel' and e.regle = 'broker_fin_message' and e.resultat = 'echec'
+          where e.geste = 'rappel' and e.regle = a.motif || '_fin_message' and e.resultat = 'echec'
             and e.details->>'acces_id' = a.acces_id::text)
         and not exists (
           select 1 from public.cockpit_liveclub_gestes f
-          where f.geste = 'rappel' and f.regle = 'broker_fin_message' and f.resultat = 'fait'
+          where f.geste = 'rappel' and f.regle = a.motif || '_fin_message' and f.resultat = 'fait'
             and f.details->>'acces_id' = a.acces_id::text)
       limit 100`
   } catch (err) {
@@ -1284,7 +1321,7 @@ async function rattraperMessagesFinBroker(ctx: Contexte) {
     if (tempsEcoule(ctx)) return
     const tid = Number(l.telegram_id)
     if (!Number.isSafeInteger(tid)) continue
-    if (await messageFinBroker(ctx, l.acces_id, tid, l.email)) s.messages_fin++
+    if (await messageFinBroker(ctx, l.acces_id, tid, l.email, l.motif)) s.messages_fin++
     else s.echecs++
   }
 }

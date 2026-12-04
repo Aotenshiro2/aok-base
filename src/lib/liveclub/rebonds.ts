@@ -60,14 +60,16 @@ async function retrouverPersonne(email: string): Promise<PersonneRebond> {
     if (v !== null && v !== undefined && Number.isSafeInteger(n) && n > 0 && !ids.includes(n)) ids.push(n)
   }
 
-  // 1. L'acces broker (une ligne au plus par adresse) ; son compte Telegram = jeton utilise.
+  // 1. L'acces broker ou formation (04/12 : une ligne par motif et par adresse,
+  //    l'acces en cours d'abord) ; son compte Telegram = jeton utilise.
   let acces: PersonneRebond['acces'] = null
   try {
     const l = await prisma.$queryRaw<{ acces_id: string; telegram_id: bigint | null; actif: boolean }[]>`
       select acces_id::text as acces_id, telegram_id,
         (retire_le is null and sorti_le is null and jusquau >= current_date) as actif
       from public.cockpit_liveclub_acces
-      where lower(email) = ${email} and motif = 'broker'
+      where lower(email) = ${email} and motif in ('broker', 'formation')
+      order by (retire_le is null and sorti_le is null and jusquau >= current_date) desc, pose_le desc
       limit 1`
     if (l[0]) {
       acces = { accesId: l[0].acces_id, telegramId: l[0].telegram_id === null ? null : Number(l[0].telegram_id), actif: l[0].actif === true }
@@ -95,7 +97,7 @@ async function retrouverPersonne(email: string): Promise<PersonneRebond> {
         select acces_id::text as acces_id, lower(email) as email_acces, telegram_id,
           (retire_le is null and sorti_le is null and jusquau >= current_date) as actif
         from public.cockpit_liveclub_acces
-        where lower(email) = any(${autres}::text[]) and motif = 'broker'
+        where lower(email) = any(${autres}::text[]) and motif in ('broker', 'formation')
         order by (retire_le is null and sorti_le is null and jusquau >= current_date) desc, pose_le desc
         limit 1`
       if (l[0]) {

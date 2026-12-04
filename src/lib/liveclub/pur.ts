@@ -1475,6 +1475,7 @@ export function phraseGeste(g: GesteLu): string | null {
       if (regle === 'retour_depot') return `Situation régularisée avec le broker : accès rouvert, lien de retour envoyé${canal}.`
       if (regle === 'sortie_abusive_metricgram') return 'Bannissement levé, lien de retour envoyé.'
       if (regle === 'broker_renvoi') return "Lien d'accès broker renvoyé par email."
+      if (regle === 'formation_renvoi') return "Lien du Live Club inclus avec la formation renvoyé par email."
       if (regle === 'reouverture_impaye') return `Paiement passé : accès réouvert, lien de retour envoyé${canal}.`
       if (regle === 'bienvenue_rattrapage') return 'Email de bienvenue envoyé (rattrapage du passage quotidien).'
       return `Lien d'entrée dans le groupe envoyé${raison ? ` (${raison})` : ''}.`
@@ -1504,6 +1505,9 @@ export function phraseGeste(g: GesteLu): string | null {
           return `Fin de l'accès offert : gardé dans le groupe (${r ?? 'autre droit ouvert'}), exemption close.`
         }
         return `Sortie de fin d'accès offert non faite${motif ? ` (${motif})` : ''}.`
+      }
+      if (regle === 'formation_fin') {
+        return fait ? 'Sortie du groupe (fin du Live Club inclus avec la formation).' : `Sortie de fin du Live Club inclus avec la formation non faite${motif ? ` (${motif})` : ''}.`
       }
       return fait ? "Sortie du groupe (fin d'accès broker)." : `Sortie de fin d'accès broker non faite${motif ? ` (${motif})` : ''}.`
     case 'pause': {
@@ -1580,6 +1584,8 @@ export function phraseGeste(g: GesteLu): string | null {
       if (regle === 'fin_fenetre_30j') return `Message de fin d'abonnement (paiement en retard de plus de 30 jours) envoyé${canal}.`
       if (regle === 'broker_j7') return `Rappel de fin d'accès broker envoyé${canal} (J-7).`
       if (regle === 'broker_fin_message') return `Message de fin d'accès broker envoyé${canal}.`
+      if (regle === 'formation_j7') return `Rappel de fin du Live Club inclus avec la formation envoyé${canal} (J-7).`
+      if (regle === 'formation_fin_message') return `Message de fin du Live Club inclus avec la formation envoyé${canal}.`
       if (regle === 'fin_exemption_j7') return `Rappel de fin d'accès offert envoyé${canal} (J-7).`
       if (regle === 'fin_exemption_message') return `Message de fin d'accès offert envoyé${canal}.`
       if (regle === REGLE_RAISON_SORTIE) return 'Raison de la sortie du groupe donnée (compte non relié à un abonnement actif).'
@@ -1610,6 +1616,15 @@ export function phraseGeste(g: GesteLu): string | null {
       if (fait && regle === 'pause_depot_demande') return "A demandé la pause de son abonnement par un dépôt broker."
       if (fait && regle === 'pause_depot_declare') return "Dit que son dépôt chez le broker est fait (pause par dépôt) : l'équipe vérifie."
       if (fait && regle === 'pause_depot_lots') return "Premiers lots pas tradés à la fin du délai (pause par dépôt) : l'équipe est prévenue, rien n'est coupé."
+      // (04/12) Le Live Club inclus avec la formation : l'octroi, puis la premiere entree.
+      if (regle === 'formation') {
+        const limite = date('jusquau')
+        return fait ? `Live Club inclus avec la formation accordé${limite ? `, à démarrer en entrant avant le ${limite}` : ''}.` : 'Live Club inclus avec la formation non accordé.'
+      }
+      if (fait && regle === 'formation_demarre') {
+        const jusqua = date('jusquau')
+        return `Première entrée dans le groupe : le Live Club inclus avec la formation démarre${jusqua ? `, jusqu'au ${jusqua}` : ''}.`
+      }
       // (31/10) L'adresse de contact de l'acces (adresse-contact-pur.ts) : sans adresse ici.
       if (regle === 'adresse_contact') {
         if (!fait) return null
@@ -1720,6 +1735,14 @@ export type DroitLu = {
    * (lots-pur.ts, « pas de commission, pas d'acces ») : droit 'non'.
    */
   depotPerdu?: { commissionId: string }
+  /**
+   * (04/12) Raison 'acces_broker' seulement : le motif de la ligne de
+   * cockpit_liveclub_acces ('formation' = Live Club inclus avec la formation).
+   * Absent = broker, comme avant.
+   */
+  motifAcces?: MotifAcces
+  /** (04/12) Acces formation pas encore demarre : `fin` est la date limite pour entrer. */
+  entreeAttendue?: boolean
 }
 
 /** (31/10) Un acces broker en pause pour ses lots (droit 'non') : sa situation se dit comme un acces offert. */
@@ -1805,6 +1828,26 @@ export function accesSansAbonnement(droit: DroitLu, o: { texteAbonnement: string
     return {
       texte: `Ton accès au Live Club t'est offert par l'équipe${jusquau} : rien à payer ni à gérer ici. ${TEXTE_QUESTION_A_L_EQUIPE}`,
       faits: { acces: 'offert_par_l_equipe', jusquau: fin, sans_date_de_fin: !fin, rien_a_payer: true },
+      rienAGerer: TEXTE_RIEN_A_GERER,
+    }
+  }
+  // (04/12) Le Live Club inclus avec la formation (motif 'formation') : pas de
+  // broker, pas de lots. Avant la premiere entree, `fin` est la date limite
+  // pour entrer ; apres, la fin des 3 mois. Aucun lien ici : le lien
+  // d'abonnement arrive par le rappel J-7.
+  if (droit.raison === 'acces_broker' && droit.motifAcces === 'formation') {
+    if (droit.entreeAttendue) {
+      return {
+        texte: `Ton Live Club inclus avec la formation t'attend. Tes 3 mois démarrent le jour où tu entres dans le groupe`
+          + `${fin ? `, et tu as jusqu'au ${fin} pour entrer` : ''}.`,
+        faits: { acces: 'inclus_formation', demarre: "à la première entrée dans le groupe", entrer_avant: fin, renouvelable: false, rien_a_payer: true },
+        rienAGerer: TEXTE_RIEN_A_GERER,
+      }
+    }
+    return {
+      texte: `Ton Live Club est inclus avec ta formation${jusquau}. Rien à payer. `
+        + `Pour rester après, il suffira de t'abonner : je te le rappelle une semaine avant la fin.`,
+      faits: { acces: 'inclus_formation', jusquau: fin, renouvelable: false, rien_a_payer: true },
       rienAGerer: TEXTE_RIEN_A_GERER,
     }
   }
@@ -2028,6 +2071,68 @@ export function etapeApresReintegration(qui: string, lien: string): string {
 
 /** Le resultat d'un acces broker tel que l'etape suivante le lit (acces.ts, ResultatAccesBroker). */
 export type IssueAccesLue = { email: string; resultat: string; emailEnvoye?: boolean }
+
+// ---------------------------------------------------------------------------
+// (04/12) Les motifs d'un acces sans abonnement (check de
+// cockpit_liveclub_acces, migration 20261204160000) : 'broker' (affiliation,
+// duree fixee a l'octroi) et 'formation' (Live Club inclus avec la formation,
+// 3 mois qui partent de la premiere entree dans le groupe).
+// ---------------------------------------------------------------------------
+
+export const MOTIFS_ACCES = ['broker', 'formation'] as const
+export type MotifAcces = (typeof MOTIFS_ACCES)[number]
+
+/** Le motif d'une carte d'acces : vide = 'broker' (cartes d'avant le 04/12) ; sinon le message du refus. */
+export function lireMotifAcces(v: unknown): MotifAcces | string {
+  if (v === null || v === undefined || v === '') return 'broker'
+  const m = String(v).trim().toLowerCase()
+  return (MOTIFS_ACCES as readonly string[]).includes(m)
+    ? m as MotifAcces
+    : `motif : 'broker' (client d'un broker partenaire) ou 'formation' (acheteur de la formation, 3 mois inclus).`
+}
+
+/** Le libelle d'equipe d'un acces : « accès broker » ou « Live Club inclus avec la formation ». */
+export function libelleAcces(motif: unknown): string {
+  return motif === 'formation' ? 'Live Club inclus avec la formation' : 'accès broker'
+}
+
+/**
+ * Date limite pour entrer d'un acces formation accorde le jour `octroi`
+ * ('YYYY-MM-DD'), incluse : octroi + `jours`. Meme calcul que l'insertion
+ * (acces.ts, current_date + jours).
+ */
+export function dateLimiteEntree(octroi: string, jours: number): string {
+  return dateIso(ajouterJours(new Date(`${octroi.slice(0, 10)}T00:00:00Z`), jours))
+}
+
+/**
+ * Fin d'un acces formation qui demarre le jour `entree` ('YYYY-MM-DD') :
+ * entree + `mois` mois, comme Postgres (current_date + make_interval(months)) :
+ * un 31 qui tombe sur un mois plus court se ramene au dernier jour du mois.
+ */
+export function finAccesALEntree(entree: string, mois: number): string {
+  const [a, m, j] = entree.slice(0, 10).split('-').map(Number)
+  const cible = new Date(Date.UTC(a, m - 1 + mois, 1))
+  const dernier = new Date(Date.UTC(cible.getUTCFullYear(), cible.getUTCMonth() + 1, 0)).getUTCDate()
+  return dateIso(new Date(Date.UTC(cible.getUTCFullYear(), cible.getUTCMonth(), Math.min(j, dernier))))
+}
+
+/**
+ * Un acces qui attend sa premiere entree (motif formation, pas encore entre) :
+ * son jusquau n'est que la date limite pour entrer. Le passage quotidien ne
+ * lui envoie ni rappel J-7 ni message de fin, et ne le sort pas : sans
+ * entree a la date limite, l'acces s'eteint en silence.
+ */
+export function accesAttendSonEntree(l: { mois_a_l_entree?: number | null; entre_le?: Date | string | null }): boolean {
+  return l.mois_a_l_entree != null && l.entre_le == null
+}
+
+/** Les regles du journal d'un acces, selon son motif (rappel J-7, sortie, message de fin, renvoi d'invitation). */
+export function reglesAcces(motif: unknown): { j7: string; fin: string; finMessage: string; renvoi: string; octroi: string } {
+  return motif === 'formation'
+    ? { j7: 'formation_j7', fin: 'formation_fin', finMessage: 'formation_fin_message', renvoi: 'formation_renvoi', octroi: 'formation' }
+    : { j7: 'broker_j7', fin: 'broker_fin', finMessage: 'broker_fin_message', renvoi: 'broker_renvoi', octroi: 'broker' }
+}
 
 /**
  * L'etape humaine apres un lot d'acces broker, en une ligne : rien a faire si
