@@ -1637,7 +1637,9 @@ await bloc('E, conseil du bot : J+6, texte du contrat a valider, bouton du menu 
   assert.match(dec, /try \{\n\s+return window\.localStorage\.getItem\(CLE_BULLE_VUE\) === '1'\n\s+\} catch \{\n\s+return true/)
   assert.match(dec, /try \{\n\s+window\.localStorage\.setItem\(CLE_BULLE_VUE, '1'\)/)
   const bulle = lire('src/components/SupportBubble.tsx')
-  assert.match(bulle, /if \(bulleDejaVue\(\)\) return\n\s+marquerBulleVue\(\)\n\s+setBulle\(true\)/)
+  // (04/12) f34a7ce : la variante « cache » ne montre jamais la bulle ; la garde
+  // bulleDejaVue() reste exigee, puis marquer et montrer.
+  assert.match(bulle, /if \((?:variant === 'cache' \|\| )?bulleDejaVue\(\)\) return\n\s+marquerBulleVue\(\)\n\s+setBulle\(true\)/)
   assert.match(bulle, /animation: aokBulleAide 0\.35s ease-out 1\.2s both/)
   assert.match(bulle, /prefers-reduced-motion/)
   const imp = lire('src/components/ImportsTrades.tsx')
