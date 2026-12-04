@@ -49,3 +49,6 @@ Survole un dossier dans l'historique et clique sur l'icône dossier avec un plus
 
 ### Le jugement A, B, C, c'est quoi ?
 Il note la qualité de ta décision, pas le résultat du trade. Un trade perdant peut mériter un A.
+
+### Le Carnet peut-il relire mes backtests ?
+Avec le Carnet Premium, oui : tu notes tes backtests dans le Carnet, la fonction Approfondir les reprend avec toi et le mentorat te répond, selon la méthode de l'académie. Le Carnet gratuit, lui, envoie ta note dans ton propre assistant IA avec le bouton « Analyser avec une IA ».
