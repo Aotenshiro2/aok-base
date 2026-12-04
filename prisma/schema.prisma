@@ -505,6 +505,11 @@ model DocumentPilotage {
   compteId     String? // compte Pilotage rapproché à la lecture (chaîne opaque)
   periodeDebut DateTime? @db.Date
   periodeFin   DateTime? @db.Date
+  // File d attente et imports confies (04/12/2026, migration 20261204200000) : attente | lu | null
+  file         String?
+  lectureNuit  Json? // la lecture faite la nuit, rendue une fois par relire
+  resolu       Boolean   @default(false) // un fichier confie que Pilotage sait lire maintenant
+  resoluLe     DateTime? @db.Timestamptz(6)
   createdAt    DateTime  @default(now())
 
   @@index([userId, createdAt])
