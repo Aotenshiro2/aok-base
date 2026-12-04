@@ -88,6 +88,7 @@
 // est coupe tant que PRIX_FORFAIT_3_MOIS_CIBLE est null.
 
 import type Anthropic from '@anthropic-ai/sdk'
+import { effortBas } from '../ia-effort'
 import { ARGUMENT_TARIF_PAUSE, SUPPORT, URL_FORMATION_LIVECLUB, URL_PORTAIL_CARTE, texteAbonnement } from './config'
 import { EXEMPLE_LOTS, TENUE_LOTS, dateLots, type EtatLots } from './lots-pur'
 import { NOM_OUTIL_MEMBRE_PAUSE_DEPOT, consignePauseDepotMembre } from './pause-depot-pur'
@@ -129,7 +130,8 @@ export const OUTIL_REPRENDRE_MESSAGES: Anthropic.Tool = {
 }
 
 /** Modele surchargeable par env sans redeployer de code. */
-export const MODELE_LIVECLUB = process.env.AI_MODEL_LIVECLUB?.trim() || 'claude-haiku-4-5-20251001'
+// (04/12/2026) Haiku 5.5, dix fois moins cher que Haiku 4.5 ; effort low (requeteAgentMembre).
+export const MODELE_LIVECLUB = process.env.AI_MODEL_LIVECLUB?.trim() || 'claude-haiku-5-5'
 
 /**
  * Une demande d'effacement de ses donnees (Brice, 15/10) : le bot ne propose
@@ -452,7 +454,9 @@ export function requeteAgentMembre(
 ): Anthropic.MessageCreateParamsNonStreaming {
   const requete: Anthropic.MessageCreateParamsNonStreaming = {
     model: MODELE_LIVECLUB,
-    max_tokens: 1024,
+    // 2048 et non 1024 : la reflexion de Haiku 5.5 compte dans le plafond.
+    max_tokens: 2048,
+    ...effortBas(MODELE_LIVECLUB),
     system: [
       { type: 'text', text: SYSTEM_PROMPT_MEMBRE, cache_control: { type: 'ephemeral' } },
       ...(contexte ? [{ type: 'text' as const, text: contexte }] : []),

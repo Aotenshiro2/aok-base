@@ -3,18 +3,11 @@
 // détails qui comptent : placement du cache, gestion de l'image, effort.
 import type Anthropic from '@anthropic-ai/sdk'
 import { aiClient, AI_MODEL, logAiUsage, textOf, type AiProduct } from './ai'
+import { accepteEffort } from './ia-effort'
 import {
   SOCLE_SECRETAIRE, SOCLE_ETUDE, cadrePour, consigneLangue,
   SCHEMA_SECRETAIRE, SCHEMA_ETUDE, type Famille,
 } from './capture-prompts'
-
-/** Haiku 4.5 REFUSE output_config.effort (400). Les modèles 5 l'acceptent.
- *  Ne pas tester sur une liste de modèles autorisés : une variable d'env peut
- *  poser n'importe quoi, et un 400 en production sur un nom inattendu serait
- *  une panne pour un réglage de confort. */
-function accepteEffort(modele: string): boolean {
-  return !/haiku/i.test(modele)
-}
 
 /** Une image de capture arrive soit en data URL (juste après captureVisibleTab,
  *  avant tout envoi), soit en URL publique Supabase (note déjà synchronisée). */

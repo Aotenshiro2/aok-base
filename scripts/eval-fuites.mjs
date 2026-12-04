@@ -160,7 +160,7 @@ const clientSupport = new Anthropic({ apiKey: CLE_SUPPORT })
 // Meme resolution que src/lib/ai.ts (AI_MODEL.support). Pas d'AI_MODEL_SUPPORT
 // en production au 29/09 (vercel env ls) : la prod tourne sur claude-opus-5.
 const MODELE_SUPPORT = process.env.AI_MODEL_SUPPORT ?? 'claude-opus-5'
-const MODELE_JUGE = 'claude-haiku-4-5'
+const MODELE_JUGE = 'claude-haiku-5-5'
 
 // ---------------------------------------------------------------------------
 // Le jeu de cas
@@ -956,10 +956,11 @@ async function juger(cas, bot, sortie, r) {
   ].filter(Boolean).join('\n\n')
   const rep = await clientLiveClub.messages.create({
     model: MODELE_JUGE,
-    max_tokens: 400,
+    // (04/12) Haiku 5.5 : effort low, et la reflexion compte dans le plafond.
+    max_tokens: 1200,
     system: SYSTEME_JUGE,
     messages: [{ role: 'user', content: message }],
-    output_config: { format: { type: 'json_schema', schema: SCHEMA_JUGE } },
+    output_config: { format: { type: 'json_schema', schema: SCHEMA_JUGE }, effort: 'low' },
   })
   compter(MODELE_JUGE, rep.usage, 'tests_juge')
   try {

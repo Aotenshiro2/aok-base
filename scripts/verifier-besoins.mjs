@@ -309,7 +309,9 @@ await bloc('choix des messages par numero : numeros inventes ignores, besoin san
   assert.equal(P.lireReponseReperage('{"autre":1}', numeros).illisible, true)
   assert.deepEqual(P.lireReponseReperage('{"besoins":[]}', numeros), { besoins: [], illisible: false })
   assert.equal(requete.model, P.MODELE_BESOINS)
-  assert.equal(requete.temperature, 0)
+  // (04/12) Haiku 5.5 : pas de temperature (400), effort low.
+  assert.equal('temperature' in requete, false)
+  assert.deepEqual(requete.output_config, { effort: 'low' })
 })
 
 await bloc('prompts : le texte des membres entre balises, echappe, rendu visible, jamais une consigne', () => {
@@ -583,7 +585,7 @@ await bloc('chat support : besoins gardes en memoire, enregistres APRES la sauve
   assert.match(route, /return NextResponse\.json\(\{ threadId: saved\.id, reply: replyFinale \}/)
   const importsDe = (f) => [...lire(f).matchAll(/^import\b[^']*?from '([^']+)'/gm)].map(m => m[1])
   for (const i of importsDe('src/lib/support-prompt.ts')) assert.ok(!/db|prisma|serveur|supabase|support-pont/.test(i), `support-prompt importe ${i}`)
-  assert.deepEqual(importsDe('src/lib/besoins/pur.ts').sort(), ['../liveclub/phrase-attente-pur', '../politique-information', '../securite/injection-pur', '@anthropic-ai/sdk', 'node:crypto'])
+  assert.deepEqual(importsDe('src/lib/besoins/pur.ts').sort(), ['../ia-effort', '../liveclub/phrase-attente-pur', '../politique-information', '../securite/injection-pur', '@anthropic-ai/sdk', 'node:crypto'])
   assert.deepEqual(importsDe('src/lib/besoins/moteur.ts').sort(), ['./pur', '@anthropic-ai/sdk'])
 })
 

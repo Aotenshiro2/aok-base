@@ -688,14 +688,19 @@ export function messageLectureAttente(fil: unknown, texte: string): string {
   ].join('\n\n')
 }
 
-/** La requete de la lecture (sans import du SDK : le type est celui d'un appel Messages simple). */
+/** La requete de la lecture (sans import du SDK : le type est celui d'un appel Messages simple).
+ * (04/12/2026) Haiku 5.5 : pas de temperature (400 si elle n'est pas celle par
+ * defaut), effort low, et 300 jetons car sa reflexion compte dans le plafond.
+ * Le mot unique est tenu par la consigne et par lireSensEnAttente, pas par le
+ * plafond. Les anciens Haiku refusent effort (meme regle que ia-effort.ts,
+ * recopiee ici pour garder ce module sans import). */
 export function requeteLectureAttente(modele: string, fil: unknown, texte: string): {
-  model: string; max_tokens: number; temperature: number; system: string; messages: { role: 'user'; content: string }[]
+  model: string; max_tokens: number; output_config?: { effort: 'low' }; system: string; messages: { role: 'user'; content: string }[]
 } {
   return {
     model: modele,
-    max_tokens: 10,
-    temperature: 0,
+    max_tokens: 300,
+    ...(/haiku-4|haiku-3|3-haiku|3-5-haiku/i.test(modele) ? {} : { output_config: { effort: 'low' as const } }),
     system: CONSIGNE_LECTURE_ATTENTE,
     messages: [{ role: 'user', content: messageLectureAttente(fil, texte) }],
   }

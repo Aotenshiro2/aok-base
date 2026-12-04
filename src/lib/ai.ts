@@ -42,7 +42,7 @@ export function aiClient(product: AiProduct): Anthropic {
 
 // Modèles par défaut, surchargeables par env sans redéployer de code.
 // claude-opus-5 par défaut (qualité d'abord) ; passer AI_MODEL_SUPPORT à
-// claude-haiku-4-5 divise le coût du support par ~10 si Brice le décide.
+// claude-haiku-5-5 divise le coût du support par ~10 si Brice le décide.
 export const AI_MODEL: Record<AiProduct, string> & { pilotageAccueil: string } = {
   mentorat: process.env.AI_MODEL_MENTORAT ?? 'claude-opus-5',
   support: process.env.AI_MODEL_SUPPORT ?? 'claude-opus-5',
@@ -50,15 +50,18 @@ export const AI_MODEL: Record<AiProduct, string> & { pilotageAccueil: string } =
   // s'en sort très bien et coûte 0,4 centime ; mesuré au banc du 30/08, il
   // n'invente plus rien dès qu'on ne lui demande plus d'avis. C'est le bon
   // outil pour la tâche, pas un modèle au rabais.
-  capture: process.env.AI_MODEL_CAPTURE ?? 'claude-haiku-4-5',
+  // (04/12/2026) Haiku 5.5 : dix fois moins cher que Haiku 4.5, effort low
+  // (capture-appel.ts, la reflexion compte dans max_tokens).
+  capture: process.env.AI_MODEL_CAPTURE ?? 'claude-haiku-5-5',
   // Étude = lecture de la note dans le cadre de l'académie. Là, la profondeur
   // se voit : au banc, Opus a lu un outil de position sur un JPEG et repéré
   // deux erreurs classiques que Haiku n'a pas vues.
   etude: process.env.AI_MODEL_ETUDE ?? 'claude-opus-5',
   cockpit: process.env.AI_MODEL_COCKPIT ?? 'claude-opus-5',
   // Lecture de relevés : opus par défaut comme partout, mais c'est la tâche la
-  // plus mécanique du lot. Passer AI_MODEL_PILOTAGE à claude-haiku-4-5 divise
-  // la facture par ~10 si la qualité tient sur les relevés réels.
+  // plus mécanique du lot. Ne PAS le passer sur Haiku 5.5 : les relevés et les
+  // documents forcent un outil (tool_choice), incompatible avec la réflexion
+  // que Haiku 5.5 fait par défaut. Même chose pour AI_MODEL_COCKPIT.
   pilotage: process.env.AI_MODEL_PILOTAGE ?? 'claude-opus-5',
   // (04/12) Accueil par dialogue de Pilotage (/api/pilotage/accueil) : poser des
   // questions simples et rendre un profil structure. Paye par la cle 'pilotage'.

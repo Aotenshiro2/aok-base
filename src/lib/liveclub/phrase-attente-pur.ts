@@ -15,6 +15,7 @@
 //   suspect : l'extrait cite du dernier message du membre (extraitCite, le
 //   meme que le resume d'une demande sur les cartes filets des besoins), ou
 //   rien.
+import { effortBas } from '../ia-effort'
 
 export type MessageFil = { role?: unknown; content?: unknown; at?: unknown }
 
@@ -112,14 +113,17 @@ export function messagePhraseAttente(fil: unknown): string {
   return `Conversation (du plus ancien au plus récent) :\n${lignes.join('\n') || 'aucune'}`
 }
 
-/** La requete (sans import du SDK : un appel Messages simple). */
+/** La requete (sans import du SDK : un appel Messages simple).
+ * (04/12/2026) Haiku 5.5 : pas de temperature (400), effort low, 600 jetons
+ * car sa reflexion compte dans le plafond. La phrase courte est tenue par la
+ * consigne et par lirePhraseAttente. */
 export function requetePhraseAttente(modele: string, fil: unknown): {
-  model: string; max_tokens: number; temperature: number; system: string; messages: { role: 'user'; content: string }[]
+  model: string; max_tokens: number; output_config?: { effort: 'low' }; system: string; messages: { role: 'user'; content: string }[]
 } {
   return {
     model: modele,
-    max_tokens: 120,
-    temperature: 0,
+    max_tokens: 600,
+    ...effortBas(modele),
     system: CONSIGNE_PHRASE_ATTENTE,
     messages: [{ role: 'user', content: messagePhraseAttente(fil) }],
   }
