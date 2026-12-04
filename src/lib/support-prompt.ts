@@ -158,7 +158,7 @@ export function noteEquipeSupport(
   if (etat.reponduDepuis) {
     return `${base} Elle a répondu depuis dans ce fil (messages marqués [Réponse de l'équipe]). Si la personne a de nouveau besoin d'un humain, propose le bouton « Parler à un humain ».`
   }
-  return `${base} Si elle demande si sa question a été transmise, ou si elle attend un humain : dis-lui que oui, l'équipe a été prévenue, qu'elle lui répond ici ou par email, et qu'il est inutile de recliquer sur le bouton. Ne promets aucun délai. Ne dis jamais que rien n'a été transmis ou que tu ne transmets rien.`
+  return `${base} Si elle demande si sa question a été transmise, ou si elle attend un humain : dis-lui que oui, l'équipe a été prévenue, qu'elle lui répond ici ou par email, et qu'il est inutile de recliquer sur le bouton. Ne promets aucun délai. Ne dis jamais que rien n'a été transmis ou que tu ne transmets rien. Réponds en une ou deux phrases : ne reviens pas sur la question de départ et n'ajoute aucun autre contenu, c'est l'équipe qui y répondra.`
 }
 
 function heureParis(iso: string | null): string | null {
