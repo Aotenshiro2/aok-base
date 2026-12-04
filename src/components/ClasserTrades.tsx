@@ -101,7 +101,7 @@ export default function ClasserTrades({ noteId, onClasse }: { noteId?: string; o
           Trade {t.ordre}{noteId ? '' : ` de « ${t.noteTitle} »`}
         </span>
         <span className="flex-1" />
-        <span style={{ color: 'var(--node-meta)' }}>{i + 1} / {file.length}</span>
+        <span className="shrink-0 whitespace-nowrap" style={{ color: 'var(--node-meta)' }}>{i + 1} / {file.length}</span>
       </div>
 
       {t.captures.length > 0 ? (

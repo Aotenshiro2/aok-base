@@ -182,7 +182,7 @@ function MesTradesContenu({ charger: chargerDonne, maintenant: maintenantDonne }
     <div className="relative flex min-h-0 flex-1 flex-col">
       {!tradeId && <ChoixPeriode periode={periode} onChange={changerPeriode} />}
       <div ref={defilement} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto grid w-full max-w-[1080px] content-start gap-3.5 px-4 pb-28 pt-2">
+        <div className="mx-auto grid w-full max-w-[1080px] content-start gap-3.5 px-4 pb-28 pt-2 max-[1060px]:pt-12">
           {contenu}
         </div>
       </div>

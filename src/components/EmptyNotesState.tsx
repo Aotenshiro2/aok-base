@@ -22,15 +22,15 @@ export default function EmptyNotesState() {
   return (
     <div className="flex flex-col items-center justify-center py-24 text-center">
       <div className="text-5xl mb-5">📭</div>
-      <h2 className="text-lg font-semibold text-white mb-2">Aucune note pour l&apos;instant</h2>
-      <p className="text-sm text-gray-500 max-w-sm mb-8">
+      <h2 className="text-lg font-semibold mb-2" style={{ color: 'var(--node-title)' }}>Aucune note pour l&apos;instant</h2>
+      <p className="text-sm max-w-sm mb-8" style={{ color: 'var(--node-meta)' }}>
         Capture des pages web avec l&apos;extension AOKnowledge — elles apparaissent ici automatiquement.
       </p>
 
       {extensionInstalled ? (
         <button
           onClick={handleOpenExtension}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-yellow-400/10 border border-yellow-400/20 text-yellow-300 text-sm font-medium hover:bg-yellow-400/20 transition-colors"
+          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-yellow-400/10 border border-yellow-400/20 text-yellow-700 dark:text-yellow-300 text-sm font-medium hover:bg-yellow-400/20 transition-colors"
         >
           <span>📌</span>
           Ouvrir l&apos;extension
@@ -40,7 +40,8 @@ export default function EmptyNotesState() {
           href="https://chromewebstore.google.com/detail/trading-notes-by-aoknowle/phajegonlmgnjkkfdooedoddnmgpheic"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-gray-300 text-sm font-medium hover:bg-white/10 transition-colors"
+          style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)', color: 'var(--node-title)' }}
+          className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium hover:opacity-80 transition-colors"
         >
           <span>🧩</span>
           Télécharger l&apos;extension Chrome
