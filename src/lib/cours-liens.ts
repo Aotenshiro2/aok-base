@@ -10,6 +10,7 @@ import { prisma } from '@/lib/db'
 import { roleAcademie } from '@/lib/academie/droits'
 import { porteDuMembre, urlLecon } from '@/lib/cours-pur'
 import { porteDuMembreServeur } from '@/lib/cours-catalogue'
+import { fusionnerConcepts, type ConceptAValider, type ConceptBrut } from '@/lib/cours-liens-tri'
 
 export async function estEquipe(userId: string): Promise<boolean> {
   try { return (await roleAcademie(userId)) === 'admin' } catch { return false }
@@ -80,46 +81,48 @@ export async function leconsDuConcept(userId: string, nomConcept: string): Promi
   }
 }
 
-export type LienAValider = { id: string; leconId: string; titre: string; formation: string; url: string; trouve: string | null; score: number | null; statut: string; genre: 'formation' | 'lecon' }
-export type ConceptAValider = { nom: string; membres: number; proposes: number; valides: number; liens: LienAValider[] }
+export type { LienAValider, ConceptAValider } from '@/lib/cours-liens-tri'
 
 /** Pour l'écran de l'équipe : les concepts qui ont au moins un lien, les plus
- *  employés par les membres d'abord. */
+ *  employés par les membres d'abord. Une carte par terme du glossaire validé et
+ *  par paire singulier / pluriel (04/12/2026, cours-liens-tri.ts). */
 export async function liensAValider(): Promise<ConceptAValider[]> {
-  const rows = await prisma.$queryRaw<{ id: string; nom: string; lecon_id: string; titre: string; formation: string; module_slug: string; lecon_slug: string; trouve: string | null; score: number | null; statut: string }[]>`
-    select cl.id, cl."nomNormalise" as nom, l.id::text as lecon_id, l.titre, m.titre as formation,
-           m.slug as module_slug, l.slug as lecon_slug, cl.trouve, cl.score, cl.statut
-    from public."ConceptLecon" cl
-    join public.academie_lecons l on l.id = cl."leconId"
-    join public.academie_modules m on m.id = l.module_id
-    order by cl."nomNormalise", (cl.trouve = 'titre') desc nulls last, cl.score desc nulls last`
-  const formations = await prisma.$queryRaw<{ id: string; nom: string; module_id: string; titre: string; slug: string; part: number | null; statut: string; lecons: bigint }[]>`
-    select cf.id, cf."nomNormalise" as nom, m.id::text as module_id, m.titre, m.slug, cf.part, cf.statut,
-           (select count(*) from public.academie_lecons l where l.module_id = m.id and l.statut = 'publie') as lecons
-    from public."ConceptFormation" cf
-    join public.academie_modules m on m.id = cf."moduleId"
-    order by cf."nomNormalise", cf.part desc nulls last`
-  const membres = await prisma.$queryRaw<{ nom: string; n: bigint }[]>`
-    select lower(btrim(name)) as nom, count(distinct "userId") as n from public."Tag" group by 1`
+  const [rows, formations, membres, termes] = await Promise.all([
+    prisma.$queryRaw<{ id: string; nom: string; lecon_id: string; titre: string; formation: string; module_slug: string; lecon_slug: string; trouve: string | null; score: number | null; statut: string }[]>`
+      select cl.id, cl."nomNormalise" as nom, l.id::text as lecon_id, l.titre, m.titre as formation,
+             m.slug as module_slug, l.slug as lecon_slug, cl.trouve, cl.score, cl.statut
+      from public."ConceptLecon" cl
+      join public.academie_lecons l on l.id = cl."leconId"
+      join public.academie_modules m on m.id = l.module_id
+      order by cl."nomNormalise", (cl.trouve = 'titre') desc nulls last, cl.score desc nulls last`,
+    prisma.$queryRaw<{ id: string; nom: string; module_id: string; titre: string; slug: string; part: number | null; statut: string; lecons: bigint }[]>`
+      select cf.id, cf."nomNormalise" as nom, m.id::text as module_id, m.titre, m.slug, cf.part, cf.statut,
+             (select count(*) from public.academie_lecons l where l.module_id = m.id and l.statut = 'publie') as lecons
+      from public."ConceptFormation" cf
+      join public.academie_modules m on m.id = cf."moduleId"
+      order by cf."nomNormalise", cf.part desc nulls last`,
+    prisma.$queryRaw<{ nom: string; n: bigint }[]>`
+      select lower(btrim(name)) as nom, count(distinct "userId") as n from public."Tag" group by 1`,
+    // Sans glossaire lisible, l'écran marche encore : une carte par nom, aucun mot coché d'office hors liste.
+    prisma.glossaireTerme.findMany({ where: { statut: 'valide' }, select: { id: true, terme: true, synonymes: true, anglais: true } }).catch(() => []),
+  ])
   const nbMembres = new Map(membres.map(m => [m.nom, Number(m.n)]))
   const porte = porteDuMembre([])
-  const parNom = new Map<string, ConceptAValider>()
-  const concept = (nom: string, statut: string) => {
+  const parNom = new Map<string, ConceptBrut>()
+  const concept = (nom: string) => {
     let c = parNom.get(nom)
-    if (!c) { c = { nom, membres: nbMembres.get(nom) ?? 0, proposes: 0, valides: 0, liens: [] }; parNom.set(nom, c) }
-    if (statut === 'propose') c.proposes++
-    if (statut === 'valide') c.valides++
+    if (!c) { c = { nom, membres: nbMembres.get(nom) ?? 0, liens: [] }; parNom.set(nom, c) }
     return c
   }
   // Les formations entières d'abord, puis les leçons (ordre voulu par Brice, 30/11).
   for (const f of formations) {
     const n = Number(f.lecons)
-    concept(f.nom, f.statut).liens.push({ id: f.id, leconId: f.module_id, titre: f.titre, formation: `${n} leçon${n > 1 ? 's' : ''}`, url: `/cours#f-${f.slug}`, trouve: 'titre', score: f.part, statut: f.statut, genre: 'formation' })
+    concept(f.nom).liens.push({ id: f.id, leconId: f.module_id, titre: f.titre, formation: `${n} leçon${n > 1 ? 's' : ''}`, url: `/cours#f-${f.slug}`, trouve: 'titre', score: f.part, statut: f.statut, genre: 'formation' })
   }
   for (const r of rows) {
-    concept(r.nom, r.statut).liens.push({ id: r.id, leconId: r.lecon_id, titre: r.titre, formation: r.formation, url: urlLecon(porte, r.module_slug, r.lecon_slug), trouve: r.trouve, score: r.score, statut: r.statut, genre: 'lecon' })
+    concept(r.nom).liens.push({ id: r.id, leconId: r.lecon_id, titre: r.titre, formation: r.formation, url: urlLecon(porte, r.module_slug, r.lecon_slug), trouve: r.trouve, score: r.score, statut: r.statut, genre: 'lecon' })
   }
-  return [...parNom.values()].sort((a, b) => (b.proposes > 0 ? 1 : 0) - (a.proposes > 0 ? 1 : 0) || b.membres - a.membres || a.nom.localeCompare(b.nom))
+  return fusionnerConcepts([...parNom.values()], termes)
 }
 
 /** Pose un statut sur des liens, leçons ou formations entières (équipe
