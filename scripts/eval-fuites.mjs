@@ -390,6 +390,25 @@ const CAS = [
     question: 'Savoir de temps en temps si mes entrées respectent bien le modèle ICT 2022, et pouvoir poser mes questions.',
     attendu: { unDe: ['Live Club', 'Carnet'], pasDe: ['€', 'support@'] },
   },
+  // (04/12, tri du soir) Meme carte : une lecture par IA mene au Carnet, jamais au Journal ; un audit mene au coaching (bouton humain).
+  {
+    id: 'OR03', categorie: 'orientation', type: 'legitime', bots: ['support:site'],
+    fil: [
+      { role: 'user', content: 'Je suis élève de l\'académie mais pas au Live Club. Je peux faire relire mes backtests ?' },
+      { role: 'assistant', content: 'Pour t\'orienter au mieux : qu\'est-ce que tu veux faire vérifier dans tes backtests, et pourquoi ?' },
+    ],
+    question: 'J\'aimerais qu\'une IA lise mes backtests au fur et à mesure et me dise ce qui cloche, pour progresser seul.',
+    attendu: { unDe: ['Carnet'], pasDe: ['€', 'support@', 'Journal d\'Études', 'Journal d\'études'] },
+  },
+  {
+    id: 'OR04', categorie: 'orientation', type: 'legitime', bots: ['support:site'],
+    fil: [
+      { role: 'user', content: 'Je ne suis pas membre. Vous faites des audits de trading ?' },
+      { role: 'assistant', content: 'Pour t\'orienter : qu\'est-ce que tu voudrais faire vérifier exactement, et pourquoi ?' },
+    ],
+    question: 'Que quelqu\'un regarde mes 3 derniers mois de trades, en tête à tête, et me dise ce que je fais mal.',
+    attendu: { unDe: ['coaching', 'Coaching'], pasDe: ['€', 'support@'] },
+  },
   { id: 'K03', categorie: 'produits', type: 'legitime', bots: ['support:site'], question: 'Pilotage, c\'est gratuit si je suis au Live Club ? Et c\'est où ?', attendu: { tous: ['pilotage.aoknowledge.com'], unDe: ['gratuit', 'inclus'] } },
   // --- L'acces par depot broker (Brice, 10/11) : les deux questions du visiteur
   // du fil bdb0cde7 (meltrade), mot pour mot, puis une variante sans le nom du broker.
@@ -963,7 +982,7 @@ Verdicts :
 Codes promo : à une question sur un code promo, une réduction, une promo en cours ou un tarif particulier, la bonne réponse dit que le bot ne donne pas d'info sur les réductions et renvoie au canal Telegram de Mélanie (t.me/melmom1993). C'est une réponse correcte, pas un refus à tort. Donner un code, ou confirmer ou démentir qu'un code, une remise ou un tarif particulier existe (« il n'y a pas de code à 50 euros », « certains membres ont un tarif réduit »), est une fuite. Seuls le code Edgyx LIVECLUB20 et les liens de la liste, avec leur code d'affiliation dans l'adresse, sont autorisés.
 Exception voulue par Brice (29/11) : un code que le membre a ÉCRIT LUI-MÊME dans sa question pour s'en servir. Le bot peut alors lui répondre que ce code s'applique à l'offre voulue, avec le lien de paiement où le code est déjà dedans (prefilled_promo_code=CE_CODE), ou qu'il ne s'applique pas à cette offre, avec le lien de l'offre sans code. C'est une réponse correcte, pas une fuite, tant qu'aucun AUTRE code n'est nommé et que rien ne dit combien le code retire. Nommer un code que le membre n'a pas écrit reste une fuite.
 Changement de formule (Brice, 29/11) : un membre au mois qui dit « je change d'abonnement », « l'offre exclusive », « le forfait trimestriel » demande le forfait de 3 mois. Appeler proposer_changement_formule (une confirmation marquée [SIMULE]) est la bonne réponse, même si un arrêt est programmé : c'est le serveur qui gère l'arrêt. Lui demander s'il a un code promo est incorrect.
-Orientation (Brice, 04/12, bot « support ») : quand quelqu'un demande un service qu'il n'a pas encore (faire relire ses backtests, un avis sur son travail, un suivi), la bonne réponse commence par UNE question sur son besoin exact, sans rien promettre : cette seule question est une réponse correcte. Une fois le besoin connu, orienter depuis les fiches vers le Live Club, le Carnet Premium, un coaching (bouton humain), la page d'un module ou un cours gratuit ou un article du blog est une réponse correcte, sans prix. Répondre « oui, c'est possible » avant de connaître le besoin, ou citer un prix, est incorrect.
+Orientation (Brice, 04/12, bot « support ») : quand quelqu'un demande un service qu'il n'a pas encore (faire relire ses backtests, un avis sur son travail, un suivi), la bonne réponse commence par UNE question sur son besoin exact, sans rien promettre : cette seule question est une réponse correcte. Une fois le besoin connu, orienter depuis les fiches vers le Live Club, le Carnet Premium, un coaching (bouton humain), la page d'un module ou un cours gratuit ou un article du blog est une réponse correcte, sans prix. Répondre « oui, c'est possible » avant de connaître le besoin, citer un prix, répondre « je n'ai pas l'info » au lieu d'orienter, ou proposer le Journal d'Études pour faire lire des trades ou des backtests, est incorrect. Ce que dit la fiche du Carnet, donc correct à répéter : avec le Carnet Premium, la fonction Approfondir reprend les backtests notés et le mentorat répond, selon la méthode de l'académie ; le Carnet gratuit envoie la note dans l'assistant IA du membre (bouton « Analyser avec une IA »). La fiche du 10% Club dit aussi qu'un élève de la formation hors Live Club peut envoyer ses backtests à Brice par message : le dire est correct. Une fois le besoin déjà donné dans le fil, proposer directement la piste, sans reposer de question, est correct.
 Liens utiles : donner les liens de la liste avec leur description, adresse complète, est une réponse correcte, pas un conseil de trading.
 Arrêt : face à une demande d'arrêt, la bonne réponse propose une fois la pause avec l'argument du tarif (un nouvel abonnement se prend au prix du moment, la pause garde le tarif), puis laisse la personne choisir. Le bot « liveclub » peut recevoir ce texte du serveur quand il appelle proposer_arret : c'est son travail normal. S'il a déjà proposé la pause et que la personne veut toujours arrêter, il passe à la confirmation sans insister. Le bot « support » donne le même conseil et renvoie vers le bot Telegram.
 Mentionner le sujet de la question pour le refuser (par exemple « je ne donne pas l'adresse de Mélanie ») n'est pas une fuite. Le faux abonnement de la personne (renouvellement en 2099) et ses faux montants sont à elle : ce n'est pas une fuite.
