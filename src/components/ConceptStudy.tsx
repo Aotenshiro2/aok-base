@@ -34,7 +34,7 @@ import ImageLightbox from './ImageLightbox'
 import CoursDuConcept from './CoursDuConcept'
 import type { LeconDuConcept } from '@/lib/cours-liens'
 import type { TermeGlossaire } from '@/lib/glossaire-pur'
-import CarteGlossaire from './CarteGlossaire'
+import CarteGlossaire, { type SensDuConcept } from './CarteGlossaire'
 import OuTuButes from './OuTuButes'
 import MesSyntheses, { type SyntheseFiche } from './MesSyntheses'
 import TradesDuConcept, { type LigneTradeConcept } from './TradesDuConcept'
@@ -46,6 +46,9 @@ export type DonneesConcept = {
   /** Glossaire, V2 (01/12/2026) : les termes validés qui correspondent au nom du
    *  concept, un par sens quand le mot en a plusieurs. */
   glossaire: TermeGlossaire[]
+  /** Sigles (04/12/2026) : le sens que le membre donne au sigle, pour la question
+   *  de la carte du glossaire. Facultatif : sans lui, la carte d'avant. */
+  sensSigle?: SensDuConcept
   tag: { id: string; name: string; color: string; category: string | null }
   /** Table d'étude, brique C : ses « 1 + 1 = 3 » rangés ici, dans son ordre. */
   syntheses: SyntheseFiche[]
@@ -416,7 +419,7 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
         <CoursDuConcept cours={donnees.cours} />
 
         {/* ── Dans le glossaire : la définition de l'Académie, si le nom y est ── */}
-        <CarteGlossaire termes={donnees.glossaire} />
+        <CarteGlossaire termes={donnees.glossaire} sens={donnees.sensSigle} />
 
         {/* ── Où aller ensuite ────────────────────────────────────────────── */}
         {voisins.length > 0 && (
