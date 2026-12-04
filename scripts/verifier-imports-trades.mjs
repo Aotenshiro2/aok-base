@@ -611,6 +611,7 @@ bloc('chaque acces a TradeImport est borne au userId ; CORS et jeton comme relev
     '../src/app/api/pilotage/trades/import/route.ts',
     '../src/app/api/pilotage/trades/positions/route.ts',
     '../src/app/api/imports-trades/route.ts',
+    '../src/lib/imports-trades-lecture.ts',
   ]
   for (const f of fichiers) {
     const source = lire(f)

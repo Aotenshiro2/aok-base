@@ -342,7 +342,10 @@ bloc('vues 4 (labo 2) : pastilles, calendrier et trades du jour ; jour par defau
 bloc('page /journal : l ecran remplace ComingSoon ; les choix du labo 2 ; fiche par URL ; badge en lien', () => {
   const page = lire('../src/app/journal/page.tsx')
   assert.ok(!/ComingSoon/.test(page))
-  assert.match(page, /<MesTrades \/>/)
+  assert.match(page, /<MesTrades premiereLecture=\{premiereLecture\} \/>/)
+  // Premiere lecture cote serveur (04/12/2026) : meme lecture que la route, pour l'utilisateur de la session.
+  assert.match(page, /if \(!user\) redirect\('\/auth'\)/)
+  assert.match(page, /lireSyntheseTrades\(user\.id, \{ depuis: lireBorne\(depuis, false\), jusqu: null \}\)/)
   const dossier = '../src/components/mes-trades/'
   for (const f of ['MesTrades', 'VuesMesTrades', 'VuePanneaux', 'VueCalendrier', 'VueFile', 'CurseurSortie', 'FicheTrade', 'FicheEchelle', 'FicheDetail']) {
     assert.ok(existsSync(new URL(`${dossier}${f}.tsx`, import.meta.url)), f)
@@ -366,7 +369,8 @@ bloc('page /journal : l ecran remplace ComingSoon ; les choix du labo 2 ; fiche 
   // La fiche : /journal?trade=<segmentId>, le badge y mene.
   assert.match(lire(`${dossier}MesTrades.tsx`), /const tradeId = params\.get\('trade'\)/)
   assert.match(lire('../src/lib/fiche-trade.ts'), /\/journal\?trade=\$\{encodeURIComponent\(segmentId\)\}/)
-  assert.match(lire('../src/components/StudyCanvas.tsx'), /meta\.fiche \?/)
+  // Le badge du trade est sorti de StudyCanvas le 04/12/2026 (components/study/partages.tsx).
+  assert.match(lire('../src/components/study/partages.tsx'), /meta\.fiche \?/)
   // Le titre dans la barre et le libelle du menu.
   const shell = lire('../src/components/CanvasShell.tsx')
   assert.match(shell, /label: 'Documenter mes trades', titre: 'Mes trades'/)

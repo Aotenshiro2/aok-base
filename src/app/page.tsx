@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/db'
-import NoteMapCanvas from '@/components/NoteMapCanvas'
+// La carte (React Flow) se charge à la demande : la landing des visiteurs ne la télécharge pas.
+import NoteMapCanvas from '@/components/NoteMapCanvasDiffere'
 import Landing from '@/components/Landing'
 import OnboardingOverlay from '@/components/OnboardingOverlay'
 import { NoteData, CanvasData } from '@/types'

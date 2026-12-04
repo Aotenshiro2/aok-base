@@ -15,7 +15,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type React
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, ExternalLink, LoaderCircle, NotebookPen, TriangleAlert } from 'lucide-react'
 import type { Synthese, TradeSynthese } from '@/lib/synthese-trades-pur'
-import { PERIODES, estCleListe, estPeriode, urlSynthese, type CleListe, type Periode } from '@/lib/mes-trades-pur'
+import { PERIODES, debutPeriode, estCleListe, estPeriode, urlSynthese, type CleListe, type Periode } from '@/lib/mes-trades-pur'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import VuesMesTrades from './VuesMesTrades'
 import FicheTrade from './FicheTrade'
@@ -23,6 +23,13 @@ import BoutonClasser from './BoutonClasser'
 import { FOCUS } from './commun'
 
 export type ChargerSynthese = (periode: Periode) => Promise<Synthese>
+
+/**
+ * La synthèse de « Ce mois » lue par la page serveur (/journal), avec le début
+ * de période qu'elle a pris (instant ISO) : la synthèse, ou le message d'erreur
+ * que la route aurait rendu.
+ */
+export type PremiereLecture = { depuis: string } & ({ synthese: Synthese } | { erreur: string })
 
 type Etat = { statut: 'chargement' } | { statut: 'ok'; synthese: Synthese } | { statut: 'erreur'; message: string }
 
@@ -51,6 +58,12 @@ export interface MesTradesProps {
   charger?: ChargerSynthese
   /** Le « maintenant » des périodes et du calendrier (par défaut, l'heure du navigateur). */
   maintenant?: Date
+  /**
+   * La première lecture de « Ce mois », faite par la page serveur : gardée si
+   * elle commence au même instant que « Ce mois » dans ce navigateur (son
+   * fuseau), sinon l'écran recharge par l'API comme avant.
+   */
+  premiereLecture?: Promise<PremiereLecture>
 }
 
 export default function MesTrades(props: MesTradesProps) {
@@ -61,7 +74,7 @@ export default function MesTrades(props: MesTradesProps) {
   )
 }
 
-function MesTradesContenu({ charger: chargerDonne, maintenant: maintenantDonne }: MesTradesProps) {
+function MesTradesContenu({ charger: chargerDonne, maintenant: maintenantDonne, premiereLecture }: MesTradesProps) {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -70,18 +83,27 @@ function MesTradesContenu({ charger: chargerDonne, maintenant: maintenantDonne }
   const [periode, setPeriode] = useState<Periode>('mois')
   const [etats, setEtats] = useState<Partial<Record<Periode, Etat>>>({})
   const enCours = useRef(new Set<Periode>())
+  const premiere = useRef(premiereLecture ?? null)
 
   const lancer = useCallback((p: Periode) => {
     if (enCours.current.has(p)) return
     enCours.current.add(p)
     setEtats(e => ({ ...e, [p]: { statut: 'chargement' } }))
-    charger(p)
+    // « Ce mois » la première fois : la lecture de la page serveur, si elle couvre la même
+    // période qu'ici ; Réessayer et les autres périodes passent par l'API. Promise.resolve :
+    // la promesse venue du serveur est un thenable qu'on ne peut pas enchaîner.
+    const lue = p === 'mois' ? premiere.current : null
+    if (lue) premiere.current = null
+    const source = lue
+      ? Promise.resolve(lue).then(r => (r.depuis !== debutPeriode('mois', maintenant)?.toISOString() ? charger(p) : 'erreur' in r ? Promise.reject(new Error(r.erreur)) : r.synthese))
+      : charger(p)
+    source
       .then(
         synthese => setEtats(e => ({ ...e, [p]: { statut: 'ok', synthese } })),
         (err: unknown) => setEtats(e => ({ ...e, [p]: { statut: 'erreur', message: err instanceof Error ? err.message : 'Erreur inconnue' } })),
       )
       .finally(() => enCours.current.delete(p))
-  }, [charger])
+  }, [charger, maintenant])
 
   useEffect(() => { if (!etats[periode]) lancer(periode) }, [periode, etats, lancer])
 

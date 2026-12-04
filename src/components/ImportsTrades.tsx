@@ -58,7 +58,7 @@ function fmtDate(iso: string): string {
   return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
 }
 
-export default function ImportsTrades() {
+export default function ImportsTrades({ premiereLecture }: { premiereLecture?: Promise<Etat | null> } = {}) {
   const [etat, setEtat] = useState<Etat | null>(null)
   const [csv, setCsv] = useState('')
   const [fichier, setFichier] = useState('')
@@ -82,7 +82,15 @@ export default function ImportsTrades() {
     } catch { /* silencieux : l'écran reste utilisable */ }
   }, [])
 
-  useEffect(() => { void chargerEtat() }, [chargerEtat])
+  // La page serveur (/imports) a déjà lu l'état : pas d'appel au montage (04/12/2026).
+  // null = lecture échouée : l'écran reste utilisable, comme quand l'appel échouait.
+  // Les rechargements (après un import, un retrait) passent toujours par chargerEtat.
+  useEffect(() => {
+    if (!premiereLecture) { void chargerEtat(); return }
+    let actif = true
+    void Promise.resolve(premiereLecture).then(e => { if (actif && e) setEtat(e) })
+    return () => { actif = false }
+  }, [chargerEtat, premiereLecture])
 
   const poster = useCallback(async (contenu: string, nom: string, confirmer: boolean) => {
     setEnCours(true)

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/db'
 import { getUserId } from '@/lib/api-auth'
 import { parserFichierTrades, separerNouveaux } from '@/lib/imports-trades'
 import { appliquerFuseau, fuseauDemande } from '@/lib/fuseau'
 import { clesDejaConnues, confirmerImport, supprimerExecutions } from '@/lib/trades-serveur'
+import { lireEtatImports } from '@/lib/imports-trades-lecture'
 
 /**
  * POST /api/imports-trades — analyse puis import d'un fichier de trades.
@@ -74,27 +74,12 @@ export async function POST(req: NextRequest) {
   }
 }
 
-/** GET — l'état des imports du membre : total, par source, derniers trades. */
+/** GET — l'état des imports du membre : total, par source, derniers trades (imports-trades-lecture.ts, partagé avec la page /imports). */
 export async function GET(req: NextRequest) {
   const userId = await getUserId(req)
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const [total, parSource, recents] = await Promise.all([
-    prisma.tradeImport.count({ where: { userId } }),
-    prisma.tradeImport.groupBy({ by: ['source'], where: { userId }, _count: { _all: true } }),
-    prisma.tradeImport.findMany({
-      where: { userId },
-      orderBy: { entreLe: 'desc' },
-      take: 20,
-      select: { symbole: true, direction: true, quantite: true, entreLe: true, pnl: true, devise: true, source: true, fichier: true },
-    }),
-  ])
-
-  return NextResponse.json({
-    total,
-    parSource: parSource.map(s => ({ source: s.source, n: s._count._all })),
-    recents,
-  })
+  return NextResponse.json(await lireEtatImports(userId))
 }
 
 /**

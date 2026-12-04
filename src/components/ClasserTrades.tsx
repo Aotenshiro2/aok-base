@@ -28,10 +28,11 @@ const ISSUE: Record<string, string> = { gain: 'Gain', perte: 'Perte', be: 'BE' }
 
 const affiche = (g: string) => g.replace('-', '−')
 
-export default function ClasserTrades({ noteId, onClasse, essai }: {
+export default function ClasserTrades({ noteId, onClasse, essai, premiereLecture }: {
   noteId?: string
   onClasse?: () => void
   essai?: { trades: TradeAClasser[]; concepts: ConceptPropose[] }
+  premiereLecture?: Promise<TradeAClasser[] | null>
 }) {
   const [file, setFile] = useState<TradeAClasser[] | null>(essai?.trades ?? null)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -48,12 +49,19 @@ export default function ClasserTrades({ noteId, onClasse, essai }: {
   useEffect(() => {
     if (essai) return
     let actif = true
-    fetch(`/api/trades/a-classer${noteId ? `?noteId=${encodeURIComponent(noteId)}` : ''}`)
-      .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then(d => { if (actif) setFile(Array.isArray(d?.trades) ? d.trades : []) })
+    // Vue globale : la page serveur (/trades/a-classer) a déjà lu la file, pas d'appel
+    // au montage (04/12/2026) ; null = lecture échouée, même message qu'un appel en échec.
+    // Promise.resolve : la promesse venue du serveur est un thenable qu'on ne peut pas enchaîner.
+    const lue: Promise<TradeAClasser[]> = premiereLecture
+      ? Promise.resolve(premiereLecture).then(t => t ?? Promise.reject(new Error('lecture')))
+      : fetch(`/api/trades/a-classer${noteId ? `?noteId=${encodeURIComponent(noteId)}` : ''}`)
+        .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then(d => (Array.isArray(d?.trades) ? d.trades : []))
+    lue
+      .then(t => { if (actif) setFile(t) })
       .catch(() => { if (actif) setErreur('Impossible de charger tes trades. Réessaie dans un instant.') })
     return () => { actif = false }
-  }, [noteId, essai])
+  }, [noteId, essai, premiereLecture])
 
   // Les concepts proposés pour le trade affiché : ceux de sa note d'abord.
   const noteCourante = file?.[i]?.noteId
