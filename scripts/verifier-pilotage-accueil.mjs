@@ -15,11 +15,11 @@ let n = 0
 const bloc = (nom, f) => { f(); n++; console.log(`ok  ${nom}`) }
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), 'utf8')
 
-bloc('plafonds resserres le 04/12 : 20 messages, 3 fils par mois, 1 000 caracteres, max_tokens 500', () => {
+bloc('plafonds resserres le 04/12 : 20 messages, 3 fils par mois, 1 000 caracteres, max_tokens 800', () => {
   assert.equal(A.MAX_MESSAGES_FIL, 20)
   assert.equal(A.MAX_FILS_MOIS, 3)
   assert.equal(A.MAX_LONGUEUR_MESSAGE, 1000)
-  assert.equal(A.MAX_TOKENS_ACCUEIL, 500)
+  assert.equal(A.MAX_TOKENS_ACCUEIL, 800)
   assert.equal(A.filsDuMoisAtteints(2), false)
   assert.equal(A.filsDuMoisAtteints(3), true)
   assert.equal(A.APP_ACCUEIL, 'pilotage-accueil')

@@ -67,6 +67,8 @@ export async function POST(req: NextRequest) {
     const response = await client.messages.create({
       model,
       max_tokens: MAX_TOKENS_ACCUEIL,
+      // Haiku 5.5 reflechit par defaut (effort medium) : une question a la fois n'en a pas besoin.
+      output_config: { effort: 'low' },
       system: promptSysteme(maintenant),
       tools: [OUTIL_PROPOSER_PROFIL],
       messages: versMessages(historique, message),

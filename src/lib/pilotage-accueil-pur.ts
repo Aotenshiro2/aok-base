@@ -21,8 +21,9 @@ export const MAX_MESSAGES_FIL = 20
 export const MAX_FILS_MOIS = 3
 /** Longueur d'un message du membre. */
 export const MAX_LONGUEUR_MESSAGE = 1000
-/** Reponse de l'IA : une question courte ou une proposition, pas plus. */
-export const MAX_TOKENS_ACCUEIL = 500
+/** Reponse de l'IA : une question courte ou une proposition, pas plus. Haiku 5.5 reflechit
+ * par defaut et sa reflexion compte dans ce plafond : 800 laisse la place a la reponse. */
+export const MAX_TOKENS_ACCUEIL = 800
 /** Messages du fil renvoyes au modele (le fil entier tient sous 20 echanges). */
 export const MAX_HISTORIQUE = 40
 
