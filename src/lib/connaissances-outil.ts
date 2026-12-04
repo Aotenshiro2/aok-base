@@ -21,7 +21,7 @@ export const NOM_OUTIL_CONNAISSANCES = 'connaissances_produits'
 // au lieu d'appeler pause_par_depot (eval B05). Il garde le resume d'avant
 // (57a5956), mot pour mot. Le bot support lit OUTIL_CONNAISSANCES_SUPPORT.
 const RESUMES_BOT_MEMBRES: Partial<Record<SujetConnaissance, string>> = {
-  'live-club': "L'abonnement de lives éducatifs animés par Mélanie et Brice, avec le groupe Telegram, les replays, les modules de formation et le Carnet Premium. 139 € par mois, sans engagement.",
+  'live-club': "L'abonnement de lives éducatifs animés par Mélanie et Brice, avec le groupe Telegram, les replays, les modules de formation et le Carnet Premium. 99 € par mois, sans engagement.",
 }
 
 const descriptionConnaissances = (resumes: Partial<Record<SujetConnaissance, string>>) =>
