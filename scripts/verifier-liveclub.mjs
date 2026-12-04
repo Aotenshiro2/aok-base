@@ -35,6 +35,10 @@ import {
   etapeApresAbonnementReserve, phraseAbonnementReserveCree, corpsTarifReserve, refusTarifRepris, ecartTarifDemande,
   refusTarifDejaPaye, META_RESERVE_POUR,
 } from '../src/lib/liveclub/pur.ts'
+import {
+  MOTIFS_ACCES, lireMotifAcces, libelleAcces, dateLimiteEntree, finAccesALEntree, accesAttendSonEntree, reglesAcces,
+} from '../src/lib/liveclub/pur.ts'
+import { MOIS_ACCES_FORMATION, JOURS_ENTREE_FORMATION } from '../src/lib/liveclub/config.ts'
 import { lireDemande, auteurDemande, MAX_TEXTE_DEMANDE, MAX_CITATION_DEMANDE } from '../src/lib/agent-cockpit-pur.ts'
 import {
   lireMessageTelegram, texteDuTour, choisirPhoto, typeDocumentImage, typeImageDepuisOctets, nomTransfert, nomPropre,
@@ -3011,6 +3015,85 @@ test('resume : releves TikTok et Kit (lecture du nombre, format inconnu = rien)'
   assert.equal(totalKitDe({ subscribers: [], pagination: { total_count: 2345 } }), 2345)
   assert.equal(totalKitDe({ pagination: {} }), null)
   assert.equal(totalKitDe(null), null)
+})
+
+// (04/12) Live Club inclus avec la formation (motif 'formation') : 3 mois
+// comptes a la premiere entree dans le groupe, a faire dans le delai.
+test('acces formation : motif, regles, dates, entree attendue', () => {
+  assert.deepEqual([...MOTIFS_ACCES], ['broker', 'formation'])
+  assert.equal(lireMotifAcces(undefined), 'broker')
+  assert.equal(lireMotifAcces(''), 'broker')
+  assert.equal(lireMotifAcces(' Formation '), 'formation')
+  assert.ok(lireMotifAcces('exemption').startsWith('motif :'))
+  assert.equal(libelleAcces('formation'), 'Live Club inclus avec la formation')
+  assert.equal(libelleAcces('broker'), 'accès broker')
+  assert.equal(libelleAcces(null), 'accès broker')
+  assert.deepEqual(reglesAcces('formation'), { j7: 'formation_j7', fin: 'formation_fin', finMessage: 'formation_fin_message', renvoi: 'formation_renvoi', octroi: 'formation' })
+  // Le broker garde ses regles d'avant : le journal existant reste lisible.
+  assert.deepEqual(reglesAcces('broker'), { j7: 'broker_j7', fin: 'broker_fin', finMessage: 'broker_fin_message', renvoi: 'broker_renvoi', octroi: 'broker' })
+  assert.deepEqual(reglesAcces(undefined), reglesAcces('broker'))
+  assert.equal(MOIS_ACCES_FORMATION, 3)
+  assert.equal(JOURS_ENTREE_FORMATION, 60)
+  assert.equal(dateLimiteEntree('2026-12-14', 60), '2027-02-12')
+  assert.equal(dateLimiteEntree('2026-12-14T09:00:00Z', 0), '2026-12-14')
+  // Meme calcul que Postgres (date + interval 'n months') : fin de mois bornee.
+  assert.equal(finAccesALEntree('2026-12-14', 3), '2027-03-14')
+  assert.equal(finAccesALEntree('2026-11-30', 3), '2027-02-28')
+  assert.equal(finAccesALEntree('2027-11-30', 3), '2028-02-29')
+  assert.equal(finAccesALEntree('2026-10-31', 1), '2026-11-30')
+  assert.equal(finAccesALEntree('2026-12-01', 1), '2027-01-01')
+  assert.equal(accesAttendSonEntree({ mois_a_l_entree: 3, entre_le: null }), true)
+  assert.equal(accesAttendSonEntree({ mois_a_l_entree: 3, entre_le: '2026-12-20T10:00:00Z' }), false)
+  // Un acces broker n'attend jamais d'entree : il court depuis l'octroi.
+  assert.equal(accesAttendSonEntree({ mois_a_l_entree: null, entre_le: null }), false)
+  assert.equal(accesAttendSonEntree({}), false)
+})
+
+test('acces formation : gestes du journal et texte du bot', () => {
+  const g = (geste, regle, details = {}) => phraseGeste({ geste, resultat: 'fait', regle, details })
+  assert.equal(g('acces_broker', 'formation', { jusquau: '2027-02-12' }), 'Live Club inclus avec la formation accordé, à démarrer en entrant avant le 12 février 2027.')
+  assert.equal(g('acces_broker', 'formation_demarre', { jusquau: '2027-03-14' }), "Première entrée dans le groupe : le Live Club inclus avec la formation démarre, jusqu'au 14 mars 2027.")
+  assert.equal(g('fin_acces', 'formation_fin'), 'Sortie du groupe (fin du Live Club inclus avec la formation).')
+  assert.ok(g('rappel', 'formation_j7').startsWith('Rappel de fin du Live Club inclus avec la formation envoyé'))
+  assert.ok(g('rappel', 'formation_fin_message').startsWith('Message de fin du Live Club inclus avec la formation envoyé'))
+  assert.equal(g('invitation', 'formation_renvoi'), 'Lien du Live Club inclus avec la formation renvoyé par email.')
+  const portes = texteAbonnement()
+  const horsClavier = new RegExp(`[${[0x2013, 0x2014, 0x2018, 0x2019, 0x201c, 0x201d, 0x2026, 0xa0, 0x202f].map(c => String.fromCharCode(c)).join('')}]`)
+  const attend = accesSansAbonnement({ statut: 'oui', raison: 'acces_broker', fin: '2027-02-12', motifAcces: 'formation', entreeAttendue: true }, { texteAbonnement: portes })
+  assert.ok(attend.texte.includes('démarrent le jour où tu entres dans le groupe'), attend.texte)
+  assert.ok(attend.texte.includes('12/02/2027') || attend.texte.includes('12 février 2027'), attend.texte)
+  const entre = accesSansAbonnement({ statut: 'oui', raison: 'acces_broker', fin: '2027-03-14', motifAcces: 'formation' }, { texteAbonnement: portes })
+  assert.ok(entre.texte.startsWith('Ton Live Club est inclus avec ta formation'), entre.texte)
+  for (const t of [attend.texte, entre.texte]) {
+    assert.ok(!/https?:\/\//.test(t), t)
+    assert.ok(!horsClavier.test(t), t)
+    assert.ok(!/broker|code|nouveau prix/i.test(t), t)
+  }
+  // Le broker garde son texte : rien de formation.
+  const broker = accesSansAbonnement({ statut: 'oui', raison: 'acces_broker', fin: '2027-03-15' }, { texteAbonnement: portes })
+  assert.ok(!broker.texte.includes('formation'), broker.texte)
+})
+
+test('acces formation : textes des emails et messages (un seul lien, clavier)', () => {
+  const source = readFileSync(new URL('../src/lib/liveclub/emails.ts', import.meta.url), 'utf8')
+  const horsClavier = new RegExp(`[${[0x2013, 0x2014, 0x2018, 0x2019, 0x201c, 0x201d, 0x2026, 0xa0, 0x202f].map(c => String.fromCharCode(c)).join('')}]`)
+  for (const nom of ['modeleAccesFormation', 'phraseAbonnementFormation', 'modeleRappelFinFormation', 'modeleFinFormation']) {
+    const debut = source.indexOf(`function ${nom}(`)
+    assert.ok(debut >= 0, nom)
+    const corps = source.slice(debut, source.indexOf('\n}\n', debut))
+    assert.ok(!horsClavier.test(corps), `${nom} : caracteres clavier`)
+    assert.ok(!/nouveau prix|code promo/i.test(corps), nom)
+    // Jamais les deux portes d'abonnement (deux liens) dans un message.
+    assert.ok(!corps.includes('texteAbonnement('), nom)
+    assert.ok(!/https?:\/\//.test(corps), `${nom} : le lien passe par URL_ABONNEMENT`)
+  }
+  for (const nom of ['modeleRappelFinFormation', 'modeleFinFormation']) {
+    const debut = source.indexOf(`function ${nom}(`)
+    const corps = source.slice(debut, source.indexOf('\n}\n', debut))
+    assert.equal(corps.match(/phraseAbonnementFormation\(/g)?.length, 1, nom)
+  }
+  assert.ok(/export function modeleRappelFinAcces\(motif[^)]*\)[^{]*\{\n\s+return motif === 'formation'/.test(source))
+  assert.ok(/export function modeleFinAcces\(motif[^)]*\)[^{]*\{\n\s+return motif === 'formation'/.test(source))
 })
 
 console.log(`\n${n} blocs verifies, tout est bon.`)

@@ -347,7 +347,7 @@ await bloc('webhook Resend : un refus sur l adresse de contact retrouve l acces,
   assert.match(s, /if \(!acces\) \{\n\s+const c = await accesParAdresseContact\(email\)/)
   assert.match(s, /acces = \{ accesId: c\.accesId, telegramId: c\.telegramId, actif: c\.actif, parContact: true, emailAcces: c\.emailAcces \}/)
   assert.match(s, /const autres = acces \? \[\] : await autresAdressesDuCompte\(email\)/)
-  assert.match(s, /where lower\(email\) = any\(\$\{autres\}::text\[\]\) and motif = 'broker'/)
+  assert.match(s, /where lower\(email\) = any\(\$\{autres\}::text\[\]\) and motif in \('broker', 'formation'\)/)
   assert.match(s, /actif: l\[0\]\.actif === true, parCompte: true, emailAcces: l\[0\]\.email_acces,/)
   assert.match(s, /and \(lower\(email\) = \$\{email\} or lower\(email\) = any\(\$\{autres\}::text\[\]\)/)
   assert.equal(R.quoiAdresse({ acces: { telegramId: 42, parCompte: true, emailAcces: BROKER }, clientStripe: null, telegramIds: [42] }),
@@ -366,8 +366,9 @@ await bloc('cablage : envois du passage, invitation, transaction, lectures sans 
   assert.match(prev, /const adresse = email \|\| accesId \? await adresseEnvoi\(\{ emailIdentite: email, accesId \}\) : null\n\s+if \(adresse\) \{\n\s+const r = await parEmail\(adresse\)/)
   // Les envois d'un acces broker passent l'adresse d'IDENTITE et l'acces (son adresse de contact).
   const envois = [
-    /prevenir\(ctx, tid \? \[tid\] : \[\], l\.email, modeleRappelFinBroker\(jusquau\),\n\s+e => emailRappelFinBroker\(e, jusquau\), l\.acces_id\)/,
-    /prevenir\(ctx, \[telegramId\], email, modeleFinBroker\(\), e => emailFinBroker\(e\), accesId\)/,
+    // (04/12) Rappel et message de fin choisis par motif (broker ou formation).
+    /prevenir\(ctx, tid \? \[tid\] : \[\], l\.email, modeleRappelFinAcces\(l\.motif, jusquau\),\n\s+e => emailRappelFinAcces\(e, l\.motif, jusquau\), l\.acces_id\)/,
+    /prevenir\(ctx, \[telegramId\], email, modeleFinAcces\(motif\), e => emailFinAcces\(e, motif\), accesId\)/,
     // (01/11) Les relances portent le texte de la pause par depot broker quand il le faut.
     /prevenir\(ctx, \[tid\], l\.email, modeleRelanceLots\(n, limite, 'telegram', l\.pauseDepot\),\n\s+e => emailRelanceLots\(e, n, limite, l\.pauseDepot\), l\.accesId\)/,
     /prevenir\(ctx, \[tid\], l\.email, modeleSuspensionLots\(\), e => emailSuspensionLots\(e\), l\.accesId\)/,
@@ -401,7 +402,7 @@ await bloc('cablage : envois du passage, invitation, transaction, lectures sans 
   const ac = lire('src/lib/liveclub/acces.ts')
   assert.match(ac, /export async function envoyerInvitation\(\n\s+accesId: string, email: string, jusquau: string, mois\?: number,\n\)/)
   assert.match(ac, /creerJeton\(\{ usage: 'entree', accesId, email \}/)
-  assert.match(ac, /const destination = \(await adresseEnvoi\(\{ emailIdentite: email, accesId \}\)\) \?\? email\n\s+const envoi = await emailAccesBroker\(destination, lienBot\(jeton\), jusquau, mois\)/)
+  assert.match(ac, /const destination = \(await adresseEnvoi\(\{ emailIdentite: email, accesId \}\)\) \?\? email\n\s+const envoi = reserve\[0\]\.motif === 'formation'\n\s+\? await emailAccesFormation\(destination, lienBot\(jeton\), jusquau, [^\n]+\n\s+: await emailAccesBroker\(destination, lienBot\(jeton\), jusquau, mois\)/)
   assert.match(ac, /const envoi = await envoyerInvitation\(deja\[0\]\.acces_id, email, jusquau\)/)
 
   // L'adresse d'envoi : son choix (un seul compte, adresse verifiee), puis le contact, puis l'identite ;

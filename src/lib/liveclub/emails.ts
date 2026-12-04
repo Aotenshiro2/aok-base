@@ -18,7 +18,7 @@
 // (emails-verification.ts).
 
 import { Resend } from 'resend'
-import { SUPPORT, URL_FORMATION_LIVECLUB, URL_PORTAIL_CARTE, lienBotAccueil, texteAbonnement } from './config'
+import { SUPPORT, URL_ABONNEMENT, URL_FORMATION_LIVECLUB, URL_PORTAIL_CARTE, lienBotAccueil, texteAbonnement } from './config'
 import {
   BOUTON_REGLE, echapperHtml, formaterDateFr, formaterMontant, messageErreur, normaliserEmail, phraseARegler, phraseQuestion,
   phraseRetourApresReglement, type FactureARegler,
@@ -220,6 +220,82 @@ export function modeleFinBroker(canal: Canal = 'telegram'): ModeleMessage {
       phraseQuestion(canal),
     ],
   }
+}
+
+// ---------------------------------------------------------------------------
+// (04/12) LE LIVE CLUB INCLUS AVEC LA FORMATION (motif 'formation', acces.ts).
+// BROUILLONS a valider par Brice. Regles : phrases courtes, aucun code promo,
+// jamais « nouveau prix », et UN SEUL lien par message (URL_ABONNEMENT), pas
+// les deux portes de texteAbonnement(). L'email vouvoie et est signe « Brice
+// et Mélanie » (regle du 30/10, brief F1) ; le prive tutoie.
+// ---------------------------------------------------------------------------
+
+/**
+ * L'invitation, par email seulement : les `mois` mois partent de la premiere
+ * entree dans le groupe, a faire avant `entrerAvant` ('YYYY-MM-DD').
+ */
+export function modeleAccesFormation(lienBot: string, entrerAvant: string, mois: number): ModeleMessage {
+  return {
+    sujet: `Votre formation comprend ${mois} mois de Live Club`,
+    paragraphes: [
+      'Bonjour,',
+      `Votre formation comprend ${mois} mois de Live Club, offerts. Rien à payer, aucune carte à donner.`,
+      `Vos ${mois} mois démarrent le jour où vous entrez dans le groupe Telegram, pas avant. Vous avez jusqu'au ${formaterDateFr(entrerAvant)} pour entrer.`,
+      "Pour entrer, ouvrez notre bot avec le bouton ci-dessous et appuyez sur Démarrer. Il vous donne le lien du groupe : vous demandez à rejoindre, et c'est accepté tout seul.",
+      'Une semaine avant la fin, on vous prévient. Si vous voulez rester, il suffira de vous abonner.',
+      `Une question ? Répondez à cet email ou écrivez à ${SUPPORT}.`,
+    ],
+    bouton: { texte: 'Ouvrir le bot Telegram', url: lienBot },
+  }
+}
+
+/** La phrase d'abonnement d'un message formation : une seule adresse, rien apres. */
+function phraseAbonnementFormation(canal: Canal): string {
+  return `${ton(canal, "Pour t'abonner", 'Pour vous abonner')}, c'est ici : ${URL_ABONNEMENT}`
+}
+
+export function modeleRappelFinFormation(jusquau: string, canal: Canal = 'telegram'): ModeleMessage {
+  return {
+    sujet: ton(canal, 'Ton Live Club se termine dans une semaine', 'Votre Live Club se termine dans une semaine'),
+    paragraphes: [
+      ton(canal, 'Salut !', 'Bonjour,'),
+      ton(canal,
+        `Ton Live Club inclus avec la formation se termine le ${formaterDateFr(jusquau)}.`,
+        `Votre Live Club inclus avec la formation se termine le ${formaterDateFr(jusquau)}.`),
+      ton(canal,
+        "Si tu veux rester dans le groupe, abonne-toi avant cette date avec la même adresse email. Tu n'auras rien d'autre à faire.",
+        "Si vous voulez rester dans le groupe, abonnez-vous avant cette date avec la même adresse email. Vous n'aurez rien d'autre à faire."),
+      phraseAbonnementFormation(canal),
+      phraseQuestion(canal),
+    ],
+  }
+}
+
+export function modeleFinFormation(canal: Canal = 'telegram'): ModeleMessage {
+  return {
+    sujet: ton(canal, 'Ton Live Club inclus avec la formation est terminé', 'Votre Live Club inclus avec la formation est terminé'),
+    paragraphes: [
+      ton(canal, 'Salut !', 'Bonjour,'),
+      ton(canal,
+        "Tes mois de Live Club inclus avec la formation sont terminés, donc tu sors du groupe Telegram. Merci d'avoir été là.",
+        "Vos mois de Live Club inclus avec la formation sont terminés, donc vous sortez du groupe Telegram. Merci d'avoir été là."),
+      ton(canal,
+        "Tu veux revenir ? Abonne-toi avec la même adresse email, et on t'envoie de quoi rentrer dans le groupe.",
+        'Vous voulez revenir ? Abonnez-vous avec la même adresse email, et on vous envoie de quoi rentrer dans le groupe.'),
+      phraseAbonnementFormation(canal),
+      phraseQuestion(canal),
+    ],
+  }
+}
+
+/** Le rappel J-7 d'un acces sans abonnement, selon son motif (broker par defaut). */
+export function modeleRappelFinAcces(motif: string, jusquau: string, canal: Canal = 'telegram'): ModeleMessage {
+  return motif === 'formation' ? modeleRappelFinFormation(jusquau, canal) : modeleRappelFinBroker(jusquau, canal)
+}
+
+/** Le message de fin d'un acces sans abonnement, selon son motif (broker par defaut). */
+export function modeleFinAcces(motif: string, canal: Canal = 'telegram'): ModeleMessage {
+  return motif === 'formation' ? modeleFinFormation(canal) : modeleFinBroker(canal)
 }
 
 /**
@@ -666,6 +742,20 @@ export function emailRappelFinBroker(email: string, jusquau: string): Promise<Re
 
 export function emailFinBroker(email: string): Promise<ResultatEmail> {
   return envoyerModele(email, modeleFinBroker('email'))
+}
+
+export function emailAccesFormation(email: string, lienBot: string, entrerAvant: string, mois: number): Promise<ResultatEmail> {
+  return envoyerModele(email, modeleAccesFormation(lienBot, entrerAvant, mois))
+}
+
+/** (04/12) Rappel J-7 d'un acces sans abonnement, selon son motif. */
+export function emailRappelFinAcces(email: string, motif: string, jusquau: string): Promise<ResultatEmail> {
+  return envoyerModele(email, modeleRappelFinAcces(motif, jusquau, 'email'))
+}
+
+/** (04/12) Message de fin d'un acces sans abonnement, selon son motif. */
+export function emailFinAcces(email: string, motif: string): Promise<ResultatEmail> {
+  return envoyerModele(email, modeleFinAcces(motif, 'email'))
 }
 
 export function emailRappelFinExemption(email: string, jusquau: string): Promise<ResultatEmail> {

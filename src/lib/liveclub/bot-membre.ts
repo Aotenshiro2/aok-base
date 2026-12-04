@@ -515,6 +515,7 @@ export async function traiterDemandeAdhesion(demande: DemandeAdhesionTg, updateI
         : { geste: 'entree_acceptee', resultat: 'echec', regle: 'telegram', details: { etape: 'approveChatJoinRequest', erreur: r.erreur } },
       contexte,
     )
+    if (r.ok) await demarrerSiFormation(u.id, droit)
     return
   }
 
@@ -621,6 +622,22 @@ function detailsEntree(entree: GenreEntree, extra: Record<string, unknown> = {})
   return { ...extra, genre: entree, ...(entree === 'nouveau' && tipsAccueilActifs() ? { tips: true } : {}) }
 }
 
+/**
+ * (04/12) La premiere entree d'un acheteur de la formation : ses 3 mois de
+ * Live Club partent d'ici (demarrerAccesALEntree, acces.ts). Seulement si le
+ * droit qui l'a fait entrer est un acces formation pas encore demarre ; ne
+ * jette pas. Import dynamique : acces.ts importe stripe-actions.
+ */
+async function demarrerSiFormation(telegramId: number, droit: Droit): Promise<void> {
+  if (droit.raison !== 'acces_broker' || droit.motifAcces !== 'formation' || !droit.entreeAttendue) return
+  try {
+    const { demarrerAccesALEntree } = await import('./acces')
+    await demarrerAccesALEntree(droit.accesId, telegramId)
+  } catch (err) {
+    console.warn(`[liveclub/bot] acces formation pas demarre pour u${telegramId} : ${messageErreur(err)}`)
+  }
+}
+
 /** (31/10) Une demande en attente approuvee a la reprise : le droit lu, et qui entre (lu avant l'approbation). */
 type Reprise = { droit: Droit; entree: GenreEntree }
 
@@ -657,6 +674,7 @@ async function reprendreDemandeEnAttente(u: Utilisateur, updateId: number, droit
       { geste: 'entree_acceptee', resultat: 'fait', regle: droit.raison, details: detailsEntree(entree, { reprise: true }) },
       { ...contexte, updateId },
     )
+    await demarrerSiFormation(u.id, droit)
     return { droit, entree }
   }
   // 400 = plus de demande en attente (retiree, ou traitee ailleurs) : on le

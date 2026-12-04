@@ -118,16 +118,18 @@ test('modeles email seulement : bienvenue, acces broker, code de verification (s
   assert.ok(visible(E.modeleBienvenue(LIEN_BOT)).includes(C.SUPPORT))
   assert.ok(visible(E.modeleAccesBroker(LIEN_BOT, '2027-01-01')).includes(C.SUPPORT))
   assert.ok(visible(V.modeleCodeVerification('123456')).includes(C.SUPPORT))
+  // (04/12) L'invitation du Live Club inclus avec la formation : email seulement aussi.
+  assert.ok(visible(E.modeleAccesFormation(LIEN_BOT, '2027-02-12', 3)).includes(C.SUPPORT))
   // Jamais envoyes en prive : ni le passage ni le bot ne les rendent en message.
   const lire = (f) => readFileSync(path.join(RACINE, 'src/lib/liveclub', f), 'utf8')
   for (const f of ['passage.ts', 'bot-membre.ts', 'actions-membre.ts', 'verification.ts', 'acces.ts', 'bienvenue.ts']) {
     const s = lire(f)
-    assert.ok(!/modeleBienvenue|modeleAccesBroker|modeleCodeVerification/.test(s), `${f} rend un modele email seulement`)
+    assert.ok(!/modeleBienvenue|modeleAccesBroker|modeleAccesFormation|modeleCodeVerification/.test(s), `${f} rend un modele email seulement`)
   }
-  // Dans emails.ts, ${SUPPORT} n'apparait plus que dans ces deux modeles.
+  // Dans emails.ts, ${SUPPORT} n'apparait plus que dans ces modeles email seulement.
   const emails = lire('emails.ts')
   const corps = (nom) => emails.slice(emails.indexOf(`export function ${nom}(`), emails.indexOf('\n}\n', emails.indexOf(`export function ${nom}(`)))
-  const hors = emails.replace(corps('modeleBienvenue'), '').replace(corps('modeleAccesBroker'), '')
+  const hors = emails.replace(corps('modeleBienvenue'), '').replace(corps('modeleAccesBroker'), '').replace(corps('modeleAccesFormation'), '')
   assert.ok(!hors.includes('${SUPPORT}'), '${SUPPORT} hors des modeles email seulement')
 })
 

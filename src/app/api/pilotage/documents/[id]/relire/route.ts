@@ -4,6 +4,7 @@ import { corsHeaders, corsPreflight } from '@/lib/support-cors'
 import { finaliserLecture, lireComptes, natureDuDocument, preparerLecture } from '@/lib/documents-pilotage'
 import { extraireTextePdf, originalDocument } from '@/lib/documents-serveur'
 import { texteDuClasseur } from '@/lib/classeur-xlsx'
+import { lectureDeNuit } from '@/lib/partage-imports'
 
 export const maxDuration = 30
 
@@ -18,7 +19,11 @@ export const maxDuration = 30
  * une lecture intelligente : elle n'est PAS faite ici (aucune lecture comptée,
  * le membre redépose le fichier s'il la veut).
  *
- * Lecture seule : rien n'est écrit, ni dans le coffre ni dans la table ; Pilotage
+ * File d'attente (04/12/2026) : un document lu la nuit (file = 'lu') rend la
+ * lecture faite la nuit, rapprochée des comptes envoyés, puis sort de la file
+ * (file = null, resolu = false) ; un document encore en file rend lecture: null.
+ *
+ * Hors file : lecture seule, rien n'est écrit, ni dans le coffre ni dans la table ; Pilotage
  * propose ce qui est nouveau et le membre valide (doctrine du 25/09).
  * Le document d'un autre membre répond 404, comme un id inconnu.
  */
@@ -40,6 +45,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const comptes = lireComptes(body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>).comptes : null)
 
   try {
+    const nuit = await lectureDeNuit(userId, id, comptes)
+    if (nuit && 'attente' in nuit) return NextResponse.json({ lecture: null, avecAide: true, document: nuit.document }, { headers: cors })
+    if (nuit) return NextResponse.json({ lecture: nuit.lecture, empreintes: nuit.empreintes, document: nuit.document }, { headers: cors })
     const original = await originalDocument(userId, id)
     if ('absent' in original) return NextResponse.json({ error: 'Document introuvable.' }, { status: 404, headers: cors })
     if ('erreur' in original) return NextResponse.json({ error: original.erreur }, { status: 502, headers: cors })

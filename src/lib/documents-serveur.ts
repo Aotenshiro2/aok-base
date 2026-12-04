@@ -130,6 +130,9 @@ export async function lireParIA(
 
 export interface DocumentGarde { id: string; nom: string; taille: number; type: string }
 
+/** Le lectureType d'un original garde sans lecture (POST /documents/garder, 04/12/2026). */
+export const LECTURE_NON_LUE = 'non-lu'
+
 const jourOuNul = (d: string | null | undefined) => (d ? new Date(`${d}T00:00:00.000Z`) : null)
 
 /**
@@ -139,7 +142,7 @@ const jourOuNul = (d: string | null | undefined) => (d ? new Date(`${d}T00:00:00
  * d'original orphelin.
  */
 export async function garderDocument(
-  userId: string, o: { nom: string; mime: string; octets: Uint8Array; lecture: Lecture }, palier: Palier,
+  userId: string, o: { nom: string; mime: string; octets: Uint8Array; lecture: Lecture | null; file?: 'attente' | null }, palier: Palier,
 ): Promise<{ document: DocumentGarde } | { erreur: string }> {
   const s = stockage()
   if (!s) {
@@ -162,10 +165,12 @@ export async function garderDocument(
     await prisma.documentPilotage.create({
       data: {
         id, userId, nom: o.nom, type, taille, chemin,
-        lectureType: o.lecture.type,
-        compteId: o.lecture.compteId,
-        periodeDebut: jourOuNul(o.lecture.periode?.debut),
-        periodeFin: jourOuNul(o.lecture.periode?.fin),
+        // Garde sans lecture (file d'attente ou fichier a confier, 04/12/2026) : 'non-lu'.
+        lectureType: o.lecture?.type ?? LECTURE_NON_LUE,
+        compteId: o.lecture?.compteId ?? null,
+        periodeDebut: jourOuNul(o.lecture?.periode?.debut),
+        periodeFin: jourOuNul(o.lecture?.periode?.fin),
+        file: o.file ?? null,
       },
     })
   } catch (err) {
@@ -191,7 +196,7 @@ export async function listerDocuments(userId: string) {
       where: { userId },
       orderBy: { createdAt: 'desc' },
       take: 5000,
-      select: { id: true, nom: true, type: true, taille: true, lectureType: true, compteId: true, periodeDebut: true, periodeFin: true, createdAt: true },
+      select: { id: true, nom: true, type: true, taille: true, lectureType: true, compteId: true, periodeDebut: true, periodeFin: true, createdAt: true, file: true, resolu: true },
     }),
     prisma.documentPilotage.aggregate({ where: { userId }, _sum: { taille: true }, _count: { _all: true } }),
   ])
@@ -205,6 +210,9 @@ export async function listerDocuments(userId: string) {
       compteId: d.compteId,
       periode: d.periodeDebut || d.periodeFin ? { debut: jour(d.periodeDebut ?? d.periodeFin), fin: jour(d.periodeFin ?? d.periodeDebut) } : null,
       createdAt: d.createdAt.toISOString(),
+      // File d'attente et fichiers confies (04/12/2026).
+      file: d.file === 'attente' || d.file === 'lu' ? d.file : null,
+      resolu: d.resolu,
     })),
     total: somme._count._all,
     octets: somme._sum.taille ?? 0,
@@ -258,4 +266,15 @@ export async function supprimerDocument(userId: string, id: string): Promise<'su
   }
   await prisma.documentPilotage.deleteMany({ where: { id, userId } })
   return 'supprime'
+}
+
+/**
+ * Un lien signe sur un original, pour l'equipe (fichier confie, 04/12/2026 :
+ * une heure, regenere a chaque ouverture). Null si le coffre ne le rend pas.
+ */
+export async function lienSigneDuCoffre(chemin: string, dureeS: number): Promise<string | null> {
+  const s = stockage()
+  if (!s) return null
+  const { data, error } = await s.storage.from(BUCKET_DOCUMENTS).createSignedUrl(chemin, dureeS)
+  return error || !data?.signedUrl ? null : data.signedUrl
 }
