@@ -1,5 +1,41 @@
 # ETAT du journal d etudes
 
+## VITESSE (04/12/2026, demande de Yume ; branche locale perf-ecrans, 4ed3676 + 591a0dc, NON poussee, a part de balayage-ecrans)
+- React Flow hors de / (NoteMapCanvasDiffere, next/dynamic) et de /review (GROUP_COLORS, TradeBadge... sortis dans components/study/partages.tsx, StudyCanvas les reexporte). First Load : / 452 -> 277 kB, /review 390 -> 305 kB.
+- Premiere lecture cote serveur pour /journal (Mes trades, mois de Paris), /imports, /trades/a-classer : lectures Prisma deplacees telles quelles dans src/lib/{synthese-trades,imports-trades,trades-a-classer}-lecture.ts, partagees par la route GET (reponse inchangee) et la page (createClient + getUser + redirect, meme userId). La page passe une promesse, consommee apres hydratation (pas d'erreur d'hydratation sur les dates). LCP sur apercu a 150 ms simules : de ~350-420 a ~190-260 ms. Base reelle non mesuree.
+- eslint, tsc, build verts ; scripts verts sauf verifier-besoins, deja rouge sur d6e9d1c (SupportBubble).
+
+## BALAYAGE DES ECRANS (04/12/2026, demande de Yume ; branche locale balayage-ecrans, 9754b1c + 3ee8817, NON poussee)
+- Tous les ecrans sur apercu local a donnees fictives (plein, vide, erreur), a 375, 768 et 1440 ; /auth et la landing en vrai. Aucun debordement horizontal.
+- Corrige : le focus clavier etait invisible partout (hsl(var(--ring)) invalide, --ring est en oklch), focus de Mes trades ecrase par les ombres inline, une trentaine de champs sans nom accessible, etat vide de Notes illisible sur la feuille claire, periode de Mes trades qui recouvrait les pastilles a 375 et 768, compteur de Classer coupe a 375.
+- Non corrige (choix de design) : champs sans indicateur de focus (outline-none), ToggleGroup et calendrier sans focus, contrastes de --node-meta (3,84:1), textes meta en opacite, couleurs A/B/C/D de la marque. L'anneau rendu visible est gris (environ 2,6:1) : un bleu serait mieux, a trancher.
+- Verifs : eslint des 16 fichiers, tsc, next build verts ; 10 scripts lies verts ; 17 scripts verifier-* deja rouges pour d'autres causes (migrations d'autres depots, ENOENT). Mode sombre non balaye. Rapport detaille : scratchpad de la session Journal (balayage/RAPPORT.md).
+- Suite du 04/12 (meme branche, 953e9bc + 7da0009) : anneau de focus au bleu de la marque (--focus-ring = --ao-blue-hover #2474f5 en clair, 3,46:1 mini ; --ao-blue #5593f7 en sombre), commit seul, reversible. Mode sombre balaye (50 URL, 3 tailles) : note D et « Tu y as acces » rendus lisibles ; restent des choix de design (rouge des etapes du pattern, violet de la marque, --node-meta). Chargements sur build local (donnees fictives, base non mesuree) : les plus lents sont Mes trades, imports et trades/a-classer, tous par appel API dans un effet apres montage (piste : premiere lecture cote serveur). Poids JS : / tire React Flow pour la landing (452 kB, piste next/dynamic), /review tire React Flow via les exports de StudyCanvas (390 kB).
+- Profil « public » au premier login (verifie le 04/12) : VOULU (Brice 16/11, migration 20261116150000 du site). Mode « membres » : visible des comptes connectes avec programme, noindex, jamais web. 138 profils sur 144 dans ce mode, 0 web, 6 prives.
+- Compte de test : fiche preparee, rien de cree (notes partagees de Yume, journal-compte-de-test-fiche.md). Attention, le premier login rend le profil public (declencheur aok_visibilite_premiere_connexion) : la fiche dit comment l'eviter.
+
+## QUATRE QUESTIONS DU 04/12 : BRANCHES LOCALES EN ATTENTE DU CHOIX DE BRICE (consigne de Yume : coder la proposition cochee, sans fusionner, pousser, deployer ni migrer ; si Brice coche autre chose, la branche se jette)
+- prochain-lot -> branche choix-tag-notation (b491dea, worktree _worktrees/journal-choix-tag-notation) : puces de concepts a la notation A/B/C (ClasserTrades, ListeDuSoir), table TradeConcept (migration en fichier prisma/migrations-manual/2026-12-04-trade-concept.sql, NON appliquee, RLS fermee, a verser aussi au workspace), GET /api/trades/concepts, section « Tes trades notes avec ce concept » sur la fiche. Code tolerant si la table manque (P2021). Verif : verifier-trade-concept (10 blocs), liste-du-soir, trades-a-classer, eslint, tsc, next build ; essai a l'ecran sur donnees fictives (puces, coche, section de la fiche). Une renotation remplace l'ensemble des concepts du trade.
+- lien-a-classer -> branche choix-lien-a-classer (a2dd811) : pastille « Classer mes trades · N sans note » en haut de Mes trades (BoutonClasser, rien a 0). Verif : verifier-bouton-classer (4 blocs), eslint, tsc ; essai a l'ecran sur donnees fictives.
+- pas-lie : proposition « apres la beta », rien a coder.
+- pilotage-soir : rien a coder. Pilotage envoie ses trades importes au Journal (TradeImport via /api/pilotage/trades/import), la liste du soir les lit deja (executionsDuMembre). aok-trade-positions-v1 n'est qu'une copie locale ; PilotageSauvegarde (0.6.0, 82d9d72) ne change rien a la liste du soir.
+- Page des choix : https://claude.ai/artifact/FVPAU1mxMLsCosNEBvxB6u (« deja code en local » sous chaque question).
+
+## 0.3 ET 0.9 FAITS (04/12/2026, « go all » de Brice relaye par Yume)
+- 0.3 relectures orphelines : 24 canvas note-study sans noeud, sans lien, sans note membre, jamais relus (7 membres, du 24/03 au 30/11) supprimes en base, liste comptee avant. Rien de visible ne change (/review les ignorait deja) ; un canvas se recree a l'ouverture de la note. Sauvegarde des lignes : notes partagees de Yume, journal-0.3-canvas-vides-sauvegarde.json. Les 13 canvas note-map vides (accueils des membres) ne sont PAS des relectures : gardes.
+- 0.9 secrets : historique git scanne (847 commits), seul secret reel = l'URL Railway, service supprime le 30/11. Detail dans TODO.md (checklist pre-beta). Pas de reecriture d'historique.
+
+## SIX CHOIX EN LIGNE (03/12/2026, « go all » de Brice ; branche journal-friction poussee sur master, 4b7a3ef ; une migration additive)
+- Periode d'Analytics : selecteur 30 / 90 / 365 jours.
+- Erreurs : bouton « Reprendre mes phrases C/D » dans le rituel.
+- Captures d'un pattern : colonne Pattern.captures TEXT[] (migration journal_pattern_captures appliquee, additive, advisors sans alerte nouvelle), POST /api/patterns/capture, CapturesFiche dans PatternBoard. Verif : scripts/verifier-pattern-captures.mjs (9 blocs).
+- Double-clic sur une note de la carte : panneau a droite (PanneauNote, iframe /notes/<id>?panneau=1), Echap ferme, y compris depuis l'iframe (EchapVersLaCarte).
+- Trades du soir A/B/C : ListeDuSoir dans le rituel + GET /api/trades/du-soir (trades Carnet et courtier du jour sans note ; une position courtier sans lien Carnet se note sous tradeRef position:<id>, noteId null ; la phrase reste obligatoire). Memes captures que Classer mes trades (df71a4b).
+- Mapper : rien a coder.
+- Verifs : verifier-liste-du-soir, pattern-captures, panneau-note, rituel-trades, analytics-quand, table-etude verts ; next build et tsc verts. Non teste a l'ecran.
+- Hors de ce chantier : scripts/verifier-parrainage.mjs (Live Club) echoue en ENOENT, il lit un fichier de migration d'un autre depot (sites/Aoknowledgecom). A corriger par la session parrainage.
+- 0.3 et 0.9 : faits le 04/12, voir le bloc au-dessus.
+
 ## CARNET 1.13.0 : CAPTURES TRADINGVIEW EN TRADES A NOTER, COTE JOURNAL (01/12/2026, « Oui, maintenant » de Brice ; branche journal-friction, poussee sur master ; aucune migration)
 - POST /api/carnet/extraire-trades (soeur de lire-ordre, meme moteur, CORS, Bearer, une image par appel) : { extensionNoteId, messageRef, url } rend { nature, trades, remarque, quota }. Url reconstruite cote serveur depuis le dossier extension-images/<userId>/images/ du membre (rien d'autre). Seule une lecture 'graphique' compte au quota (poste 'document') ; 'releve' et 'autre' vont sur le poste 'capture_classement', hors compteur. Rien n'est ecrit, rien vers Pilotage.
 - Champs nouveaux des trades (prix-carnet.ts) : origine, compte, dateEntree, dateSortie, lecture { confiance, corrige } ; gardes si valables, retires sinon. Libelle « capture · reel/demo · date » dans NoteReader.

@@ -19,15 +19,15 @@ Fait le 30/11 : une note prise sur une leçon de l'Académie (aoknowledge.com OU
 Page : https://claude.ai/artifact/6gFnZujBMJVqAyJfCZLdez (collection « retours »). 9 points OK, 2 « pas bon ».
 - [x] PAS BON, sens du lien : aucun indicateur visuel pendant qu'on tire un trait entre deux notes. FAIT 03/12 : le trait porte une flèche vers la note visée et change de couleur (bleu en recherche, vert sur une note qui accepte, rouge sur une cible refusée), sur les deux canvas.
 - [x] PAS BON, notes d'un concept : « Relier » fait penser à relier à une autre note ; il propose « Mapper » (le clic ouvre le mapping). La section « Tes notes qui en parlent » est trop cachée ; latence nette au clic sur une carte concept. FAIT 03/12 : bouton « Mapper » / « Mappée », section remontée sous l'en-tête dans un cadre bleu, écran d'attente dès le clic (loading.tsx).
-  - [ ] « le clic ouvre le mapping » : aujourd'hui « Mapper » range la note sous le concept et la fait apparaître dans la fiche. Si Brice voulait aussi ouvrir un canvas du concept, à cadrer (il n'existe pas de canvas par concept).
+  - [x] « le clic ouvre le mapping » : aujourd'hui « Mapper » range la note sous le concept et la fait apparaître dans la fiche. Si Brice voulait aussi ouvrir un canvas du concept, à cadrer (il n'existe pas de canvas par concept). **Tranché 03/12 : Brice garde le comportement actuel.**
   - [ ] La latence elle-même (requêtes serveur de la fiche) n'est pas réduite, seulement rendue visible. À mesurer en prod si elle gêne encore.
 - [x] « Où tu butes » : pouvoir cliquer une friction pour ouvrir la note, et juger sa pertinence (ex. « j'ai forcé le trade » sous TradingView n'a pas de rapport, sauf si le contexte (téléphone) était noté). FAIT 03/12 : carte cliquable, « Pas lié » / « Remettre ».
   - [ ] Le choix « Pas lié » vit dans le navigateur (localStorage) : il ne suit pas le membre d'un appareil à l'autre. Le passer en base après la bêta si l'usage le demande.
 - [x] 1 + 1 = 3 : ne pas écrire « 1 + 1 = 3 » en orange (c'est une image) ; formuler « qu'est-ce que ces deux notes ensemble t'apportent de plus ? ». FAIT 03/12 : plus aucun « 1 + 1 = 3 » à l'écran (lien, éditeur, carte « Ensemble » sur le canvas, fiche du concept « Ce que tes notes t'apportent ensemble »), la bordure ambre de la carte reste son repère.
   - [ ] Ouvrir aussi note vers concept et concept vers autre chose (à cadrer avec Brice).
-- [ ] Canvas : double-clic sur une note = autre écran ; faut-il un écran Notes séparé de l'accueil ? Au minimum une transition qui ne donne pas l'impression de quitter le canvas (lien avec le labo surfaces).
-- [ ] Rituel / carte A/B/C : aller chercher les trades (Pilotage, Carnet) et les trier A/B/C en liste rapide, « faire le travail qu'on n'a pas fait avant ».
-- [ ] Fiche pattern : pouvoir y mettre des captures d'écran (le déclencheur montré, pas seulement écrit).
+- [x] Canvas : double-clic sur une note = autre écran ; faut-il un écran Notes séparé de l'accueil ? Au minimum une transition qui ne donne pas l'impression de quitter le canvas (lien avec le labo surfaces). **FAIT 03/12 : panneau à droite.**
+- [x] Rituel / carte A/B/C : aller chercher les trades (Pilotage, Carnet) et les trier A/B/C en liste rapide, « faire le travail qu'on n'a pas fait avant ». **FAIT 03/12 : liste du soir Carnet + broker ; Pilotage = chantier à part.**
+- [x] Fiche pattern : pouvoir y mettre des captures d'écran (le déclencheur montré, pas seulement écrit). **FAIT 03/12.**
 - [ ] Relecture : vérifier que les traits de prix et ajouts récents s'y affichent (106 notes à organiser chez lui).
 - [ ] Cours : le dist du Carnet 1.12 n'était pas à jour, non testé (transmis à carnet-roadmap).
 - [x] Design (01/12) : cartes sans contraste avec le fond. Brice a choisi la piste 3 du labo surfaces (feuille teintée posée sur le canvas, cartes blanches en relief, liseré de couleur par type de concept) : src/app/surfaces.css, sur les écrans posés (.ecran-pose), pas sur la carte d'accueil. Labo supprimé (LaboSurfaces.tsx, labo-surfaces.css).
@@ -122,11 +122,11 @@ Plan et état par version : `ROADMAP.md`, section « Plan des versions 0.3 à 0.
 - [x] 0.6 chantier A/B/C en tête du Rituel
 - [x] 0.7 notes du même jour sous chaque séance
 - [x] 0.9 accueil aligné sur les trois temps du guide
-- [ ] 0.3 retirer les relectures orphelines
-- [ ] 0.4 R, jours, heures dans /analytics (règle des 10 occurrences)
-- [ ] 0.7 cooldown qui reprend les C/D du jour
+- [x] 0.3 retirer les relectures orphelines (04/12, go de Brice relaye par Yume : 24 canvas note-study vides supprimes, sauvegarde dans les notes de Yume, journal-0.3-canvas-vides-sauvegarde.json)
+- [x] 0.4 R, jours, heures dans /analytics (règle des 10 occurrences)
+- [x] 0.7 cooldown qui reprend les C/D du jour
 - [x] 0.8 /market supprime le 30/11 (go de Brice)
-- [ ] 0.9 checklist de secrets (Brice)
+- [x] 0.9 checklist de secrets (04/12 : historique verifie, seul le mot de passe Railway, service supprime le 30/11)
 
 ---
 
@@ -464,8 +464,14 @@ pilotage.aoknowledge.com.** Vérifier aussi Supabase → Auth → URL Configurat
       (truthful-determination) supprimé par Brice**, service déjà éteint (essai
       expiré), aucune référence Railway dans le code ni la configuration. Le
       mot de passe resté dans l'historique ne mène plus nulle part.
-- [ ] Purge/vérification générale des secrets dans l'historique avant toute
-      distribution.
+- [x] Purge/vérification générale des secrets dans l'historique avant toute
+      distribution. **FAIT le 04/12/2026** : 847 commits scannés (URL postgres avec
+      mot de passe, JWT, sk_, whsec_, sk-ant, re_, ghp_, AKIA, kit_, AIza, affectations
+      secret/password/token). 12 occurrences, aucune dans HEAD : 4 = l'URL Railway
+      (CLAUDE.md, NEXT_STEPS, RESUME, TODO du 15/10/2025, service supprimé, mène nulle
+      part) ; 8 = valeurs d'essai des vérificateurs (« secret-de-test… », « factice »)
+      ou exemple de documentation (whsec de verifier-rebonds-email). Aucune purge
+      d'historique : rien de vivant à cacher, et réécrire master serait un autre go.
 
 ---
 
@@ -898,11 +904,11 @@ Cadrage du Carnet : apps/carnet-du-trader-extension/docs/captures-tradingview-en
 
 ## Analytics 0.4 : R, jours et heures (03/12/2026, FAIT)
 - [x] Section « Quand et combien » dans /analytics, reprise du brief mentor (90 jours).
-- [ ] À voir : choisir la période (30, 90, 365 jours) ; aujourd'hui fixée à 90 comme le brief.
+- [x] À voir : choisir la période (30, 90, 365 jours) ; aujourd'hui fixée à 90 comme le brief. **FAIT 03/12.**
 
 ## Rituel 0.7 : le cooldown reprend les trades du jour (03/12/2026, FAIT)
 - [x] Sous chaque séance : classer sur place les trades sans note des notes du jour, et relire ses C/D du jour avec leur phrase.
-- [ ] À voir : pré-remplir « Erreurs repérées » avec les phrases C/D (aujourd'hui elles sont affichées, pas recopiées).
+- [x] À voir : pré-remplir « Erreurs repérées » avec les phrases C/D (aujourd'hui elles sont affichées, pas recopiées). **FAIT 03/12 : bouton « Reprendre mes phrases C/D ».**
 
 ## Barre de capture de l'accueil (la « nav bar ») : à repenser APRÈS tous les écrans (Brice, 01/12/2026)
 Brice : elle n'a pas été repensée, elle peut aider l'usage global de l'outil, mais il faut sans doute attendre d'avoir fini tous les écrans pour la rendre puissante. À rouvrir quand les écrans de la roadmap sont finis : ce qu'elle peut lancer (noter, chercher un concept ou un terme du glossaire, ouvrir une note, aller à un écran), sur l'accueil et peut-être partout. Ne rien coder avant.
