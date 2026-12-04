@@ -1,5 +1,12 @@
 # ETAT du journal d etudes
 
+## BOT DES MEMBRES DU LIVE CLUB : IA ANNONCEE, CONSERVATION, AVERTISSEMENT SUR LE RISQUE (05/12/2026, textes valides par Brice ; branche locale bot-textes-0512, NON poussee)
+- Textes fixes du serveur dans src/lib/liveclub/mentions-pur.ts (jamais laisses au modele) ; verif : node scripts/verifier-mentions-bot.mjs.
+- Accueil prive (/start, texteAccueil de bot-membre.ts) : premiere ligne « Salut [prenom] ! Je suis l'assistant du Live Club : une IA, pas un humain. » ; derniere phrase avec la duree de conservation (tant que membre, puis un an) et le lien aoknowledge.com/politique-de-confidentialite.
+- Prompt (prompt-membre.ts) : a « es-tu un humain ? », toujours une IA, l'assistant du Live Club, l'equipe peut lire et prendre le relais ; la phrase sur le risque est laissee au serveur.
+- Avertissement sur le risque (converserAvecAgent) : en fin de reponse de l'agent quand le message du membre touche au trading reel (mots-cles : prendre un trade, risque, taille, lots, levier, compte reel ou de trading, depot, broker, prop firm, perte, capital), au plus une fois tous les 30 jours par membre. Pas de migration : la date du dernier envoi se lit dans le fil Support (SupportThread.messages, complet et date, deja lu par lireEtatFil) et dans l'historique court. Pas sur le repli fixe ni sur l'etape indicateur.
+- Politique de confidentialite : section « L'assistant du Live Club » dans le workspace (sites/Aoknowledgecom/v3/src/pages/PrivacyPage.tsx), branche locale bot-textes-0512 du workspace, NON poussee.
+
 ## PILOTAGE : IMPORTS NON RECONNUS CONFIES A L'EQUIPE, FILE D'ATTENTE DES FICHIERS (04/12/2026, go de Brice ; branche pilotage-partage-imports, mise en ligne mise-en-ligne-2026-12-04d ; migration 20261204200000 APPLIQUEE avant le deploiement)
 - Contrat : pilotage-trader/docs/partage-imports-non-reconnus.md (client Pilotage deja code, mis en ligne par Yume). Code : src/lib/partage-imports.ts (serveur), partage-imports-pur.ts (regles).
 - POST /api/pilotage/documents/garder { nom, type, data, enFile } : original au coffre SANS lecture ni compteur (lectureType 'non-lu'), file = 'attente' par defaut ; enFile false = garde pour etre confie. Memes controles que lire (session, 4,5 Mo, place du coffre : 413 plein, 503 panne).

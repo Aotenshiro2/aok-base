@@ -1,0 +1,91 @@
+// Textes fixes du bot des membres du Live Club, poses par le SERVEUR et jamais
+// laisses au choix du modele (textes valides par Brice, 05/12/2026) :
+// - la premiere ligne de l'accueil dit que le bot est une IA ;
+// - l'accueil dit combien de temps les messages sont gardes (RGPD), avec le
+//   lien de la politique de confidentialite du site ;
+// - l'avertissement sur le risque, en fin de reponse quand le message du
+//   membre touche au trading reel, au plus une fois tous les 30 jours par
+//   membre. Pas de colonne dediee : la memoire est la conversation deja
+//   gardee (fil Support du cockpit, complet et date, et historique court de
+//   cockpit_liveclub_conversations).
+// Fonctions PURES, aucune base : scripts/verifier-mentions-bot.mjs.
+
+/** Premiere ligne de l'accueil prive (/start), seule sur sa ligne. */
+export function ligneIdentiteAccueil(prenom?: string): string {
+  return `Salut${prenom ? ` ${prenom.slice(0, 40)}` : ''} ! Je suis l'assistant du Live Club : une IA, pas un humain.`
+}
+
+/** Derniere phrase de l'accueil prive : qui lit, combien de temps c'est garde, ou sont ses droits. */
+export const PHRASE_ACCUEIL_DONNEES = "À savoir : tes messages peuvent être lus par l'équipe du Live Club, qui prend le relais si besoin, "
+  + "et sont gardés par AOKnowledge tant que tu es membre, puis un an, pour suivre ta demande. "
+  + 'Le détail et tes droits : aoknowledge.com/politique-de-confidentialite.'
+
+/** L'avertissement sur le risque, mot pour mot. */
+export const TEXTE_AVERTISSEMENT_RISQUE = 'Le trading comporte un risque de perte en capital : ne trade jamais une somme que tu ne peux pas perdre.'
+
+/** Delai minimal entre deux avertissements pour un meme membre. */
+export const JOURS_ENTRE_AVERTISSEMENTS = 30
+
+/** Ce qui reconnait l'avertissement dans un message deja envoye (texte normalise). */
+const CLE_AVERTISSEMENT = 'risque de perte en capital'
+
+/** Minuscules, sans accents, apostrophes droites. */
+function normaliser(texte: string): string {
+  return texte.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’`]/g, "'")
+}
+
+/**
+ * Le trading reel : prendre un trade, le risque, la taille, un compte de
+ * trading, un depot, un broker ou une prop firm. « Compte » seul ne suffit
+ * pas : dans ce bot, c'est presque toujours le compte de l'academie ou le
+ * compte Telegram.
+ */
+const MOTIFS_TRADING_REEL: readonly RegExp[] = [
+  /\b(prendre|prends|prend|pris|prise|ouvrir|ouvre|ouvert|passer|passe|placer|place|lancer|entrer|rentrer|couper|coupe|cloturer|fermer|ferme)\s+(un|une|des|mon|ma|mes|le|la|les|ce|cette|en)?\s*(trade|position|ordre)s?\b/,
+  /\b(risquer|risquez|risquee?s?)\b/,
+  /\btailles?\s+(de|du|des|d')\s*(position|lot|trade|compte)/,
+  /\b(lots?|lot size|levier|leverage|money management|stop ?loss|stop-loss|take profit)\b/,
+  /\bcomptes?\s+(reel|reels|live|de trading|trading|broker|funded|finance|prop|challenge)\b/,
+  /\b(brokers?|courtiers?|prop ?firms?)\b/,
+  /\b(depot|depots|deposer|depose|deposit)\b/,
+  /\b(capital|argent reel|en reel|pertes?|margin call)\b/,
+]
+
+/** Le message du membre touche-t-il au trading reel ? */
+export function toucheAuTradingReel(texte: string): boolean {
+  const t = normaliser(texte ?? '')
+  return MOTIFS_TRADING_REEL.some(m => m.test(t))
+}
+
+/**
+ * L'avertissement est-il deja parti dans les `jours` derniers jours ? Lit
+ * des messages conserves ({ role, content, at }) : ceux du membre (role
+ * 'user') ne comptent pas, un message sans date lisible non plus (il ne
+ * bloque pas l'avertissement pour toujours).
+ */
+export function avertissementRecent(messages: readonly unknown[], maintenant: Date, jours = JOURS_ENTRE_AVERTISSEMENTS): boolean {
+  const depuis = maintenant.getTime() - jours * 86_400_000
+  return messages.some(m => {
+    const x = m as { role?: unknown; content?: unknown; at?: unknown } | null
+    if (!x || typeof x.content !== 'string' || x.role === 'user') return false
+    if (!normaliser(x.content).includes(CLE_AVERTISSEMENT)) return false
+    const at = typeof x.at === 'string' ? Date.parse(x.at) : Number.NaN
+    return !Number.isNaN(at) && at >= depuis
+  })
+}
+
+/**
+ * La reponse a envoyer : celle de l'agent, suivie de l'avertissement sur le
+ * risque si le message du membre touche au trading reel, que la reponse ne le
+ * contient pas deja et qu'il n'est pas parti depuis 30 jours.
+ */
+export function avecAvertissementRisque(
+  reponse: string,
+  o: { question: string; dejaVus: readonly unknown[]; maintenant: Date },
+): string {
+  if (!reponse.trim()) return reponse
+  if (!toucheAuTradingReel(o.question)) return reponse
+  if (normaliser(reponse).includes(CLE_AVERTISSEMENT)) return reponse
+  if (avertissementRecent(o.dejaVus, o.maintenant)) return reponse
+  return `${reponse.trimEnd()}\n\n${TEXTE_AVERTISSEMENT_RISQUE}`
+}

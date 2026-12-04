@@ -147,6 +147,7 @@ import {
   type ChoixCompte, type CompteTelegramLu,
 } from './comptes-telegram-pur'
 import { repondreAuMembre } from './agent-membre'
+import { PHRASE_ACCUEIL_DONNEES, avecAvertissementRisque, ligneIdentiteAccueil } from './mentions-pur'
 // (27/11) Ne plus recevoir nos messages, compte non rattache (ne-plus-contacter-pur.ts).
 import {
   QUESTION_DOUTE_NE_PLUS_CONTACTER, TEXTE_NE_PLUS_CONTACTER_NOTE, TEXTE_NE_PLUS_CONTACTER_PANNE,
@@ -260,12 +261,13 @@ async function demandeDejaTraitee(updateId: number): Promise<boolean> {
 }
 
 function texteAccueil(prenom?: string): string {
-  return `Salut${prenom ? ` ${prenom.slice(0, 40)}` : ''} ! Je suis le bot du Live Club.\n\n`
+  // (05/12) Premiere ligne et derniere phrase : textes fixes valides par Brice (mentions-pur.ts).
+  return `${ligneIdentiteAccueil(prenom)}\n\n`
     + `Je te fais entrer dans le groupe, et je gère ton abonnement avec toi : le voir, le mettre en pause, l'arrêter.\n\n`
     + `Je suis aussi là pour tout ce qui touche à l'académie : les cours, les outils, ton compte, une question sur une offre. `
     + `Écris-moi simplement ta question, je te réponds ici. Les boutons sont là pour aller plus vite.\n\n`
     + `Je ne suis pas un bot de mentorat : je n'analyse pas tes charts. Pour ça, il y a le groupe et les lives, et je peux t'indiquer le cours qui en parle.\n\n`
-    + `À savoir : l'équipe du Live Club peut lire cette conversation et prendre le relais si besoin.`
+    + PHRASE_ACCUEIL_DONNEES
 }
 
 /**
@@ -1692,6 +1694,14 @@ async function converserAvecAgent(
 
   // Le texte vient de l'agent (« IA » au cockpit), sauf son repli fixe (TEXTE_SANS_REPONSE, « Bot »).
   const auteur = reponse.repli ? 'bot' : 'ia'
+  // (05/12, Brice) L'avertissement sur le risque, texte fixe du serveur et
+  // jamais du modele : en fin de reponse quand le message touche au trading
+  // reel, au plus une fois tous les 30 jours par membre. La memoire est la
+  // conversation deja gardee : le fil Support (complet, date) et l'historique
+  // court. Pas sur le repli fixe (l'agent n'a pas abouti).
+  const texteEnvoye = reponse.repli ? reponse.texte : avecAvertissementRisque(reponse.texte, {
+    question: texte, dejaVus: [...(etat?.messages ?? []), ...historique], maintenant: new Date(),
+  })
   if (reponse.action) {
     let nonce: string
     try {
@@ -1701,16 +1711,16 @@ async function converserAvecAgent(
       await repondre(TEXTE_PANNE, clavierEquipe())
       return
     }
-    await repondre(reponse.texte, clavierConfirmation(nonce), reponse.veutHumain === true, undefined, { auteur })
+    await repondre(texteEnvoye, clavierConfirmation(nonce), reponse.veutHumain === true, undefined, { auteur })
   } else {
     // L'agent n'a pas abouti : le filet est le menu a boutons, joint au
     // message. Arret demande pour la premiere fois : la pause d'abord, avec
     // les memes boutons que le parcours « Arreter » du menu.
     const boutons = reponse.repli ? clavier : reponse.pauseAvantArret ? clavierPauseAvantArret() : undefined
-    await repondre(reponse.texte, boutons, reponse.veutHumain === true, undefined, { auteur })
+    await repondre(texteEnvoye, boutons, reponse.veutHumain === true, undefined, { auteur })
   }
   try {
-    await ajouterEchange(u.id, texte, reponse.texte)
+    await ajouterEchange(u.id, texte, texteEnvoye)
   } catch (err) {
     console.warn(`[liveclub/bot] historique non ecrit : ${messageErreur(err)}`)
   }
