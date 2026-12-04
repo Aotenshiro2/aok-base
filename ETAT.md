@@ -1,5 +1,10 @@
 # ETAT du journal d etudes
 
+## VITESSE (04/12/2026, demande de Yume ; branche locale perf-ecrans, 4ed3676 + 591a0dc, NON poussee, a part de balayage-ecrans)
+- React Flow hors de / (NoteMapCanvasDiffere, next/dynamic) et de /review (GROUP_COLORS, TradeBadge... sortis dans components/study/partages.tsx, StudyCanvas les reexporte). First Load : / 452 -> 277 kB, /review 390 -> 305 kB.
+- Premiere lecture cote serveur pour /journal (Mes trades, mois de Paris), /imports, /trades/a-classer : lectures Prisma deplacees telles quelles dans src/lib/{synthese-trades,imports-trades,trades-a-classer}-lecture.ts, partagees par la route GET (reponse inchangee) et la page (createClient + getUser + redirect, meme userId). La page passe une promesse, consommee apres hydratation (pas d'erreur d'hydratation sur les dates). LCP sur apercu a 150 ms simules : de ~350-420 a ~190-260 ms. Base reelle non mesuree.
+- eslint, tsc, build verts ; scripts verts sauf verifier-besoins, deja rouge sur d6e9d1c (SupportBubble).
+
 ## BALAYAGE DES ECRANS (04/12/2026, demande de Yume ; branche locale balayage-ecrans, 9754b1c + 3ee8817, NON poussee)
 - Tous les ecrans sur apercu local a donnees fictives (plein, vide, erreur), a 375, 768 et 1440 ; /auth et la landing en vrai. Aucun debordement horizontal.
 - Corrige : le focus clavier etait invisible partout (hsl(var(--ring)) invalide, --ring est en oklch), focus de Mes trades ecrase par les ombres inline, une trentaine de champs sans nom accessible, etat vide de Notes illisible sur la feuille claire, periode de Mes trades qui recouvrait les pastilles a 375 et 768, compteur de Classer coupe a 375.
