@@ -126,6 +126,7 @@ model Tag {
   createdAt DateTime     @default(now())
   messages  MessageTag[]
   notes     NoteTag[]
+  trades    TradeConcept[]
 
   @@unique([name, userId])
   @@index([userId])
@@ -369,6 +370,25 @@ model NoteTag {
   tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
 
   @@id([noteId, tagId])
+}
+
+// Concepts en jeu cochés au moment de noter un trade A/B/C (04/12/2026, SPEC
+// second cerveau §9 lot 3). tradeRef = TradeSegment.id (Note.trades, JSON) ou
+// référence d'une position broker : PAS de clé étrangère, même convention
+// qu'Annotation.tradeRef. noteId indicatif, sans relation. Migration manuelle
+// prisma/migrations-manual/2026-12-04-trade-concept.sql ; le code tolère son
+// absence (src/lib/trade-concept-serveur.ts).
+model TradeConcept {
+  id        String   @id @default(uuid())
+  userId    String
+  tagId     String
+  tradeRef  String
+  noteId    String?
+  createdAt DateTime @default(now())
+  tag       Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tradeRef, tagId])
+  @@index([userId, tagId])
 }
 
 // La « notation » (masterclass edge) : un jugement posé en 2e temps, découplé du résultat.

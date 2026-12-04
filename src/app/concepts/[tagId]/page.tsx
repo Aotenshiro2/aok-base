@@ -9,6 +9,8 @@ import { parseBlockContent } from '@/lib/utils'
 import { compterLettres, frictionCollective, frictionsDuMembre, type FrictionCollective } from '@/lib/concepts/friction-pur'
 import { LONGUEUR_MIN_TEXTE, suggererNotes } from '@/lib/concepts/suggestions-pur'
 import { KIND_SYNTHESE, trierSyntheses } from '@/lib/concepts/synthese-pur'
+import { tradesDuConcept } from '@/lib/trade-concept-pur'
+import { liensDuConcept } from '@/lib/trade-concept-serveur'
 
 // Toujours frais : un tag posé il y a dix secondes doit apparaître ici.
 export const dynamic = 'force-dynamic'
@@ -222,6 +224,26 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     collective: frictionBase,
   }
 
+  // ── Ses trades notés avec ce concept coché (04/12/2026) ─────────────────
+  // Le lien concept <-> trade posé au moment de la notation (TradeConcept).
+  // Table absente (migration non appliquée) : liste vide, rien ne s'affiche.
+  const liensTrades = await liensDuConcept(userId, tag.id)
+  let tradesNotes: NonNullable<DonneesConcept['tradesNotes']> = []
+  if (liensTrades.length) {
+    const refs = [...new Set(liensTrades.map(l => l.tradeRef))]
+    const annosTrades = await prisma.annotation.findMany({
+      where: { userId, tradeRef: { in: refs } },
+      select: { tradeRef: true, noteId: true, grade: true, phrase: true, createdAt: true },
+    })
+    const idsNotes = [...new Set([...liensTrades.map(l => l.noteId), ...annosTrades.map(a => a.noteId)]
+      .filter((x): x is string => !!x))]
+    const notesTrades = idsNotes.length
+      ? await prisma.note.findMany({ where: { id: { in: idsNotes }, userId, deletedAt: null }, select: { id: true, title: true } })
+      : []
+    tradesNotes = tradesDuConcept({ liens: liensTrades, annotations: annosTrades, notes: notesTrades })
+      .map(t => ({ tradeRef: t.tradeRef, grade: t.grade, phrase: t.phrase, date: jour(new Date(t.horodatage)), noteId: t.noteId, noteTitre: t.noteTitre }))
+  }
+
   // ── Lot 3 : les notes qui en parlent sans le lien ────────────────────────
   // La capture IA a déjà lu ses notes (Note.concepts[]) ; le mot écrit en toutes
   // lettres compte aussi. Il confirme d'un clic, il ne saisit rien.
@@ -317,6 +339,7 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     fiche,
     friction,
     suggestions,
+    tradesNotes,
     collectif: {
       membres: membres.size >= SEUIL_MEMBRES ? membres.size : null,
       notation: notationCollective,

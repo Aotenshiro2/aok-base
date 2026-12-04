@@ -3,12 +3,16 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import ImageLightbox from './ImageLightbox'
+import PucesConcepts from './PucesConcepts'
 import { GRADES_CLASSEMENT, type TradeAClasser } from '@/lib/trades-a-classer-pur'
+import type { ConceptPropose } from '@/lib/trade-concept-pur'
 
 // « Classer mes trades » : un trade à la fois, sa capture sous les yeux, la note
 // de A+ à C− en un clic, puis sa phrase. Même Annotation (tradeRef) que celle du
 // Carnet, posée par POST /api/annotations. noteId absent : tous les trades non
 // classés du membre, toutes notes confondues (/trades/a-classer).
+// Concepts en jeu (04/12/2026) : puces facultatives sous la phrase, envoyées
+// avec la note (champ `concepts`). `essai` : données fictives, aucun appel réseau.
 
 const COULEUR: Record<string, string> = {
   A: 'border-green-500/40 text-green-600 dark:text-green-400',
@@ -24,8 +28,12 @@ const ISSUE: Record<string, string> = { gain: 'Gain', perte: 'Perte', be: 'BE' }
 
 const affiche = (g: string) => g.replace('-', '−')
 
-export default function ClasserTrades({ noteId, onClasse }: { noteId?: string; onClasse?: () => void }) {
-  const [file, setFile] = useState<TradeAClasser[] | null>(null)
+export default function ClasserTrades({ noteId, onClasse, essai }: {
+  noteId?: string
+  onClasse?: () => void
+  essai?: { trades: TradeAClasser[]; concepts: ConceptPropose[] }
+}) {
+  const [file, setFile] = useState<TradeAClasser[] | null>(essai?.trades ?? null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [i, setI] = useState(0)
   const [grade, setGrade] = useState<string | null>(null)
@@ -33,16 +41,36 @@ export default function ClasserTrades({ noteId, onClasse }: { noteId?: string; o
   const [envoi, setEnvoi] = useState(false)
   const [classes, setClasses] = useState(0)
   const [zoom, setZoom] = useState<string | null>(null)
+  const [concepts, setConcepts] = useState<ConceptPropose[] | null>(essai?.concepts ?? null)
+  const [selection, setSelection] = useState<string[]>([])
   const champ = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
+    if (essai) return
     let actif = true
     fetch(`/api/trades/a-classer${noteId ? `?noteId=${encodeURIComponent(noteId)}` : ''}`)
       .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then(d => { if (actif) setFile(Array.isArray(d?.trades) ? d.trades : []) })
       .catch(() => { if (actif) setErreur('Impossible de charger tes trades. Réessaie dans un instant.') })
     return () => { actif = false }
-  }, [noteId])
+  }, [noteId, essai])
+
+  // Les concepts proposés pour le trade affiché : ceux de sa note d'abord.
+  const noteCourante = file?.[i]?.noteId
+  const tradeCourant = file?.[i]?.tradeId
+  useEffect(() => {
+    if (essai || !noteCourante || !tradeCourant) return
+    let actif = true
+    fetch(`/api/trades/concepts?noteId=${encodeURIComponent(noteCourante)}&tradeRef=${encodeURIComponent(tradeCourant)}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (!actif) return
+        setConcepts(Array.isArray(d?.concepts) ? d.concepts : [])
+        setSelection(Array.isArray(d?.coches) ? d.coches : [])
+      })
+      .catch(() => { if (actif) setConcepts([]) })
+    return () => { actif = false }
+  }, [essai, noteCourante, tradeCourant])
 
   useEffect(() => { if (grade) champ.current?.focus() }, [grade])
 
@@ -66,18 +94,20 @@ export default function ClasserTrades({ noteId, onClasse }: { noteId?: string; o
     )
   }
 
-  const suivant = () => { setI(k => k + 1); setGrade(null); setPhrase('') }
+  const suivant = () => { setI(k => k + 1); setGrade(null); setPhrase(''); setSelection([]) }
 
   const valider = async () => {
     if (!grade || !phrase.trim() || envoi) return
     setEnvoi(true)
     try {
-      const r = await fetch('/api/annotations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ noteId: t.noteId, tradeRef: t.tradeId, grade, phrase: phrase.trim() }),
-      })
-      if (!r.ok) throw new Error(String(r.status))
+      if (!essai) {
+        const r = await fetch('/api/annotations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ noteId: t.noteId, tradeRef: t.tradeId, grade, phrase: phrase.trim(), concepts: selection }),
+        })
+        if (!r.ok) throw new Error(String(r.status))
+      }
       setClasses(c => c + 1)
       onClasse?.()
       suivant()
@@ -138,6 +168,8 @@ export default function ClasserTrades({ noteId, onClasse }: { noteId?: string; o
           className="w-full text-sm rounded-md p-2 bg-transparent"
           style={{ border: '1px solid var(--node-border)', color: 'var(--node-title)' }} />
       )}
+
+      {grade && <PucesConcepts concepts={concepts} selection={selection} onChange={setSelection} />}
 
       <div className="flex gap-2">
         <button type="button" onClick={suivant} className="touch-target text-xs px-3 py-1.5 rounded-md"

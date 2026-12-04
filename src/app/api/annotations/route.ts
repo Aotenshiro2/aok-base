@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getUserId } from '@/lib/api-auth'
+import { nettoyerConcepts } from '@/lib/trade-concept-pur'
+import { enregistrerConceptsDuTrade } from '@/lib/trade-concept-serveur'
 
 // Nuances +/− depuis le 08/09/2026 (1.8.6). Stockage ASCII ('B-'), la lettre
 // porte les stats, le modificateur porte la tendance fine du brief mentorat.
@@ -43,6 +45,9 @@ export async function GET(req: NextRequest) {
  * noteId accepte aussi un extensionNoteId (résolu côté serveur).
  * `id` client (uuid extension) → upsert idempotent : la re-sync ne duplique pas.
  * reviewDueAt est posé automatiquement à +14 jours si absent.
+ * concepts? : ids de Tag du membre en jeu sur ce trade (04/12/2026, avec tradeRef).
+ * Absent : on n'y touche pas. Facultatif et jamais bloquant : la notation est
+ * enregistrée même si les concepts ne le sont pas (table TradeConcept absente).
  */
 export async function POST(req: NextRequest) {
   try {
@@ -50,7 +55,7 @@ export async function POST(req: NextRequest) {
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const body = await req.json()
-    const { id, noteId, messageRef, tradeRef, grade, phrase, causeCategory, reviewDueAt, reviewedAt } = body
+    const { id, noteId, messageRef, tradeRef, grade, phrase, causeCategory, reviewDueAt, reviewedAt, concepts } = body
 
     if (!GRADES.has(grade)) {
       return NextResponse.json({ error: 'grade doit être A, B, C ou D, avec + ou - optionnel' }, { status: 400 })
@@ -84,6 +89,14 @@ export async function POST(req: NextRequest) {
       ...(reviewedAt ? { reviewedAt: new Date(reviewedAt) } : {}),
     }
 
+    // Les concepts en jeu, après la notation : enregistrerConceptsDuTrade ne lève jamais.
+    const conceptsVoulus = nettoyerConcepts(concepts)
+    const lierConcepts = async () => {
+      if (conceptsVoulus && data.tradeRef) {
+        await enregistrerConceptsDuTrade({ userId, tradeRef: data.tradeRef, noteId: resolvedNoteId, tagIds: conceptsVoulus })
+      }
+    }
+
     // Upsert idempotent quand l'extension fournit son propre id
     if (typeof id === 'string' && id) {
       const owned = await prisma.annotation.findUnique({ where: { id } })
@@ -100,6 +113,7 @@ export async function POST(req: NextRequest) {
               reviewDueAt: reviewDueAt ? new Date(reviewDueAt) : new Date(Date.now() + REVIEW_DELAY_MS),
             },
           })
+      await lierConcepts()
       return NextResponse.json(annotation, { status: owned ? 200 : 201 })
     }
 
@@ -111,6 +125,7 @@ export async function POST(req: NextRequest) {
       },
     })
 
+    await lierConcepts()
     return NextResponse.json(annotation, { status: 201 })
   } catch (err) {
     console.error('[API /annotations POST]', err)
