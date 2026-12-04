@@ -111,7 +111,7 @@ bloc('modele et migration : table a part, sans cle etrangere sur le trade, RLS f
 bloc('tolerance : toute lecture et ecriture attrape l erreur, la notation passe toujours', () => {
   const serveur = lire('src/lib/trade-concept-serveur.ts')
   const fonctions = serveur.split(/\nexport async function /).slice(1)
-  assert.equal(fonctions.length, 4)
+  assert.equal(fonctions.length, 5) // 04/12 : + tableTradeConceptPresente
   for (const f of fonctions) {
     if (f.startsWith('conceptsProposes')) {
       assert.match(f, /try \{\s*const groupes = await prisma\.tradeConcept\.groupBy/)
@@ -131,9 +131,9 @@ bloc('tolerance : toute lecture et ecriture attrape l erreur, la notation passe 
 
 bloc('ecrans : puces sous la phrase, envoyees avec la note, aperçu sans reseau ; fiche nourrie', () => {
   const classer = lire('src/components/ClasserTrades.tsx')
-  assert.match(classer, /<PucesConcepts concepts=\{concepts\} selection=\{selection\} onChange=\{setSelection\} \/>/)
+  assert.match(classer, /<PucesConcepts concepts=\{concepts\} selection=\{selection\} onChange=\{setSelection\} disponible=\{conceptsDisponibles\} \/>/)
   assert.match(classer, /concepts: selection/)
-  assert.match(classer, /essai\?: \{ trades: TradeAClasser\[\]; concepts: ConceptPropose\[\] \}/)
+  assert.match(classer, /essai\?: \{ trades: TradeAClasser\[\]; concepts: ConceptPropose\[\]; disponible\?: boolean \}/)
   assert.match(classer, /disabled=\{!grade \|\| !phrase\.trim\(\) \|\| envoi\}/, 'la phrase reste obligatoire')
   const soir = lire('src/components/ListeDuSoir.tsx')
   assert.match(soir, /<PucesConcepts concepts=\{concepts\}/)
@@ -144,8 +144,37 @@ bloc('ecrans : puces sous la phrase, envoyees avec la note, aperçu sans reseau 
   const page = lire('src/app/concepts/[tagId]/page.tsx')
   assert.match(page, /liensDuConcept\(userId, tag\.id\)/)
   assert.match(page, /tradeRef: \{ in: refs \}/)
-  assert.match(lire('src/components/ConceptStudy.tsx'), /<TradesDuConcept trades=\{donnees\.tradesNotes \?\? \[\]\} \/>/)
+  assert.match(lire('src/components/ConceptStudy.tsx'), /\{donnees\.tradesNotes && <TradesDuConcept trades=\{donnees\.tradesNotes\} \/>\}/)
   assert.match(lire('src/components/TradesDuConcept.tsx'), /if \(trades\.length === 0\) return null/)
+})
+
+bloc('table absente : disponible faux, puces et section de la fiche cachees, rien d autre ne change', () => {
+  const serveur = lire('src/lib/trade-concept-serveur.ts')
+  const presence = serveur.slice(serveur.indexOf('export async function tableTradeConceptPresente'), serveur.indexOf('export async function liensDuConcept'))
+  assert.match(presence, /if \(estTableAbsente\(err\)\) return false/, 'table absente = faux')
+  assert.match(presence, /signaler\('presence', err\)\n\s+return true/, 'autre erreur = vrai (pas de faux negatif)')
+  assert.doesNotMatch(presence, /\.(create|update|delete|upsert)\w*\(/, 'lecture seule')
+  const liens = serveur.slice(serveur.indexOf('export async function liensDuConcept'))
+  assert.match(liens, /if \(estTableAbsente\(err\)\) return null/)
+  const lecture = lire('src/app/api/trades/concepts/route.ts')
+  assert.match(lecture, /tableTradeConceptPresente\(userId\)/)
+  assert.match(lecture, /return NextResponse\.json\(\{ concepts, coches, disponible \}\)/)
+  assert.match(lecture, /concepts: \[\], coches: \[\], disponible: true/)
+  const puces = lire('src/components/PucesConcepts.tsx')
+  assert.match(puces, /disponible = true \}/, 'par defaut, disponible')
+  assert.match(puces, /if \(!disponible\) return null/)
+  const classer = lire('src/components/ClasserTrades.tsx')
+  assert.match(classer, /setConceptsDisponibles\(d\?\.disponible !== false\)/)
+  assert.match(classer, /<PucesConcepts [^>]*disponible=\{conceptsDisponibles\} \/>/)
+  const soir = lire('src/components/ListeDuSoir.tsx')
+  assert.match(soir, /setDisponible\(d\?\.disponible !== false\)/)
+  assert.match(soir, /<PucesConcepts [^>]*disponible=\{disponible\} \/>/)
+  assert.match(soir, /concepts=\{concepts\} disponible=\{disponible\}/)
+  const page = lire('src/app/concepts/[tagId]/page.tsx')
+  assert.match(page, /let tradesNotes: DonneesConcept\['tradesNotes'\] = liensTrades \? \[\] : undefined/)
+  // La notation elle-meme ne depend pas de la table : la phrase reste obligatoire,
+  // la note part toujours.
+  assert.match(classer, /disabled=\{!grade \|\| !phrase\.trim\(\) \|\| envoi\}/)
 })
 
 console.log(`${n} blocs ok`)

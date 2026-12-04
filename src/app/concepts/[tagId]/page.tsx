@@ -226,10 +226,11 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
 
   // ── Ses trades notés avec ce concept coché (04/12/2026) ─────────────────
   // Le lien concept <-> trade posé au moment de la notation (TradeConcept).
-  // Table absente (migration non appliquée) : liste vide, rien ne s'affiche.
+  // Table absente (migration non appliquée) : liensDuConcept rend null, tradesNotes
+  // reste indéfini et la section ne s'affiche pas.
   const liensTrades = await liensDuConcept(userId, tag.id)
-  let tradesNotes: NonNullable<DonneesConcept['tradesNotes']> = []
-  if (liensTrades.length) {
+  let tradesNotes: DonneesConcept['tradesNotes'] = liensTrades ? [] : undefined
+  if (liensTrades && liensTrades.length) {
     const refs = [...new Set(liensTrades.map(l => l.tradeRef))]
     const annosTrades = await prisma.annotation.findMany({
       where: { userId, tradeRef: { in: refs } },

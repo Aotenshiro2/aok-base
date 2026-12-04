@@ -25,7 +25,7 @@ function montant(pnl: number, devise: string | null) {
   }
 }
 
-function Ligne({ l, onClasse, essai, concepts }: { l: LigneDuSoir; onClasse: () => void; essai: boolean; concepts: ConceptPropose[] | null }) {
+function Ligne({ l, onClasse, essai, concepts, disponible }: { l: LigneDuSoir; onClasse: () => void; essai: boolean; concepts: ConceptPropose[] | null; disponible: boolean }) {
   const [lettre, setLettre] = useState<string | null>(null)
   const [selection, setSelection] = useState<string[]>([])
   const [phrase, setPhrase] = useState('')
@@ -107,7 +107,7 @@ function Ligne({ l, onClasse, essai, concepts }: { l: LigneDuSoir; onClasse: () 
       )}
       {lettre && (
         <div className="mt-1.5">
-          <PucesConcepts concepts={concepts} selection={selection} onChange={setSelection} />
+          <PucesConcepts concepts={concepts} selection={selection} onChange={setSelection} disponible={disponible} />
         </div>
       )}
       {erreur && <p className="text-[11px] text-red-500 mt-1">{erreur}</p>}
@@ -116,13 +116,15 @@ function Ligne({ l, onClasse, essai, concepts }: { l: LigneDuSoir; onClasse: () 
   )
 }
 
-export default function ListeDuSoir({ jour, essai, conceptsEssai }: { jour: string | Date; essai?: LigneDuSoir[]; conceptsEssai?: ConceptPropose[] }) {
+export default function ListeDuSoir({ jour, essai, conceptsEssai, disponibleEssai }: { jour: string | Date; essai?: LigneDuSoir[]; conceptsEssai?: ConceptPropose[]; disponibleEssai?: boolean }) {
   const router = useRouter()
   const [ouverte, setOuverte] = useState(false)
   const [lignes, setLignes] = useState<LigneDuSoir[] | null>(essai ?? null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [classes, setClasses] = useState(0)
   const [concepts, setConcepts] = useState<ConceptPropose[] | null>(conceptsEssai ?? null)
+  // Faux quand la table TradeConcept manque : pas de puces (04/12/2026).
+  const [disponible, setDisponible] = useState(disponibleEssai ?? true)
 
   // Ses concepts, une fois pour toute la liste (facultatif : vide si ça échoue).
   useEffect(() => {
@@ -130,7 +132,11 @@ export default function ListeDuSoir({ jour, essai, conceptsEssai }: { jour: stri
     let actif = true
     fetch('/api/trades/concepts')
       .then(r => (r.ok ? r.json() : null))
-      .then(d => { if (actif) setConcepts(Array.isArray(d?.concepts) ? d.concepts : []) })
+      .then(d => {
+        if (!actif) return
+        setConcepts(Array.isArray(d?.concepts) ? d.concepts : [])
+        setDisponible(d?.disponible !== false)
+      })
       .catch(() => { if (actif) setConcepts([]) })
     return () => { actif = false }
   }, [ouverte, essai, concepts])
@@ -180,7 +186,7 @@ export default function ListeDuSoir({ jour, essai, conceptsEssai }: { jour: stri
             </p>
           ) : (
             <ul className="space-y-1.5">
-              {lignes.map(l => <Ligne key={l.cle} l={l} essai={!!essai} concepts={concepts} onClasse={() => retirer(l.cle)} />)}
+              {lignes.map(l => <Ligne key={l.cle} l={l} essai={!!essai} concepts={concepts} disponible={disponible} onClasse={() => retirer(l.cle)} />)}
             </ul>
           )}
       </div>

@@ -9,8 +9,10 @@ import { basculer, chercherConcepts, pucesAMontrer, type ConceptPropose } from '
 // puces visibles, puis « + » pour chercher parmi tous ses concepts. Le membre qui
 // n'a aucun concept ne voit rien.
 
-export default function PucesConcepts({ concepts, selection, onChange }: {
+export default function PucesConcepts({ concepts, selection, onChange, disponible = true }: {
   concepts: ConceptPropose[] | null
+  /** Faux tant que la table TradeConcept n'existe pas : rien ne s'affiche. */
+  disponible?: boolean
   selection: string[]
   onChange: (ids: string[]) => void
 }) {
@@ -19,6 +21,7 @@ export default function PucesConcepts({ concepts, selection, onChange }: {
   const champ = useRef<HTMLInputElement>(null)
   useEffect(() => { if (cherche) champ.current?.focus() }, [cherche])
 
+  if (!disponible) return null
   if (!concepts || concepts.length === 0) return null
 
   const visibles = pucesAMontrer(concepts, selection)

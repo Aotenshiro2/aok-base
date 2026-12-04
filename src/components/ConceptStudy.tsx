@@ -309,7 +309,7 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
         <OuTuButes conceptId={tag.id} lignes={friction.lignes} />
 
         {/* ── Ses trades notés avec ce concept coché (04/12/2026) ─────────── */}
-        <TradesDuConcept trades={donnees.tradesNotes ?? []} />
+        {donnees.tradesNotes && <TradesDuConcept trades={donnees.tradesNotes} />}
 
         {/* ── La galerie ──────────────────────────────────────────────────── */}
         <div className="flex items-center gap-2 mb-3">

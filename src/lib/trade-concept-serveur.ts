@@ -81,8 +81,22 @@ export async function conceptsDuTrade(userId: string, tradeRef: string): Promise
   }
 }
 
-/** Les trades liés à un concept du membre ([] si la table manque). */
-export async function liensDuConcept(userId: string, tagId: string): Promise<{ tradeRef: string; noteId: string | null }[]> {
+/** La table TradeConcept existe-t-elle ? (04/12/2026) Faux seulement quand elle
+ *  manque (migration pas encore appliquée) : les puces et la section de la fiche
+ *  restent alors cachées, et s'allument d'elles-mêmes le jour où elle est posée. */
+export async function tableTradeConceptPresente(userId: string): Promise<boolean> {
+  try {
+    await prisma.tradeConcept.findFirst({ where: { userId }, select: { tagId: true } })
+    return true
+  } catch (err) {
+    if (estTableAbsente(err)) return false
+    signaler('presence', err)
+    return true
+  }
+}
+
+/** Les trades liés à un concept du membre ([] si aucun, null si la table manque). */
+export async function liensDuConcept(userId: string, tagId: string): Promise<{ tradeRef: string; noteId: string | null }[] | null> {
   try {
     return await prisma.tradeConcept.findMany({
       where: { userId, tagId },
@@ -91,6 +105,7 @@ export async function liensDuConcept(userId: string, tagId: string): Promise<{ t
       take: 200,
     })
   } catch (err) {
+    if (estTableAbsente(err)) return null
     signaler('fiche', err)
     return []
   }

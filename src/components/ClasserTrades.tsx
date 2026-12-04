@@ -31,7 +31,7 @@ const affiche = (g: string) => g.replace('-', '−')
 export default function ClasserTrades({ noteId, onClasse, essai, premiereLecture }: {
   noteId?: string
   onClasse?: () => void
-  essai?: { trades: TradeAClasser[]; concepts: ConceptPropose[] }
+  essai?: { trades: TradeAClasser[]; concepts: ConceptPropose[]; disponible?: boolean }
   premiereLecture?: Promise<TradeAClasser[] | null>
 }) {
   const [file, setFile] = useState<TradeAClasser[] | null>(essai?.trades ?? null)
@@ -44,6 +44,8 @@ export default function ClasserTrades({ noteId, onClasse, essai, premiereLecture
   const [zoom, setZoom] = useState<string | null>(null)
   const [concepts, setConcepts] = useState<ConceptPropose[] | null>(essai?.concepts ?? null)
   const [selection, setSelection] = useState<string[]>([])
+  // Faux quand la table TradeConcept manque : pas de puces (04/12/2026).
+  const [conceptsDisponibles, setConceptsDisponibles] = useState(essai?.disponible ?? true)
   const champ = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -75,6 +77,7 @@ export default function ClasserTrades({ noteId, onClasse, essai, premiereLecture
         if (!actif) return
         setConcepts(Array.isArray(d?.concepts) ? d.concepts : [])
         setSelection(Array.isArray(d?.coches) ? d.coches : [])
+        setConceptsDisponibles(d?.disponible !== false)
       })
       .catch(() => { if (actif) setConcepts([]) })
     return () => { actif = false }
@@ -177,7 +180,7 @@ export default function ClasserTrades({ noteId, onClasse, essai, premiereLecture
           style={{ border: '1px solid var(--node-border)', color: 'var(--node-title)' }} />
       )}
 
-      {grade && <PucesConcepts concepts={concepts} selection={selection} onChange={setSelection} />}
+      {grade && <PucesConcepts concepts={concepts} selection={selection} onChange={setSelection} disponible={conceptsDisponibles} />}
 
       <div className="flex gap-2">
         <button type="button" onClick={suivant} className="touch-target text-xs px-3 py-1.5 rounded-md"
