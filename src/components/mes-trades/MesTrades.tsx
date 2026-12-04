@@ -19,6 +19,7 @@ import { PERIODES, estCleListe, estPeriode, urlSynthese, type CleListe, type Per
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import VuesMesTrades from './VuesMesTrades'
 import FicheTrade from './FicheTrade'
+import BoutonClasser from './BoutonClasser'
 import { FOCUS } from './commun'
 
 export type ChargerSynthese = (periode: Periode) => Promise<Synthese>
@@ -183,6 +184,7 @@ function MesTradesContenu({ charger: chargerDonne, maintenant: maintenantDonne }
       {!tradeId && <ChoixPeriode periode={periode} onChange={changerPeriode} />}
       <div ref={defilement} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-[1080px] content-start gap-3.5 px-4 pb-28 pt-2">
+          {!tradeId && <BoutonClasser />}
           {contenu}
         </div>
       </div>
