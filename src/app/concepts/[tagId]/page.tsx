@@ -22,6 +22,11 @@ function jour(d: Date | null): string | null {
   return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
+// Le vocabulaire est partagé, la taxonomie ne l'est pas : seuils de la lecture
+// inter-membres, voir le bloc « Dans la base » plus bas.
+const SEUIL_MEMBRES = 2   // en dessous, on ne dit même pas combien ils sont
+const SEUIL_NOTATION = 3  // en dessous, pas de répartition A/B/C collective
+
 /**
  * 0.2 — « Étudier un concept ». Un élève arrive ici depuis `/concepts` et veut
  * trois choses (demande de Brice, 31/08) : toutes ses notes sur ce concept, tous
@@ -32,6 +37,14 @@ function jour(d: Date | null): string | null {
  * détail d'implémentation : mesuré le 31/08, les deux membres qui taguent le plus
  * ont des habitudes OPPOSÉES — l'un tague 89 blocs et 4 notes, l'autre 51 notes et
  * 26 blocs. Ne lire qu'une des deux tables viderait l'écran pour l'un des deux.
+ *
+ * Vitesse (04/12/2026, retour de Brice : « latence nette au clic sur une carte
+ * concept »). La page enchaînait une quinzaine d'attentes en série et environ 22
+ * requêtes, dont deux qui rapatriaient tous les liens tag-séance (les siens pour
+ * les concepts voisins, ceux de tous les membres pour « Dans la base »). Ces deux
+ * lectures ne remontent plus que ce qui sert (un comptage SQL, la liste des
+ * membres), et les lectures indépendantes partent ensemble après celle du tag.
+ * L'affichage et les contrôles d'accès sont inchangés.
  */
 export default async function PageConcept({ params }: { params: Promise<{ tagId: string }> }) {
   const { tagId } = await params
@@ -42,37 +55,62 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
 
   // ⚠️ Doctrine sécurité du journal : tout résolveur est borné au userId de la
   // session. Le tag d'un autre membre rend 404, jamais ses données.
-  const tag = await prisma.tag.findFirst({
-    where: { id: tagId, userId },
-    include: {
-      notes: { select: { noteId: true } },
-      messages: {
-        select: {
-          message: {
-            select: { id: true, noteId: true, type: true, content: true, tradeRef: true, order: true },
-          },
-        },
-      },
-    },
-  })
+  // Les blocs tagués sont lus directement (une requête au lieu de MessageTag puis
+  // Message), bornés au même tag DE CE MEMBRE : ils ne servent qu'après le 404.
+  const [tag, blocs] = await Promise.all([
+    prisma.tag.findFirst({
+      where: { id: tagId, userId },
+      include: { notes: { select: { noteId: true } } },
+    }),
+    prisma.message.findMany({
+      where: { tags: { some: { tagId, tag: { userId } } } },
+      select: { id: true, noteId: true, type: true, content: true, tradeRef: true, order: true },
+    }),
+  ])
   if (!tag) notFound()
 
   const notesDirectes = new Set(tag.notes.map(n => n.noteId))
-  const blocs = tag.messages.map(m => m.message)
   const idsSeances = new Set<string>([...notesDirectes, ...blocs.map(b => b.noteId)])
 
-  // Les notes supprimées sont exclues ici — et leurs blocs le sont donc aussi
-  // plus bas, sinon la galerie afficherait des captures d'une séance effacée.
-  const seancesBrutes = await prisma.note.findMany({
-    where: { id: { in: [...idsSeances] }, userId, deletedAt: null },
-    select: { id: true, title: true, favicon: true, createdAt: true, firstSyncAt: true, trades: true },
-  })
+  // Toutes les lectures qui ne dépendent que du tag partent ensemble.
+  const [
+    { seancesBrutes, annotations, autres },
+    { membres, annosCollectives },
+    liensTrades,
+    [sesNotes, blocsQuiMentionnent],
+    ficheBrute,
+    { synthesesBrutes, notesOrigine },
+    [cours, glossaire],
+  ] = await Promise.all([
+    lireSeances(userId, tagId, idsSeances),
+    lireCollectif(tag.name),
+    lireTrades(userId, tag),
+    // ── Lot 3 : les notes qui en parlent sans le lien ──────────────────────
+    // La capture IA a déjà lu ses notes (Note.concepts[]) ; le mot écrit en toutes
+    // lettres compte aussi. Il confirme d'un clic, il ne saisit rien.
+    Promise.all([
+      prisma.note.findMany({
+        where: { userId, deletedAt: null },
+        select: { id: true, title: true, concepts: true, createdAt: true, firstSyncAt: true },
+      }),
+      tag.name.trim().length >= LONGUEUR_MIN_TEXTE
+        ? prisma.message.findMany({
+            where: { note: { userId, deletedAt: null }, content: { contains: tag.name.trim(), mode: 'insensitive' } },
+            select: { noteId: true, content: true, type: true },
+            take: 300,
+          })
+        : Promise.resolve([] as { noteId: string; content: string; type: string }[]),
+    ]),
+    // ── La fiche du concept (lot 5) ────────────────────────────────────────
+    // Clé = le nom normalisé, pas le tagId : la fiche vaut pour tous ceux qui
+    // emploient le mot, alors que chaque membre a sa propre ligne `Tag`.
+    prisma.conceptFiche.findUnique({
+      where: { nomNormalise: tag.name.trim().toLowerCase() },
+    }),
+    lireSyntheses(userId, tag.id),
+    Promise.all([leconsDuConcept(userId, tag.name), termesDuConcept(tag.name)]),
+  ])
   const seanceParId = new Map(seancesBrutes.map(n => [n.id, n]))
-
-  const annotations = await prisma.annotation.findMany({
-    where: { userId, noteId: { in: [...seanceParId.keys()] } },
-    select: { id: true, noteId: true, grade: true, phrase: true, causeCategory: true, createdAt: true },
-  })
 
   // ── Les chiffres ──────────────────────────────────────────────────────────
   // Le résultat est lu dans `Note.trades`, du JSON (source de vérité extension) :
@@ -140,69 +178,18 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     .sort((a, b) => b.horodatage - a.horodatage)
 
   // ── Les concepts voisins ─────────────────────────────────────────────────
-  // Même calcul que `/concepts/page.tsx` : les autres concepts qui partagent une
-  // séance avec celui-ci. Volume de la taxonomie mesuré à 129 étiquettes, donc un
-  // balayage complet reste sans conséquence.
-  const autres = await prisma.tag.findMany({
-    where: { userId, id: { not: tagId } },
-    select: {
-      id: true, name: true, color: true,
-      notes: { select: { noteId: true } },
-      messages: { select: { message: { select: { noteId: true } } } },
-    },
-  })
+  // Les autres concepts qui partagent une séance avec celui-ci (comptage fait en
+  // SQL dans lireSeances, même règle que le balayage en mémoire d'avant).
   const voisins = autres
-    .map(t => {
-      const ses = new Set<string>(t.notes.map(n => n.noteId))
-      for (const m of t.messages) ses.add(m.message.noteId)
-      let partagees = 0
-      for (const id of ses) if (seanceParId.has(id)) partagees++
-      return { id: t.id, name: t.name, color: t.color, partagees }
-    })
     .filter(v => v.partagees > 0)
     .sort((a, b) => b.partagees - a.partagees)
     .slice(0, 8)
 
   // ── « Dans la base » — la seule lecture inter-membres de l'app ───────────
-  // ⚠️ EXCEPTION DÉLIBÉRÉE à la doctrine « tout résolveur borné au userId de la
-  // session ». Elle est tenue dans un cadre strict, à ne pas élargir sans y
-  // repenser : il ne remonte d'ici que des NOMBRES. Jamais un nom, jamais un
-  // titre de note, jamais un verbatim, jamais un userId. Rien de ce qui sort de
-  // ce bloc ne permet de savoir QUI a écrit quoi.
-  //
-  // Deux seuils, et le premier argument n'est pas la vie privée mais la QUALITÉ :
-  // une note posée par une seule personne n'est pas une tendance, c'est une
-  // anecdote — la servir comme un enseignement transformerait la mauvaise journée
-  // de quelqu'un en vérité générale. Que ça protège aussi l'anonymat vient après.
-  const SEUIL_MEMBRES = 2   // en dessous, on ne dit même pas combien ils sont
-  const SEUIL_NOTATION = 3  // en dessous, pas de répartition A/B/C collective
-
-  // Le vocabulaire est partagé, la taxonomie ne l'est pas : chaque membre a sa
-  // propre ligne `Tag`. La clé de rapprochement est donc le NOM, insensible à la
-  // casse (`tp` et `TP` coexistaient encore ce matin).
-  const memeConcept = await prisma.tag.findMany({
-    where: { name: { equals: tag.name, mode: 'insensitive' } },
-    select: {
-      userId: true,
-      notes: { select: { noteId: true } },
-      messages: { select: { message: { select: { noteId: true } } } },
-    },
-  })
-  const membres = new Set(memeConcept.map(t => t.userId))
+  // Lue dans lireCollectif ; ici, seulement des nombres en sortent.
   let notationCollective: { A: number; B: number; C: number } | null = null
   let frictionBase: FrictionCollective | null = null
-  if (membres.size >= SEUIL_NOTATION) {
-    const seancesCollectives = new Set<string>()
-    for (const t of memeConcept) {
-      for (const n of t.notes) seancesCollectives.add(n.noteId)
-      for (const m of t.messages) seancesCollectives.add(m.message.noteId)
-    }
-    const annosCollectives = await prisma.annotation.findMany({
-      where: { noteId: { in: [...seancesCollectives] }, note: { deletedAt: null } },
-      // ← rien d'autre ne doit jamais être sélectionné ici : ni phrase, ni noteId.
-      // userId ne sert qu'à compter les membres distincts et ne sort pas de la page.
-      select: { userId: true, grade: true, causeCategory: true },
-    })
+  if (annosCollectives) {
     const c = compterLettres(annosCollectives.map(a => a.grade))
     notationCollective = { A: c.A, B: c.B, C: c.C + c.D }
     frictionBase = frictionCollective(annosCollectives)
@@ -228,39 +215,13 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
   // Le lien concept <-> trade posé au moment de la notation (TradeConcept).
   // Table absente (migration non appliquée) : liensDuConcept rend null, tradesNotes
   // reste indéfini et la section ne s'affiche pas.
-  const liensTrades = await liensDuConcept(userId, tag.id)
+  // liensTrades porte aussi les annotations et les notes de ces trades.
   let tradesNotes: DonneesConcept['tradesNotes'] = liensTrades ? [] : undefined
-  if (liensTrades && liensTrades.length) {
-    const refs = [...new Set(liensTrades.map(l => l.tradeRef))]
-    const annosTrades = await prisma.annotation.findMany({
-      where: { userId, tradeRef: { in: refs } },
-      select: { tradeRef: true, noteId: true, grade: true, phrase: true, createdAt: true },
-    })
-    const idsNotes = [...new Set([...liensTrades.map(l => l.noteId), ...annosTrades.map(a => a.noteId)]
-      .filter((x): x is string => !!x))]
-    const notesTrades = idsNotes.length
-      ? await prisma.note.findMany({ where: { id: { in: idsNotes }, userId, deletedAt: null }, select: { id: true, title: true } })
-      : []
-    tradesNotes = tradesDuConcept({ liens: liensTrades, annotations: annosTrades, notes: notesTrades })
+  if (liensTrades && liensTrades.liens.length) {
+    tradesNotes = tradesDuConcept(liensTrades)
       .map(t => ({ tradeRef: t.tradeRef, grade: t.grade, phrase: t.phrase, date: jour(new Date(t.horodatage)), noteId: t.noteId, noteTitre: t.noteTitre }))
   }
 
-  // ── Lot 3 : les notes qui en parlent sans le lien ────────────────────────
-  // La capture IA a déjà lu ses notes (Note.concepts[]) ; le mot écrit en toutes
-  // lettres compte aussi. Il confirme d'un clic, il ne saisit rien.
-  const [sesNotes, blocsQuiMentionnent] = await Promise.all([
-    prisma.note.findMany({
-      where: { userId, deletedAt: null },
-      select: { id: true, title: true, concepts: true, createdAt: true, firstSyncAt: true },
-    }),
-    tag.name.trim().length >= LONGUEUR_MIN_TEXTE
-      ? prisma.message.findMany({
-          where: { note: { userId, deletedAt: null }, content: { contains: tag.name.trim(), mode: 'insensitive' } },
-          select: { noteId: true, content: true, type: true },
-          take: 300,
-        })
-      : Promise.resolve([] as { noteId: string; content: string; type: string }[]),
-  ])
   const textesParNote = new Map<string, string[]>()
   for (const b of blocsQuiMentionnent) {
     const { text } = parseBlockContent(b.content, b.type)
@@ -277,13 +238,6 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     })),
     idsSeances,
   ).map(s => ({ id: s.id, titre: s.titre, raison: s.raison, date: jour(new Date(s.horodatage)) }))
-
-  // ── La fiche du concept (lot 5) ──────────────────────────────────────────
-  // Clé = le nom normalisé, pas le tagId : la fiche vaut pour tous ceux qui
-  // emploient le mot, alors que chaque membre a sa propre ligne `Tag`.
-  const ficheBrute = await prisma.conceptFiche.findUnique({
-    where: { nomNormalise: tag.name.trim().toLowerCase() },
-  })
 
   type Tip = { angle: string; texte: string; source: string }
   let fiche: DonneesConcept['fiche'] = null
@@ -308,19 +262,6 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
   }
 
   // ── Ses « 1 + 1 = 3 » (table d'étude, brique C) ─────────────────────────
-  // Les phrases qu'il a écrites en reliant deux notes, rangées dans CE concept,
-  // dans SON ordre. Nœuds kind 'synthese' de ses canvas, bornés à son userId.
-  const synthesesBrutes = trierSyntheses(await prisma.canvasNode.findMany({
-    where: { kind: KIND_SYNTHESE, tagId: tag.id, canvas: { userId } },
-    select: { id: true, content: true, orderInParent: true, toEdges: { select: { from: { select: { noteId: true } } } } },
-  }))
-  const idsOrigine = [...new Set(synthesesBrutes.flatMap(s => s.toEdges.map(e => e.from.noteId).filter((x): x is string => !!x)))]
-  const notesOrigine = idsOrigine.length
-    ? await prisma.note.findMany({
-        where: { id: { in: idsOrigine }, userId, deletedAt: null },
-        select: { id: true, title: true, createdAt: true, firstSyncAt: true },
-      })
-    : []
   const noteOrigine = new Map(notesOrigine.map(n => [n.id, { id: n.id, titre: n.title, date: jour(n.createdAt ?? n.firstSyncAt) }]))
   const syntheses: DonneesConcept['syntheses'] = synthesesBrutes.map(s => ({
     id: s.id,
@@ -331,8 +272,6 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     }),
   }))
 
-  const [cours, glossaire] = await Promise.all([leconsDuConcept(userId, tag.name), termesDuConcept(tag.name)])
-
   const donnees: DonneesConcept = {
     cours,
     glossaire,
@@ -342,7 +281,7 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     suggestions,
     tradesNotes,
     collectif: {
-      membres: membres.size >= SEUIL_MEMBRES ? membres.size : null,
+      membres: membres >= SEUIL_MEMBRES ? membres : null,
       notation: notationCollective,
     },
     tag: { id: tag.id, name: tag.name, color: tag.color, category: tag.category },
@@ -367,4 +306,139 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
       <ConceptStudy donnees={donnees} />
     </CanvasShell>
   )
+}
+
+/**
+ * Ses séances sur ce concept, ses notations dessus, et le nombre de séances que
+ * chacun de ses autres concepts partage avec elles.
+ *
+ * Les notes supprimées sont exclues ici — et leurs blocs le sont donc aussi
+ * dans la page, sinon la galerie afficherait des captures d'une séance effacée.
+ * Les annotations sont lues en même temps que les séances, puis gardées si leur
+ * séance a survécu à ce filtre : même ensemble qu'en les lisant après.
+ */
+async function lireSeances(userId: string, tagId: string, idsSeances: Set<string>) {
+  const ids = [...idsSeances]
+  const [seancesBrutes, annotationsBrutes] = await Promise.all([
+    prisma.note.findMany({
+      where: { id: { in: ids }, userId, deletedAt: null },
+      select: { id: true, title: true, favicon: true, createdAt: true, firstSyncAt: true, trades: true },
+    }),
+    prisma.annotation.findMany({
+      where: { userId, noteId: { in: ids } },
+      select: { id: true, noteId: true, grade: true, phrase: true, causeCategory: true, createdAt: true },
+    }),
+  ])
+  const vivantes = seancesBrutes.map(n => n.id)
+  const garde = new Set(vivantes)
+  const annotations = annotationsBrutes.filter(a => a.noteId !== null && garde.has(a.noteId))
+
+  // Concepts voisins : jusqu'au 04/12 la page lisait TOUS ses tags avec tous
+  // leurs liens (NoteTag, MessageTag, Message : quatre requêtes et des milliers
+  // de lignes) pour compter en mémoire. Le comptage se fait maintenant en base :
+  // séances distinctes, par la note entière ou par un bloc, parmi ses séances
+  // vivantes sur ce concept. Bornée à son userId comme avant.
+  const autres = vivantes.length
+    ? await prisma.$queryRaw<{ id: string; name: string; color: string; partagees: number }[]>`
+        select t.id, t.name, t.color, count(distinct s."noteId")::int as partagees
+        from public."Tag" t
+        join (
+          select nt."tagId", nt."noteId" from public."NoteTag" nt
+          where nt."noteId" = any(${vivantes}::text[])
+          union
+          select mt."tagId", m."noteId" from public."MessageTag" mt
+          join public."Message" m on m.id = mt."messageId"
+          where m."noteId" = any(${vivantes}::text[])
+        ) s on s."tagId" = t.id
+        where t."userId" = ${userId} and t.id <> ${tagId}
+        group by t.id, t.name, t.color`
+    : []
+  return { seancesBrutes, annotations, autres }
+}
+
+/**
+ * « Dans la base » — la seule lecture inter-membres de l'app.
+ *
+ * ⚠️ EXCEPTION DÉLIBÉRÉE à la doctrine « tout résolveur borné au userId de la
+ * session ». Elle est tenue dans un cadre strict, à ne pas élargir sans y
+ * repenser : il ne remonte d'ici que des NOMBRES. Jamais un nom, jamais un
+ * titre de note, jamais un verbatim, jamais un userId. Rien de ce qui sort de
+ * ce bloc ne permet de savoir QUI a écrit quoi.
+ *
+ * Deux seuils, et le premier argument n'est pas la vie privée mais la QUALITÉ :
+ * une note posée par une seule personne n'est pas une tendance, c'est une
+ * anecdote — la servir comme un enseignement transformerait la mauvaise journée
+ * de quelqu'un en vérité générale. Que ça protège aussi l'anonymat vient après.
+ *
+ * Le vocabulaire est partagé, la taxonomie ne l'est pas : chaque membre a sa
+ * propre ligne `Tag`. La clé de rapprochement est donc le NOM, insensible à la
+ * casse (`tp` et `TP` coexistaient encore ce matin).
+ *
+ * Vitesse (04/12) : on ne lit plus d'abord tous les liens de tous les membres.
+ * Le nombre de membres vient des seules lignes `Tag` ; les annotations de leurs
+ * séances ne sont lues qu'au-delà du seuil, par un filtre de relation qui
+ * reprend les deux chemins (note entière, bloc) et l'exclusion des notes
+ * supprimées.
+ */
+async function lireCollectif(nom: string) {
+  const memeConcept = await prisma.tag.findMany({
+    where: { name: { equals: nom, mode: 'insensitive' } },
+    select: { id: true, userId: true },
+  })
+  const membres = new Set(memeConcept.map(t => t.userId)).size
+  if (membres < SEUIL_NOTATION) return { membres, annosCollectives: null }
+  const ids = memeConcept.map(t => t.id)
+  const annosCollectives = await prisma.annotation.findMany({
+    where: {
+      note: {
+        deletedAt: null,
+        OR: [
+          { tags: { some: { tagId: { in: ids } } } },
+          { messages: { some: { tags: { some: { tagId: { in: ids } } } } } },
+        ],
+      },
+    },
+    // ← rien d'autre ne doit jamais être sélectionné ici : ni phrase, ni noteId.
+    // userId ne sert qu'à compter les membres distincts et ne sort pas de la page.
+    select: { userId: true, grade: true, causeCategory: true },
+  })
+  return { membres, annosCollectives }
+}
+
+/** Ses trades notés avec ce concept coché : null si la table TradeConcept manque. */
+async function lireTrades(userId: string, tag: { id: string }) {
+  const liens = await liensDuConcept(userId, tag.id)
+  if (!liens) return null
+  if (!liens.length) return { liens, annotations: [], notes: [] }
+  const refs = [...new Set(liens.map(l => l.tradeRef))]
+  const annotations = await prisma.annotation.findMany({
+    where: { userId, tradeRef: { in: refs } },
+    select: { tradeRef: true, noteId: true, grade: true, phrase: true, createdAt: true },
+  })
+  const idsNotes = [...new Set([...liens.map(l => l.noteId), ...annotations.map(a => a.noteId)]
+    .filter((x): x is string => !!x))]
+  const notes = idsNotes.length
+    ? await prisma.note.findMany({ where: { id: { in: idsNotes }, userId, deletedAt: null }, select: { id: true, title: true } })
+    : []
+  return { liens, annotations, notes }
+}
+
+/**
+ * Ses « 1 + 1 = 3 » : les phrases qu'il a écrites en reliant deux notes, rangées
+ * dans CE concept, dans SON ordre. Nœuds kind 'synthese' de ses canvas, bornés à
+ * son userId.
+ */
+async function lireSyntheses(userId: string, tagId: string) {
+  const synthesesBrutes = trierSyntheses(await prisma.canvasNode.findMany({
+    where: { kind: KIND_SYNTHESE, tagId, canvas: { userId } },
+    select: { id: true, content: true, orderInParent: true, toEdges: { select: { from: { select: { noteId: true } } } } },
+  }))
+  const idsOrigine = [...new Set(synthesesBrutes.flatMap(s => s.toEdges.map(e => e.from.noteId).filter((x): x is string => !!x)))]
+  const notesOrigine = idsOrigine.length
+    ? await prisma.note.findMany({
+        where: { id: { in: idsOrigine }, userId, deletedAt: null },
+        select: { id: true, title: true, createdAt: true, firstSyncAt: true },
+      })
+    : []
+  return { synthesesBrutes, notesOrigine }
 }
