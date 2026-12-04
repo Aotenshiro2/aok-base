@@ -79,6 +79,9 @@ export function parseBlockContent(content: string, type: string): { imgSrc: stri
     imgSrc = imgMatch[1]
   } else if (IMAGE_TYPES.has(type) && /^(https?:\/\/|data:image)/.test(content.trim())) {
     imgSrc = content.trim()
+    // L'URL nue EST l'image : sans ce retour, elle s'affichait aussi en texte
+    // sous la capture (04/12/2026 : 2 137 blocs image en prod ont cette forme).
+    if (!/\s/.test(imgSrc)) return { imgSrc, text: '' }
   } else if (IMAGE_TYPES.has(type)) {
     imgSrc = extractImageSrc(content)
   }

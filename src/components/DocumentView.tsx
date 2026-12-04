@@ -7,6 +7,7 @@ import { parseBlockContent } from '@/lib/utils'
 import { GROUP_COLORS, TradeBadge, type TradeMeta } from './study/partages'
 import ImageLightbox from './ImageLightbox'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { blocsNonPlaces, noeudOrphelin } from '@/lib/relecture-contenus-pur'
 
 // La vue document — l'AUTRE projection du même modèle : les groupes du canvas
 // deviennent des sections, les blocs une liste réordonnable. Rien de nouveau
@@ -23,6 +24,9 @@ interface DocumentViewProps {
   readOnly?: boolean
   embedded?: boolean
   tradeMeta?: Record<string, TradeMeta>
+  /** Relecture (04/12/2026) : montrer aussi, en fin de document, les blocs de la
+   *  note arrivés après le tri (aucun nœud ne les porte). En lecture seule. */
+  avecNonPlaces?: boolean
   onUpdateNode?: (nodeId: string, patch: Partial<Pick<CanvasNodeData, 'x' | 'y' | 'parentId' | 'orderInParent'>>) => Promise<void> | void
 }
 
@@ -32,13 +36,15 @@ const FREE = '__free__'
 const byOrder = (a: CanvasNodeData, b: CanvasNodeData) =>
   ((a.orderInParent ?? 1e9) - (b.orderInParent ?? 1e9)) || (a.y - b.y) || (a.x - b.x)
 
-export default function DocumentView({ nodes, messages, insetLeft = 0, readOnly = false, embedded = false, tradeMeta, onUpdateNode }: DocumentViewProps) {
+export default function DocumentView({ nodes, messages, insetLeft = 0, readOnly = false, embedded = false, tradeMeta, avecNonPlaces = false, onUpdateNode }: DocumentViewProps) {
   const isMobile = useIsMobile()
   const interactive = !readOnly
   const update = onUpdateNode ?? (() => {})
   const messageMap = useMemo(() => new Map(messages.map(m => [m.id, m])), [messages])
   const nodeById = useMemo(() => new Map(nodes.map(n => [n.id, n])), [nodes])
   const [zoom, setZoom] = useState<string | null>(null)
+  // Les blocs posés dans la note après le tri : sans nœud, la projection ne les voyait pas.
+  const nonPlaces = useMemo(() => (readOnly && avecNonPlaces ? blocsNonPlaces(nodes, messages) : []), [readOnly, avecNonPlaces, nodes, messages])
 
   // Ordre local, instancié à l'ouverture de la vue (le composant est remonté à chaque bascule)
   const [sectionIds, setSectionIds] = useState<string[]>(() =>
@@ -47,7 +53,12 @@ export default function DocumentView({ nodes, messages, insetLeft = 0, readOnly 
   const [lists, setLists] = useState<Record<string, string[]>>(() => {
     const out: Record<string, string[]> = { [FREE]: [] }
     for (const n of nodes) if (n.kind === 'group') out[n.id] = []
-    const blocks = nodes.filter(n => n.kind !== 'group' && (n.messageId || n.kind === 'text')).sort(byOrder)
+    const ids = new Set(messages.map(m => m.id))
+    // En relecture, un nœud dont le bloc a quitté la note (sans copie) n'a rien à montrer.
+    const blocks = nodes
+      .filter(n => n.kind !== 'group' && (n.messageId || n.kind === 'text'))
+      .filter(n => !readOnly || !noeudOrphelin(n, ids))
+      .sort(byOrder)
     for (const b of blocks) {
       const key = b.parentId && out[b.parentId] ? b.parentId : FREE
       out[key].push(b.id)
@@ -180,13 +191,40 @@ export default function DocumentView({ nodes, messages, insetLeft = 0, readOnly 
     )
   }
 
+  /** Le contenu d'un bloc (badge de trade, image cliquable, texte), le même partout. */
+  const BlocCorps = ({ content, type, tradeRef }: { content: string; type: string; tradeRef?: string | null }) => {
+    const { imgSrc, text } = parseBlockContent(content, type)
+    const trade = tradeRef ? tradeMeta?.[tradeRef] : undefined
+    return (
+      <div className="flex-1 min-w-0">
+        {trade && <div className="mb-2"><TradeBadge meta={trade} /></div>}
+        {imgSrc && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={imgSrc}
+            alt=""
+            className="rounded-lg object-contain"
+            style={{ maxHeight: 340, maxWidth: '100%', marginBottom: text ? 8 : 0, cursor: 'zoom-in' }}
+            draggable={false}
+            title="Cliquer pour agrandir"
+            onClick={(e) => { e.stopPropagation(); setZoom(imgSrc) }}
+          />
+        )}
+        {text && (
+          <p className="text-[13px] leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--node-preview)' }}>{text}</p>
+        )}
+        {!imgSrc && !text && (
+          <p className="text-xs italic" style={{ color: 'var(--node-meta)' }}>(bloc vide)</p>
+        )}
+      </div>
+    )
+  }
+
   const BlockRow = ({ id, listKey, index }: { id: string; listKey: string; index: number }) => {
     const node = nodeById.get(id)
     if (!node) return null
     const msg = node.messageId ? messageMap.get(node.messageId) : undefined
     const content = node.content ?? msg?.content ?? ''
-    const { imgSrc, text } = parseBlockContent(content, msg?.type ?? 'text')
-    const trade = msg?.tradeRef ? tradeMeta?.[msg.tradeRef] : undefined
     const hintKey = `${listKey}:${index}`
     return (
       <div
@@ -220,27 +258,7 @@ export default function DocumentView({ nodes, messages, insetLeft = 0, readOnly 
             <GripVertical size={isMobile ? 18 : 14} />
           </button>
         )}
-        <div className="flex-1 min-w-0">
-          {trade && <div className="mb-2"><TradeBadge meta={trade} /></div>}
-          {imgSrc && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={imgSrc}
-              alt=""
-              className="rounded-lg object-contain"
-              style={{ maxHeight: 340, maxWidth: '100%', marginBottom: text ? 8 : 0, cursor: 'zoom-in' }}
-              draggable={false}
-              title="Cliquer pour agrandir"
-              onClick={(e) => { e.stopPropagation(); setZoom(imgSrc) }}
-            />
-          )}
-          {text && (
-            <p className="text-[13px] leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--node-preview)' }}>{text}</p>
-          )}
-          {!imgSrc && !text && (
-            <p className="text-xs italic" style={{ color: 'var(--node-meta)' }}>(bloc vide)</p>
-          )}
-        </div>
+        <BlocCorps content={content} type={msg?.type ?? 'text'} tradeRef={msg?.tradeRef} />
         {node.content != null && !!msg && (
           <span className="absolute bottom-1.5 right-2 text-[9px]" style={{ color: '#3b82f6', opacity: 0.75 }} title="Copie de travail — la note d'origine est intacte">✎</span>
         )}
@@ -322,7 +340,7 @@ export default function DocumentView({ nodes, messages, insetLeft = 0, readOnly 
   }
 
   const freeIds = lists[FREE] ?? []
-  const isEmpty = sectionIds.length === 0 && freeIds.length === 0
+  const isEmpty = sectionIds.length === 0 && freeIds.length === 0 && nonPlaces.length === 0
 
   // Au téléphone, la marge droite de 48 px (pensée pour laisser respirer à côté
   // des panneaux du bureau) mangeait un huitième de l'écran, et le décalage
@@ -368,6 +386,27 @@ export default function DocumentView({ nodes, messages, insetLeft = 0, readOnly 
                     style={{ height: 18, outline: dropHint === `${FREE}:${freeIds.length}` ? '2px solid rgba(59,130,246,0.7)' : 'none', borderRadius: 8, marginTop: 6 }}
                   />
                 )}
+              </section>
+            )}
+            {nonPlaces.length > 0 && (
+              // Les ajouts depuis le tri : en lecture, dans l'ordre de la note,
+              // sous la réorganisation. Les ranger se fait sur la note.
+              <section style={{ marginTop: sectionIds.length === 0 && freeIds.length === 0 ? 0 : 40 }} aria-label="Ajouté depuis le tri">
+                <header className="flex items-center gap-2.5" style={{ paddingBottom: 8, borderBottom: '1px dashed var(--float-border)' }}>
+                  <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: '#3b82f6', opacity: 0.6 }} />
+                  <h2 className="text-sm font-semibold" style={{ color: 'var(--node-meta)' }}>Ajouté depuis ton tri</h2>
+                  <span className="text-[10px]" style={{ color: 'var(--node-meta)' }}>{nonPlaces.length} bloc{nonPlaces.length > 1 ? 's' : ''}</span>
+                </header>
+                <p className="text-[11px] mt-1.5" style={{ color: 'var(--node-meta)', opacity: 0.8 }}>Pas encore rangés : ouvre la note pour les placer.</p>
+                {nonPlaces.map(m => (
+                  <div
+                    key={m.id}
+                    className="relative flex gap-2.5 rounded-xl"
+                    style={{ background: 'var(--node-bg)', border: '1px dashed var(--node-border)', padding: '13px 16px', marginTop: 10 }}
+                  >
+                    <BlocCorps content={m.content} type={m.type} tradeRef={m.tradeRef} />
+                  </div>
+                ))}
               </section>
             )}
           </>

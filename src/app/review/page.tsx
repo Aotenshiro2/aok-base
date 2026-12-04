@@ -38,7 +38,7 @@ const idsDesTrades = (trades: unknown): string[] =>
 function buildItem(c: CanvasWithNote, lies: Set<string>): ReviewNote {
   const note = c.note!
   const anns = (note.annotations ?? []) as unknown as AnnotationData[]
-  const tradesRaw = Array.isArray(note.trades) ? (note.trades as { id: string; outcome?: string | null; startedAt?: number | null; prix?: TradePrixData }[]) : []
+  const tradesRaw = Array.isArray(note.trades) ? (note.trades as { id: string; outcome?: string | null; startedAt?: number | null; prix?: TradePrixData; r?: number | null; instrument?: string | null }[]) : []
   const tradeV = anns.some(a => a.tradeRef != null)
   const globalV = anns.some(a => a.tradeRef == null && a.messageRef == null)
   const type: ReviewNote['type'] = (tradesRaw.length > 0 || tradeV) ? 'trade' : globalV ? 'day' : 'course'
@@ -49,7 +49,11 @@ function buildItem(c: CanvasWithNote, lies: Set<string>): ReviewNote {
     nodes: c.nodes.map(mapNode),
     messages: note.messages as unknown as MessageData[],
     verdicts: anns,
-    trades: tradesRaw.map(t => ({ id: t.id, outcome: t.outcome ?? null, startedAt: t.startedAt ?? null, fiche: ficheDuBadge(t.id, t.prix, lies.has(t.id)) })),
+    trades: tradesRaw.map(t => ({
+      id: t.id, outcome: t.outcome ?? null, startedAt: t.startedAt ?? null, fiche: ficheDuBadge(t.id, t.prix, lies.has(t.id)),
+      // Les prix du Carnet, pour la ligne de prix de la relecture (04/12/2026)
+      prix: t.prix ?? null, r: typeof t.r === 'number' ? t.r : null, instrument: typeof t.instrument === 'string' ? t.instrument : null,
+    })),
     concepts: (note.tags ?? []).map(nt => nt.tag).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
   }
 }
