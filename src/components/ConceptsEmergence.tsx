@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Lightbulb, ChevronRight } from 'lucide-react'
+import { Lightbulb, ChevronRight, Share2 } from 'lucide-react'
 import ConceptsReperes, { type Repere } from './ConceptsReperes'
 
 export type ConceptStat = {
@@ -86,6 +86,10 @@ export default function ConceptsEmergence({ concepts, totalJudged, reperes = [] 
           <div className="flex items-center gap-2 mb-1">
             <Lightbulb size={18} style={{ color: 'var(--node-title)' }} />
             <h1 className="text-xl font-bold" style={{ color: 'var(--node-title)' }}>Ce qui revient dans tes notes</h1>
+            {/* 0.2 lot 4 : la vue d'ensemble. Un simple lien : React Flow reste hors du bundle de cette page. */}
+            <Link href="/concepts/graphe" className="ml-auto flex-shrink-0 inline-flex items-center gap-1 text-[12px] px-3 py-1.5 rounded-full transition-colors" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)', color: 'var(--node-title)' }}>
+              <Share2 size={13} aria-hidden /> Le graphe
+            </Link>
           </div>
           <p className="text-sm" style={{ color: 'var(--node-meta)' }}>
             Les contextes et variantes qui reviennent le plus. À mesure que tu juges A/B/C, chacun révèle s&apos;il te mène plutôt vers du A ou du C — <span style={{ color: 'var(--node-title)' }}>pas ceux que tu penses, ceux que tes notes confirment.</span>
