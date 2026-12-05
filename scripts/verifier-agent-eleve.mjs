@@ -146,6 +146,7 @@ bloc('textes : une seule question hors perimetre, ni prix, ni code promo, ni lie
   assert.match(D.CONSIGNE_PROPOSITION_OFFRE, /Seulement s'il répond oui/)
   assert.match(D.CONSIGNE_PROPOSITION_OFFRE, /un seul lien/)
   assert.match(D.CONSIGNE_PROPOSITION_OFFRE, /TTC/)
+  if (D.PAGE_RESERVATION_COACHING === null) assert.match(D.CONSIGNE_PROPOSITION_OFFRE, /sans donner d'adresse/)
   assert.doesNotMatch(D.CONSIGNE_PROPOSITION_OFFRE, /code promo|remise|réduction/i)
   for (const p of ['liveclub', null]) {
     const c = D.consigneDroits(D.droitsAgent({ raison: p, liveClub: 'non', acces: [] }, RIEN))

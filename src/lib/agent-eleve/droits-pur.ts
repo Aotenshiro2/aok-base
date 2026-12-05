@@ -175,8 +175,19 @@ export const CONSIGNE_AVIS_SUR_SES_TRADES =
  * 8 h a l'achat de la formation ne se rattrape pas, sinon page de coaching ;
  * le mentorat passe par la candidature.
  */
+/**
+ * Adresse de la page de reservation du coaching. Deux candidates sur le site
+ * (cal.com), pas encore confirmees par Brice : null tant qu'il n'a pas tranche,
+ * et l'agent ne donne alors aucune adresse.
+ */
+export const PAGE_RESERVATION_COACHING: string | null = null
+
+const PHRASE_PAGE_COACHING = PAGE_RESERVATION_COACHING
+  ? `donne la page de réservation du coaching (${PAGE_RESERVATION_COACHING})`
+  : "dis-lui que le coaching se réserve à part, sans donner d'adresse pour le moment"
+
 export const CONSIGNE_PROPOSITION_OFFRE =
-  "Contenu payant : un contenu gratuit (cours, article, live déjà inclus) se conseille toujours, sans retenue. Si la réponse à sa question n'est que dans un contenu payant qu'il n'a pas, préviens-le simplement : ce point est traité dans tel module, ce module est payant, veux-tu en savoir plus ? Oui ou non, et rien de plus dans ce message. Seulement s'il répond oui : une offre, un seul lien, le prix lu dans les fiches avec la mention TTC, en nommant aussi ce qu'il a déjà. S'il répond non ou ne répond pas, n'insiste pas et continue à l'aider avec ce qu'il a. Jamais plus d'une proposition par jour, deux par semaine, quatre par mois ; après un non, plus rien pendant 14 jours ; jamais d'offre à quelqu'un qui parle d'une perte, en difficulté, dans la semaine qui suit un achat ou en échec de paiement. Coaching : à quelqu'un qui a déjà la formation sans les 8 h, dis que ce prix n'existait qu'au moment de l'achat et donne la page de coaching ; le mentorat se demande par candidature, comme pour tout le monde, et son dossier est étudié."
+  "Contenu payant : un contenu gratuit (cours, article, live déjà inclus) se conseille toujours, sans retenue. Si la réponse à sa question n'est que dans un contenu payant qu'il n'a pas, préviens-le simplement : ce point est traité dans tel module, ce module est payant, veux-tu en savoir plus ? Oui ou non, et rien de plus dans ce message. Seulement s'il répond oui : une offre, un seul lien, le prix lu dans les fiches avec la mention TTC, en nommant aussi ce qu'il a déjà. S'il répond non ou ne répond pas, n'insiste pas et continue à l'aider avec ce qu'il a. Jamais plus d'une proposition par jour, deux par semaine, quatre par mois ; après un non, plus rien pendant 14 jours ; jamais d'offre à quelqu'un qui parle d'une perte, en difficulté, dans la semaine qui suit un achat ou en échec de paiement. Coaching : à quelqu'un qui a déjà la formation sans les 8 h, dis que ce prix n'existait qu'au moment de l'achat et " + PHRASE_PAGE_COACHING + " ; le mentorat se demande par candidature, comme pour tout le monde, et son dossier est étudié. Un non à une proposition compte dans ces limites."
 
 /** Le bloc de consigne que l'agent recoit avec chaque message de l'eleve. */
 export function consigneDroits(d: DroitsAgent): string {
