@@ -128,7 +128,7 @@ test('t8 (05/12) : aiguiller sans conseiller, dans le prompt mot pour mot', () =
   assert.ok(src.includes('par exemple son profit factor plutôt que le ratio de chaque trade'))
   assert.ok(src.includes('Avait-il défini un biais ? Est-il entré sur une intention, une anticipation ?'))
   assert.ok(src.includes("« Je ne peux pas te dire concrètement pour ce breaker : je n'ai pas tous les éléments, et ce n'est pas mon rôle de juger ton trade."))
-  assert.ok(src.includes("Une capture qu'il envoie ici ne t'arrive pas"), 'le bot ne lit pas les images : il ne pretend pas les avoir vues')
+  // Phrase sur les captures retiree le 05/12 : pas validee par Brice, en attente de son avis.
   assert.ok(!src.includes("Pas de conseil de trading ni d'avis sur un trade : ce n'est pas ton rôle"), 'ancienne regle retiree')
 })
 
