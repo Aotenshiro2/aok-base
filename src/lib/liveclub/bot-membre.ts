@@ -194,7 +194,7 @@ import {
   sortieAExpliquer, texteDette, texteTarifReserve, type GesteDate,
   COMMANDE_BOT_MEMBRE, aiguillageMessagePrive, TEXTE_TRANSMIS_AU_COCKPIT, TEXTE_NON_TRANSMIS_AU_COCKPIT,
   BOUTON_REGLE, TEXTE_LIEN_DEJA_DONNE, decisionBoutonRegle, texteReglementPasVu, texteReglementSansAbonnement,
-  PHRASE_AUTRE_ADRESSE,
+  PHRASE_AUTRE_ADRESSE, echangeDuBouton,
 } from './pur'
 import {
   compteCockpitTelegram, telechargerImageTelegram, traiterTexteAgentTelegram, type CompteCockpitTelegram,
@@ -1918,6 +1918,21 @@ async function noterPropositionPause(telegramId: number): Promise<void> {
   }
 }
 
+/**
+ * (05/12) Trace dans l'historique de l'agent le clic sur un bouton de
+ * confirmation et le texte envoye (« C'est fait... », « Rien n'a change »),
+ * pour que l'agent sache au message suivant que l'action est faite (ou
+ * abandonnee). Ne jette pas.
+ */
+async function noterIssueDuBouton(telegramId: number, data: string, texteEnvoye: string): Promise<void> {
+  try {
+    const e = echangeDuBouton(data, texteEnvoye)
+    await ajouterEchange(telegramId, e.question, e.reponse)
+  } catch (err) {
+    if (!(err instanceof ErreurTableLiveClub)) console.warn(`[liveclub/bot] historique non ecrit : ${messageErreur(err)}`)
+  }
+}
+
 async function proposer(chat: number, telegramId: number, prep: Awaited<ReturnType<typeof preparerAction>>): Promise<void> {
   if (!prep.ok) {
     // Seule l'equipe peut le faire (Brice, 30/09) : le bouton qui la
@@ -2295,12 +2310,17 @@ export async function traiterBouton(bouton: BoutonTg, updateId: number): Promise
     }
     if (confirmation[1] === 'x') {
       await repondreBouton(bouton.id, 'OK, rien de fait.')
-      await envoyer(chat, `OK, je laisse tout comme c'est. Rien n'a changé.`)
+      const texteRien = `OK, je laisse tout comme c'est. Rien n'a changé.`
+      await envoyer(chat, texteRien)
+      await noterIssueDuBouton(u.id, data, texteRien)
       return
     }
     await repondreBouton(bouton.id, "Je m'en occupe.")
     const fin = await executerActionMembre(u.id, issue.action, updateId)
     await envoyer(chat, fin.texte, fin.equipe ? clavierEquipe() : undefined)
+    // (05/12) L'agent doit savoir que c'est fait : sinon, au « merci » suivant,
+    // il croit la pause pas lancee et se « corrige » (cas du 04/12).
+    await noterIssueDuBouton(u.id, data, fin.texte)
     // (01/12) Reprise faite : le droit est revenu, son lien du groupe tout de suite (comme apres une reprise par l'equipe).
     if (fin.retourAuGroupe) await proposerRetourAuGroupe(chat, u, updateId, { declencheur: 'reprise', reprendre: false })
     return

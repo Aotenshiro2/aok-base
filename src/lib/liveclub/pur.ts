@@ -1926,6 +1926,18 @@ const LIBELLES_BOUTONS: Record<string, string> = {
   [BOUTON_REGLE.data]: BOUTON_REGLE.texte,
 }
 
+/**
+ * (05/12) L'echange a garder dans l'historique de l'agent apres un bouton de
+ * confirmation (c: ou x:) : le clic du membre et le texte que le serveur lui a
+ * envoye. Sans lui, l'agent ne voyait que « Tu confirmes ? » puis le message
+ * suivant du membre, et croyait l'action pas faite (pause du 04/12 : « Je dois
+ * corriger mon message precedent : je n'avais pas encore lance la pause »,
+ * equipe prevenue pour rien, alors que la pause etait posee).
+ */
+export function echangeDuBouton(data: string, texteEnvoye: string): { question: string; reponse: string } {
+  return { question: `[bouton] ${libelleBouton(data)}`, reponse: texteEnvoye }
+}
+
 /** Le libelle lisible d'un callback_data (« Mon abonnement », « Pause de 3 mois », « Oui, je confirme »). */
 export function libelleBouton(data: string): string {
   const connu = LIBELLES_BOUTONS[data]
