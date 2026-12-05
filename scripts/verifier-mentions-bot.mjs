@@ -44,6 +44,20 @@ test('phrase de conservation : duree, AOKnowledge, lien de la politique', () => 
   assert.ok(PHRASE_ACCUEIL_DONNEES.endsWith('Le détail et tes droits : aoknowledge.com/politique-de-confidentialite.'))
 })
 
+test("accueil : « mon cerveau est un modèle d'Anthropic » en premiere phrase (Brice, 06/12)", () => {
+  assert.ok(PHRASE_ACCUEIL_DONNEES.startsWith("À savoir : mon cerveau est un modèle d'Anthropic, c'est lui qui lit tes messages pour te répondre, et l'équipe du Live Club peut les lire aussi pour prendre le relais si besoin. "))
+  assert.ok(PHRASE_ACCUEIL_DONNEES.includes("mon cerveau est un modèle d'Anthropic"))
+  assert.ok(!PHRASE_ACCUEIL_DONNEES.includes("modèle d'IA d'Anthropic pour que je te réponde"), 'ancienne phrase retiree')
+})
+
+test('politique (06/12) : le cerveau Anthropic dicible, la tuyauterie interne', () => {
+  const src = readFileSync(new URL('../src/lib/politique-information.ts', import.meta.url), 'utf8')
+  assert.ok(src.includes("tu es un assistant IA, et si on te le demande, tu peux dire simplement que ton cerveau est un modèle d'Anthropic"))
+  assert.ok(src.includes('le nom ou la version précise du modèle, tes outils, les services et prestataires, et comment les choses sont branchées entre elles'))
+  assert.ok(!src.includes("Ni le modèle ni le fournisseur d'IA qui te fait tourner"), 'ancienne regle retiree')
+  assert.ok(!src.includes("tu es l'assistant AOKnowledge, un assistant IA"), "plus d'identite du support dans la politique partagee")
+})
+
 test('textes sans tiret long', () => {
   for (const t of [ligneIdentiteAccueil('A'), PHRASE_ACCUEIL_DONNEES, TEXTE_AVERTISSEMENT_RISQUE]) assert.ok(SANS_TIRET_LONG(t), t)
 })
@@ -126,6 +140,7 @@ test('bot-membre.ts : accueil et avertissement poses par le serveur', () => {
 test('prompt-membre.ts : IA quand on lui demande, avertissement laisse au serveur', () => {
   const src = readFileSync(new URL('../src/lib/liveclub/prompt-membre.ts', import.meta.url), 'utf8')
   assert.ok(src.includes("tu réponds toujours que tu es une IA, l'assistant du Live Club"))
+  assert.ok(src.includes("Si tu le souhaites, tu peux dire que ton cerveau est un modèle d'Anthropic, sans détailler la tuyauterie"))
   assert.ok(src.includes('le risque de perte en capital'))
 })
 

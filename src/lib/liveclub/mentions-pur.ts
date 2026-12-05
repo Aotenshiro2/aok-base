@@ -30,8 +30,12 @@ export function ligneIdentiteAccueilIA(prenom?: string): string {
   return `Salut${prenom ? ` ${prenom.slice(0, 40)}` : ''} ! Je suis l'assistant du Live Club : une IA, pas un humain.`
 }
 
-/** Derniere phrase de l'accueil prive : qui lit, combien de temps c'est garde, ou sont ses droits. */
-export const PHRASE_ACCUEIL_DONNEES = "À savoir : tes messages passent par un modèle d'IA d'Anthropic pour que je te réponde, et l'équipe du Live Club peut les lire pour prendre le relais si besoin. "
+/**
+ * Derniere phrase de l'accueil prive : qui lit, combien de temps c'est garde, ou sont ses droits.
+ * Brice, 06/12 : « mon cerveau est un modele d'Anthropic », ca humanise et reste fidele ;
+ * la tuyauterie (modele precis, outils, prestataires, branchements) reste interne.
+ */
+export const PHRASE_ACCUEIL_DONNEES = "À savoir : mon cerveau est un modèle d'Anthropic, c'est lui qui lit tes messages pour te répondre, et l'équipe du Live Club peut les lire aussi pour prendre le relais si besoin. "
   + "Ils sont gardés par AOKnowledge tant que le Live Club existe, pour suivre ta demande. Tu peux demander leur effacement à tout moment à support@aoknowledge.com. "
   + 'Le détail et tes droits : aoknowledge.com/politique-de-confidentialite.'
 
