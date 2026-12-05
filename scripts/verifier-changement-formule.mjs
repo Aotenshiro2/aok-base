@@ -159,7 +159,8 @@ await bloc('sens montant (mensuel vers forfait) COUPE tant que la constante est 
   assert.equal(C.NOTE_EQUIPE_SENS_COUPE, 'changement vers 3 mois demandé, aucun prix 3 mois actif')
   // L'escalade : preparerAction transmet la demande a l'equipe (fil Support en attente d'un humain) avec la mention.
   const am = lire('../src/lib/liveclub/actions-membre.ts')
-  assert.match(am, /if \(!d\.ok && d\.motif === 'sens_coupe'\) \{\s*const transmise = await transmettreAEquipe\(telegramId, r, NOTE_EQUIPE_SENS_COUPE\)\s*return \{ ok: false, equipe: true, raison: d\.raison/)
+  // (05/12) La demande remonte a l'agent du cockpit (journal, alerte, fil Support en attente) : verifier-chemin-geste-cockpit.mjs.
+  assert.match(am, /if \(!d\.ok && d\.motif === 'sens_coupe'\) \{\s*const transmise = await signalerAuCockpitDepuisBot\(telegramId, r, type, 'prix_reference_absent', abonnements, \{ vers, abonnementId: a\.id \}\)\s*return \{ ok: false, equipe: true, raison: texteRefusAuMembre\('prix_reference_absent', \{ transmise \}\)/)
   assert.match(am, /async function transmettreAEquipe[\s\S]*?role: 'systeme', texte: note, veutHumain: true/)
   const agent = lire('../src/lib/liveclub/agent-membre.ts')
   assert.match(agent, /if \(prep\.equipe\) humain = true/, 'l agent passe la main (veutHumain)')

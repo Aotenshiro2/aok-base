@@ -26,7 +26,13 @@
 // reconnait avant tout parcours « non rattache », et la situation, les
 // montants et les gestes lui repondent (rien a payer, rien a mettre en pause).
 
-import { ErreurStripe, journaliserGesteLiveClub, type GesteJournal } from '@/lib/stripe-actions'
+import {
+  ErreurStripe, journaliserGesteLiveClub, type ContexteJournalLiveClub, type EntreeJournalLiveClub, type GesteJournal,
+} from '@/lib/stripe-actions'
+// (05/12, Brice) Le chemin dedie vers l'agent du cockpit, pour les gestes que le bot ne fait pas seul.
+import {
+  VOIE_AGENT_COCKPIT, texteRefusAuMembre, voieDeLaDemande, type MotifRefusCockpit, type PrixReference,
+} from '@/lib/cockpit-gestes-membre-pur'
 import { prisma } from '@/lib/db'
 import { SUPPORT, URLS_ABONNEMENT, URL_PORTAIL_CARTE, texteAbonnement } from './config'
 import { droitLiveClub, type Droit } from './droits'
@@ -39,7 +45,6 @@ import {
 } from './stripe'
 // (27/11) Le changement de formule (forfait de 3 mois vers mensuel ; le sens montant est coupe).
 import {
-  NOTE_EQUIPE_SENS_COUPE,
   decisionAnnulationChangement, decisionChangement, faitsChangementPrevu, phraseChangementPrevu, refusPendantChangement,
   texteAnnulationFaite, texteChangementFait, texteConfirmationAnnulation, texteConfirmationChangement, versFormuleValide,
   type VersFormule,
@@ -65,7 +70,7 @@ import {
 // (05/12) Tous les abonnements du membre (identites reliees) et les doublons.
 import { identitesRelieesDuMembre } from './identites-reliees'
 import {
-  MAX_EMAILS_RELIES, clientsEnPlus, sansDoublonDId, situationPlusieursAbonnements, texteGesteDoublon, vivantSansArret,
+  MAX_EMAILS_RELIES, clientsEnPlus, sansDoublonDId, situationPlusieursAbonnements, vivantSansArret,
 } from './doublons-abonnements-pur'
 import { enregistrerEchangeSupport } from './support-pont'
 
@@ -119,6 +124,15 @@ async function clientsDuPayeur(r: Rattachement): Promise<string[]> {
  * le 05/12 ; un client relie illisible est saute.
  */
 export async function abonnementsDuPayeur(r: Rattachement): Promise<AbonnementResume[]> {
+  return (await abonnementsDuPayeurDetailles(r)).abonnements
+}
+
+/**
+ * (05/12) La meme lecture, avec tous les clients du membre et ceux qui ne
+ * viennent QUE de ses identites reliees (`relies`) : le bot remonte a
+ * l'agent du cockpit un geste sur un abonnement porte par l'un d'eux.
+ */
+export async function abonnementsDuPayeurDetailles(r: Rattachement): Promise<{ abonnements: AbonnementResume[]; clients: string[]; relies: Set<string> }> {
   const d = await clientsDuPayeurDetailles(r)
   const tous: AbonnementResume[] = []
   for (const c of d.surs) tous.push(...await abonnementsLiveClubDuClient(c))
@@ -129,7 +143,27 @@ export async function abonnementsDuPayeur(r: Rattachement): Promise<AbonnementRe
       console.warn(`[liveclub/bot] abonnements d'un client relie illisibles : ${messageErreur(err).slice(0, 120)}`)
     }
   }
-  return sansDoublonDId(tous)
+  return { abonnements: sansDoublonDId(tous), clients: [...d.surs, ...d.relies], relies: new Set(d.relies) }
+}
+
+/**
+ * (05/12, Brice) Une demande que le bot ne peut pas preparer remonte a
+ * l'agent du cockpit (signalerAuCockpit) : journal 'refuse', alerte Agent
+ * AOK, fil Support en attente d'un humain. Vrai si elle est transmise.
+ */
+async function signalerAuCockpitDepuisBot(
+  telegramId: number,
+  r: Rattachement,
+  type: ActionMembre['type'],
+  motif: MotifRefusCockpit,
+  abonnements: readonly AbonnementResume[],
+  o: { vers?: unknown; nbMois?: number; nbDoublons?: number; abonnementId?: string } = {},
+): Promise<boolean> {
+  const { signalerAuCockpit } = await import('@/lib/cockpit-gestes-membre')
+  return signalerAuCockpit({
+    telegramId, auteurTelegramId: telegramId, source: 'demande_membre', motif, nbDoublons: o.nbDoublons,
+    action: { type, abonnementId: o.abonnementId ?? '', ...(versFormuleValide(o.vers) ? { vers: o.vers } : {}), ...(o.nbMois ? { nbMois: o.nbMois } : {}) },
+  }, { abonnements, email: r.email, membreId: r.membre_id })
 }
 
 /**
@@ -139,20 +173,11 @@ export async function abonnementsDuPayeur(r: Rattachement): Promise<AbonnementRe
  * n'attendait pas deja). Faux si rien n'est ecrit (l'appelant garde le
  * bouton). Ne jette pas.
  */
-async function transmettreAEquipe(telegramId: number, r: Rattachement, note: string): Promise<boolean> {
+export async function transmettreAEquipe(telegramId: number, r: Pick<Rattachement, 'membre_id' | 'email'>, note: string): Promise<boolean> {
   const issue = await enregistrerEchangeSupport({
     telegramId, membreId: r.membre_id, email: r.email, role: 'systeme', texte: note, veutHumain: true,
   })
   return issue !== null
-}
-
-const NOM_GESTE: Record<ActionMembre['type'], string> = {
-  pause: 'une pause',
-  arret: "l'arrêt de son abonnement",
-  annuler_arret: "l'annulation de son arrêt",
-  changement_formule: 'un changement de formule',
-  annuler_changement: "l'annulation d'un changement de formule",
-  reprise: 'la reprise après sa pause',
 }
 
 /** Le rattachement actif, ou null. Ne jette pas : une base illisible = pas de rattachement lu. */
@@ -524,8 +549,9 @@ export async function preparerAction(
   }
 
   let abonnements: AbonnementResume[]
+  let relies: Set<string>
   try {
-    abonnements = await abonnementsDuPayeur(r)
+    ({ abonnements, relies } = await abonnementsDuPayeurDetailles(r))
   } catch {
     return { ok: false, raison: PANNE, panne: true }
   }
@@ -537,22 +563,23 @@ export async function preparerAction(
     }
     return { ok: false, raison: `Je ne trouve pas d'abonnement Live Club en cours à ton nom, donc rien à changer.` }
   }
-  if (vivants.length > 1) {
-    // (05/12, Brice) Deux abonnements vivants sans arret programme : le geste
-    // n'agit pas au hasard, la demande part a l'equipe (il paierait deux fois).
-    const doublons = vivants.filter(vivantSansArret).length
-    if (doublons > 1) {
-      const transmise = await transmettreAEquipe(
-        telegramId, r,
-        `Abonnements en double : ${doublons} abonnements Live Club actifs en même temps. Le membre a demandé ${NOM_GESTE[type]}, rien n'a été fait : à régler par l'équipe.`,
-      )
-      return { ok: false, equipe: true, raison: texteGesteDoublon(doublons), ...(transmise ? { transmise: true as const } : {}) }
-    }
-    return { ok: false, equipe: true, raison: `Tu as plusieurs abonnements Live Club en cours. Pour ne pas se tromper, c'est l'équipe qui s'en occupe.` }
+  // (05/12, Brice) La voie (cockpit-gestes-membre-pur.ts, voieDeLaDemande) :
+  // - deux abonnements vivants sans arret programme (doublon), ou plusieurs
+  //   vivants pour un geste ambigu : rien n'est fait, la demande remonte a
+  //   l'agent du cockpit (journal, alerte, fil Support en attente) ;
+  // - plusieurs vivants dont UN SEUL sans arret, pour une pause, un arret ou
+  //   un changement : ce seul abonnement, par l'agent du cockpit ;
+  // - un abonnement porte par une identite reliee : par l'agent du cockpit ;
+  // - sinon le bot, comme avant.
+  const voie = voieDeLaDemande(type, abonnements, relies)
+  if (voie.voie === 'refus') {
+    const transmise = await signalerAuCockpitDepuisBot(telegramId, r, type, voie.motif, abonnements, { vers, nbMois, nbDoublons: voie.nbDoublons })
+    return { ok: false, equipe: true, raison: texteRefusAuMembre(voie.motif, { nbDoublons: voie.nbDoublons, transmise }), ...(transmise ? { transmise: true as const } : {}) }
   }
-  const a = vivants[0]
+  const a = voie.cible ?? vivants[0]
   const fin = a.finPeriode ? formaterDateFr(a.finPeriode) : null
-  const base = { abonnementId: a.id, clientStripe: a.clientStripe }
+  const parCockpit = voie.voie === 'cockpit' ? { voie: VOIE_AGENT_COCKPIT, motifVoie: voie.motif } : {}
+  const base = { abonnementId: a.id, clientStripe: a.clientStripe, ...parCockpit }
   const maintenant = Date.now()
 
   // (01/12) La reprise d'une pause par le membre (reprise-pause-pur.ts) : la
@@ -585,15 +612,34 @@ export async function preparerAction(
   // pure decide, le bouton dit la date d'effet (et le prix pour le mensuel).
   if (type === 'changement_formule') {
     if (!a.formule) return { ok: false, raison: PANNE, panne: true }
-    const d = decisionChangement(a.formule, vers, { maintenantMs: maintenant })
-    // (05/12, Brice) Vers le forfait de 3 mois sans prix cible : la formule
-    // arrive, la demande part a l'equipe (aucun lien, aucun prix de contournement).
+    // (05/12, Brice) Du mois vers le forfait de 3 mois : le prix de REFERENCE
+    // lu en direct chez Stripe (lookup key, cockpit-gestes-membre-pur.ts).
+    // Jamais le prix d'Adil ni un prix Black Friday ; aucun prix n'est cree.
+    let prixRef: PrixReference | null = null
+    if (vers === 'forfait_3_mois' && a.formule.formule === 'mensuel') {
+      try {
+        prixRef = await (await import('@/lib/cockpit-gestes-membre')).prixReferenceForfait3Mois()
+      } catch {
+        return { ok: false, raison: PANNE, panne: true }
+      }
+    }
+    const d = decisionChangement(a.formule, vers, { maintenantMs: maintenant, prixForfait: prixRef?.id ?? null })
+    // Sans prix de reference : la formule arrive, la demande remonte a l'agent
+    // du cockpit (journal, alerte, fil Support), aucun lien ni prix de contournement.
     if (!d.ok && d.motif === 'sens_coupe') {
-      const transmise = await transmettreAEquipe(telegramId, r, NOTE_EQUIPE_SENS_COUPE)
-      return { ok: false, equipe: true, raison: d.raison, ...(transmise ? { transmise: true as const } : {}) }
+      const transmise = await signalerAuCockpitDepuisBot(telegramId, r, type, 'prix_reference_absent', abonnements, { vers, abonnementId: a.id })
+      return { ok: false, equipe: true, raison: texteRefusAuMembre('prix_reference_absent', { transmise }), ...(transmise ? { transmise: true as const } : {}) }
     }
     if (!d.ok) return d.motif === 'fin_inconnue' ? { ok: false, raison: PANNE, panne: true } : { ok: false, raison: d.raison }
-    return { ok: true, action: { ...base, type: 'changement_formule', vers: d.vers }, resume: texteConfirmationChangement(d) }
+    // Le sens montant passe TOUJOURS par l'agent du cockpit, avec le prix annonce sur la carte.
+    const montant = d.vers === 'forfait_3_mois' && prixRef
+      ? { voie: VOIE_AGENT_COCKPIT, motifVoie: voie.voie === 'cockpit' ? voie.motif : 'sens_montant', prixCible: prixRef.id }
+      : {}
+    return {
+      ok: true,
+      action: { ...base, ...montant, type: 'changement_formule', vers: d.vers },
+      resume: texteConfirmationChangement(d, prixRef?.texte ?? null),
+    }
   }
   if (type === 'annuler_changement') {
     if (!a.formule) return { ok: false, raison: PANNE, panne: true }
@@ -673,6 +719,56 @@ const GESTE_PAR_ACTION: Record<ActionMembre['type'], GesteJournal> = {
   reprise: 'reprise',
 }
 
+/** (05/12) Qui fait le geste, et ce que le journal porte en plus (agent du cockpit). */
+export type OptionsGesteMembre = {
+  acteur: string
+  /** Ajoute aux details de chaque ligne du journal (voie, demande_id, etat_stripe). */
+  details?: Record<string, unknown>
+  /** Sens montant : le prix de reference relu par l'agent du cockpit. */
+  prixForfait?: string | null
+}
+
+/**
+ * Execute une action dont le nonce vient d'etre consomme (voir
+ * corpsGesteMembre plus bas). (05/12, Brice) Une action posee pour l'agent
+ * du cockpit (action.voie) passe par son executeur, DANS LA MEME requete :
+ * il relit Stripe, applique ses garde-fous, puis fait ce meme geste. Le
+ * texte rendu n'est « c'est fait » qu'apres le geste.
+ */
+export async function executerActionMembre(
+  telegramId: number,
+  action: ActionMembre,
+  updateId: number | null,
+): Promise<{ texte: string; equipe: boolean; retourAuGroupe?: true }> {
+  if (action.voie === VOIE_AGENT_COCKPIT) {
+    const { executerDemandeGesteCockpit } = await import('@/lib/cockpit-gestes-membre')
+    const issue = await executerDemandeGesteCockpit({ telegramId, auteurTelegramId: telegramId, source: 'clic_membre', action, updateId })
+    return { texte: issue.texte, equipe: issue.equipe, ...(issue.retourAuGroupe ? { retourAuGroupe: true as const } : {}) }
+  }
+  const { texte, equipe, retourAuGroupe } = await executerGesteMembre(telegramId, action, updateId)
+  return { texte, equipe, ...(retourAuGroupe ? { retourAuGroupe } : {}) }
+}
+
+/**
+ * Le geste lui-meme, pour le bot (acteur bot:membre) ou pour l'agent du
+ * cockpit (cockpit-gestes-membre.ts). `fait` : une ligne 'fait' a ete
+ * journalisee, donc Stripe a fait le geste.
+ */
+export async function executerGesteMembre(
+  telegramId: number,
+  action: ActionMembre,
+  updateId: number | null,
+  o: OptionsGesteMembre = { acteur: ACTEUR_BOT_MEMBRE },
+): Promise<{ texte: string; equipe: boolean; retourAuGroupe?: true; fait: boolean }> {
+  let fait = false
+  const journal = (e: EntreeJournalLiveClub, c: ContexteJournalLiveClub) => {
+    if (e.resultat === 'fait') fait = true
+    return journaliserGesteLiveClub(o.details ? { ...e, details: { ...o.details, ...(e.details ?? {}) } } : e, c)
+  }
+  const issue = await corpsGesteMembre(telegramId, action, updateId, o, journal)
+  return { ...issue, fait }
+}
+
 /**
  * Execute une action dont le nonce vient d'etre consomme. Re-verifie avant
  * tout que l'abonnement vise appartient TOUJOURS au payeur rattache a ce
@@ -683,19 +779,21 @@ const GESTE_PAR_ACTION: Record<ActionMembre['type'], GesteJournal> = {
  * jette pas. (01/12) `retourAuGroupe` : une reprise faite, le bot lui redonne
  * son lien du groupe (proposerRetourAuGroupe, bot-membre.ts).
  */
-export async function executerActionMembre(
+async function corpsGesteMembre(
   telegramId: number,
   action: ActionMembre,
   updateId: number | null,
+  o: OptionsGesteMembre,
+  journal: (e: EntreeJournalLiveClub, c: ContexteJournalLiveClub) => Promise<unknown>,
 ): Promise<{ texte: string; equipe: boolean; retourAuGroupe?: true }> {
   const geste = GESTE_PAR_ACTION[action.type]
   const contexte = {
-    telegramId, acteur: ACTEUR_BOT_MEMBRE, abonnementId: action.abonnementId, updateId,
+    telegramId, acteur: o.acteur, abonnementId: action.abonnementId, updateId,
   }
 
   const r = await rattachementOuNull(telegramId)
   if (r === 'illisible' || !r) {
-    await journaliserGesteLiveClub(
+    await journal(
       { geste, resultat: r ? 'echec' : 'refuse', regle: r ? 'rattachement_illisible' : 'non_rattache', details: {} },
       contexte,
     )
@@ -707,7 +805,7 @@ export async function executerActionMembre(
     const clients = await clientsDuPayeur(r)
     const abo = await lireAbonnement(action.abonnementId)
     if (!abo || !abo.clientStripe || !clients.includes(abo.clientStripe)) {
-      await journaliserGesteLiveClub(
+      await journal(
         { geste, resultat: 'refuse', regle: 'abonnement_pas_au_payeur', details: {} },
         { ...contexte, membreId },
       )
@@ -717,7 +815,7 @@ export async function executerActionMembre(
       }
     }
   } catch (err) {
-    await journaliserGesteLiveClub(
+    await journal(
       { geste, resultat: 'echec', regle: 'stripe', details: { etape: 'verification', erreur: messageErreur(err) } },
       { ...contexte, membreId },
     )
@@ -727,7 +825,7 @@ export async function executerActionMembre(
   try {
     if (action.type === 'pause') {
       const issue = await pauser(action.abonnementId, action.nbMois as number)
-      await journaliserGesteLiveClub(
+      await journal(
         {
           geste, resultat: 'fait', regle: 'demande_membre',
           details: { etape: 'pause_programmee', nb_mois: action.nbMois, paye_jusquau: issue.payeJusquau.slice(0, 10), reprise_le: issue.repriseLe.slice(0, 10) },
@@ -743,7 +841,7 @@ export async function executerActionMembre(
     }
     if (action.type === 'arret') {
       const apres = await programmerArret(action.abonnementId)
-      await journaliserGesteLiveClub(
+      await journal(
         { geste, resultat: 'fait', regle: 'demande_membre', details: { fin: apres.finPeriode?.slice(0, 10) ?? null } },
         { ...contexte, membreId },
       )
@@ -756,9 +854,9 @@ export async function executerActionMembre(
     // (27/11) Le changement de formule : la regle est rejouee sur l'abonnement relu (stripe.ts).
     if (action.type === 'changement_formule') {
       if (!versFormuleValide(action.vers)) throw new Error('formule visee absente de l action.')
-      const issue = await programmerChangementFormule(action.abonnementId, action.vers as VersFormule)
+      const issue = await programmerChangementFormule(action.abonnementId, action.vers as VersFormule, Date.now(), o.prixForfait ?? undefined)
       const effetLe = new Date(issue.effetSec * 1000).toISOString().slice(0, 10)
-      await journaliserGesteLiveClub(
+      await journal(
         {
           geste, resultat: 'fait', regle: 'demande_membre',
           details: { etape: 'programmation', sens: SENS_CHANGEMENT[issue.vers], effet_le: effetLe, calendrier: issue.schedule },
@@ -769,7 +867,7 @@ export async function executerActionMembre(
     }
     if (action.type === 'annuler_changement') {
       const issue = await annulerChangementFormule(action.abonnementId)
-      await journaliserGesteLiveClub(
+      await journal(
         {
           geste, resultat: 'fait', regle: 'demande_membre',
           details: { etape: 'annulation', sens: SENS_CHANGEMENT[issue.vers], effet_le: new Date(issue.effetSec * 1000).toISOString().slice(0, 10), calendrier: issue.schedule },
@@ -781,7 +879,7 @@ export async function executerActionMembre(
     // (01/12) La reprise : la regle est rejouee sur l'abonnement relu (stripe.ts, reprendreApresPause).
     if (action.type === 'reprise') {
       const issue = await reprendreApresPause(action.abonnementId)
-      await journaliserGesteLiveClub(
+      await journal(
         {
           geste, resultat: 'fait', regle: 'demande_membre',
           details: {
@@ -795,7 +893,7 @@ export async function executerActionMembre(
       return { texte: texteRepriseFaite(issue), equipe: false, retourAuGroupe: true }
     }
     const apres = await annulerArret(action.abonnementId)
-    await journaliserGesteLiveClub(
+    await journal(
       { geste, resultat: 'fait', regle: 'demande_membre', details: { fin_periode: apres.finPeriode?.slice(0, 10) ?? null } },
       { ...contexte, membreId },
     )
@@ -807,14 +905,14 @@ export async function executerActionMembre(
     // (01/12) Reprise : une carte refusee (402, card_error) laisse la pause en
     // place (error_if_incomplete) ; une relecture qui ne colle plus = l'equipe.
     if (action.type === 'reprise' && err instanceof ErreurStripe && estRefusDePaiement(err)) {
-      await journaliserGesteLiveClub(
+      await journal(
         { geste, resultat: 'refuse', regle: 'paiement_refuse', details: { etape: 'immediat', erreur: messageErreur(err) } },
         { ...contexte, membreId },
       )
       return { texte: texteRepriseCarteRefusee(URL_PORTAIL_CARTE), equipe: true }
     }
     if (action.type === 'reprise' && err instanceof RepriseImpossible) {
-      await journaliserGesteLiveClub(
+      await journal(
         { geste, resultat: 'refuse', regle: 'reprise_impossible', details: { erreur: messageErreur(err) } },
         { ...contexte, membreId },
       )
@@ -823,7 +921,7 @@ export async function executerActionMembre(
         equipe: true,
       }
     }
-    await journaliserGesteLiveClub(
+    await journal(
       { geste, resultat: 'echec', regle: 'stripe', details: { etape: action.type, erreur: messageErreur(err) } },
       { ...contexte, membreId },
     )

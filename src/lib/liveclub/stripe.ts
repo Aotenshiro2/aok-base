@@ -418,7 +418,17 @@ async function relacherSansJeter(schedule: string): Promise<void> {
  * Un echec apres l'etape 1 relache le calendrier : l'abonnement reste comme
  * avant. Jette sur un refus ou une panne : l'appelant journalise.
  */
-export async function programmerChangementFormule(abonnementId: string, vers: VersFormule, maintenantMs: number = Date.now()): Promise<IssueChangement> {
+export async function programmerChangementFormule(
+  abonnementId: string,
+  vers: VersFormule,
+  maintenantMs: number = Date.now(),
+  /**
+   * (05/12) Le prix de reference du forfait de 3 mois, lu chez Stripe par
+   * l'agent du cockpit (cockpit-gestes-membre.ts). Absent : la constante
+   * PRIX_FORFAIT_3_MOIS_CIBLE (null, le sens montant reste coupe).
+   */
+  prixForfait?: string | null,
+): Promise<IssueChangement> {
   let sub = await abonnementVivant(abonnementId)
   // Notre calendrier d'un changement deja passe (sens inverse plus tard) : relache d'abord.
   const avant = lireEtatFormule(sub, maintenantMs)
@@ -426,7 +436,7 @@ export async function programmerChangementFormule(abonnementId: string, vers: Ve
     await stripePost(cleEcriture(), `/v1/subscription_schedules/${avant.changement.schedule}/release`, {})
     sub = await stripeGet(cleEcriture(), `/v1/subscriptions/${abonnementId}?expand[]=latest_invoice`)
   }
-  const d = decisionChangement(lireEtatFormule(sub, maintenantMs), vers, { maintenantMs })
+  const d = decisionChangement(lireEtatFormule(sub, maintenantMs), vers, { maintenantMs, prixForfait })
   if (!d.ok) throw new Error(`Changement de formule refuse a la relecture (${d.motif}).`)
 
   const cle = cleEcriture()

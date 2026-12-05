@@ -120,7 +120,7 @@ bloc('membre a UN abonnement : aucun changement (phrase et faits d avant)', () =
   assert.equal(D.situationPlusieursAbonnements([MENSUEL, abo({ id: 'sub_FINI0000005', client: CUS_A, statut: 'canceled' })]), null)
   const am = lire('src/lib/liveclub/actions-membre.ts')
   assert.match(am, /: vivants\.map\(phraseAbonnement\)\.join\('\\n\\n'\)/, 'la phrase d avant pour un seul abonnement')
-  assert.ok(am.includes("const a = vivants[0]"), 'le geste agit sur le seul abonnement vivant, comme avant')
+  assert.ok(am.includes("const a = voie.cible ?? vivants[0]"), 'le geste agit sur le seul abonnement vivant, comme avant')
 })
 
 bloc('geste refuse a deux abonnements : phrase claire, demande transmise a l equipe', () => {
@@ -132,14 +132,14 @@ bloc('geste refuse a deux abonnements : phrase claire, demande transmise a l equ
   assert.equal(D.vivantSansArret(abo({ id: 'sub_y', statut: 'trialing' })), true)
   assert.equal(D.vivantSansArret(abo({ id: 'sub_y', statut: 'canceled' })), false)
   const am = lire('src/lib/liveclub/actions-membre.ts')
-  const bloc2 = am.slice(am.indexOf('if (vivants.length > 1) {'), am.indexOf('const a = vivants[0]'))
-  assert.match(bloc2, /const doublons = vivants\.filter\(vivantSansArret\)\.length/)
-  assert.match(bloc2, /if \(doublons > 1\) \{[\s\S]*transmettreAEquipe\([\s\S]*raison: texteGesteDoublon\(doublons\)/)
+  // (05/12) Le doublon (et le geste ambigu) remonte a l'agent du cockpit : journal, alerte, fil Support
+  // (voieDeLaDemande, texteRefusAuMembre : verifier-chemin-geste-cockpit.mjs).
+  const bloc2 = am.slice(am.indexOf('const voie = voieDeLaDemande('), am.indexOf('const a = voie.cible ?? vivants[0]'))
+  assert.match(bloc2, /if \(voie\.voie === 'refus'\) \{[\s\S]*signalerAuCockpitDepuisBot\([\s\S]*raison: texteRefusAuMembre\(voie\.motif, \{ nbDoublons: voie\.nbDoublons, transmise \}\)/)
   assert.match(bloc2, /equipe: true/)
-  assert.ok(bloc2.includes("Tu as plusieurs abonnements Live Club en cours. Pour ne pas se tromper, c'est l'équipe qui s'en occupe."), 'un vivant + un arret programme : le refus d avant')
   // Le refus passe AVANT tout geste (pause, arret, changement, reprise).
   for (const geste of ["type === 'reprise'", "type === 'changement_formule'", "type === 'pause'", "type === 'arret'"]) {
-    assert.ok(am.indexOf('if (vivants.length > 1) {') < am.indexOf(`if (${geste})`), geste)
+    assert.ok(am.indexOf('const voie = voieDeLaDemande(') < am.indexOf(`if (${geste})`), geste)
   }
   assert.match(am, /async function transmettreAEquipe[\s\S]*?role: 'systeme', texte: note, veutHumain: true/)
   const bot = lire('src/lib/liveclub/bot-membre.ts')
