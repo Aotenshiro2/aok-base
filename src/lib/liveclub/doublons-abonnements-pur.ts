@@ -225,6 +225,8 @@ export function estEtm(a: Pick<AbonnementResume, 'produit' | 'formule'>): boolea
  */
 export function vivantPourAlerte(a: AbonnementResume, o: { depuisMs?: number | null } = {}): boolean {
   if (estEtm(a)) return false
+  // Un abonnement a 0 (offert, compte d'equipe) ne preleve rien : pas de double paiement possible.
+  if (a.montantPeriode && a.montantPeriode.centimes === 0) return false
   if (statutDonneDroit(a.statut)) return !a.arretPrevu && !a.pauseEffective
   if (o.depuisMs != null && a.statut === 'canceled' && a.termineLe) {
     const fin = Date.parse(a.termineLe)
