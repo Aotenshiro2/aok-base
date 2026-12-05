@@ -21,8 +21,12 @@
   sortent pas par la. Table absente : PUT /api/journal/jour = 503, case grisee.
 - Restauration Carnet <- Journal : GET /api/notes ne rendait AUCUN bloc (le Carnet restaurait une note sans blocs, donc
   sans rangement). Il rend maintenant les blocs (tags et rangement compris) quand l'en-tete X-Extension-Source est la
-  (pull du Carnet) ou ?messages=1. Le rangement (captureUT, uniteTemps, etapeRoutine, ligneUT, legende) est garde par
-  POST /api/notes dans Message."rangement" (jsonb) : colonne A AJOUTER par
+  (pull du Carnet) ou ?messages=1. Le rangement est garde par POST /api/notes dans Message."rangement" (jsonb), sous
+  la forme exacte du Carnet (05/12) : captureUT, uniteTemps, etapeRoutine, actionPosition, auto et metadata ENTIER
+  (sourceUrl, sourceTitle, dimensions, bloc, ligneUT, alt...), borne a 4 Ko (au-dela : cles connues seulement, jamais
+  de data:). Tags du bloc : MessageTag, retrouves par extensionMessageId depuis le 05/12 (avant : par l'index du
+  corps, decale des qu'un bloc vide etait retire ; un tag retire dans le Carnet n'est toujours PAS retire au Journal).
+  Colonne A AJOUTER par
   prisma/migrations-manual/20261204230000_message_rangement.sql. Colonne HORS schema Prisma (SQL brut) : tant qu'elle
   manque, rien ne casse, le rangement n'est simplement ni garde ni rendu (tout va dans « Sans UT »).
 - Logique pure : src/lib/journal-du-jour-pur.ts ; base : src/lib/journal-du-jour-serveur.ts ; route : /api/journal/jour ;
