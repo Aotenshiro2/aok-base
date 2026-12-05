@@ -32,7 +32,7 @@ test('premiere ligne de l accueil : IA, prenom, sans prenom', () => {
 })
 
 test('phrase de conservation : duree, AOKnowledge, lien de la politique', () => {
-  assert.ok(PHRASE_ACCUEIL_DONNEES.includes('gardés par AOKnowledge tant que tu es membre, puis un an, pour suivre ta demande.'))
+  assert.ok(PHRASE_ACCUEIL_DONNEES.includes('gardés par AOKnowledge tant que le Live Club existe, pour suivre ta demande. Tu peux demander leur effacement à tout moment à support@aoknowledge.com.'))
   assert.ok(PHRASE_ACCUEIL_DONNEES.includes("l'équipe du Live Club"))
   assert.ok(PHRASE_ACCUEIL_DONNEES.endsWith('Le détail et tes droits : aoknowledge.com/politique-de-confidentialite.'))
 })

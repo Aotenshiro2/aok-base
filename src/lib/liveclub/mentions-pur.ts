@@ -17,7 +17,7 @@ export function ligneIdentiteAccueil(prenom?: string): string {
 
 /** Derniere phrase de l'accueil prive : qui lit, combien de temps c'est garde, ou sont ses droits. */
 export const PHRASE_ACCUEIL_DONNEES = "À savoir : tes messages peuvent être lus par l'équipe du Live Club, qui prend le relais si besoin, "
-  + "et sont gardés par AOKnowledge tant que tu es membre, puis un an, pour suivre ta demande. "
+  + "et sont gardés par AOKnowledge tant que le Live Club existe, pour suivre ta demande. Tu peux demander leur effacement à tout moment à support@aoknowledge.com. "
   + 'Le détail et tes droits : aoknowledge.com/politique-de-confidentialite.'
 
 /** L'avertissement sur le risque, mot pour mot. */
