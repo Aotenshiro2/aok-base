@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-  ligneIdentiteAccueil, PHRASE_ACCUEIL_DONNEES, TEXTE_AVERTISSEMENT_RISQUE, JOURS_ENTRE_AVERTISSEMENTS,
+  ligneIdentiteAccueil, ligneIdentiteAccueilIA, PHRASE_ACCUEIL_DONNEES, TEXTE_AVERTISSEMENT_RISQUE, JOURS_ENTRE_AVERTISSEMENTS,
   toucheAuTradingReel, avertissementRecent, avecAvertissementRisque,
 } from '../src/lib/liveclub/mentions-pur.ts'
 
@@ -24,11 +24,18 @@ const JOUR = 86_400_000
 const MAINTENANT = new Date('2026-12-05T10:00:00.000Z')
 const il_y_a = (jours) => new Date(MAINTENANT.getTime() - jours * JOUR).toISOString()
 
-test('premiere ligne de l accueil : IA, prenom, sans prenom', () => {
-  assert.equal(ligneIdentiteAccueil('Nelly'), "Salut Nelly ! Je suis l'assistant du Live Club : une IA, pas un humain.")
-  assert.equal(ligneIdentiteAccueil(), "Salut ! Je suis l'assistant du Live Club : une IA, pas un humain.")
-  assert.equal(ligneIdentiteAccueil('x'.repeat(60)).length, "Salut  ! Je suis l'assistant du Live Club : une IA, pas un humain.".length + 40)
+test('premiere ligne de l accueil : son nom, sans annonce IA (Brice, 05/12), prenom, sans prenom', () => {
+  assert.equal(ligneIdentiteAccueil('Nelly'), 'Salut Nelly ! Je suis le Bot Live Club.')
+  assert.equal(ligneIdentiteAccueil(), 'Salut ! Je suis le Bot Live Club.')
+  assert.equal(ligneIdentiteAccueil('x'.repeat(60)).length, 'Salut  ! Je suis le Bot Live Club.'.length + 40)
   assert.ok(!ligneIdentiteAccueil('Nelly').includes('\n'))
+  assert.ok(!/\bIA\b/.test(ligneIdentiteAccueil('Nelly')))
+})
+
+test('variante IA gardee prete pour l evolution, non branchee', () => {
+  assert.equal(ligneIdentiteAccueilIA('Nelly'), "Salut Nelly ! Je suis l'assistant du Live Club : une IA, pas un humain.")
+  const src = readFileSync(new URL('../src/lib/liveclub/bot-membre.ts', import.meta.url), 'utf8')
+  assert.ok(!src.includes('ligneIdentiteAccueilIA'), 'la variante IA ne doit pas etre branchee')
 })
 
 test('phrase de conservation : duree, AOKnowledge, lien de la politique', () => {

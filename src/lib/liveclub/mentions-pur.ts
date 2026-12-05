@@ -1,6 +1,11 @@
 // Textes fixes du bot des membres du Live Club, poses par le SERVEUR et jamais
 // laisses au choix du modele (textes valides par Brice, 05/12/2026) :
-// - la premiere ligne de l'accueil dit que le bot est une IA ;
+// - la premiere ligne de l'accueil donne son nom, « Bot Live Club », sans
+//   annoncer une IA (Brice, 05/12 : « on n'annonce pas qu'il est une IA pour
+//   l'instant, tant qu'on ne l'a pas upgrade reellement ». La relecture de
+//   l'Avocat recommandait l'annonce ; elle est reportee a l'evolution du bot
+//   en assistant, en connaissance de cause. La variante est gardee prete :
+//   ligneIdentiteAccueilIA) ;
 // - l'accueil dit combien de temps les messages sont gardes (RGPD), avec le
 //   lien de la politique de confidentialite du site ;
 // - l'avertissement sur le risque, en fin de reponse quand le message du
@@ -12,6 +17,16 @@
 
 /** Premiere ligne de l'accueil prive (/start), seule sur sa ligne. */
 export function ligneIdentiteAccueil(prenom?: string): string {
+  return `Salut${prenom ? ` ${prenom.slice(0, 40)}` : ''} ! Je suis le Bot Live Club.`
+}
+
+/**
+ * VARIANTE GARDEE PRETE, non branchee : la premiere ligne qui annonce une IA,
+ * pour le jour ou le bot evolue en assistant (meme moment que le message
+ * epingle du groupe). Pour la brancher : l'appeler dans texteAccueil
+ * (bot-membre.ts) a la place de ligneIdentiteAccueil.
+ */
+export function ligneIdentiteAccueilIA(prenom?: string): string {
   return `Salut${prenom ? ` ${prenom.slice(0, 40)}` : ''} ! Je suis l'assistant du Live Club : une IA, pas un humain.`
 }
 
