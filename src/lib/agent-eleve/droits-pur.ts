@@ -86,14 +86,15 @@ export interface DroitsAgent {
 
 const EUR = 1_000_000
 
+/** Plafonds choisis par Brice le 05/12 (option A partout : « on commence petit et on grossit si nécessaire »). */
 export const PLAFONDS: Readonly<Record<Forfait, Plafond>> = {
   equipe: { messagesJour: 200, coutMoisMicros: 20 * EUR },
-  etm: { messagesJour: 60, coutMoisMicros: 3 * EUR },
-  liveclub: { messagesJour: 30, coutMoisMicros: 1 * EUR },
-  formation: { messagesJour: 30, coutMoisMicros: 1 * EUR },
-  apps: { messagesJour: 20, coutMoisMicros: 0.5 * EUR },
-  module: { messagesJour: 15, coutMoisMicros: 0.3 * EUR },
-  aucun: { messagesJour: 5, coutMoisMicros: 0.05 * EUR },
+  etm: { messagesJour: 40, coutMoisMicros: 2 * EUR },
+  liveclub: { messagesJour: 20, coutMoisMicros: 0.5 * EUR },
+  formation: { messagesJour: 20, coutMoisMicros: 0.5 * EUR },
+  apps: { messagesJour: 10, coutMoisMicros: 0.25 * EUR },
+  module: { messagesJour: 10, coutMoisMicros: 0.15 * EUR },
+  aucun: { messagesJour: 3, coutMoisMicros: 0.02 * EUR },
 }
 
 const FORFAIT_DE_RAISON: Readonly<Record<RaisonPalier, Forfait>> = {

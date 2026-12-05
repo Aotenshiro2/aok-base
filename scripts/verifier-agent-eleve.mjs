@@ -17,6 +17,7 @@ import { readFileSync } from 'node:fs'
 import './resoudre-ts.mjs'
 
 const D = await import('../src/lib/agent-eleve/droits-pur.ts')
+const R = await import('../src/lib/agent-eleve/regles-pur.ts')
 
 const RIEN = { messagesJour: 0, coutMoisMicros: 0 }
 const unModule = (titre, id) => ({ slug: `module-${id}`, titre, ouvreTout: false, moduleId: id })
@@ -158,8 +159,29 @@ bloc('textes : une seule question hors perimetre, ni prix, ni code promo, ni lie
   }
 })
 
+bloc('regles a valider : accueil court, texte avec le bouton, version, risque une fois par mois', () => {
+  assert.ok(R.accueilCourt('Lea').length < 300, 'accueil court')
+  assert.match(R.accueilCourt(null), /^Salut ! /)
+  assert.ok(R.accueilCourt('Lea').includes(R.BOUTON_ACCEPTER))
+  assert.equal(R.BOUTON_ACCEPTER, "J'ai lu et j'accepte")
+  assert.match(R.TEXTE_REGLES, /^Merci de valider ce texte avant d'aller plus loin/)
+  assert.ok(R.TEXTE_REGLES.length < 3500, 'tient dans un message Telegram')
+  assert.doesNotMatch(R.TEXTE_REGLES, /https?:\/\//, 'aucun lien cliquable en dur')
+  assert.doesNotMatch(R.TEXTE_REGLES, /\d+\s?(€|euros?)/i, 'aucun prix')
+  assert.equal((R.TEXTE_REGLES.match(/aoknowledge\.com/g) || []).length, 1, 'une seule adresse')
+  assert.ok(R.TEXTE_REGLES.includes(R.PHRASE_RISQUE_PERTE))
+  assert.match(R.TEXTE_REGLES, /tant que tu es membre, puis un an/)
+  assert.equal(R.reglesAAccepter(null), true)
+  assert.equal(R.reglesAAccepter('2026-01-01'), true)
+  assert.equal(R.reglesAAccepter(R.VERSION_REGLES), false)
+  const t0 = new Date('2026-12-05T10:00:00Z')
+  assert.equal(R.rappelRisqueAFaire(null, t0), true)
+  assert.equal(R.rappelRisqueAFaire(new Date(t0.getTime() - 29 * 864e5), t0), false)
+  assert.equal(R.rappelRisqueAFaire(new Date(t0.getTime() - 30 * 864e5), t0), true)
+})
+
 bloc('fichiers du chantier : pas de tiret long ni de guillemets courbes, pas d email ni de nom loggue', () => {
-  for (const f of ['src/lib/agent-eleve/droits-pur.ts', 'src/lib/agent-eleve/droits.ts', 'scripts/verifier-agent-eleve.mjs']) {
+  for (const f of ['src/lib/agent-eleve/droits-pur.ts', 'src/lib/agent-eleve/regles-pur.ts', 'src/lib/agent-eleve/droits.ts', 'scripts/verifier-agent-eleve.mjs']) {
     const t = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
     assert.doesNotMatch(t, /[\u2014\u2013\u201C\u201D\u2018\u2019]/, f)
   }
