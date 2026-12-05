@@ -198,6 +198,16 @@ bloc('partie test : statut=non-valide retiree en entier, images comprises', () =
   assert.match(lire('scripts/ecrire-fiche-cours.mjs'), /filtrerPartiesTest\(readFileSync/)
 })
 
+bloc('en-tete interne du Testeur retire avant l ecriture', () => {
+  const md = ['# Épisode 1 : introduction. Fiche élève', '', 'id Académie : 40997f8f-587e-4a79-a47e-21057015604b (1-0-introduction)', '', "Réserve du Testeur. Rien ne part vers un élève sans l'accord de Brice.", 'Suite du meme paragraphe.', '', "## Ce qu'il faut retenir", 'Retenir.', '', '# Un autre titre garde', '', 'Fin.'].join('\n')
+  const c = F.corpsDeFiche(md)
+  assert.doesNotMatch(c, /Épisode 1|id Académie|Réserve du Testeur|Suite du meme/)
+  assert.equal(c, "## Ce qu'il faut retenir\nRetenir.\n\n# Un autre titre garde\n\nFin.\n")
+  assert.equal(F.lireIdAcademie(md), '40997f8f-587e-4a79-a47e-21057015604b')
+  assert.equal(F.corpsDeFiche('## Rien a retirer\nTexte.'), '## Rien a retirer\nTexte.\n')
+  assert.match(lire('scripts/ecrire-fiche-cours.mjs'), /reecrireLiensImages\(corps, cles\)/)
+})
+
 bloc('branchement des routes', () => {
   const r = lire('src/app/api/academie/fiche/route.ts')
   assert.match(r, /export function OPTIONS/)

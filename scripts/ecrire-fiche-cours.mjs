@@ -37,7 +37,7 @@ import { tmpdir, homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  BUCKET_IMAGES_FICHE, clesDesImages, filtrerPartiesTest, imagesRelatives, lireIdAcademie, reecrireLiensImages, titreDuMarkdown,
+  BUCKET_IMAGES_FICHE, clesDesImages, corpsDeFiche, filtrerPartiesTest, imagesRelatives, lireIdAcademie, reecrireLiensImages, titreDuMarkdown,
 } from '../src/lib/academie/fiche-pur.ts'
 
 const MIGRATION = 'prisma/migrations-manual/20261205120000_academie_fiches.sql'
@@ -80,11 +80,13 @@ if (!leconId) stop(`pas de ligne « id Académie : <uuid> » dans ${FICHIER}`)
 const titre = titreDuMarkdown(md)
 if (!titre) stop(`pas de titre « # ... » dans ${FICHIER}`)
 
-const relatives = imagesRelatives(md)
+// L'en-tete interne (titre, id Academie, Reserve du Testeur) ne part pas en base.
+const corps = corpsDeFiche(md)
+const relatives = imagesRelatives(corps)
 const manquantes = relatives.filter(i => !existsSync(path.join(dossier, i.chemin)))
 if (manquantes.length) stop(`images introuvables : ${manquantes.map(i => i.chemin).join(', ')}`)
 const cles = clesDesImages(leconId, relatives.map(i => i.chemin))
-const contenu = reecrireLiensImages(md, cles)
+const contenu = reecrireLiensImages(corps, cles)
 const images = relatives.map(i => ({ cle: cles.get(i.chemin), alt: i.alt }))
 
 // 2. La recompression.

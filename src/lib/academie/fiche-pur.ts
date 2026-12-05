@@ -288,6 +288,22 @@ export function filtrerPartiesTest(md: string): { md: string; blocs: BlocTest[] 
   return { md: sortie.join('\n').replace(/\n{3,}/g, '\n\n'), blocs }
 }
 
+/**
+ * Le corps de la fiche, sans l'en-tete interne du Testeur (05/12/2026) : le
+ * premier titre « # ... » (deja dans la colonne titre), la ligne « id
+ * Academie : ... » et tout paragraphe qui commence par « Reserve du Testeur ».
+ * Le reste est garde tel quel.
+ */
+export function corpsDeFiche(md: string): string {
+  const paragraphes = md.replace(/\r\n/g, '\n').split(/\n[ \t]*\n/)
+  let titreVu = false
+  const gardes = paragraphes.map(p => p.split('\n').filter(l => {
+    if (!titreVu && /^#\s+\S/.test(l)) { titreVu = true; return false }
+    return !/^\s*id\s+acad[ée]mie\s*:/i.test(l)
+  }).join('\n')).filter(p => p.trim() && !/^\s*r[ée]serve du testeur\b/i.test(p))
+  return gardes.join('\n\n').trim() + '\n'
+}
+
 export function lireIdAcademie(md: string): string | null {
   const m = md.match(/^[\s>*_-]*id\s+acad[eé]mie\s*\**\s*:\s*\**\s*`?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})`?/im)
   return m ? m[1].toLowerCase() : null
