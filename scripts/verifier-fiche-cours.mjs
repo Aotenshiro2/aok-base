@@ -172,28 +172,30 @@ bloc('migration en fichier : additive, RLS fermee, notify, pas de point-virgule 
   for (const l of sql.split('\n')) if (l.trim().startsWith('--')) assert.ok(!l.includes(';'), l)
 })
 
-bloc('partie test retenue tant que le verdict n est pas valide (choix A)', () => {
-  const k = `fiches/${L1}/test.webp`
-  const g = `fiches/${L1}/graphique.webp`
-  const md = ['# Fiche', '', "## Ce qu'il faut retenir", 'Retenir.', '', '## Ce que le test a montré', 'Chiffres.', `![courbe](${k})`, '### Detail', 'Encore.', '', '## Ce que tu en fais', 'Agir.'].join('\n')
-  const l = ligne({ contenu: md, images: [{ cle: g, alt: 'g' }, { cle: k, alt: 'courbe' }] })
-  for (const v of [false, null, undefined]) {
-    const r = F.ligneVisible({ ...l, verdict_valide: v })
-    assert.doesNotMatch(r.contenu, /test a montr|Chiffres|Detail|Encore/)
-    assert.match(r.contenu, /Retenir\.\n\n## Ce que tu en fais\nAgir\./)
-    assert.deepEqual(F.imagesPropres(r.images).map(i => i.cle), [g])
-    assert.equal(F.cleAutorisee(r.images, k), false, 'image de la partie test plus servie')
-    assert.equal(F.ficheServie(r, ORIGINE).images.length, 1)
-  }
-  const ok = F.ligneVisible({ ...l, verdict_valide: true })
-  assert.equal(ok.contenu, md)
-  assert.equal(F.cleAutorisee(ok.images, k), true)
-  const sans = ligne()
-  assert.equal(F.ligneVisible(sans), sans, 'sans partie test : inchangee')
-  assert.ok(F.sansPartieTest('## Ce que les tests ont montre\nx').retire)
-  assert.match(lire('src/lib/academie/fiche.ts'), /ligneVisible\(lignes\[0\]\)[\s\S]*ligneVisible\(lignes\[0\]\)/)
-  assert.match(lire('prisma/migrations-manual/20261205120000_academie_fiches.sql'), /verdict_valide boolean not null default false/)
-  assert.match(lire('scripts/ecrire-fiche-cours.mjs'), /academie_fiches\.verdict_valide or excluded\.verdict_valide/)
+bloc('partie test : statut=valide gardee, commentaires retires', () => {
+  const md = ['# Fiche', 'Avant.', '<!-- test:debut statut=valide -->', '## Ce que le test a montré', 'Chiffres.', '![courbe](captures/test.png)', '<!-- test:fin -->', '## Ce que tu en fais', 'Agir.'].join('\n')
+  const r = F.filtrerPartiesTest(md)
+  assert.doesNotMatch(r.md, /test:debut|test:fin|<!--/)
+  assert.match(r.md, /Avant\.\n## Ce que le test a montré\nChiffres\.\n!\[courbe\]\(captures\/test\.png\)\n## Ce que tu en fais/)
+  assert.deepEqual(F.imagesRelatives(r.md).map(i => i.chemin), ['captures/test.png'])
+  assert.deepEqual(r.blocs, [{ statut: 'valide', garde: true, ferme: true }])
+})
+
+bloc('partie test : statut=non-valide retiree en entier, images comprises', () => {
+  const md = ['# Fiche', '![garde](captures/a.png)', '<!-- test:debut statut=non-valide -->', '## Ce que le test a montré', 'Chiffres.', '![courbe](captures/test.png)', '<!-- test:fin -->', '## Ce que tu en fais', 'Agir.'].join('\n')
+  const r = F.filtrerPartiesTest(md)
+  assert.doesNotMatch(r.md, /test a montr|Chiffres|courbe|<!--/)
+  assert.match(r.md, /## Ce que tu en fais\nAgir\./)
+  assert.deepEqual(F.imagesRelatives(r.md).map(i => i.chemin), ['captures/a.png'])
+  // prudence : statut absent, inconnu, debut sans fin, plusieurs blocs chacun a part
+  assert.doesNotMatch(F.filtrerPartiesTest('A\n<!-- test:debut -->\nX\n<!-- test:fin -->\nB').md, /X/)
+  assert.doesNotMatch(F.filtrerPartiesTest('A\n<!-- test:debut statut=peut-etre -->\nX\n<!-- test:fin -->\nB').md, /X/)
+  assert.equal(F.filtrerPartiesTest('A\n<!-- test:debut statut=valide -->\nX\nY').md, 'A')
+  const deux = F.filtrerPartiesTest('A\n<!-- test:debut statut=valide -->\nX\n<!-- test:fin -->\n<!-- test:debut statut=non-valide -->\nY\n<!-- test:fin -->\nB')
+  assert.equal(deux.md, 'A\nX\nB')
+  assert.equal(F.filtrerPartiesTest('A\n<!-- test:fin -->\nB').md, 'A\nB')
+  assert.equal(F.filtrerPartiesTest('# Rien\nTexte.').md, '# Rien\nTexte.')
+  assert.match(lire('scripts/ecrire-fiche-cours.mjs'), /filtrerPartiesTest\(readFileSync/)
 })
 
 bloc('branchement des routes', () => {

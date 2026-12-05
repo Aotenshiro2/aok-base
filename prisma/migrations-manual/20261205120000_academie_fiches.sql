@@ -14,8 +14,6 @@
 --             academie-ressources, fiches/<lecon_id>/<nom>.webp
 --   statut    brouillon (ecrite par l orchestre) ou relue (par Brice)
 --   auteur    qui a ecrit la version (orchestre-testeur, brice)
---   verdict_valide  Brice a valide le verdict de l episode : la partie
---             « Ce que le test a montre » peut sortir (choix A du 05/12)
 --   maj_le    derniere ecriture
 --
 -- DROITS : ecrite et lue par le serveur du journal SEULEMENT (role postgres)
@@ -36,7 +34,6 @@ create table if not exists public.academie_fiches (
   images    jsonb not null default '[]'::jsonb check (jsonb_typeof(images) = 'array'),
   statut    text not null default 'brouillon' check (statut in ('brouillon', 'relue')),
   auteur    text,
-  verdict_valide boolean not null default false,
   maj_le    timestamptz not null default now()
 );
 

@@ -1,11 +1,10 @@
 // Depose (ou met a jour) la fiche de cours cachee d'une lecon (05/12/2026).
 //
-//   node scripts/ecrire-fiche-cours.mjs <dossier epNN> [--essai] [--hors-ligne] [--verdict-valide]
+//   node scripts/ecrire-fiche-cours.mjs <dossier epNN> [--essai] [--hors-ligne]
 //
-// --verdict-valide : Brice a valide le verdict de l'episode. Sans ce drapeau,
-// la partie « Ce que le test a montre » est ecrite mais le Journal ne la sert
-// pas (choix A, 05/12). Une fiche deja validee le reste : relancer sans le
-// drapeau ne la remet pas en retenue.
+// Partie test (choix A de Brice, 05/12) : le bloc <!-- test:debut statut=... -->
+// ... <!-- test:fin --> n'est garde qu'avec statut=valide (commentaires retires) ;
+// sinon il est retire en entier avant l'ecriture, images comprises.
 //
 // Le dossier contient 04-fiche-eleve.md : une ligne « id Académie : <uuid> »
 // (le lecon_id), un premier titre « # ... » (le titre), des images PNG en
@@ -38,7 +37,7 @@ import { tmpdir, homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  BUCKET_IMAGES_FICHE, clesDesImages, imagesRelatives, lireIdAcademie, reecrireLiensImages, sansPartieTest, titreDuMarkdown,
+  BUCKET_IMAGES_FICHE, clesDesImages, filtrerPartiesTest, imagesRelatives, lireIdAcademie, reecrireLiensImages, titreDuMarkdown,
 } from '../src/lib/academie/fiche-pur.ts'
 
 const MIGRATION = 'prisma/migrations-manual/20261205120000_academie_fiches.sql'
@@ -49,14 +48,13 @@ const AUTEUR = 'orchestre-testeur'
 
 const args = process.argv.slice(2)
 const essai = args.includes('--essai')
-const verdictValide = args.includes('--verdict-valide')
 const horsLigne = args.includes('--hors-ligne')
 const dossier = args.find(a => !a.startsWith('--'))
 
 const stop = (message) => { console.error(`ARRET : ${message}`); process.exit(1) }
 const ko = (n) => `${(n / 1024).toFixed(0)} Ko`
 
-if (!dossier) stop('usage : node scripts/ecrire-fiche-cours.mjs <dossier epNN> [--essai] [--hors-ligne] [--verdict-valide]')
+if (!dossier) stop('usage : node scripts/ecrire-fiche-cours.mjs <dossier epNN> [--essai] [--hors-ligne]')
 
 // .env.local : celui du depot, sinon celui du Journal principal. Les variables deja posees gagnent.
 function chargerEnv() {
@@ -75,7 +73,8 @@ function chargerEnv() {
 // 1. La fiche.
 const chemin = path.join(dossier, FICHIER)
 if (!existsSync(chemin)) stop(`${FICHIER} introuvable dans ${dossier}`)
-const md = readFileSync(chemin, 'utf8')
+// La partie test non validee part ici, avec ses images : rien d'elle n'est envoye.
+const { md, blocs } = filtrerPartiesTest(readFileSync(chemin, 'utf8').replace(/\r\n/g, '\n'))
 const leconId = lireIdAcademie(md)
 if (!leconId) stop(`pas de ligne « id Académie : <uuid> » dans ${FICHIER}`)
 const titre = titreDuMarkdown(md)
@@ -101,7 +100,7 @@ for (const i of relatives) {
 console.log(`fiche   : ${titre}`)
 console.log(`lecon   : ${leconId}`)
 console.log(`contenu : ${contenu.length} caracteres`)
-console.log(`test    : ${!sansPartieTest(contenu).retire ? 'aucune partie « Ce que le test a montre »' : verdictValide ? 'partie servie (verdict valide)' : 'partie ecrite, retenue tant que le verdict n est pas valide'}`)
+console.log(`test    : ${blocs.length ? blocs.map(b => b.garde ? 'gardee (valide)' : `retiree (${b.ferme ? b.statut ?? 'sans statut' : 'sans test:fin'})`).join(', ') : 'aucun bloc test:debut'}`)
 console.log(`images  : ${sorties.length} (bucket ${BUCKET_IMAGES_FICHE})`)
 for (const s of sorties) console.log(`  ${s.chemin} -> ${s.cle}  ${ko(s.avant)} -> ${ko(s.octets.length)}  ${s.largeur}x${s.hauteur}`)
 
@@ -146,14 +145,13 @@ try {
 
     // 5. La ligne.
     await prisma.$executeRawUnsafe(
-      `insert into public.academie_fiches (lecon_id, titre, contenu, images, statut, auteur, verdict_valide, maj_le)
-       values ($1::uuid, $2, $3, $4::jsonb, 'brouillon', $5, $6, now())
+      `insert into public.academie_fiches (lecon_id, titre, contenu, images, statut, auteur, maj_le)
+       values ($1::uuid, $2, $3, $4::jsonb, 'brouillon', $5, now())
        on conflict (lecon_id) do update set
          titre = excluded.titre, contenu = excluded.contenu, images = excluded.images,
-         statut = 'brouillon', auteur = excluded.auteur,
-         verdict_valide = academie_fiches.verdict_valide or excluded.verdict_valide, maj_le = now()`,
-      leconId, titre, contenu, JSON.stringify(images), AUTEUR, verdictValide)
-    console.log(`ecrite  : fiche de ${leconId}, statut brouillon${verdictValide ? ', verdict valide' : ''}`)
+         statut = 'brouillon', auteur = excluded.auteur, maj_le = now()`,
+      leconId, titre, contenu, JSON.stringify(images), AUTEUR)
+    console.log(`ecrite  : fiche de ${leconId}, statut brouillon`)
   }
 } catch (err) {
   if (/42P01/.test(String(err?.message ?? err)) || err?.meta?.code === '42P01') {

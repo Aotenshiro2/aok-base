@@ -5,16 +5,16 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { prisma } from '@/lib/db'
-import { BUCKET_IMAGES_FICHE, estTableAbsente, ligneVisible, type LigneFiche } from './fiche-pur'
+import { BUCKET_IMAGES_FICHE, estTableAbsente, type LigneFiche } from './fiche-pur'
 
-const COLONNES = 'id::text as id, lecon_id::text as lecon_id, titre, contenu, images, statut, maj_le, verdict_valide'
+const COLONNES = 'id::text as id, lecon_id::text as lecon_id, titre, contenu, images, statut, maj_le'
 
-/** La fiche d'une lecon (partie test retiree tant que le verdict n'est pas valide), null si aucune OU si la table n'existe pas encore (migration pas appliquee). Jette sur une panne. */
+/** La fiche d'une lecon, null si aucune OU si la table n'existe pas encore (migration pas appliquee). Jette sur une panne. */
 export async function lireFicheDeLecon(leconId: string): Promise<LigneFiche | null> {
   try {
     const lignes = await prisma.$queryRawUnsafe<LigneFiche[]>(
       `select ${COLONNES} from public.academie_fiches where lecon_id = $1::uuid limit 1`, leconId)
-    return lignes[0] ? ligneVisible(lignes[0]) : null
+    return lignes[0] ?? null
   } catch (err) {
     if (estTableAbsente(err)) return null
     throw err
@@ -26,7 +26,7 @@ export async function lireFicheParId(id: string): Promise<LigneFiche | null> {
   try {
     const lignes = await prisma.$queryRawUnsafe<LigneFiche[]>(
       `select ${COLONNES} from public.academie_fiches where id = $1::uuid limit 1`, id)
-    return lignes[0] ? ligneVisible(lignes[0]) : null
+    return lignes[0] ?? null
   } catch (err) {
     if (estTableAbsente(err)) return null
     throw err
