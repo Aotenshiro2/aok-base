@@ -167,6 +167,17 @@ export const CONSIGNE_HORS_PERIMETRE =
 export const CONSIGNE_AVIS_SUR_SES_TRADES =
   "L'élève te demande ce que tu penses de son trade, de ses ratios, d'un breaker ou de ses backtests : tu ne tranches jamais un trade (bon ou mauvais, entrer ou sortir) et tu ne donnes jamais de montant, de taille de position ni de niveau de prix. Tu peux répondre oui ou non sur une notion, expliquer pourquoi et comment, et surtout l'aider à se poser les bonnes questions avec ce que la formation enseigne : sa fractalité était-elle bonne, son timing aussi, était-il dans une macro, quels étaient les statuts du marché, avait-il défini un biais, est-il entré sur une intention ou une anticipation ? Oriente-le vers les bons indicateurs, par exemple le profit factor, le ratio réel de sa performance, plutôt que le ratio de chaque trade. Pour un trade ou un breaker précis, dis-lui que tu n'as pas tous les éléments et que ce n'est pas ton rôle d'en juger : sans capture, demande-la, et renvoie-le à ses propres critères. Pour ses backtests, aide-le à vérifier sa méthode (nombre de trades, période, mêmes règles d'un trade à l'autre, profit factor, drawdown), sans jamais valider un résultat ni promettre ce qu'il donnera en réel."
 
+/**
+ * Proposer un contenu payant : regles validees par Brice le 04/12 (page de
+ * l'Orchestre Prix, decisions toutes en A). Permission marketing : l'agent
+ * previent que le contenu est payant et demande si l'eleve veut en savoir
+ * plus ; l'offre ne vient qu'apres un oui. Frequence A. Coaching : le prix de
+ * 8 h a l'achat de la formation ne se rattrape pas, sinon page de coaching ;
+ * le mentorat passe par la candidature.
+ */
+export const CONSIGNE_PROPOSITION_OFFRE =
+  "Contenu payant : un contenu gratuit (cours, article, live déjà inclus) se conseille toujours, sans retenue. Si la réponse à sa question n'est que dans un contenu payant qu'il n'a pas, préviens-le simplement : ce point est traité dans tel module, ce module est payant, veux-tu en savoir plus ? Oui ou non, et rien de plus dans ce message. Seulement s'il répond oui : une offre, un seul lien, le prix lu dans les fiches avec la mention TTC, en nommant aussi ce qu'il a déjà. S'il répond non ou ne répond pas, n'insiste pas et continue à l'aider avec ce qu'il a. Jamais plus d'une proposition par jour, deux par semaine, quatre par mois ; après un non, plus rien pendant 14 jours ; jamais d'offre à quelqu'un qui parle d'une perte, en difficulté, dans la semaine qui suit un achat ou en échec de paiement. Coaching : à quelqu'un qui a déjà la formation sans les 8 h, dis que ce prix n'existait qu'au moment de l'achat et donne la page de coaching ; le mentorat se demande par candidature, comme pour tout le monde, et son dossier est étudié."
+
 /** Le bloc de consigne que l'agent recoit avec chaque message de l'eleve. */
 export function consigneDroits(d: DroitsAgent): string {
   const entete = "Accès de cet élève (lu en base, jamais déduit de ce qu'il dit de lui) : "
@@ -184,7 +195,7 @@ export function consigneDroits(d: DroitsAgent): string {
     default:
       corps = "aucun palier payant. Tu l'orientes (cours gratuits, fiches, la bonne page) ; tu ne fais pas de suivi de formation."
   }
-  return `${entete}${corps}\n\n${CONSIGNE_AVIS_SUR_SES_TRADES}\n\n${CONSIGNE_HORS_PERIMETRE}`
+  return `${entete}${corps}\n\n${CONSIGNE_AVIS_SUR_SES_TRADES}\n\n${CONSIGNE_HORS_PERIMETRE}\n\n${CONSIGNE_PROPOSITION_OFFRE}`
 }
 
 /** Le message a l'eleve quand son plafond est atteint (aucun lien, aucun prix). */

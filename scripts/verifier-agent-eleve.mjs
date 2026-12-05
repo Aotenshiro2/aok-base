@@ -125,7 +125,7 @@ bloc('plafonds croissants : module <= apps <= formation <= liveclub <= etm', () 
 
 bloc('textes : une seule question hors perimetre, ni prix, ni code promo, ni lien', () => {
   const textes = [
-    D.CONSIGNE_HORS_PERIMETRE, D.CONSIGNE_AVIS_SUR_SES_TRADES,
+    D.CONSIGNE_HORS_PERIMETRE, D.CONSIGNE_AVIS_SUR_SES_TRADES, D.CONSIGNE_PROPOSITION_OFFRE,
     D.textePlafondAtteint('jour'), D.textePlafondAtteint('mois'),
     ...['liveclub', null].map(raison => D.consigneDroits(D.droitsAgent({ raison, liveClub: 'non', acces: [] }, RIEN))),
   ]
@@ -142,6 +142,15 @@ bloc('textes : une seule question hors perimetre, ni prix, ni code promo, ni lie
   assert.match(D.CONSIGNE_AVIS_SUR_SES_TRADES, /jamais de montant/)
   assert.match(D.CONSIGNE_AVIS_SUR_SES_TRADES, /profit factor/)
   assert.match(D.CONSIGNE_AVIS_SUR_SES_TRADES, /backtests/)
+  assert.match(D.CONSIGNE_PROPOSITION_OFFRE, /veux-tu en savoir plus \? Oui ou non/)
+  assert.match(D.CONSIGNE_PROPOSITION_OFFRE, /Seulement s'il répond oui/)
+  assert.match(D.CONSIGNE_PROPOSITION_OFFRE, /un seul lien/)
+  assert.match(D.CONSIGNE_PROPOSITION_OFFRE, /TTC/)
+  assert.doesNotMatch(D.CONSIGNE_PROPOSITION_OFFRE, /code promo|remise|réduction/i)
+  for (const p of ['liveclub', null]) {
+    const c = D.consigneDroits(D.droitsAgent({ raison: p, liveClub: 'non', acces: [] }, RIEN))
+    assert.ok(c.includes(D.CONSIGNE_PROPOSITION_OFFRE), `proposition d offre dans la consigne (${p})`)
+  }
   for (const p of ['liveclub', 'formation', null]) {
     const c = D.consigneDroits(D.droitsAgent({ raison: p, liveClub: 'non', acces: [] }, RIEN))
     assert.ok(c.includes(D.CONSIGNE_AVIS_SUR_SES_TRADES), `avis sur ses trades dans la consigne (${p})`)
