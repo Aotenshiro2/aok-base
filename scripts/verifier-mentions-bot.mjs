@@ -122,4 +122,25 @@ test('prompt-membre.ts : IA quand on lui demande, avertissement laisse au serveu
   assert.ok(src.includes('le risque de perte en capital'))
 })
 
+test('t8 (05/12) : aiguiller sans conseiller, dans le prompt mot pour mot', () => {
+  const src = readFileSync(new URL('../src/lib/liveclub/prompt-membre.ts', import.meta.url), 'utf8')
+  assert.ok(src.includes("Tu ne donnes jamais d'avis sur un trade ni de conseil en investissement : pas d'instrument, de direction, d'entrée, de taille ni de risque précis pour le membre, et aucune réponse personnalisée en argent. Mais tu ne fermes pas la porte, tu l'aiguilles."))
+  assert.ok(src.includes('par exemple son profit factor plutôt que le ratio de chaque trade'))
+  assert.ok(src.includes('Avait-il défini un biais ? Est-il entré sur une intention, une anticipation ?'))
+  assert.ok(src.includes("« Je ne peux pas te dire concrètement pour ce breaker : je n'ai pas tous les éléments, et ce n'est pas mon rôle de juger ton trade."))
+  assert.ok(src.includes("Une capture qu'il envoie ici ne t'arrive pas"), 'le bot ne lit pas les images : il ne pretend pas les avoir vues')
+  assert.ok(!src.includes("Pas de conseil de trading ni d'avis sur un trade : ce n'est pas ton rôle"), 'ancienne regle retiree')
+})
+
+test('t9 (05/12) : le texte des lots porte deja la phrase sur le risque, pas de doublon', () => {
+  // Lecture du source : lots-pur.ts importe des modules sans extension, que Node seul ne resout pas ici.
+  const src = readFileSync(new URL('../src/lib/liveclub/lots-pur.ts', import.meta.url), 'utf8')
+  const debut = src.indexOf('export const TEXTE_LOTS_MEMBRE')
+  const bloc = src.slice(debut, src.indexOf('\n\n', debut))
+  assert.ok(debut > 0 && bloc.includes(TEXTE_AVERTISSEMENT_RISQUE), 'phrase fixe du risque dans le texte des lots')
+  const reponse = `Le plus important : ne perds pas ton dépôt de départ. ${TEXTE_AVERTISSEMENT_RISQUE} Pour une question sur cette condition, je préviens l'équipe.`
+  const q = 'combien de lots je dois faire chez le broker ?'
+  assert.equal(avecAvertissementRisque(reponse, { question: q, dejaVus: [], maintenant: MAINTENANT }), reponse)
+})
+
 console.log(`\n${n} tests OK`)

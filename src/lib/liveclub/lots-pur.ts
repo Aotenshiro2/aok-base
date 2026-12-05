@@ -80,6 +80,22 @@ export const EXEMPLE_LOTS = '2 lots sur le NAS'
 /** Le temps de tenue de la position de l'exemple (Brice, 31/10). */
 export const TENUE_LOTS = '30 secondes'
 
+/**
+ * (05/12, Brice, carte t9 de la page « Bot du Live Club : 5 textes ») Ce que
+ * le bot dit, mot pour mot, a un membre dont les lots sont attendus quand il
+ * lui pose une question sur ses lots (consigneLots, prompt-membre.ts). Dans le
+ * bot seulement : l'admission, les relances Telegram, les emails et la FAQ
+ * gardent leur texte (EXEMPLE_LOTS, TENUE_LOTS). Il contient la phrase sur le
+ * risque : l'avertissement du serveur (mentions-pur.ts) ne s'y ajoute donc pas.
+ */
+export const TEXTE_LOTS_MEMBRE = "Ton accès offert demande que tes premiers lots soient tradés chez notre broker partenaire, par exemple 2 lots sur l'or ou 10 lots sur le Nasdaq. "
+  + "Pas besoin de les faire d'un coup : tu peux les répartir sur plusieurs trades et plusieurs jours, avec une petite taille. "
+  + 'Ce sont ces lots qui financent ton accès au Live Club. '
+  + 'Le plus important : ne perds pas ton dépôt de départ. '
+  + "Si le broker te propose de doubler ton capital, par exemple 600 € qui deviennent 1 200 €, c'est un piège qui pousse à trader trop gros : garde la taille que tu prendrais avec ton seul argent. "
+  + 'Le trading comporte un risque de perte en capital : ne trade jamais une somme que tu ne peux pas perdre. '
+  + "Pour une question sur cette condition, je préviens l'équipe."
+
 const JOUR_MS = 86_400_000
 
 /** 'YYYY-MM-DD' + n jours. */
