@@ -1935,6 +1935,12 @@ async function noterIssueDuBouton(telegramId: number, data: string, texteEnvoye:
 
 async function proposer(chat: number, telegramId: number, prep: Awaited<ReturnType<typeof preparerAction>>): Promise<void> {
   if (!prep.ok) {
+    // (05/12) Demande deja transmise a l'equipe (abonnements en double, forfait
+    // de 3 mois sans prix) : la phrase seule, l'equipe est prevenue.
+    if (prep.transmise) {
+      await envoyer(chat, prep.raison)
+      return
+    }
     // Seule l'equipe peut le faire (Brice, 30/09) : le bouton qui la
     // previent, au lieu d'une adresse email. (15/10) Une panne de lecture
     // aussi : son texte parle du bouton.

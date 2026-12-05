@@ -15,9 +15,10 @@
 //    prorata, ni double prelevement, aucun jour perdu.
 // 2. Mensuel vers forfait de 3 mois : prevu mais COUPE tant que
 //    PRIX_FORFAIT_3_MOIS_CIBLE est null (le seul prix de 3 mois actif est celui
-//    d'Adil, on ne s'en sert jamais ; le 267 EUR est archive). Le membre recoit
-//    ce qui existe deja : le lien direct jusqu'au 30/11 23 h 59, puis la page
-//    live-club ou l'equipe.
+//    d'Adil, on ne s'en sert jamais ; le 267 EUR est archive). (05/12, Brice)
+//    Ni lien de paiement ni page : le bot dit que la formule arrive et
+//    transmet la demande a l'equipe (NOTE_EQUIPE_SENS_COUPE au fil Support,
+//    preparerAction). Le jour ou le prix est pose, le geste reprend son cours.
 // 3. Annuler un changement prevu tant que la date d'effet n'est pas atteinte :
 //    le calendrier est relache (release), la formule reste la meme.
 // 5. Refus : plusieurs lignes, calendrier qui n'est pas le notre, pause posee
@@ -56,7 +57,9 @@ export const TEXTE_PRIX_FORFAIT_3_MOIS: string | null = null
 export const PRODUIT_ETM = 'prod_VR1P7PggEH30B9'
 
 /**
- * Ce qui existe deja pour passer au forfait (fiche live-club,
+ * (05/12) Le bot ne donne PLUS ce lien (expire le 30/11) ni la page : garde
+ * pour le controle de la fiche (verifier-changement-formule.mjs).
+ * Ce qui existait pour passer au forfait (fiche live-club,
  * docs/connaissances/live-club.md) : le lien de paiement direct jusqu'au
  * lundi 30/11 a 23 h 59 (heure de Paris), puis la page du Live Club.
  * verifier-changement-formule.mjs controle que la fiche donne le meme lien.
@@ -91,13 +94,18 @@ function dateFr(sec: number): string {
   return formaterDateFr(new Date(sec * 1000).toISOString())
 }
 
-/** Le sens montant coupe : ce qui existe deja, selon la date. */
-export function texteSensMontantCoupe(maintenantMs: number): string {
-  const deuxFois = "Tu ne paies pas deux fois : ton mensuel s'arrête tout seul à la fin du mois déjà payé, et les jours restants s'ajoutent à ton forfait, si tu paies avec le même email que ton abonnement. Avec une autre adresse, dis-le-moi, je passe la main à l'équipe."
-  if (maintenantMs < FIN_LIEN_DIRECT_FORFAIT_MS) {
-    return `Pour passer au forfait de 3 mois, tu le prends directement avec ce lien, valable jusqu'au lundi 30 novembre à 23 h 59 :\n${LIEN_DIRECT_FORFAIT}\n\n${deuxFois}`
-  }
-  return `Pour passer au forfait de 3 mois, regarde la page du Live Club :\n${PAGE_LIVE_CLUB}\n\n${deuxFois} ${EQUIPE}`
+/** (05/12, Brice) La mention pour l'equipe quand le sens montant est demande sans prix cible. */
+export const NOTE_EQUIPE_SENS_COUPE = 'changement vers 3 mois demandé, aucun prix 3 mois actif'
+
+/**
+ * Le sens montant coupe (05/12, Brice) : aucun prix de 3 mois valable hors
+ * promo. Ni lien de paiement, ni page du Live Club, ni prix archive ou
+ * d'Adil : la formule arrive, et la demande part a l'equipe (preparerAction
+ * escalade avec NOTE_EQUIPE_SENS_COUPE). Le parametre est garde pour les
+ * appelants d'avant, la phrase ne depend plus de la date.
+ */
+export function texteSensMontantCoupe(_maintenantMs?: number): string {
+  return "La formule de 3 mois arrive bientôt, je ne peux pas encore te la mettre en place d'ici. Je transmets ta demande à l'équipe : elle te répond ici, dans cette conversation."
 }
 
 /**

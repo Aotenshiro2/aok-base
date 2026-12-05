@@ -39,6 +39,7 @@ import {
 } from './stripe'
 // (27/11) Le changement de formule (forfait de 3 mois vers mensuel ; le sens montant est coupe).
 import {
+  NOTE_EQUIPE_SENS_COUPE,
   decisionAnnulationChangement, decisionChangement, faitsChangementPrevu, phraseChangementPrevu, refusPendantChangement,
   texteAnnulationFaite, texteChangementFait, texteConfirmationAnnulation, texteConfirmationChangement, versFormuleValide,
   type VersFormule,
@@ -61,6 +62,12 @@ import { ligneSituationPauseDepot } from './pause-depot-pur'
 import {
   BOUTON_REPRENDRE, RAISON_PAS_DE_PAUSE, decisionReprise, estRefusDePaiement, repriseVisible, texteRepriseCarteRefusee, texteRepriseFaite,
 } from './reprise-pause-pur'
+// (05/12) Tous les abonnements du membre (identites reliees) et les doublons.
+import { identitesRelieesDuMembre } from './identites-reliees'
+import {
+  MAX_EMAILS_RELIES, clientsEnPlus, sansDoublonDId, situationPlusieursAbonnements, texteGesteDoublon, vivantSansArret,
+} from './doublons-abonnements-pur'
+import { enregistrerEchangeSupport } from './support-pont'
 
 /** Signature des gestes faits par un membre depuis le bot. */
 export const ACTEUR_BOT_MEMBRE = 'bot:membre'
@@ -76,19 +83,76 @@ export const ACTEUR_BOT_MEMBRE = 'bot:membre'
  * aoknowledge, inconnus de melanie), et on y ajoute les clients de son email
  * (l'abonnement peut vivre sur un autre cus_ du meme email). Union sans
  * doublon. Jette sur une panne Stripe.
+ *
+ * (05/12, Brice) `relies` : ce que ses IDENTITES RELIEES ajoutent
+ * (identites-reliees.ts : rattachements retires compris, ses autres emails,
+ * les clients de ses fiches). Cas du 30/11 : un forfait pris avec une autre
+ * adresse a retire l'ancien rattachement, et le bot ne voyait plus le
+ * mensuel. Base illisible : rien en plus, la lecture d'avant. Une panne
+ * Stripe sur un email relie est sautee (le bot ne casse jamais).
  */
-async function clientsDuPayeur(r: Rattachement): Promise<string[]> {
-  const clients = new Set<string>()
-  if (r.client_stripe && (r.compte == null || r.compte === 'melanie')) clients.add(r.client_stripe)
-  if (r.email) for (const c of await clientsStripeParEmail(r.email)) clients.add(c)
-  return [...clients]
+async function clientsDuPayeurDetailles(r: Rattachement): Promise<{ surs: string[]; relies: string[] }> {
+  const surs = new Set<string>()
+  if (r.client_stripe && (r.compte == null || r.compte === 'melanie')) surs.add(r.client_stripe)
+  if (r.email) for (const c of await clientsStripeParEmail(r.email)) surs.add(c)
+  const relies = new Set<string>()
+  const plus = clientsEnPlus(r, await identitesRelieesDuMembre(r))
+  for (const c of plus.clients) if (!surs.has(c)) relies.add(c)
+  for (const e of plus.emails.slice(0, MAX_EMAILS_RELIES)) {
+    try {
+      for (const c of await clientsStripeParEmail(e)) if (!surs.has(c)) relies.add(c)
+    } catch (err) {
+      console.warn(`[liveclub/bot] clients d'une adresse reliee illisibles : ${messageErreur(err).slice(0, 120)}`)
+    }
+  }
+  return { surs: [...surs], relies: [...relies] }
 }
 
-/** Les abonnements Live Club du payeur rattache (tous statuts). Jette sur une panne Stripe. */
+async function clientsDuPayeur(r: Rattachement): Promise<string[]> {
+  const d = await clientsDuPayeurDetailles(r)
+  return [...d.surs, ...d.relies]
+}
+
+/**
+ * Les abonnements Live Club du payeur rattache ET de ses identites reliees
+ * (tous statuts, sans doublon). Jette sur une panne Stripe des clients d'avant
+ * le 05/12 ; un client relie illisible est saute.
+ */
 export async function abonnementsDuPayeur(r: Rattachement): Promise<AbonnementResume[]> {
+  const d = await clientsDuPayeurDetailles(r)
   const tous: AbonnementResume[] = []
-  for (const c of await clientsDuPayeur(r)) tous.push(...await abonnementsLiveClubDuClient(c))
-  return tous
+  for (const c of d.surs) tous.push(...await abonnementsLiveClubDuClient(c))
+  for (const c of d.relies) {
+    try {
+      tous.push(...await abonnementsLiveClubDuClient(c))
+    } catch (err) {
+      console.warn(`[liveclub/bot] abonnements d'un client relie illisibles : ${messageErreur(err).slice(0, 120)}`)
+    }
+  }
+  return sansDoublonDId(tous)
+}
+
+/**
+ * (05/12, Brice) Une demande que le bot transmet lui-meme a l'equipe : une
+ * note [système] au fil Support, qui passe en attente d'un humain (meme
+ * chemin que « Contacter l'equipe » : alerte a Brice et Melanie s'il
+ * n'attendait pas deja). Faux si rien n'est ecrit (l'appelant garde le
+ * bouton). Ne jette pas.
+ */
+async function transmettreAEquipe(telegramId: number, r: Rattachement, note: string): Promise<boolean> {
+  const issue = await enregistrerEchangeSupport({
+    telegramId, membreId: r.membre_id, email: r.email, role: 'systeme', texte: note, veutHumain: true,
+  })
+  return issue !== null
+}
+
+const NOM_GESTE: Record<ActionMembre['type'], string> = {
+  pause: 'une pause',
+  arret: "l'arrêt de son abonnement",
+  annuler_arret: "l'annulation de son arrêt",
+  changement_formule: 'un changement de formule',
+  annuler_changement: "l'annulation d'un changement de formule",
+  reprise: 'la reprise après sa pause',
 }
 
 /** Le rattachement actif, ou null. Ne jette pas : une base illisible = pas de rattachement lu. */
@@ -243,10 +307,18 @@ export async function situationDuMembre(telegramId: number): Promise<Situation> 
     // (01/11) Une pause par depot broker (pause-depot-pur.ts) : il garde le
     // groupe, la phrase le dit. Lecture ratee : la phrase d'une pause, seule.
     const parDepot = vivants.some(a => a.pauseActive) ? await pauseDepotPourAgentMembre(telegramId) : null
+    // (05/12, Brice) Deux abonnements actifs ou plus : on le dit, avec la
+    // formule, le prix et l'echeance de chacun, jamais « un seul ». Un seul :
+    // les phrases d'avant, a l'identique.
+    const plusieurs = situationPlusieursAbonnements(vivants)
+    const corps = plusieurs
+      ? [plusieurs.texte, ...vivants.filter(a => !vivantSansArret(a)).map(phraseAbonnement)].join('\n\n')
+      : vivants.map(phraseAbonnement).join('\n\n')
     return {
       etat: 'ok',
-      texte: `${vivants.map(phraseAbonnement).join('\n\n')}${parDepot ? `\n${ligneSituationPauseDepot(parDepot)}` : ''}${ligne ? `\n\n${ligne}` : ''}`,
+      texte: `${corps}${parDepot ? `\n${ligneSituationPauseDepot(parDepot)}` : ''}${ligne ? `\n\n${ligne}` : ''}`,
       faits: {
+        ...(plusieurs ? plusieurs.faits : {}),
         ...(adresses.length ? { adresses_email_reliees: adresses } : {}),
         ...(parDepot ? { pause_par_depot_broker: { garde_le_groupe: true, reprise_le: formaterDateFr(parDepot.repriseLe), broker: parDepot.partenaire } } : {}),
         abonnements: vivants.map(a => ({
@@ -415,6 +487,12 @@ export type Preparation =
      * l'equipe », l'agent recoit la consigne d'un abonnement illisible.
      */
     panne?: true
+    /**
+     * (05/12) La demande est DEJA transmise a l'equipe (fil Support en attente
+     * d'un humain, transmettreAEquipe) : le menu envoie la raison seule, sans
+     * le bouton « Contacter l'equipe ».
+     */
+    transmise?: true
   }
 
 const PANNE = `Je n'arrive pas à lire ton abonnement en ce moment. Réessaie dans un moment, ou appuie sur « Contacter l'équipe » : elle te répond ici.`
@@ -460,6 +538,16 @@ export async function preparerAction(
     return { ok: false, raison: `Je ne trouve pas d'abonnement Live Club en cours à ton nom, donc rien à changer.` }
   }
   if (vivants.length > 1) {
+    // (05/12, Brice) Deux abonnements vivants sans arret programme : le geste
+    // n'agit pas au hasard, la demande part a l'equipe (il paierait deux fois).
+    const doublons = vivants.filter(vivantSansArret).length
+    if (doublons > 1) {
+      const transmise = await transmettreAEquipe(
+        telegramId, r,
+        `Abonnements en double : ${doublons} abonnements Live Club actifs en même temps. Le membre a demandé ${NOM_GESTE[type]}, rien n'a été fait : à régler par l'équipe.`,
+      )
+      return { ok: false, equipe: true, raison: texteGesteDoublon(doublons), ...(transmise ? { transmise: true as const } : {}) }
+    }
     return { ok: false, equipe: true, raison: `Tu as plusieurs abonnements Live Club en cours. Pour ne pas se tromper, c'est l'équipe qui s'en occupe.` }
   }
   const a = vivants[0]
@@ -498,6 +586,12 @@ export async function preparerAction(
   if (type === 'changement_formule') {
     if (!a.formule) return { ok: false, raison: PANNE, panne: true }
     const d = decisionChangement(a.formule, vers, { maintenantMs: maintenant })
+    // (05/12, Brice) Vers le forfait de 3 mois sans prix cible : la formule
+    // arrive, la demande part a l'equipe (aucun lien, aucun prix de contournement).
+    if (!d.ok && d.motif === 'sens_coupe') {
+      const transmise = await transmettreAEquipe(telegramId, r, NOTE_EQUIPE_SENS_COUPE)
+      return { ok: false, equipe: true, raison: d.raison, ...(transmise ? { transmise: true as const } : {}) }
+    }
     if (!d.ok) return d.motif === 'fin_inconnue' ? { ok: false, raison: PANNE, panne: true } : { ok: false, raison: d.raison }
     return { ok: true, action: { ...base, type: 'changement_formule', vers: d.vers }, resume: texteConfirmationChangement(d) }
   }
