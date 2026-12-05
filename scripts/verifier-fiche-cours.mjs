@@ -172,6 +172,30 @@ bloc('migration en fichier : additive, RLS fermee, notify, pas de point-virgule 
   for (const l of sql.split('\n')) if (l.trim().startsWith('--')) assert.ok(!l.includes(';'), l)
 })
 
+bloc('partie test retenue tant que le verdict n est pas valide (choix A)', () => {
+  const k = `fiches/${L1}/test.webp`
+  const g = `fiches/${L1}/graphique.webp`
+  const md = ['# Fiche', '', "## Ce qu'il faut retenir", 'Retenir.', '', '## Ce que le test a montré', 'Chiffres.', `![courbe](${k})`, '### Detail', 'Encore.', '', '## Ce que tu en fais', 'Agir.'].join('\n')
+  const l = ligne({ contenu: md, images: [{ cle: g, alt: 'g' }, { cle: k, alt: 'courbe' }] })
+  for (const v of [false, null, undefined]) {
+    const r = F.ligneVisible({ ...l, verdict_valide: v })
+    assert.doesNotMatch(r.contenu, /test a montr|Chiffres|Detail|Encore/)
+    assert.match(r.contenu, /Retenir\.\n\n## Ce que tu en fais\nAgir\./)
+    assert.deepEqual(F.imagesPropres(r.images).map(i => i.cle), [g])
+    assert.equal(F.cleAutorisee(r.images, k), false, 'image de la partie test plus servie')
+    assert.equal(F.ficheServie(r, ORIGINE).images.length, 1)
+  }
+  const ok = F.ligneVisible({ ...l, verdict_valide: true })
+  assert.equal(ok.contenu, md)
+  assert.equal(F.cleAutorisee(ok.images, k), true)
+  const sans = ligne()
+  assert.equal(F.ligneVisible(sans), sans, 'sans partie test : inchangee')
+  assert.ok(F.sansPartieTest('## Ce que les tests ont montre\nx').retire)
+  assert.match(lire('src/lib/academie/fiche.ts'), /ligneVisible\(lignes\[0\]\)[\s\S]*ligneVisible\(lignes\[0\]\)/)
+  assert.match(lire('prisma/migrations-manual/20261205120000_academie_fiches.sql'), /verdict_valide boolean not null default false/)
+  assert.match(lire('scripts/ecrire-fiche-cours.mjs'), /academie_fiches\.verdict_valide or excluded\.verdict_valide/)
+})
+
 bloc('branchement des routes', () => {
   const r = lire('src/app/api/academie/fiche/route.ts')
   assert.match(r, /export function OPTIONS/)

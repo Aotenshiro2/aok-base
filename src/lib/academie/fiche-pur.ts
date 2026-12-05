@@ -35,6 +35,47 @@ export type LigneFiche = {
   images: unknown
   statut: string
   maj_le: Date | string | null
+  /** Brice a valide le verdict de l'episode : la partie « Ce que le test a montre » peut sortir. */
+  verdict_valide?: boolean | null
+}
+
+// ---------------------------------------------------------------------------
+// La partie « Ce que le test a montre » (choix A de Brice, 05/12/2026)
+// ---------------------------------------------------------------------------
+
+const sansAccents = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const TITRE_PARTIE_TEST = /^(#{1,6})\s*ce que (?:le |les )?tests? (?:a|ont) montre/
+
+/**
+ * Retire du contenu la partie « Ce que le test a montre » : de son titre
+ * jusqu'au titre suivant de meme niveau ou plus haut (ou la fin). Rend aussi
+ * le texte retire, pour savoir quelles images ne doivent plus etre servies.
+ */
+export function sansPartieTest(contenu: string): { garde: string; retire: string } {
+  const garde: string[] = []
+  const retire: string[] = []
+  let niveau = 0
+  for (const ligne of contenu.split('\n')) {
+    const titre = /^(#{1,6})\s/.exec(ligne)
+    if (niveau && titre && titre[1].length <= niveau) niveau = 0
+    const m = niveau ? null : TITRE_PARTIE_TEST.exec(sansAccents(ligne))
+    if (m) niveau = m[1].length
+    ;(niveau ? retire : garde).push(ligne)
+  }
+  return { garde: garde.join('\n'), retire: retire.join('\n') }
+}
+
+/**
+ * La ligne telle qu'elle peut sortir : tant que le verdict de l'episode n'est
+ * pas valide par Brice (verdict_valide), la partie test est retiree, et ses
+ * images avec (elles ne sont plus servies, meme par leur url). Le reste sort.
+ */
+export function ligneVisible(l: LigneFiche): LigneFiche {
+  if (l.verdict_valide === true) return l
+  const { garde, retire } = sansPartieTest(l.contenu ?? '')
+  if (!retire) return l
+  const images = imagesPropres(l.images).filter(i => garde.includes(i.cle) || !retire.includes(i.cle))
+  return { ...l, contenu: garde.replace(/\n{3,}/g, '\n\n'), images }
 }
 
 export type FicheServie = {
