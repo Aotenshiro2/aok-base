@@ -34,8 +34,9 @@
 // de l'episode, toujours actif. Il pose la marque dans
 // cockpit_actions_traitees (membre_id, motif = cle_episode : la cle de l'ecran
 // du cockpit et du resume), donc le cockpit la voit faite et le resume ne la
-// reannonce pas. Le bouton n'entre ni au fil Support ni a l'historique de
-// l'agent des membres : l'agent IA ne connait pas cette liste.
+// reannonce pas. (05/12) La liste envoyee et le clic entrent a l'historique
+// de l'agent du relais (pas au fil Support) : l'agent sait a quoi le relais
+// repond. Une reponse en texte libre a une relance : relais-reponse.ts.
 //
 // LES @ A VERIFIER (Brice, 24/10, migration 20261024150000) : apres la liste,
 // meme garde du jour, un message separe liste les fiches dont le @ differe du
@@ -56,6 +57,8 @@ import { jourParis } from './passage-regles'
 import { messageErreur, relationAbsente } from './pur'
 import { sourcesAContacter } from './contact-instantane'
 import { sqlComptesNePlusContacter } from './ne-plus-contacter'
+import { ajouterEchange } from './conversations'
+import { echangeClicFait, echangeRelanceEnvoyee, libelleBoutonClique } from './relais-reponse-pur'
 import {
   cleEcartRelais, cleEpisodeRelais, clavierApresFait, decisionBoutonRelais, ecartsPourRelais, lignesPourRelais, lireBoutonRelais,
   messagesEcarts, messagesRelais, motifsDuRelais, noteMarqueRelais, textePresentation,
@@ -353,6 +356,20 @@ async function envoyerEcarts(r: RelaisLu, ecarts: EcartRelais[], o: { presente: 
   return { etat: partis === messages.length ? 'envoye' : 'echec', ecarts: ecartsPartis, messages: partis }
 }
 
+/**
+ * (05/12) Un echange a l'historique de l'agent du relais (meme chemin que
+ * echangeDuBouton, commit afd9fc6) : la liste envoyee, le clic « C'est fait ».
+ * Sans lui, l'agent ne savait pas a quoi le relais repondait (cas du 04/12).
+ * Ne jette pas.
+ */
+async function noterAHistorique(telegramId: number, e: { question: string; reponse: string }): Promise<void> {
+  try {
+    await ajouterEchange(telegramId, e.question, e.reponse)
+  } catch (err) {
+    console.warn(`[liveclub/relais] historique non ecrit : ${messageErreur(err).slice(0, 160)}`)
+  }
+}
+
 /** La liste du jour (accueil et silence), avec ses boutons « C'est fait ». */
 async function envoyerListe(r: RelaisLu, lignes: LigneRelais[]): Promise<{ etat: 'rien' | 'envoye' | 'echec'; lignes: number; messages: number }> {
   if (lignes.length === 0) return { etat: 'rien', lignes: 0, messages: 0 }
@@ -397,6 +414,7 @@ async function envoyerListe(r: RelaisLu, lignes: LigneRelais[]): Promise<{ etat:
     await prisma.$executeRaw`
       update public.cockpit_liveclub_relais_episodes set envoye_le = now()
       where episode_id = any(${m.episodes}::bigint[])`
+    await noterAHistorique(r.telegramId, echangeRelanceEnvoyee(m.texte))
     if (i === 0 && !r.presenteLe) {
       await prisma.$executeRaw`
         update public.cockpit_liveclub_relais set presente_le = now()
@@ -671,7 +689,10 @@ export async function traiterBoutonRelais(bouton: BoutonRelaisTg): Promise<void>
     await repondreBouton(bouton.id, TEXTE_BOUTON_REFUSE)
     return
   }
-  await repondreBouton(bouton.id, decision === 'marquer' ? TEXTE_BOUTON_MARQUE : TEXTE_BOUTON_DEJA)
+  const texteBouton = decision === 'marquer' ? TEXTE_BOUTON_MARQUE : TEXTE_BOUTON_DEJA
+  await repondreBouton(bouton.id, texteBouton)
+  // (05/12) Le clic entre a l'historique de l'agent du relais.
+  await noterAHistorique(bouton.from.id, echangeClicFait(libelleBoutonClique(bouton.message?.reply_markup, data), texteBouton))
   // Le bouton appuye devient « Fait : ... » (best effort : le marquage est deja fait).
   const m = bouton.message
   const clavier = m ? clavierApresFait(m.reply_markup, data) : null

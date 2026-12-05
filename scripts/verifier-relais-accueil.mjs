@@ -135,7 +135,8 @@ bloc('bouton « C\'est fait » : reserve au relais de l\'episode', () => {
   const bot = readFileSync(new URL('../src/lib/liveclub/bot-membre.ts', import.meta.url), 'utf8')
   const i = bot.indexOf('if (estBoutonRelais(data))')
   assert.ok(i > 0 && i < bot.indexOf('const r = await rattachementOuNull(u.id)', i) && i < bot.indexOf('await versSupport(u.id, identite', i))
-  // La liste du matin n'entre ni au fil Support ni a l'historique de l'agent.
+  // La liste du matin n'entre pas au fil Support ; (05/12) elle entre a l'historique
+  // de l'agent, par relais.ts seulement (ces deux modules ne connaissent pas le relais).
   for (const f of ['conversations.ts', 'support-pont.ts']) {
     assert.ok(!/relais/i.test(readFileSync(new URL(`../src/lib/liveclub/${f}`, import.meta.url), 'utf8')), `${f} parle du relais`)
   }

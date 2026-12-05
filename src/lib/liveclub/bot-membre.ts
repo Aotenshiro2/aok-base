@@ -176,6 +176,8 @@ import { CODE_ENVOIS_HEURE, CODE_VALIDITE_MINUTES, intentionNonRattache, masquer
 import { noterNomTelegram } from './noms'
 import { traiterBoutonRelais } from './relais'
 import { estBoutonRelais } from './relais-pur'
+import { traiterBoutonReponseRelais, traiterReponseRelais } from './relais-reponse'
+import { estBoutonReponseRelais } from './relais-reponse-pur'
 import {
   annulerIndicateur, confirmerIndicateur, etapeIndicateur, reponseTexteIndicateur, type ReponseIndicateur,
 } from './indicateur'
@@ -1813,6 +1815,11 @@ export async function traiterMessagePrive(message: MessageTg, updateId: number):
   // (08/10) Le texte libre d'un compte de l'equipe va a l'agent du Cockpit.
   if (await transmettreSiEquipe(chat, u, message)) return
 
+  // (05/12) Un relais d'accueil qui repond a une de ses relances (relais-reponse.ts) :
+  // note sur le membre, relance fermee ou laissee ouverte, « Noté ». Avant le texte
+  // libre : jamais la phrase d'attente, meme si son fil attend un humain.
+  if (await traiterReponseRelais(chat, u.id, texte.slice(0, 2000), { messageId: message.message_id, date: (message as { date?: number }).date })) return
+
   await traiterTexteLibre(chat, u, texte.slice(0, 2000), updateId)
 }
 
@@ -2100,10 +2107,15 @@ export async function traiterBouton(bouton: BoutonTg, updateId: number): Promise
   const data = bouton.data ?? ''
 
   // (24/10) « C'est fait » du relais d'accueil (relais.ts) : avant tout le
-  // reste, ni fil Support ni historique de l'agent (l'agent IA ne connait pas
-  // cette liste). Le serveur verifie que l'appui vient du relais de l'episode.
+  // reste, hors fil Support ; (05/12) le clic entre a l'historique de l'agent
+  // (relais.ts). Le serveur verifie que l'appui vient du relais de l'episode.
   if (estBoutonRelais(data)) {
     await traiterBoutonRelais(bouton)
+    return
+  }
+  // (05/12) Le membre choisi par le relais quand son texte ne tranchait pas (relais-reponse.ts).
+  if (estBoutonReponseRelais(data)) {
+    await traiterBoutonReponseRelais(bouton)
     return
   }
 
