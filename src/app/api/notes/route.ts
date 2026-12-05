@@ -6,6 +6,8 @@ import { extractWikilinks } from '@/lib/wikilinks'
 import { nettoyerTradesCarnet } from '@/lib/prix-carnet'
 import { nettoyerCours } from '@/lib/cours-pur'
 import { avecLeconAcademie, coursDepuisSource } from '@/lib/cours-serveur'
+import { lireRangement, rangementVersCarnet } from '@/lib/journal-du-jour-pur'
+import { ecrireRangements, lireRangements } from '@/lib/journal-du-jour-serveur'
 import crypto from 'crypto'
 
 export async function GET(req: NextRequest) {
@@ -52,9 +54,43 @@ export async function GET(req: NextRequest) {
   })
 
   // Aplatir les tags de note en simple liste de noms (consommé par le pull extension)
-  return NextResponse.json(
-    notes.map(n => ({ ...n, tags: n.tags.map(t => t.tag.name) }))
-  )
+  const aplaties = notes.map(n => ({ ...n, tags: n.tags.map(t => t.tag.name) }))
+
+  // Restauration du Carnet (04/12/2026) : le pull de l'extension (en-tête
+  // X-Extension-Source) ou ?messages=1 reçoit aussi les blocs de chaque note,
+  // avec leurs tags et leur rangement (captureUT, uniteTemps, etapeRoutine,
+  // metadata.ligneUT et .alt), sous la forme que le Carnet envoie et que son
+  // messageRestaure relit. Avant, aucun bloc ne revenait : une note restaurée
+  // perdait ses blocs et son rangement par UT. Les autres appels (page, canvas)
+  // gardent la réponse d'avant, sans blocs.
+  const avecMessages = searchParams.get('messages') === '1' || !!req.headers.get('x-extension-source')
+  if (!avecMessages) return NextResponse.json(aplaties)
+  const ids = notes.map(n => n.id)
+  const [blocs, { parMessage }] = await Promise.all([
+    ids.length > 0
+      ? prisma.message.findMany({
+          where: { noteId: { in: ids } },
+          orderBy: { order: 'asc' },
+          select: {
+            id: true, noteId: true, content: true, order: true, type: true, extensionMessageId: true, tradeRef: true,
+            tags: { select: { tag: { select: { name: true } } } },
+          },
+        })
+      : Promise.resolve([]),
+    lireRangements(ids),
+  ])
+  const parNote = new Map<string, Record<string, unknown>[]>()
+  for (const m of blocs) {
+    const liste = parNote.get(m.noteId) ?? []
+    liste.push({
+      id: m.id, content: m.content, order: m.order, type: m.type,
+      extensionMessageId: m.extensionMessageId, tradeRef: m.tradeRef,
+      tags: m.tags.map(t => t.tag.name),
+      ...rangementVersCarnet(parMessage.get(m.id) ?? null),
+    })
+    parNote.set(m.noteId, liste)
+  }
+  return NextResponse.json(aplaties.map(n => ({ ...n, messages: parNote.get(n.id) ?? [] })))
 }
 
 function detectType(content: string): string {
@@ -315,6 +351,15 @@ export async function POST(req: NextRequest) {
       // Transaction batch (compatible PgBouncer transaction mode)
       await prisma.$transaction(ops)
 
+      // Rangement des blocs (04-05/12/2026) : ce que Message n'a pas en colonne
+      // (captureUT, uniteTemps, etapeRoutine, actionPosition, auto, metadata
+      // entier et borné) va dans Message."rangement" (SQL brut, colonne absente =
+      // rien d'écrit, la sync passe), pour le journal du jour et la restauration.
+      // Les tags du bloc vont dans MessageTag, plus bas.
+      await ecrireRangements(note.id, (messages as unknown[])
+        .filter((msg): msg is { id: string } => !!msg && typeof msg === 'object' && typeof (msg as { id?: unknown }).id === 'string')
+        .map(msg => ({ ext: msg.id, r: lireRangement(msg) })))
+
       // 0.1.4 — [[concept]] tapés dans l'extension : liés à la sync (mêmes
       // règles que la capture bar — concepts existants uniquement)
       const wikiMsgs = await prisma.message.findMany({
@@ -350,12 +395,16 @@ export async function POST(req: NextRequest) {
         const createdMessages = await prisma.message.findMany({
           where: { noteId: note.id },
           orderBy: { order: 'asc' },
-          select: { id: true, order: true },
+          select: { id: true, order: true, extensionMessageId: true },
         })
+        // 05/12/2026 : le bloc se retrouve par son extensionMessageId. L'ordre en
+        // base est celui des blocs GARDÉS (null et textes vides retirés) : chercher
+        // par l'index du corps décalait les tags vers le bloc suivant.
+        const parExt = new Map(createdMessages.filter(m => m.extensionMessageId).map(m => [m.extensionMessageId as string, m]))
         for (let i = 0; i < messages.length; i++) {
-          const msgPayload = messages[i] as { tags?: string[] }
-          if (!Array.isArray(msgPayload.tags) || msgPayload.tags.length === 0) continue
-          const dbMessage = createdMessages.find(m => m.order === i)
+          const msgPayload = messages[i] as { tags?: string[]; id?: unknown } | null
+          if (!msgPayload || !Array.isArray(msgPayload.tags) || msgPayload.tags.length === 0) continue
+          const dbMessage = typeof msgPayload.id === 'string' ? parExt.get(msgPayload.id) : createdMessages.find(m => m.order === i)
           if (!dbMessage) continue
           for (const tagName of msgPayload.tags) {
             if (!tagName || typeof tagName !== 'string') continue
