@@ -20,7 +20,7 @@ import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
 import {
-  BookOpen, Lightbulb, BarChart2, Compass, Layers, Sunrise, BookMarked,
+  BookOpen, Lightbulb, BarChart2, Compass, Layers, Sunrise, BookMarked, CalendarDays,
   ChevronDown, Sun, Moon, History, HelpCircle, MoreHorizontal, Milestone, GraduationCap, BookA,
 } from 'lucide-react'
 import { useTheme } from '@/contexts/ThemeContext'
@@ -43,6 +43,7 @@ const MODES: Espace[] = [
   { label: 'Carte A/B/C-game',      href: '/game',      Icon: Layers,     match: (p: string) => p === '/game' },
   { label: 'Rituel de séance',      href: '/session',   Icon: Sunrise,    match: (p: string) => p === '/session' },
   { label: 'Documenter mes trades', titre: 'Mes trades', href: '/journal', Icon: BookMarked, match: (p: string) => p === '/journal' },
+  { label: 'Journal du jour',       href: '/journal/jour', Icon: CalendarDays, match: (p: string) => p.startsWith('/journal/jour') },
 ]
 
 // Les écrans hors dropdown : Relecture vit en bas à droite, Guide et Versions

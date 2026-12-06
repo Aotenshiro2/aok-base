@@ -21,8 +21,10 @@ await bloc('connaissance des forfaits de l agent : 3 mois a 239 € (renouvele a
   for (const x of [md, gen]) {
     assert.ok(x.includes('239 €') && x.includes('267 €'))
     assert.ok(x.includes('https://buy.stripe.com/00w00i6cC4Vc3rnetkbsc0d'), 'lien d Adil')
-    assert.ok(x.includes('https://aoknowledge.com/live-club,'), 'apres le 30/11 : la page live-club')
-    assert.ok(x.includes('tu ne donnes plus de lien de paiement direct pour le forfait'))
+    // 05/12 (Brice) : aucun prix 3 mois hors promo, donc ni lien ni page pour le forfait apres le 30/11 ;
+    // l'agent dit que la formule arrive et transmet a l'equipe.
+    assert.ok(x.includes('tu ne donnes aucun lien de paiement ni aucune page pour le forfait'), 'apres le 30/11 : aucun lien')
+    assert.ok(x.includes('la formule de 3 mois arrive bientôt') && x.includes('demander_un_humain'), 'apres le 30/11 : transmis a l equipe')
     assert.ok(x.includes('https://aoknowledge.com/black-friday'))
     assert.ok(x.includes('5 semaines avant') && x.includes('1 semaine avant'))
     assert.ok(x.includes('se renouvelle à 239 €'), 'achat a 239 : renouvellement a 239')

@@ -17,7 +17,7 @@ import {
   montantPeriodeAbonnement, abonnementARemise, formaterMontant, pauseDejaProposee,
   lireMontant, montantsDeLaPeriode, remiseAppliquee, parPeriode, periodiciteAbonnement,
   facturesARegler, peutAvoirUnImpaye, faitsMontants, MONTANT_NON_DISPONIBLE, LIEN_NON_DISPONIBLE,
-  libelleBouton, phraseGeste, expurgerLiensInvitation,
+  libelleBouton, phraseGeste, expurgerLiensInvitation, echangeDuBouton,
   premierEchecFacture, lireImpaye, etatImpaye, enRetardDePaiement, joursDepuisPremierEchec, finGraceImpaye,
   limiteFenetreImpaye, detteOuverte, texteDette, phraseImpaye, faitsImpaye, phraseARegler,
   JOURS_IMPAYE_SORTIE, JOURS_FENETRE_RETOUR, JOURS_AVANT_SORTIE_VEILLE, veilleSortieImpaye,
@@ -94,6 +94,21 @@ import {
 const PRODUITS =['prod_UcOraPncQlbrW4', 'prod_UynMpOvBtGTsIw']
 let n = 0
 const test = (nom, f) => { f(); n++; console.log(`ok  ${nom}`) }
+
+test('bouton de confirmation : le clic et le texte du serveur entrent a l historique de l agent (cas du 04/12)', () => {
+  const fait = "C'est fait. Ta pause de 2 mois est programmée."
+  assert.deepEqual(echangeDuBouton('c:Ab12Cd34Ef', fait), { question: '[bouton] Oui, je confirme', reponse: fait })
+  assert.deepEqual(echangeDuBouton('x:Ab12Cd34Ef', 'Rien'), { question: '[bouton] Non, laisse tomber', reponse: 'Rien' })
+  // Jamais le nonce dans l'historique.
+  assert.ok(!echangeDuBouton('c:Ab12Cd34Ef', fait).question.includes('Ab12Cd34Ef'))
+  // Le code : apres executerActionMembre et apres « rien de fait », l'echange est trace.
+  const bot = readFileSync(new URL('../src/lib/liveclub/bot-membre.ts', import.meta.url), 'utf8')
+  const debut = bot.indexOf('const confirmation = /^([cx]):')
+  const bloc = bot.slice(debut, bot.indexOf('// Bouton inconnu (ancien message)', debut))
+  assert.ok(debut > 0 && bloc.length > 0, 'bloc de confirmation introuvable')
+  assert.match(bloc, /const fin = await executerActionMembre\(u\.id, issue\.action, updateId\)\n\s+await envoyer\(chat, fin\.texte[^\n]*\n(\s*\/\/[^\n]*\n)*\s+await noterIssueDuBouton\(u\.id, data, fin\.texte\)/)
+  assert.match(bloc, /await envoyer\(chat, texteRien\)\n\s+await noterIssueDuBouton\(u\.id, data, texteRien\)/)
+})
 
 test('dates', () => {
   assert.equal(dateIso(new Date('2026-09-29T23:30:00Z')), '2026-09-29')

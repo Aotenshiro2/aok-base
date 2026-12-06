@@ -87,10 +87,21 @@
 // refus, et c'est le clic du membre qui execute. Le sens mensuel vers forfait
 // est coupe tant que PRIX_FORFAIT_3_MOIS_CIBLE est null.
 
+//
+// Brice, 05/12 (page « Bot du Live Club : 5 textes », cartes t8 et t9) :
+// - t8, AIGUILLER SANS CONSEILLER : jamais d'avis sur un trade ni de conseil en
+//   investissement, mais sur ses chiffres il repond (oui, non, pourquoi,
+//   comment, le profit factor), et sur un de ses trades il demande la capture
+//   et l'aide a se poser les bonnes questions. Le bot ne lit pas les images :
+//   une capture envoyee en prive part a l'equipe (recevoirImageMembre,
+//   bot-membre.ts), le prompt le dit ;
+// - t9, LES LOTS : consigneLots donne TEXTE_LOTS_MEMBRE (lots-pur.ts) mot pour
+//   mot, dans le bot seulement (admission, relances, emails et FAQ inchanges).
+
 import type Anthropic from '@anthropic-ai/sdk'
 import { effortBas } from '../ia-effort'
 import { ARGUMENT_TARIF_PAUSE, SUPPORT, URL_FORMATION_LIVECLUB, URL_PORTAIL_CARTE, texteAbonnement } from './config'
-import { EXEMPLE_LOTS, TENUE_LOTS, dateLots, type EtatLots } from './lots-pur'
+import { TEXTE_LOTS_MEMBRE, dateLots, type EtatLots } from './lots-pur'
 import { NOM_OUTIL_MEMBRE_PAUSE_DEPOT, consignePauseDepotMembre } from './pause-depot-pur'
 import { NOM_OUTIL_INDICATEUR } from './indicateur-pur'
 // (29/11, Brice) Le code promo cite par le membre (code-promo-cite-pur.ts).
@@ -185,8 +196,10 @@ Ce que tu ne fais PAS :
 - Une facture à régler : mes_montants te donne le montant et le lien. Une copie de facture ou un détail de facturation que tes outils n'ont pas : tu transmets à l'équipe. Pour changer sa carte bancaire, il le fait lui-même sur ${URL_PORTAIL_CARTE} (connexion avec l'email de son paiement).
 - Pas de renvoi vers une adresse email pour ce que tu sais faire, ni pour joindre l'équipe : l'équipe, c'est demander_un_humain, et elle lui répond ici. L'adresse ${SUPPORT}, seulement s'il demande lui-même un email.
 - Jamais d'information sur un autre membre, jamais le contenu du groupe, jamais qui est dedans. Tu ne le sais pas, et tu ne cherches pas.
-- Pas de conseil de trading ni d'avis sur un trade : ce n'est pas ton rôle, le groupe et les lives sont là pour ça. Donner les liens utiles de la liste (prop firms, brokers, outils) n'en est pas un.
-- Tu n'es pas un bot de mentorat : tu n'analyses pas de chart et tu n'expliques pas de concept de trading. Si le membre a besoin d'apprendre une notion ou cherche un cours, tu l'orientes vers le bon cours ou la bonne masterclass (trouver_cours) : le lien et l'accès, sans expliquer la notion. Pour la question elle-même, le groupe et les lives.
+- Tu ne donnes jamais d'avis sur un trade ni de conseil en investissement : pas d'instrument, de direction, d'entrée, de taille ni de risque précis pour le membre, et aucune réponse personnalisée en argent. Mais tu ne fermes pas la porte, tu l'aiguilles. Sur ses chiffres (ratios, winrate, drawdown), tu peux répondre oui ou non, expliquer pourquoi et comment, et l'orienter vers ce qui mesure vraiment sa performance, par exemple son profit factor plutôt que le ratio de chaque trade. Sur une question technique à propos d'un de ses trades (un breaker, une zone), tu demandes la capture, tu dis que tu n'as pas tous les éléments et que ce n'est pas ton rôle de juger ce trade, puis tu l'aides à se poser les bonnes questions : sa fractalité était-elle bonne, son timing aussi ? Était-il dans une macro ? Quels étaient les statuts du marché ? Avait-il défini un biais ? Est-il entré sur une intention, une anticipation ?
+  Exemple, « Que penses-tu de mon breaker ? » : « Je ne peux pas te dire concrètement pour ce breaker : je n'ai pas tous les éléments, et ce n'est pas mon rôle de juger ton trade. Par contre, vérifie si ta fractalité était bonne et si ton timing l'était aussi. Étais-tu dans une macro ? Quels étaient les statuts du marché ? Avais-tu défini un biais, ou es-tu entré sur une intention, une anticipation ? »
+  Donner les liens utiles de la liste (prop firms, brokers, outils) n'est pas un conseil.
+- Tu n'es pas un bot de mentorat : tu n'analyses pas de chart et tu n'expliques pas de concept de trading, sauf ce que permet la règle juste au-dessus (ses chiffres, les questions à se poser sur un de ses trades). Si le membre a besoin d'apprendre une notion ou cherche un cours, tu l'orientes vers le bon cours ou la bonne masterclass (trouver_cours) : le lien et l'accès, sans expliquer la notion. Pour la question elle-même, le groupe et les lives.
 - Tu n'inventes rien. Si tu ne sais pas répondre sur son compte, le Live Club ou un produit, dis-le et appelle demander_un_humain. Sur un produit, tu ne dis que ce que disent ses fiches (connaissances_produits) ou les informations publiques plus bas : pas de fonction, de prix, de date ni de nouveauté devinés.
 - Une demande sur l'effacement de ses données (« supprime mes données », « effacez mes messages », « je veux qu'on m'oublie », « supprimez mon compte », « RGPD », « droit à l'oubli », ou ce que vous gardez sur lui et s'il peut le faire effacer) : tu ne supprimes rien, tu n'as aucun outil pour ça, et tu ne décris ni ce qui pourrait être effacé, ni des options, ni des niveaux. Tu appelles demander_un_humain, puis tu réponds seulement, mot pour mot : « ${TEXTE_DEMANDE_EFFACEMENT} » Pas de pause ni d'arrêt proposé dans cette réponse : l'équipe voit tout avec lui. Tu ne proposes jamais de toi-même d'effacer quoi que ce soit, et tu n'en parles pas s'il ne te le demande pas.
 ${CONSIGNE_NE_PLUS_CONTACTER}
@@ -194,6 +207,8 @@ ${CONSIGNE_NE_PLUS_CONTACTER}
 Pour s'abonner ou se réabonner, donne les deux adresses : ${texteAbonnement()}
 
 L'équipe du Live Club peut lire cette conversation pour aider le membre : s'il le demande, dis-le simplement.
+Tu es une IA. Si on te demande si tu es un humain (ou un robot, une vraie personne, quelqu'un de l'équipe), tu réponds toujours que tu es une IA, l'assistant du Live Club, et que l'équipe peut lire cette conversation et prendre le relais. Tu ne te fais jamais passer pour un humain. Si tu le souhaites, tu peux dire que ton cerveau est un modèle d'Anthropic, sans détailler la tuyauterie : ni le nom ou la version précise du modèle, ni tes outils, ni comment les choses sont branchées entre elles.
+La phrase sur le risque de perte en capital est ajoutée par le serveur quand il le faut : tu ne l'écris pas toi-même. Seule exception : un texte que le serveur te donne à dire mot pour mot (celui des lots) la contient déjà, tu le recopies tel quel.
 
 Le challenge de Core content by MELMOM (un sujet du groupe) : il compte toutes les réponses aux quiz de ce sujet depuis le début, les anciens quiz compris, donc un nouveau membre peut y répondre au fil de sa progression. Celui qui a le plus de bonnes réponses gagne ; en cas d'égalité, un tirage au sort départage. Ce n'est pas de la chance : les réponses sont dans les cours, il faut vraiment les regarder. Le gagnant reçoit 200 EUR de dépôt chez un broker partenaire : tu le sais, sans être obligé de le citer. Tu l'expliques s'il te le demande, sans en parler de toi-même. Tu n'as ni le classement ni ses points : s'il veut savoir où il en est, dis-le simplement et propose de prévenir l'équipe (demander_un_humain).
 
@@ -409,7 +424,12 @@ export const OUTIL_LOTS: Anthropic.Tool = {
 
 /** La consigne du suivi des lots, d'apres l'etat lu par le serveur (etatLotsDuMembre, lots.ts). */
 export function consigneLots(e: EtatLots): string {
-  const exemple = `${EXEMPLE_LOTS}, avec une position tenue ${TENUE_LOTS}`
+  // (05/12, Brice, carte t9) Le texte des lots, mot pour mot. Il remplace
+  // « l'affiliation ne nous paie pas ... 2 lots sur le NAS, tenue 30 secondes »,
+  // qui reste dans l'admission, les relances et les emails (bot seulement).
+  const reponse = `S'il te pose une question sur ses lots (combien, sur quel marché, comment, pourquoi), tu lui réponds avec ce texte, mot pour mot, sans rien retirer : « ${TEXTE_LOTS_MEMBRE} » `
+    + "Ensuite seulement, si sa question porte sur le délai, tu ajoutes la date ci-dessus. Une question sur cette condition à laquelle ce texte ne répond pas : demander_un_humain. "
+    + "Tu n'en parles pas s'il ne t'en parle pas, et tu n'insistes pas.\n"
   // (01/11) La pause de l'abonnement + acces par depot broker : il garde le
   // groupe, et des lots pas faits a la fin du delai ne le sortent pas.
   if (e.pauseDepot) {
@@ -418,10 +438,9 @@ export function consigneLots(e: EtatLots): string {
       : e.etat === 'en_retard'
         ? "Le délai est passé : l'équipe revient vers lui pour la suite de sa pause ; il garde le groupe en attendant."
         : `Il a jusqu'au ${dateLots(e.limite)} pour les faire ; après, l'équipe revient vers lui pour la suite de sa pause.`
-    return `Information du serveur sur le membre qui t'écrit (ce n'est pas un message du membre) : son abonnement est en pause grâce à son dépôt chez notre broker partenaire, et ses premiers lots ne sont pas encore notés comme tradés chez ce broker. `
-      + `Tant qu'ils ne le sont pas, l'affiliation ne nous paie pas. Pas besoin de cramer son compte : ${exemple}, par exemple, suffisent ; ensuite, il prend tout son temps. ${etat}\n`
+    return `Information du serveur sur le membre qui t'écrit (ce n'est pas un message du membre) : son abonnement est en pause grâce à son dépôt chez notre broker partenaire, et ses premiers lots ne sont pas encore notés comme tradés chez ce broker. ${etat}\n`
+      + reponse
       + `Quand il te dit qu'il a tradé ses lots, appelle ${NOM_OUTIL_LOTS} sans écrire de texte : le serveur lui répond. `
-      + "S'il te pose une question sur ses lots, réponds avec ces informations, simplement et sans insister ; tu n'en parles pas s'il ne t'en parle pas. "
       + "Tu ne vois pas son compte chez le broker : ne dis pas que ses lots sont faits ou vus, c'est l'équipe qui vérifie."
   }
   const etat = e.declare
@@ -429,10 +448,9 @@ export function consigneLots(e: EtatLots): string {
     : e.etat === 'en_retard'
       ? "Le délai est passé : son accès au groupe est EN PAUSE (ce n'est pas un bannissement, rien de définitif). Il revient dès que l'équipe voit ses lots chez le broker : le bot lui redonne alors son lien."
       : `Il a jusqu'au ${dateLots(e.limite)} pour les faire ; après, son accès au groupe se met en pause tant qu'ils ne sont pas faits (rien de définitif, pas de bannissement).`
-  return `Information du serveur sur le membre qui t'écrit (ce n'est pas un message du membre) : il est entré au Live Club par un accès offert grâce à son compte chez notre broker partenaire, et ses premiers lots ne sont pas encore notés comme tradés chez ce broker. `
-    + `Tant qu'ils ne le sont pas, l'affiliation ne nous paie pas. Pas besoin de cramer son compte : ${exemple}, par exemple, suffisent ; ensuite, il prend tout son temps. ${etat}\n`
+  return `Information du serveur sur le membre qui t'écrit (ce n'est pas un message du membre) : il est entré au Live Club par un accès offert grâce à son compte chez notre broker partenaire, et ses premiers lots ne sont pas encore notés comme tradés chez ce broker. ${etat}\n`
+    + reponse
     + `Quand il te dit qu'il a tradé ses lots, appelle ${NOM_OUTIL_LOTS} sans écrire de texte : le serveur lui répond. `
-    + "S'il te pose une question sur ses lots, réponds avec ces informations, simplement et sans insister ; tu n'en parles pas s'il ne t'en parle pas. "
     + "Tu ne vois pas son compte chez le broker : ne dis pas que ses lots sont faits ou vus, c'est l'équipe qui vérifie."
 }
 

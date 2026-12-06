@@ -59,6 +59,12 @@
 //       rien. Sortie SIMULEE sans LIVECLUB_BOT_BLOQUE_SORTIES=1 ET la
 //       bascule ; LIVECLUB_BOT_BLOQUE=0 coupe la tache ;
 //   (d) purge des conversations privees de plus de 7 jours ;
+//   (y) ABONNEMENTS EN DOUBLE (Brice, 05/12, doublons-abonnements-pur.ts) :
+//       un membre (regroupe par ses identites reliees) qui a 2 abonnements
+//       Live Club vivants ou plus, non arretes, hors pause effective, hors
+//       ETM : une alerte a l'equipe (Agent AOK), une fois par ensemble
+//       d'abonnements. LECTURE SEULE, aucun geste chez Stripe. Base
+//       illisible : rien, une ligne de log. LIVECLUB_DOUBLONS=0 la coupe.
 //   (m) RESUME DU MATIN (Brice, 15/10, resume.ts) : en dernier, Agent AOK
 //       envoie en prive a l'equipe (cockpit_telegram_comptes) ce qui a bouge
 //       depuis le dernier resume, avec les noms ; rien s'il ne s'est rien
@@ -124,6 +130,13 @@ import { alerterEquipeDepotPerdu, fermerRetourLots, retourApresLots, retourApres
 // (01/11) La pause de l'abonnement + acces par depot broker (pause-depot-pur.ts).
 import { accesDePauseQuiReprend, alerterEquipePauseDepot, pauseDepotDeAbonnement, texteAlerteLots } from './pause-depot'
 import { REGLE_LOTS_PAUSE_DEPOT } from './pause-depot-pur'
+// (05/12) Les abonnements en double (alerte a l'equipe, lecture seule).
+import {
+  MARQUEUR_ALERTE_DOUBLON, REGLE_ALERTE_DOUBLON, cleEnsembleDoublon, clientsLiesEnBase, doublonsAAlerter,
+  mensuelEtForfaitSurDeuxAdresses, regrouperParIdentites, texteAlerteDoublon, vivantPourAlerte,
+  type GroupeIdentites,
+} from './doublons-abonnements-pur'
+import { lireLiensIdentites, prenomDesMembres } from './identites-reliees'
 import {
   listerAbonnementsLiveClub, clientsStripeParEmail, abonnementsLiveClubParEmail, abonnementsLiveClubDuClient, adopterPause,
   effacerMetadonneesPause,
@@ -203,6 +216,8 @@ const BUDGET_INSTANTANE_MS = 280_000
 const BUDGET_INDICATEUR_MS = 200_000
 /** (09/11) Les points par jour, en dernier : 2 s au plus aujourd'hui, ils passent jusqu'a 4 min 45. */
 const BUDGET_POINTS_JOURS_MS = 285_000
+/** (05/12) Emails de clients Stripe lus pour regrouper les doublons (clients sans lien en base), au plus. */
+const MAX_EMAILS_DOUBLONS = 40
 
 export type SynthesePassage = {
   ok: boolean
@@ -318,6 +333,13 @@ export type SynthesePassage = {
     ne_plus_contacter: number
   }
   purge: { conversations: number }
+  /**
+   * (y) Abonnements en double (05/12, doublons-abonnements-pur.ts) : groupes
+   * (personnes a 2 abonnements vivants ou plus), alertes parties a l'equipe,
+   * deja_faits (meme ensemble deja signale), echecs (rien de livre, reessaye
+   * demain) ; coupe : LIVECLUB_DOUBLONS=0. Jamais un nom.
+   */
+  doublons: { groupes: number; alertes: number; deja_faits: number; echecs: number; coupe: boolean }
   /**
    * (w) Pseudos du registre (17/11, tachePseudos) : comptes relus chez
    * Telegram (getChatMember, plafonne), pseudo ou nom corriges, illisibles
@@ -3811,6 +3833,93 @@ async function alerteBotBloque(ctx: Contexte, tid: number, depuis: string, acces
 }
 
 // ---------------------------------------------------------------------------
+// (y) Abonnements en double (05/12, Brice)
+// ---------------------------------------------------------------------------
+
+/**
+ * Les membres qui paient deux abonnements Live Club vivants ou plus en meme
+ * temps (regroupes par leurs identites reliees : comptes Telegram et
+ * rattachements retires compris, fiches du cockpit, emails) : une alerte a
+ * l'equipe, une fois par ENSEMBLE d'abonnements. LECTURE SEULE : rien n'est
+ * touche chez Stripe. Base illisible : rien, une ligne de log. Les clients
+ * Stripe sans aucun lien en base sont regroupes par leur email (lu chez
+ * Stripe, MAX_EMAILS_DOUBLONS au plus).
+ */
+async function tacheDoublons(ctx: Contexte, abonnements: AbonnementResume[]) {
+  const s = ctx.s.doublons
+  if (process.env.LIVECLUB_DOUBLONS === '0') {
+    s.coupe = true
+    return
+  }
+  const vivants = abonnements.filter(a => vivantPourAlerte(a))
+  if (vivants.length < 2) return
+  let liens: Awaited<ReturnType<typeof lireLiensIdentites>>
+  try {
+    liens = await lireLiensIdentites()
+  } catch (err) {
+    erreur(ctx, relationAbsente(err) ? 'doublons_table_absente' : 'doublons_base_illisible', err)
+    return
+  }
+  const connus = clientsLiesEnBase(liens)
+  let lus = 0
+  for (const a of vivants) {
+    const c = a.clientStripe
+    if (!c || connus.has(c) || ctx.emailsClients.has(c)) continue
+    if (lus >= MAX_EMAILS_DOUBLONS || tempsEcoule(ctx)) {
+      erreur(ctx, 'doublons_emails_non_lus')
+      break
+    }
+    lus++
+    await emailClient(ctx, c)
+  }
+  const groupes = doublonsAAlerter(regrouperParIdentites(vivants, { ...liens, emailsClients: ctx.emailsClients }))
+  s.groupes = groupes.length
+  for (const g of groupes) {
+    if (tempsEcoule(ctx)) return
+    await alerteDoublon(ctx, g)
+  }
+}
+
+/** L'alerte a Brice et Melanie (Agent AOK), une fois par ensemble d'abonnements. Rien de livre = reservation rendue (demain). */
+async function alerteDoublon(ctx: Contexte, g: GroupeIdentites) {
+  const s = ctx.s.doublons
+  const ensemble = cleEnsembleDoublon(g.abonnements)
+  let reserve: bigint | null
+  try {
+    reserve = await reserverGeste({
+      cle: `liveclub:doublon_abonnements:${ensemble}`,
+      deja: Prisma.sql`
+        select 1 from public.cockpit_liveclub_gestes d
+        where d.geste = 'rappel' and d.regle = ${REGLE_ALERTE_DOUBLON} and d.resultat = 'fait'
+          and d.details->>'ensemble' = ${ensemble}`,
+      geste: 'rappel', regle: REGLE_ALERTE_DOUBLON,
+      telegramId: g.telegramIds[0] ?? null, membreId: g.membres[0] ?? null, abonnementId: null,
+      details: { ensemble, nb: g.abonnements.length },
+    })
+  } catch (err) {
+    erreur(ctx, 'journal_reservation', err)
+    s.echecs++
+    return
+  }
+  if (reserve === null) {
+    s.deja_faits++
+    return
+  }
+  for (const a of g.abonnements) await emailClient(ctx, a.clientStripe)
+  const deuxAdresses = mensuelEtForfaitSurDeuxAdresses(g.abonnements, c => (c ? ctx.emailsClients.get(c) ?? null : null))
+  const prenom = await prenomDesMembres(g.membres)
+  const texte = texteAlerteDoublon({ prenom, abonnements: g.abonnements, deuxAdresses })
+  const livres = await alerterEquipeDepotPerdu(texte, `doublon-abonnements-${ensemble}`, MARQUEUR_ALERTE_DOUBLON)
+  if (livres === 0) {
+    await noterGeste(ctx, reserve, { resultat: 'echec', details: { livres: 0 }, fil: false })
+    s.echecs++
+    return
+  }
+  await noterGeste(ctx, reserve, { resultat: 'fait', details: { livres, deux_adresses: deuxAdresses }, fil: false })
+  s.alertes++
+}
+
+// ---------------------------------------------------------------------------
 // (w) Pseudos du registre (17/11)
 // ---------------------------------------------------------------------------
 
@@ -3957,6 +4066,7 @@ function nouveauContexte(maintenant: Date): Contexte {
       },
       tips: { envoyes: 0, sautes: 0, decales: 0, absents: 0, sans_droit: 0, equipe: 0, deja_faits: 0, inconnus: 0, echecs: 0, coupe: false, ne_plus_contacter: 0 },
       purge: { conversations: 0 },
+      doublons: { groupes: 0, alertes: 0, deja_faits: 0, echecs: 0, coupe: false },
       pseudos: { relus: 0, corriges: 0, inconnus: 0, echecs: 0 },
       indicateur: { etat: 'pas_lance', transmises: 0, departs: 0, prevenus: 0, verifies: 0, inconnus: 0, echecs: 0 },
       tarifs_reserves: { payees: 0, en_attente: 0, illisibles: 0 },
@@ -4094,6 +4204,8 @@ export async function passageQuotidien(maintenant: Date = new Date()): Promise<S
     await etape('veilles_impayes', () => tacheVeillesImpayes(ctx, liste, parClient))
     await etape('prelevements', () => tachePrelevements(ctx, liste, parClient))
     await etape('bienvenue', () => tacheBienvenue(ctx, liste, parClient))
+    // (y, 05/12) Abonnements en double : lecture seule, alerte a l'equipe.
+    await etape('doublons', () => tacheDoublons(ctx, liste))
   } else {
     await etape('broker', () => tacheBroker(ctx))
     // Stripe illisible : un compte relie, ou dont un email est connu, lit

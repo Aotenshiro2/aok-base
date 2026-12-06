@@ -11,6 +11,7 @@ import { LONGUEUR_MIN_TEXTE, suggererNotes } from '@/lib/concepts/suggestions-pu
 import { KIND_SYNTHESE, trierSyntheses } from '@/lib/concepts/synthese-pur'
 import { tradesDuConcept } from '@/lib/trade-concept-pur'
 import { liensDuConcept } from '@/lib/trade-concept-serveur'
+import { lireSens } from '@/lib/sens-sigles-serveur'
 
 // Toujours frais : un tag posé il y a dix secondes doit apparaître ici.
 export const dynamic = 'force-dynamic'
@@ -80,7 +81,7 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     [sesNotes, blocsQuiMentionnent],
     ficheBrute,
     { synthesesBrutes, notesOrigine },
-    [cours, glossaire],
+    [cours, glossaire, sensLu],
   ] = await Promise.all([
     lireSeances(userId, tagId, idsSeances),
     lireCollectif(tag.name),
@@ -108,7 +109,15 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
       where: { nomNormalise: tag.name.trim().toLowerCase() },
     }),
     lireSyntheses(userId, tag.id),
-    Promise.all([leconsDuConcept(userId, tag.name), termesDuConcept(tag.name)]),
+    Promise.all([
+      leconsDuConcept(userId, tag.name),
+      termesDuConcept(tag.name),
+      // Sigles (04/12/2026) : le sens que CE membre donne à ce concept (une
+      // lecture indexée). Table absente = pas de question. La règle qui décide
+      // de la question est dans sens-sigles-pur (sigle en capitales au
+      // glossaire, ou nom à plusieurs sens), pas dans la forme du nom.
+      lireSens(userId, tag.id),
+    ]),
   ])
   const seanceParId = new Map(seancesBrutes.map(n => [n.id, n]))
 
@@ -275,6 +284,7 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
   const donnees: DonneesConcept = {
     cours,
     glossaire,
+    sensSigle: { tagId: tag.id, nom: tag.name, tablePresente: sensLu.tablePresente, reponse: sensLu.reponse },
     syntheses,
     fiche,
     friction,

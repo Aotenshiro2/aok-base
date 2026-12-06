@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { Check, X, ArrowLeft, Search, Pencil } from 'lucide-react'
 import { rechercher, type StatutTerme } from '@/lib/glossaire-pur'
 import type { TermeEquipe } from '@/lib/glossaire'
+import type { SigleDeclare } from '@/lib/sens-sigles-pur'
 
 const VIOLET = '#8B5CF6'
 const VERT = '#059669'
@@ -55,7 +56,43 @@ function Edition({ t, fermer, enregistrer }: { t: TermeEquipe; fermer: () => voi
   )
 }
 
-export default function GlossaireEquipe({ initial }: { initial: TermeEquipe[] }) {
+/** Les sens « Autre chose » que les membres donnent à leurs sigles (04/12/2026) :
+ *  texte et nombre de membres, jamais un nom. Lecture seule : si un sens revient,
+ *  l'équipe l'ajoute au glossaire comme un terme. null = table TagSens absente. */
+function SensDeclares({ sigles }: { sigles: SigleDeclare[] | null }) {
+  return (
+    <section className="mt-10">
+      <h2 className="text-sm font-semibold mb-1" style={{ color: 'var(--node-title)' }}>Sens déclarés par les membres</h2>
+      <p className="text-xs mb-3" style={{ color: 'var(--node-meta)' }}>
+        Quand un concept est un sigle du glossaire, on demande au membre ce qu&apos;il veut dire pour lui. Ici, les réponses « Autre chose » : si un sens revient, ajoute-le au glossaire.
+      </p>
+      {sigles === null ? (
+        <p className="text-sm" style={{ color: 'var(--node-meta)' }}>Pas encore disponible (table TagSens à créer).</p>
+      ) : sigles.length === 0 ? (
+        <p className="text-sm" style={{ color: 'var(--node-meta)' }}>Aucun sens déclaré pour l&apos;instant.</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {sigles.map(s => (
+            <div key={s.sigle} className="rounded-xl px-3 py-2" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)' }}>
+              <p className="text-sm font-semibold" style={{ color: 'var(--node-title)' }}>
+                {s.sigle} <span className="text-xs font-normal" style={{ color: 'var(--node-meta)' }}>· {s.membres} membre{s.membres > 1 ? 's' : ''}</span>
+              </p>
+              <ul className="mt-1">
+                {s.sens.map(e => (
+                  <li key={e.texte} className="text-[13px]" style={{ color: 'var(--node-preview)' }}>
+                    {e.texte} <span className="text-xs" style={{ color: 'var(--node-meta)' }}>({e.membres})</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+export default function GlossaireEquipe({ initial, sensDeclares = null }: { initial: TermeEquipe[]; sensDeclares?: SigleDeclare[] | null }) {
   const [termes, setTermes] = useState(initial)
   const [onglet, setOnglet] = useState<StatutTerme>('propose')
   const [recherche, setRecherche] = useState('')
@@ -172,6 +209,7 @@ export default function GlossaireEquipe({ initial }: { initial: TermeEquipe[] })
           </section>
         ))}
         {visibles.length === 0 && <p className="text-sm" style={{ color: 'var(--node-meta)' }}>Aucun terme ici.</p>}
+        <SensDeclares sigles={sensDeclares} />
       </div>
     </div>
   )

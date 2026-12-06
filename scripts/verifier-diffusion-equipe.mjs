@@ -58,6 +58,7 @@ const SANS_FILTRE = {
   'src/lib/tab/notes.ts': 1,                     // le compte de Brice seul
   'src/lib/securite/alerte.ts': 1,             // le compte de Brice seul
   'src/lib/besoins/signaux.ts': 2,               // (06/11) reconnaitre un admin (Brice, Melanie, Adil) pour le tri des limites : aucune diffusion
+  'src/lib/digest-animateur.ts': 1,              // (05/12) le point du matin d'un animateur : a LUI seul (niveau animateur hors allowlist), jamais a l'equipe ; l'equipe y est seulement exclue des fils
 }
 
 const toutes = lectures()
@@ -137,6 +138,20 @@ bloc('aucune diffusion ni reconnaissance d admin hors cockpit_allowlist (animate
   assert.match(clic, /and action_en_attente->>'type' = \$\{TYPE_CARTE_ANIMATEUR\}/, 'clicAnimateur : ne consomme qu une carte reponse_membre')
   assert.match(clic, /action\.type !== TYPE_CARTE_ANIMATEUR/, 'clicAnimateur : revalide le type apres consommation')
   assert.doesNotMatch(clic, /executerAction\(/, 'clicAnimateur : jamais executerAction (toutes les actions)')
+})
+
+// (05/12, Brice) Le point du matin d'un animateur : le seul envoi d'Agent AOK a un compte du niveau en
+// dehors de l'alerte du support. A ce compte seul (niveau animateur ET hors allowlist), jamais a l'equipe.
+bloc('le point du matin d un animateur part au compte du niveau seul', () => {
+  const d = lire('src/lib/digest-animateur.ts')
+  const l = toutes.filter(x => x.fichier === 'src/lib/digest-animateur.ts')
+  assert.equal(l.length, 1, 'une seule lecture de cockpit_telegram_comptes')
+  assert.match(l[0].requete, /left join public\.cockpit_niveaux n on n\.user_id = c\.user_id and n\.niveau = 'animateur'/)
+  assert.match(l[0].requete, /left join public\.cockpit_allowlist a on a\.user_id = c\.user_id/)
+  assert.match(d, /\(n\.user_id is not null and a\.user_id is null\) as animateur/)
+  assert.match(d, /if \(l\.animateur && UUID\.test\(l\.user_id\)\) animateurs\.push/)
+  assert.equal((d.match(/tgCockpit\('sendMessage'/g) ?? []).length, 1, 'un seul envoi')
+  assert.match(d, /for \(const c of comptes\.animateurs\)/)
 })
 
 bloc('migrations : la colonne d abord, le compte d Adil (support) ensuite', () => {

@@ -3,7 +3,8 @@
 // - chaque refus (ETM, impaye, plusieurs lignes, calendrier etranger, pause,
 //   arret programme, deja dans la formule, deja prevu, formule inconnue) ;
 // - la date d'effet, essai compris (trial_end du passage de 8 h) ;
-// - le sens montant coupe tant que PRIX_FORFAIT_3_MOIS_CIBLE est null ;
+// - le sens montant coupe tant que PRIX_FORFAIT_3_MOIS_CIBLE est null (05/12 : la
+//   demande part a l'equipe, aucun lien ni page) ;
 // - l'annulation, la pause et l'arret pendant un changement prevu ;
 // - le corps du calendrier Stripe (aucun appel : objets fictifs) ;
 // - le cablage de l'agent (outils, prompt, fiche live-club).
@@ -140,24 +141,34 @@ await bloc('changement deja prevu : redemande = deja prevu, sens inverse = propo
   assert.notEqual(d.motif, 'calendrier_etranger')
 })
 
-await bloc('sens montant (mensuel vers forfait) COUPE tant que la constante est null : le lien jusqu au 30/11 23 h 59, puis la page', () => {
+await bloc('sens montant (mensuel vers forfait) COUPE tant que la constante est null : la formule arrive, la demande part a l equipe, aucun lien (05/12)', () => {
   assert.equal(C.PRIX_FORFAIT_3_MOIS_CIBLE, null)
   assert.equal(C.TEXTE_PRIX_FORFAIT_3_MOIS, null)
   const o = { mois: 1, fin: Date.parse('2026-12-15T09:00:00Z') / 1000 }
   const d = decide(o, 'forfait_3_mois')
   assert.equal(d.ok, false)
   assert.equal(d.motif, 'sens_coupe')
-  assert.ok(d.raison.includes('https://buy.stripe.com/00w00i6cC4Vc3rnetkbsc0d\n'), 'lien seul sur sa ligne')
-  assert.match(d.raison, /lundi 30 novembre à 23 h 59/)
-  assert.match(d.raison, /ne paies pas deux fois.*fin du mois déjà payé.*jours restants s'ajoutent à ton forfait.*même email/)
+  assert.equal(d.raison, "La formule de 3 mois arrive bientôt, je ne peux pas encore te la mettre en place d'ici. Je transmets ta demande à l'équipe : elle te répond ici, dans cette conversation.")
   assert.ok(!d.raison.includes('99'), 'pas le prix du mensuel')
-  // Le 30/11 a 23 h 59 de Paris : encore le lien ; le 01/12 a 0 h : la page.
-  const avant = C.decisionChangement(etat(o), 'forfait_3_mois', { maintenantMs: Date.parse('2026-11-30T22:59:00Z') })
-  assert.ok(avant.raison.includes('buy.stripe.com'))
-  const apres = C.decisionChangement(etat(o), 'forfait_3_mois', { maintenantMs: Date.parse('2026-11-30T23:00:00Z') })
-  assert.ok(!apres.raison.includes('buy.stripe.com'))
-  assert.ok(apres.raison.includes('https://aoknowledge.com/live-club\n'))
-  assert.match(apres.raison, /préviens l'équipe/)
+  // Ni le lien a 239 EUR (expire le 30/11), ni la page live-club, ni aucun lien, avant comme apres le 30/11.
+  for (const quand of ['2026-11-30T22:59:00Z', '2026-11-30T23:00:00Z', '2026-12-05T20:00:00Z']) {
+    const x = C.decisionChangement(etat(o), 'forfait_3_mois', { maintenantMs: Date.parse(quand) })
+    assert.equal(x.motif, 'sens_coupe')
+    assert.ok(!/https?:|buy\.stripe|live-club|239/.test(x.raison), quand)
+  }
+  assert.equal(C.NOTE_EQUIPE_SENS_COUPE, 'changement vers 3 mois demandé, aucun prix 3 mois actif')
+  // L'escalade : preparerAction transmet la demande a l'equipe (fil Support en attente d'un humain) avec la mention.
+  const am = lire('../src/lib/liveclub/actions-membre.ts')
+  // (05/12) La demande remonte a l'agent du cockpit (journal, alerte, fil Support en attente) : verifier-chemin-geste-cockpit.mjs.
+  assert.match(am, /if \(!d\.ok && d\.motif === 'sens_coupe'\) \{\s*const transmise = await signalerAuCockpitDepuisBot\(telegramId, r, type, 'prix_reference_absent', abonnements, \{ vers, abonnementId: a\.id \}\)\s*return \{ ok: false, equipe: true, raison: texteRefusAuMembre\('prix_reference_absent', \{ transmise \}\)/)
+  assert.match(am, /async function transmettreAEquipe[\s\S]*?role: 'systeme', texte: note, veutHumain: true/)
+  const agent = lire('../src/lib/liveclub/agent-membre.ts')
+  assert.match(agent, /if \(prep\.equipe\) humain = true/, 'l agent passe la main (veutHumain)')
+  // Aucun contournement : ni prix archive, ni prix d'Adil, ni lien de paiement dans la decision ou l'action.
+  for (const src of [lire('../src/lib/liveclub/changement-formule-pur.ts').split('export function texteSensMontantCoupe')[1], am]) {
+    assert.ok(!src.includes('price_1UeGf4CbHiN0O0Xi0vQFXXQy') && !src.includes('price_1UdsPkCbHiN0O0XiPgpXJIIt'))
+    assert.ok(!src.includes('LIEN_DIRECT_FORFAIT') && !src.includes('PAGE_LIVE_CLUB'))
+  }
   // Le jour ou un prix est pose : meme mecanique, a la fin du mois paye.
   const ok = decide(o, 'forfait_3_mois', { prixForfait: 'price_FORFAIT_TEST' })
   assert.deepEqual(ok, { ok: true, vers: 'forfait_3_mois', prixCible: 'price_FORFAIT_TEST', effetSec: o.fin })

@@ -127,6 +127,7 @@ model Tag {
   messages  MessageTag[]
   notes     NoteTag[]
   trades    TradeConcept[]
+  sens      TagSens[]
 
   @@unique([name, userId])
   @@index([userId])
@@ -389,6 +390,25 @@ model TradeConcept {
 
   @@unique([userId, tradeRef, tagId])
   @@index([userId, tagId])
+}
+
+// Le sens qu'un membre donne à un de ses concepts sigles (04/12/2026, note de
+// Brice sur les acronymes) : un terme du glossaire (termeId, SANS clé étrangère :
+// un terme retiré fait reposer la question) ou son propre texte (sensLibre, 80
+// caractères). Un par membre et par concept. Migration manuelle
+// prisma/migrations-manual/2026-12-04-tag-sens.sql ; le code lit et écrit en
+// requêtes brutes et tolère son absence (src/lib/sens-sigles-serveur.ts).
+model TagSens {
+  id        String   @id @default(uuid())
+  userId    String
+  tagId     String
+  termeId   String?
+  sensLibre String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tag       Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tagId])
 }
 
 // La « notation » (masterclass edge) : un jugement posé en 2e temps, découplé du résultat.

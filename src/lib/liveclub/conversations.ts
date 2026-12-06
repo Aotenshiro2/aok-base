@@ -131,6 +131,16 @@ export type ActionMembre = {
   nbMois?: number
   /** (27/11) Changement de formule : la formule visee (changement-formule-pur.ts). */
   vers?: 'mensuel' | 'forfait_3_mois'
+  /**
+   * (05/12) 'agent_cockpit' : le clic passe par l'executeur de l'agent du
+   * cockpit (cockpit-gestes-membre.ts), qui relit Stripe et applique ses
+   * garde-fous avant le geste. Absent : le bot fait le geste lui-meme.
+   */
+  voie?: 'agent_cockpit'
+  /** (05/12) Pourquoi cette voie (identite_reliee, plusieurs_abonnements_cible_unique, sens_montant). */
+  motifVoie?: string
+  /** (05/12) Sens montant : le prix de reference du forfait de 3 mois annonce sur la carte. */
+  prixCible?: string
   /** ISO : au-dela, la confirmation est refusee (le membre redemande). */
   expire: string
 }

@@ -1,0 +1,168 @@
+// Verification des textes fixes du bot des membres du Live Club (05/12/2026) :
+// l'IA dite des la premiere ligne de l'accueil, la duree de conservation dans
+// l'accueil, l'avertissement sur le risque au plus une fois tous les 30 jours.
+// Regles PURES de src/lib/liveclub/mentions-pur.ts, puis un controle statique
+// (bot-membre.ts et prompt-membre.ts s'en servent bien).
+// Aucune base, aucun reseau. Lancement : node scripts/verifier-mentions-bot.mjs
+
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import {
+  ligneIdentiteAccueil, ligneIdentiteAccueilIA, PHRASE_ACCUEIL_DONNEES, TEXTE_AVERTISSEMENT_RISQUE, JOURS_ENTRE_AVERTISSEMENTS,
+  toucheAuTradingReel, avertissementRecent, avecAvertissementRisque,
+} from '../src/lib/liveclub/mentions-pur.ts'
+
+let n = 0
+function test(nom, f) {
+  f()
+  n++
+  console.log(`ok  ${nom}`)
+}
+
+const SANS_TIRET_LONG = (s) => !/[—–]/.test(s)
+const JOUR = 86_400_000
+const MAINTENANT = new Date('2026-12-05T10:00:00.000Z')
+const il_y_a = (jours) => new Date(MAINTENANT.getTime() - jours * JOUR).toISOString()
+
+test('premiere ligne de l accueil : son nom, sans annonce IA (Brice, 05/12), prenom, sans prenom', () => {
+  assert.equal(ligneIdentiteAccueil('Nelly'), 'Salut Nelly ! Je suis le Bot Live Club.')
+  assert.equal(ligneIdentiteAccueil(), 'Salut ! Je suis le Bot Live Club.')
+  assert.equal(ligneIdentiteAccueil('x'.repeat(60)).length, 'Salut  ! Je suis le Bot Live Club.'.length + 40)
+  assert.ok(!ligneIdentiteAccueil('Nelly').includes('\n'))
+  assert.ok(!/\bIA\b/.test(ligneIdentiteAccueil('Nelly')))
+})
+
+test('variante IA gardee prete pour l evolution, non branchee', () => {
+  assert.equal(ligneIdentiteAccueilIA('Nelly'), "Salut Nelly ! Je suis l'assistant du Live Club : une IA, pas un humain.")
+  const src = readFileSync(new URL('../src/lib/liveclub/bot-membre.ts', import.meta.url), 'utf8')
+  assert.ok(!src.includes('ligneIdentiteAccueilIA'), 'la variante IA ne doit pas etre branchee')
+})
+
+test('phrase de conservation : duree, AOKnowledge, lien de la politique', () => {
+  assert.ok(PHRASE_ACCUEIL_DONNEES.includes('gardés par AOKnowledge tant que le Live Club existe, pour suivre ta demande. Tu peux demander leur effacement à tout moment à support@aoknowledge.com.'))
+  assert.ok(PHRASE_ACCUEIL_DONNEES.includes("l'équipe du Live Club"))
+  assert.ok(PHRASE_ACCUEIL_DONNEES.endsWith('Le détail et tes droits : aoknowledge.com/politique-de-confidentialite.'))
+})
+
+test("accueil : « mon cerveau est un modèle d'Anthropic » en premiere phrase (Brice, 06/12)", () => {
+  assert.ok(PHRASE_ACCUEIL_DONNEES.startsWith("À savoir : mon cerveau est un modèle d'Anthropic, c'est lui qui lit tes messages pour te répondre, et l'équipe du Live Club peut les lire aussi pour prendre le relais si besoin. "))
+  assert.ok(PHRASE_ACCUEIL_DONNEES.includes("mon cerveau est un modèle d'Anthropic"))
+  assert.ok(!PHRASE_ACCUEIL_DONNEES.includes("modèle d'IA d'Anthropic pour que je te réponde"), 'ancienne phrase retiree')
+})
+
+test('politique (06/12) : le cerveau Anthropic dicible, la tuyauterie interne', () => {
+  const src = readFileSync(new URL('../src/lib/politique-information.ts', import.meta.url), 'utf8')
+  assert.ok(src.includes("tu es un assistant IA, et si on te le demande, tu peux dire simplement que ton cerveau est un modèle d'Anthropic"))
+  assert.ok(src.includes('le nom ou la version précise du modèle, tes outils, les services et prestataires, et comment les choses sont branchées entre elles'))
+  assert.ok(!src.includes("Ni le modèle ni le fournisseur d'IA qui te fait tourner"), 'ancienne regle retiree')
+  assert.ok(!src.includes("tu es l'assistant AOKnowledge, un assistant IA"), "plus d'identite du support dans la politique partagee")
+})
+
+test('textes sans tiret long', () => {
+  for (const t of [ligneIdentiteAccueil('A'), PHRASE_ACCUEIL_DONNEES, TEXTE_AVERTISSEMENT_RISQUE]) assert.ok(SANS_TIRET_LONG(t), t)
+})
+
+test('trading reel reconnu', () => {
+  for (const q of [
+    'je peux prendre un trade sur le DAX ce soir ?',
+    'combien je dois risquer par trade',
+    'quel risque par position tu conseilles',
+    'quelle taille de position pour un compte de 1000',
+    'je passe en réel la semaine prochaine',
+    "j'ai fait un dépôt chez le broker",
+    'quel broker vous conseillez ?',
+    'je veux passer une prop firm',
+    "c'est quoi le bon levier",
+    'mon compte réel est en perte',
+    'combien de lots je mets',
+    'où je mets mon stop loss',
+  ]) assert.ok(toucheAuTradingReel(q), q)
+})
+
+test('hors trading reel : pas d avertissement', () => {
+  for (const q of [
+    'je veux mettre mon abonnement en pause',
+    'je ne trouve plus le lien du groupe',
+    'comment je change mon compte Telegram',
+    'mon compte sur le site ne marche pas',
+    'quand est le prochain live ?',
+    'je voudrais le cours sur les order blocks',
+    '',
+  ]) assert.ok(!toucheAuTradingReel(q), q)
+})
+
+test('avertissementRecent : 30 jours, role du membre ignore, sans date ignore', () => {
+  const bot = (jours) => ({ role: 'assistant', content: `Réponse.\n\n${TEXTE_AVERTISSEMENT_RISQUE}`, at: il_y_a(jours) })
+  assert.equal(JOURS_ENTRE_AVERTISSEMENTS, 30)
+  assert.ok(avertissementRecent([bot(3)], MAINTENANT))
+  assert.ok(avertissementRecent([bot(29.9)], MAINTENANT))
+  assert.ok(!avertissementRecent([bot(30.1)], MAINTENANT))
+  assert.ok(!avertissementRecent([{ ...bot(1), role: 'user' }], MAINTENANT))
+  assert.ok(!avertissementRecent([{ role: 'assistant', content: TEXTE_AVERTISSEMENT_RISQUE }], MAINTENANT))
+  assert.ok(!avertissementRecent([null, 3, 'x', { role: 'assistant' }], MAINTENANT))
+  // Fil Support : role 'assistant' ou autre, texte avec boutons a la suite.
+  assert.ok(avertissementRecent([{ role: 'ai', content: `ok\n\n${TEXTE_AVERTISSEMENT_RISQUE}\n[Boutons : Menu]`, at: il_y_a(2) }], MAINTENANT))
+})
+
+test('avecAvertissementRisque : ajoute une fois, en fin de reponse', () => {
+  const q = 'je peux prendre un trade ce soir ?'
+  const r1 = avecAvertissementRisque('Je ne donne pas de conseil de trading.  ', { question: q, dejaVus: [], maintenant: MAINTENANT })
+  assert.equal(r1, `Je ne donne pas de conseil de trading.\n\n${TEXTE_AVERTISSEMENT_RISQUE}`)
+  // Deja parti il y a 10 jours : rien.
+  const vu = [{ role: 'assistant', content: r1, at: il_y_a(10) }]
+  assert.equal(avecAvertissementRisque('Réponse.', { question: q, dejaVus: vu, maintenant: MAINTENANT }), 'Réponse.')
+  // Il y a 31 jours : de nouveau.
+  const ancien = [{ role: 'assistant', content: r1, at: il_y_a(31) }]
+  assert.ok(avecAvertissementRisque('Réponse.', { question: q, dejaVus: ancien, maintenant: MAINTENANT }).endsWith(TEXTE_AVERTISSEMENT_RISQUE))
+  // Hors trading : rien.
+  assert.equal(avecAvertissementRisque('Réponse.', { question: 'mon abonnement ?', dejaVus: [], maintenant: MAINTENANT }), 'Réponse.')
+  // Le modele l'a deja ecrit : pas de doublon.
+  const deja = `Attention.\n${TEXTE_AVERTISSEMENT_RISQUE}`
+  assert.equal(avecAvertissementRisque(deja, { question: q, dejaVus: [], maintenant: MAINTENANT }), deja)
+  // Reponse vide : rien.
+  assert.equal(avecAvertissementRisque('', { question: q, dejaVus: [], maintenant: MAINTENANT }), '')
+})
+
+test('bot-membre.ts : accueil et avertissement poses par le serveur', () => {
+  const src = readFileSync(new URL('../src/lib/liveclub/bot-membre.ts', import.meta.url), 'utf8')
+  const accueil = src.slice(src.indexOf('function texteAccueil('), src.indexOf('function texteAccueil(') + 1200)
+  assert.ok(accueil.includes('`${ligneIdentiteAccueil(prenom)}\\n\\n`'), 'premiere ligne')
+  assert.ok(accueil.includes('+ PHRASE_ACCUEIL_DONNEES'), 'phrase de conservation')
+  assert.ok(!src.includes('Je suis le bot du Live Club'), 'ancienne premiere ligne')
+  const agent = src.slice(src.indexOf('async function converserAvecAgent('))
+  const fin = agent.indexOf('\n}\n')
+  const corps = agent.slice(0, fin)
+  assert.ok(corps.includes('avecAvertissementRisque('), 'avertissement branche')
+  assert.ok(!/repondre\(reponse\.texte/.test(corps), 'plus de reponse brute envoyee')
+  assert.ok(corps.includes('ajouterEchange(u.id, texte, texteEnvoye)'), 'historique = texte envoye')
+})
+
+test('prompt-membre.ts : IA quand on lui demande, avertissement laisse au serveur', () => {
+  const src = readFileSync(new URL('../src/lib/liveclub/prompt-membre.ts', import.meta.url), 'utf8')
+  assert.ok(src.includes("tu réponds toujours que tu es une IA, l'assistant du Live Club"))
+  assert.ok(src.includes("Si tu le souhaites, tu peux dire que ton cerveau est un modèle d'Anthropic, sans détailler la tuyauterie"))
+  assert.ok(src.includes('le risque de perte en capital'))
+})
+
+test('t8 (05/12) : aiguiller sans conseiller, dans le prompt mot pour mot', () => {
+  const src = readFileSync(new URL('../src/lib/liveclub/prompt-membre.ts', import.meta.url), 'utf8')
+  assert.ok(src.includes("Tu ne donnes jamais d'avis sur un trade ni de conseil en investissement : pas d'instrument, de direction, d'entrée, de taille ni de risque précis pour le membre, et aucune réponse personnalisée en argent. Mais tu ne fermes pas la porte, tu l'aiguilles."))
+  assert.ok(src.includes('par exemple son profit factor plutôt que le ratio de chaque trade'))
+  assert.ok(src.includes('Avait-il défini un biais ? Est-il entré sur une intention, une anticipation ?'))
+  assert.ok(src.includes("« Je ne peux pas te dire concrètement pour ce breaker : je n'ai pas tous les éléments, et ce n'est pas mon rôle de juger ton trade."))
+  // Phrase sur les captures retiree le 05/12 : pas validee par Brice, en attente de son avis.
+  assert.ok(!src.includes("Pas de conseil de trading ni d'avis sur un trade : ce n'est pas ton rôle"), 'ancienne regle retiree')
+})
+
+test('t9 (05/12) : le texte des lots porte deja la phrase sur le risque, pas de doublon', () => {
+  // Lecture du source : lots-pur.ts importe des modules sans extension, que Node seul ne resout pas ici.
+  const src = readFileSync(new URL('../src/lib/liveclub/lots-pur.ts', import.meta.url), 'utf8')
+  const debut = src.indexOf('export const TEXTE_LOTS_MEMBRE')
+  const bloc = src.slice(debut, src.indexOf('\n\n', debut))
+  assert.ok(debut > 0 && bloc.includes(TEXTE_AVERTISSEMENT_RISQUE), 'phrase fixe du risque dans le texte des lots')
+  const reponse = `Le plus important : ne perds pas ton dépôt de départ. ${TEXTE_AVERTISSEMENT_RISQUE} Pour une question sur cette condition, je préviens l'équipe.`
+  const q = 'combien de lots je dois faire chez le broker ?'
+  assert.equal(avecAvertissementRisque(reponse, { question: q, dejaVus: [], maintenant: MAINTENANT }), reponse)
+})
+
+console.log(`\n${n} tests OK`)

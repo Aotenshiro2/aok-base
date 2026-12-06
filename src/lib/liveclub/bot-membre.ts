@@ -147,6 +147,7 @@ import {
   type ChoixCompte, type CompteTelegramLu,
 } from './comptes-telegram-pur'
 import { repondreAuMembre } from './agent-membre'
+import { PHRASE_ACCUEIL_DONNEES, avecAvertissementRisque, ligneIdentiteAccueil } from './mentions-pur'
 // (27/11) Ne plus recevoir nos messages, compte non rattache (ne-plus-contacter-pur.ts).
 import {
   QUESTION_DOUTE_NE_PLUS_CONTACTER, TEXTE_NE_PLUS_CONTACTER_NOTE, TEXTE_NE_PLUS_CONTACTER_PANNE,
@@ -175,6 +176,8 @@ import { CODE_ENVOIS_HEURE, CODE_VALIDITE_MINUTES, intentionNonRattache, masquer
 import { noterNomTelegram } from './noms'
 import { traiterBoutonRelais } from './relais'
 import { estBoutonRelais } from './relais-pur'
+import { traiterBoutonReponseRelais, traiterReponseRelais } from './relais-reponse'
+import { estBoutonReponseRelais } from './relais-reponse-pur'
 import {
   annulerIndicateur, confirmerIndicateur, etapeIndicateur, reponseTexteIndicateur, type ReponseIndicateur,
 } from './indicateur'
@@ -193,7 +196,7 @@ import {
   sortieAExpliquer, texteDette, texteTarifReserve, type GesteDate,
   COMMANDE_BOT_MEMBRE, aiguillageMessagePrive, TEXTE_TRANSMIS_AU_COCKPIT, TEXTE_NON_TRANSMIS_AU_COCKPIT,
   BOUTON_REGLE, TEXTE_LIEN_DEJA_DONNE, decisionBoutonRegle, texteReglementPasVu, texteReglementSansAbonnement,
-  PHRASE_AUTRE_ADRESSE,
+  PHRASE_AUTRE_ADRESSE, echangeDuBouton,
 } from './pur'
 import {
   compteCockpitTelegram, telechargerImageTelegram, traiterTexteAgentTelegram, type CompteCockpitTelegram,
@@ -260,12 +263,13 @@ async function demandeDejaTraitee(updateId: number): Promise<boolean> {
 }
 
 function texteAccueil(prenom?: string): string {
-  return `Salut${prenom ? ` ${prenom.slice(0, 40)}` : ''} ! Je suis le bot du Live Club.\n\n`
+  // (05/12) Premiere ligne et derniere phrase : textes fixes valides par Brice (mentions-pur.ts).
+  return `${ligneIdentiteAccueil(prenom)}\n\n`
     + `Je te fais entrer dans le groupe, et je gère ton abonnement avec toi : le voir, le mettre en pause, l'arrêter.\n\n`
     + `Je suis aussi là pour tout ce qui touche à l'académie : les cours, les outils, ton compte, une question sur une offre. `
     + `Écris-moi simplement ta question, je te réponds ici. Les boutons sont là pour aller plus vite.\n\n`
     + `Je ne suis pas un bot de mentorat : je n'analyse pas tes charts. Pour ça, il y a le groupe et les lives, et je peux t'indiquer le cours qui en parle.\n\n`
-    + `À savoir : l'équipe du Live Club peut lire cette conversation et prendre le relais si besoin.`
+    + PHRASE_ACCUEIL_DONNEES
 }
 
 /**
@@ -1692,6 +1696,14 @@ async function converserAvecAgent(
 
   // Le texte vient de l'agent (« IA » au cockpit), sauf son repli fixe (TEXTE_SANS_REPONSE, « Bot »).
   const auteur = reponse.repli ? 'bot' : 'ia'
+  // (05/12, Brice) L'avertissement sur le risque, texte fixe du serveur et
+  // jamais du modele : en fin de reponse quand le message touche au trading
+  // reel, au plus une fois tous les 30 jours par membre. La memoire est la
+  // conversation deja gardee : le fil Support (complet, date) et l'historique
+  // court. Pas sur le repli fixe (l'agent n'a pas abouti).
+  const texteEnvoye = reponse.repli ? reponse.texte : avecAvertissementRisque(reponse.texte, {
+    question: texte, dejaVus: [...(etat?.messages ?? []), ...historique], maintenant: new Date(),
+  })
   if (reponse.action) {
     let nonce: string
     try {
@@ -1701,16 +1713,16 @@ async function converserAvecAgent(
       await repondre(TEXTE_PANNE, clavierEquipe())
       return
     }
-    await repondre(reponse.texte, clavierConfirmation(nonce), reponse.veutHumain === true, undefined, { auteur })
+    await repondre(texteEnvoye, clavierConfirmation(nonce), reponse.veutHumain === true, undefined, { auteur })
   } else {
     // L'agent n'a pas abouti : le filet est le menu a boutons, joint au
     // message. Arret demande pour la premiere fois : la pause d'abord, avec
     // les memes boutons que le parcours « Arreter » du menu.
     const boutons = reponse.repli ? clavier : reponse.pauseAvantArret ? clavierPauseAvantArret() : undefined
-    await repondre(reponse.texte, boutons, reponse.veutHumain === true, undefined, { auteur })
+    await repondre(texteEnvoye, boutons, reponse.veutHumain === true, undefined, { auteur })
   }
   try {
-    await ajouterEchange(u.id, texte, reponse.texte)
+    await ajouterEchange(u.id, texte, texteEnvoye)
   } catch (err) {
     console.warn(`[liveclub/bot] historique non ecrit : ${messageErreur(err)}`)
   }
@@ -1802,6 +1814,11 @@ export async function traiterMessagePrive(message: MessageTg, updateId: number):
 
   // (08/10) Le texte libre d'un compte de l'equipe va a l'agent du Cockpit.
   if (await transmettreSiEquipe(chat, u, message)) return
+
+  // (05/12) Un relais d'accueil qui repond a une de ses relances (relais-reponse.ts) :
+  // note sur le membre, relance fermee ou laissee ouverte, « Noté ». Avant le texte
+  // libre : jamais la phrase d'attente, meme si son fil attend un humain.
+  if (await traiterReponseRelais(chat, u.id, texte.slice(0, 2000), { messageId: message.message_id, date: (message as { date?: number }).date })) return
 
   await traiterTexteLibre(chat, u, texte.slice(0, 2000), updateId)
 }
@@ -1908,8 +1925,29 @@ async function noterPropositionPause(telegramId: number): Promise<void> {
   }
 }
 
+/**
+ * (05/12) Trace dans l'historique de l'agent le clic sur un bouton de
+ * confirmation et le texte envoye (« C'est fait... », « Rien n'a change »),
+ * pour que l'agent sache au message suivant que l'action est faite (ou
+ * abandonnee). Ne jette pas.
+ */
+async function noterIssueDuBouton(telegramId: number, data: string, texteEnvoye: string): Promise<void> {
+  try {
+    const e = echangeDuBouton(data, texteEnvoye)
+    await ajouterEchange(telegramId, e.question, e.reponse)
+  } catch (err) {
+    if (!(err instanceof ErreurTableLiveClub)) console.warn(`[liveclub/bot] historique non ecrit : ${messageErreur(err)}`)
+  }
+}
+
 async function proposer(chat: number, telegramId: number, prep: Awaited<ReturnType<typeof preparerAction>>): Promise<void> {
   if (!prep.ok) {
+    // (05/12) Demande deja transmise a l'equipe (abonnements en double, forfait
+    // de 3 mois sans prix) : la phrase seule, l'equipe est prevenue.
+    if (prep.transmise) {
+      await envoyer(chat, prep.raison)
+      return
+    }
     // Seule l'equipe peut le faire (Brice, 30/09) : le bouton qui la
     // previent, au lieu d'une adresse email. (15/10) Une panne de lecture
     // aussi : son texte parle du bouton.
@@ -2069,10 +2107,15 @@ export async function traiterBouton(bouton: BoutonTg, updateId: number): Promise
   const data = bouton.data ?? ''
 
   // (24/10) « C'est fait » du relais d'accueil (relais.ts) : avant tout le
-  // reste, ni fil Support ni historique de l'agent (l'agent IA ne connait pas
-  // cette liste). Le serveur verifie que l'appui vient du relais de l'episode.
+  // reste, hors fil Support ; (05/12) le clic entre a l'historique de l'agent
+  // (relais.ts). Le serveur verifie que l'appui vient du relais de l'episode.
   if (estBoutonRelais(data)) {
     await traiterBoutonRelais(bouton)
+    return
+  }
+  // (05/12) Le membre choisi par le relais quand son texte ne tranchait pas (relais-reponse.ts).
+  if (estBoutonReponseRelais(data)) {
+    await traiterBoutonReponseRelais(bouton)
     return
   }
 
@@ -2285,12 +2328,17 @@ export async function traiterBouton(bouton: BoutonTg, updateId: number): Promise
     }
     if (confirmation[1] === 'x') {
       await repondreBouton(bouton.id, 'OK, rien de fait.')
-      await envoyer(chat, `OK, je laisse tout comme c'est. Rien n'a changé.`)
+      const texteRien = `OK, je laisse tout comme c'est. Rien n'a changé.`
+      await envoyer(chat, texteRien)
+      await noterIssueDuBouton(u.id, data, texteRien)
       return
     }
     await repondreBouton(bouton.id, "Je m'en occupe.")
     const fin = await executerActionMembre(u.id, issue.action, updateId)
     await envoyer(chat, fin.texte, fin.equipe ? clavierEquipe() : undefined)
+    // (05/12) L'agent doit savoir que c'est fait : sinon, au « merci » suivant,
+    // il croit la pause pas lancee et se « corrige » (cas du 04/12).
+    await noterIssueDuBouton(u.id, data, fin.texte)
     // (01/12) Reprise faite : le droit est revenu, son lien du groupe tout de suite (comme apres une reprise par l'equipe).
     if (fin.retourAuGroupe) await proposerRetourAuGroupe(chat, u, updateId, { declencheur: 'reprise', reprendre: false })
     return

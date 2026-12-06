@@ -305,6 +305,12 @@ bloc('agent des membres : outil et consigne des lots pour ce membre seulement', 
   assert.match(c, /appelle lots_trades sans écrire de texte/)
   assert.match(M.consigneLots({ ...etat, etat: 'en_retard' }), /EN PAUSE \(ce n'est pas un bannissement, rien de définitif\)/)
   assert.match(M.consigneLots({ ...etat, declare: true }), /l'équipe vérifie chez le broker, il n'a rien à refaire/)
+  // (05/12, Brice, carte t9) Le texte des lots mot pour mot, dans les deux parcours ; plus l'ancien exemple.
+  assert.ok(c.includes(`« ${L.TEXTE_LOTS_MEMBRE} »`), 'texte t9 mot pour mot')
+  assert.ok(M.consigneLots({ ...etat, pauseDepot: true }).includes(L.TEXTE_LOTS_MEMBRE), 'texte t9 pendant une pause par depot')
+  assert.ok(!/cramer|affiliation|30 secondes|sur le NAS/.test(c), 'ancien exemple retire de la consigne')
+  assert.match(L.TEXTE_LOTS_MEMBRE, /^Ton accès offert demande que tes premiers lots soient tradés chez notre broker partenaire, par exemple 2 lots sur l'or ou 10 lots sur le Nasdaq\. /)
+  assert.match(L.TEXTE_LOTS_MEMBRE, / Pour une question sur cette condition, je préviens l'équipe\.$/)
   // Relais et lots ensemble : les deux outils.
   const deux = M.requeteAgentMembre(msg, 'CTX', { relais: true, lots: etat })
   assert.deepEqual(deux.tools.slice(-3).map(t => t.name), ['membre_a_contacter', 'proposer_correction_pseudo', 'lots_trades'])

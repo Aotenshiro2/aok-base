@@ -1436,6 +1436,31 @@ export function ligneAdresses(emails: readonly (string | null | undefined)[]): s
  * inconnue garde une ligne generique, jamais le code brut d'un detail.
  */
 export function phraseGeste(g: GesteLu): string | null {
+  const base = phraseGesteBase(g)
+  // (05/12) Un geste de l'agent du cockpit (cockpit-gestes-membre-pur.ts) : signe, et la raison d'un refus.
+  if (!base || g.details?.voie !== 'agent_cockpit') return base
+  const motif = g.resultat === 'refuse' ? MOTIFS_AGENT_COCKPIT[g.regle ?? ''] : undefined
+  return `Agent du Cockpit : ${motif ? `${base.replace(/\.$/, '')} (${motif}).` : base}`
+}
+
+/**
+ * (05/12) Les raisons des refus de l'agent du cockpit, par regle du journal
+ * (regleRefus). Memes libelles que LIBELLES_MOTIF de
+ * cockpit-gestes-membre-pur.ts (verifier-chemin-geste-cockpit.mjs compare).
+ */
+const MOTIFS_AGENT_COCKPIT: Readonly<Record<string, string>> = {
+  cockpit_geste_interdit: "geste non permis à l'agent",
+  cockpit_demande_tiers: 'demande qui ne vient pas du membre lui-même',
+  cockpit_non_rattache: 'compte Telegram sans rattachement',
+  cockpit_abonnement_pas_au_membre: "abonnement qui n'est pas au membre",
+  cockpit_doublon: 'abonnements en double',
+  cockpit_plusieurs_abonnements: 'plusieurs abonnements, geste ambigu',
+  cockpit_prix_reference_absent: 'aucun prix 3 mois de référence',
+  cockpit_prix_reference_change: 'prix 3 mois de référence changé depuis la proposition',
+  cockpit_panne: 'lecture Stripe ou base en panne',
+}
+
+function phraseGesteBase(g: GesteLu): string | null {
   if (g.resultat !== 'fait' && g.resultat !== 'refuse') return null
   const d = g.details ?? {}
   const date = (champ: string): string | null => {
@@ -1924,6 +1949,18 @@ const LIBELLES_BOUTONS: Record<string, string> = {
   // (06/11) = BOUTON_BESOIN (besoin-etape-pur.ts ; verifier-besoins.mjs compare).
   'm:besoin': 'Il me manque quelque chose',
   [BOUTON_REGLE.data]: BOUTON_REGLE.texte,
+}
+
+/**
+ * (05/12) L'echange a garder dans l'historique de l'agent apres un bouton de
+ * confirmation (c: ou x:) : le clic du membre et le texte que le serveur lui a
+ * envoye. Sans lui, l'agent ne voyait que « Tu confirmes ? » puis le message
+ * suivant du membre, et croyait l'action pas faite (pause du 04/12 : « Je dois
+ * corriger mon message precedent : je n'avais pas encore lance la pause »,
+ * equipe prevenue pour rien, alors que la pause etait posee).
+ */
+export function echangeDuBouton(data: string, texteEnvoye: string): { question: string; reponse: string } {
+  return { question: `[bouton] ${libelleBouton(data)}`, reponse: texteEnvoye }
 }
 
 /** Le libelle lisible d'un callback_data (« Mon abonnement », « Pause de 3 mois », « Oui, je confirme »). */

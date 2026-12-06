@@ -144,6 +144,23 @@ monter la MATIÈRE — que les liens se posent sans corvée (lot 3 du
 `SPEC-second-cerveau.md`). Un écran de plus sur un stock vide ne rapproche pas
 de la bêta.
 
+## Idées à proposer à Brice (rien de décidé ni chiffré)
+
+- **Vue « journal du jour » avec calendrier** (Brice, 04/12/2026, relayé par la
+  conversation Carnet) : « un écran comme ça, je l'aurais plus fait dans le
+  journal que dans le carnet. Le carnet sert à prendre les informations, le
+  journal sert à les documenter et à les parcourir. » Modèle : le journal Notion
+  d'Adrien (captures 294785.jpg à 294788.jpg dans
+  `D:\6_Societe\Pilotage\Data-Performance\automations\aok-sites\`). Un
+  calendrier où chaque jour liste les marchés étudiés (EURUSD, DXY, ES / NQ),
+  chacun avec une case « Completed » ; par jour, une analyse top-down en quatre
+  pages, de la plus grande UT à la plus petite (3M to 1D, H4 to H1, M30 to M1,
+  Snapshot News), un bandeau de couleur par UT avec deux ou trois captures
+  TradingView et quelques lignes. Côté Carnet, les captures arrivent déjà
+  étiquetées par UT (dist local 1.13.9, rien de publié) : le Journal les
+  parcourrait par jour et par marché. À rapprocher de `/journal` (calendrier
+  existant, 0.8).
+
 ## Vision long terme (inchangée, condensée)
 
 AOKnowledge = écosystème d'apps éducatives (journal, extension Carnet du Trader,
