@@ -1,5 +1,24 @@
 # ETAT du journal d etudes
 
+## JOURNAL DU JOUR, LOT 3 : ETUDE DE PRIX (06/12/2026, branche etude-prix poussee, NON fusionnee dans master ; AUCUNE migration)
+
+- Le modele Notion de Brice pour observer et preparer sa semaine, du plus haut au plus bas : 3M (3 Month chart), 1M (Monthly),
+  1W (Weekly), 1D (Daily), Market Structure (H4 a H1), Snapshot News (calendrier eco), Intraday Session (M30 a M1).
+  Par bloc : 1 a 3 captures puis une phrase SOUS les images ; un bloc vide peut rester vide.
+- Gestes, sur /journal/jour : panneau de droite vide = « Lancer l'etude de prix » (marche facultatif, jour = aujourd'hui) ;
+  analyse d'un marche ouverte = bouton « Etude de prix » (ce jour, ce marche). Relancer rouvre la meme etude (titre identique).
+  L'etude apparait dans la case de son jour (pastille violette, remplis/7) et s'ouvre a la place de l'analyse.
+  Capture : bouton ou Ctrl+V dans le bloc ; envoi par POST /api/notes/[id]/messages/upload (stockage extension-images
+  du membre), image lourde reencodee en JPEG 2560 px. Phrase enregistree a la sortie du champ.
+- Stockage SANS migration : une Note (source « etude-prix », titre « Etude de prix NQ du 06/12/2026 », createdAt = jour a
+  midi UTC) et des Message ordinaires (text = phrase, image = capture, content = adresse). Etape lue dans
+  extensionMessageId (« etude-prix:<etape>:phrase|capture »), sinon dans order (rang x 100 + 1..49 captures, + 50 phrase).
+  Ces notes sont exclues des marches du calendrier (regrouperParJour, analyseTopDown).
+- Code : src/lib/etude-prix-pur.ts, src/lib/etude-prix-serveur.ts, /api/journal/etude (GET, POST, PATCH, DELETE),
+  src/components/journal-du-jour/EtudePrix.tsx ; GET /api/journal/jour rend aussi `etudes`. Verif : node scripts/verifier-etude-prix.mjs.
+- Pas verifie : envoi reel d'une capture sur la base (apercu sur donnees fictives seulement) ; la restauration Carnet
+  d'une note d'etude (GET /api/notes rend toutes les notes au pull du Carnet).
+
 ## BOT DES MEMBRES DU LIVE CLUB : LES CONTENUS DE MELANIE (06/12/2026, demande de Brice relayee par l'Orchestre Dev SaaS ; branche locale contenus-melanie depuis origin/master 378e736, commitee NON poussee ; aucune migration, aucun cout recurrent)
 
 - Le bot des membres a un outil de plus, `contenus_melanie` : il cherche dans des fiches relues (`docs/contenus-melanie/<id>.md`, une par video ou PDF que Melanie a publie dans les sujets Core content by MELMOM, Macro Breaker strat et PDF du groupe Live Club) et rend titre, sujet, date, lien t.me du message, resume et points cles avec page ou minutage. Le prompt (`prompt-membre.ts`) l'autorise a redire ce que Melanie enseigne, attribue a elle, sans rien y ajouter ; c'est la seule exception a « pas de concept de trading ». Module pur `src/lib/contenus-melanie-pur.ts`, fiches compilees dans `src/lib/contenus-melanie.generated.ts`.

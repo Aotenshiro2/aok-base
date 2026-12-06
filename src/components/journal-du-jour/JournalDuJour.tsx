@@ -6,18 +6,26 @@
 // top-down du jour : un bandeau de couleur par UT, de la plus grande à la plus
 // petite, ses captures et ses lignes, puis « Sans UT ». Surfaces et teintes :
 // celles de Mes trades (piste « feuille, cartes et couleur »).
+//
+// L'étude de prix (06/12/2026) se greffe sur les mêmes gestes : elle se lance
+// depuis le panneau de droite (vide, ou l'analyse d'un marché), apparaît dans
+// la case de son jour, et s'ouvre au même endroit que l'analyse (EtudePrix.tsx).
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, NotebookPen, X } from 'lucide-react'
 import {
-  decalerJour, joursDeLaSemaine, semainesDuMois,
+  SANS_MARCHE, decalerJour, joursDeLaSemaine, semainesDuMois,
   type AnalyseJour, type GroupeAnalyse, type MarcheDuJour,
 } from '@/lib/journal-du-jour-pur'
 import { FOCUS, SURFACE } from '@/components/mes-trades/commun'
+import { marcheSaisi, type EtudeResume } from '@/lib/etude-prix-pur'
+import PanneauEtude, { SOURCE_ETUDE_API, type SourceEtude } from './EtudePrix'
 
 export interface DonneesCalendrier {
   jours: { jour: string; marches: MarcheDuJour[] }[]
+  /** Les études de prix de la période (absent : aucune). */
+  etudes?: EtudeResume[]
   completes: Record<string, string[]>
   completeDisponible: boolean
   rangementDisponible: boolean
@@ -93,12 +101,15 @@ function CaseComplete({ coche, disponible, onChange, libelle }: { coche: boolean
   )
 }
 
-export default function JournalDuJour({ aujourdhui, source = SOURCE_API, ouvrir }: {
+export default function JournalDuJour({ aujourdhui, source = SOURCE_API, sourceEtude = SOURCE_ETUDE_API, ouvrir, ouvrirEtude }: {
   /** Le jour de Paris (AAAA-MM-JJ) calculé côté serveur. */
   aujourdhui: string
   source?: Source
+  sourceEtude?: SourceEtude
   /** Ouvre d'emblée l'analyse de ce jour et de ce marché (aperçu). */
   ouvrir?: { jour: string; marche: string }
+  /** Ouvre d'emblée cette étude de prix (aperçu). */
+  ouvrirEtude?: string
 }) {
   const [vue, setVue] = useState<'mois' | 'semaine'>('mois')
   const [ancre, setAncre] = useState(ouvrir?.jour ?? aujourdhui)
@@ -106,6 +117,9 @@ export default function JournalDuJour({ aujourdhui, source = SOURCE_API, ouvrir 
   const [erreur, setErreur] = useState<string | null>(null)
   const [choix, setChoix] = useState<{ jour: string; marche: string } | null>(ouvrir ?? null)
   const [analyse, setAnalyse] = useState<DonneesAnalyse | null>(null)
+  const [etudeId, setEtudeId] = useState<string | null>(ouvrirEtude ?? null)
+  const [relire, setRelire] = useState(0)
+  const [lancement, setLancement] = useState(false)
 
   const semaines = useMemo(() => (vue === 'mois' ? semainesDuMois(ancre) : [joursDeLaSemaine(ancre)]), [vue, ancre])
   const depuis = semaines[0][0]
@@ -118,7 +132,7 @@ export default function JournalDuJour({ aujourdhui, source = SOURCE_API, ouvrir 
       if (vivant) setErreur(e instanceof Error ? e.message : 'Lecture impossible')
     })
     return () => { vivant = false }
-  }, [source, depuis, jusqu])
+  }, [source, depuis, jusqu, relire])
 
   useEffect(() => {
     if (!choix) { setAnalyse(null); return }
@@ -128,6 +142,31 @@ export default function JournalDuJour({ aujourdhui, source = SOURCE_API, ouvrir 
   }, [source, choix])
 
   const parJour = useMemo(() => new Map((donnees?.jours ?? []).map(j => [j.jour, j.marches])), [donnees])
+  const etudesParJour = useMemo(() => {
+    const m = new Map<string, EtudeResume[]>()
+    for (const e of donnees?.etudes ?? []) m.set(e.jour, [...(m.get(e.jour) ?? []), e])
+    return m
+  }, [donnees])
+
+  const choisirMarche = (c: { jour: string; marche: string }) => { setEtudeId(null); setChoix(c) }
+  const ouvrirUneEtude = (id: string) => { setChoix(null); setEtudeId(id) }
+  /** Lance (ou rouvre) l'étude de prix d'un jour, pour un marché ou sans. */
+  const lancerEtude = useCallback(async (jour: string, marche: string | null) => {
+    setLancement(true)
+    try {
+      const e = await sourceEtude.lancer(jour, marche)
+      setChoix(null)
+      setEtudeId(e.id)
+      setRelire(x => x + 1)
+    } catch {
+      setErreur('L\'étude de prix n\'a pas pu être lancée.')
+    } finally {
+      setLancement(false)
+    }
+  }, [sourceEtude])
+  const majResume = useCallback((r: EtudeResume) => {
+    setDonnees(d => (d ? { ...d, etudes: (d.etudes ?? []).map(e => (e.id === r.id ? r : e)) } : d))
+  }, [])
 
   const cocher = useCallback(async (jour: string, marche: string, complete: boolean) => {
     try {
@@ -153,7 +192,7 @@ export default function JournalDuJour({ aujourdhui, source = SOURCE_API, ouvrir 
 
   return (
     <div className="mx-auto grid w-full max-w-[1400px] gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <section className="grid content-start gap-3 rounded-2xl p-3" style={SURFACE} aria-label="Calendrier du journal">
+      <section className="grid content-start gap-3 self-start rounded-2xl p-3" style={SURFACE} aria-label="Calendrier du journal">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1">
             <button type="button" onClick={precedent} aria-label="Période précédente"
@@ -199,12 +238,21 @@ export default function JournalDuJour({ aujourdhui, source = SOURCE_API, ouvrir 
                 className={`grid content-start gap-1 rounded-xl p-1.5 ${vue === 'semaine' ? 'min-h-[220px]' : 'min-h-[92px]'}`}
                 style={{ background: 'var(--case-bg)', opacity: horsMois ? 0.45 : 1, outline: jour === aujourdhui ? '2px solid var(--trade-bleu)' : undefined }}>
                 <span className="text-[11.5px] font-semibold" style={{ color: 'var(--node-title)' }}>{Number(jour.slice(8))}</span>
+                {(etudesParJour.get(jour) ?? []).map(e => (
+                  <button key={e.id} type="button" onClick={() => ouvrirUneEtude(e.id)}
+                    className={`grid min-w-0 cursor-pointer gap-0.5 overflow-hidden rounded-lg px-1.5 py-1 text-left ${FOCUS}`}
+                    style={{ ...SURFACE, borderLeft: '3px solid var(--trade-violet)', outline: etudeId === e.id ? '2px solid var(--trade-bleu)' : undefined }}
+                    title={`Étude de prix${e.marche ? ` ${e.marche}` : ''} : ${e.remplies} bloc(s) rempli(s) sur ${e.total}`}>
+                    <span className="truncate text-[12px] font-semibold" style={{ color: 'var(--node-title)' }}>Étude de prix</span>
+                    <span className="truncate text-[11px]" style={{ color: 'var(--node-meta)' }}>{e.marche ? `${e.marche} · ` : ''}{e.remplies}/{e.total}</span>
+                  </button>
+                ))}
                 {marches.map(m => {
                   const actif = choix?.jour === jour && choix.marche === m.marche
                   return (
                     <div key={m.marche} role="button" tabIndex={0}
-                      onClick={() => setChoix({ jour, marche: m.marche })}
-                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setChoix({ jour, marche: m.marche }) } }}
+                      onClick={() => choisirMarche({ jour, marche: m.marche })}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisirMarche({ jour, marche: m.marche }) } }}
                       className={`grid cursor-pointer gap-0.5 rounded-lg px-1.5 py-1 ${FOCUS}`}
                       style={{ ...SURFACE, outline: actif ? '2px solid var(--trade-bleu)' : undefined }}
                       title={`${m.captures} capture(s), ${m.textes} texte(s), ${m.notes} note(s)`}>
@@ -222,27 +270,64 @@ export default function JournalDuJour({ aujourdhui, source = SOURCE_API, ouvrir 
       </section>
 
       <section className="grid content-start gap-3" aria-label="Analyse top-down">
-        {!choix && (
-          <div className="rounded-2xl p-6 text-[13.5px]" style={{ ...SURFACE, color: 'var(--node-meta)' }}>
-            Choisis un jour et un marché dans le calendrier : son analyse top-down s&apos;ouvre ici, de la plus grande UT à la plus petite.
+        {etudeId && (
+          <PanneauEtude id={etudeId} source={sourceEtude} fermer={() => setEtudeId(null)} majResume={majResume} />
+        )}
+        {!choix && !etudeId && (
+          <div className="grid gap-4 rounded-2xl p-6 text-[13.5px]" style={{ ...SURFACE, color: 'var(--node-meta)' }}>
+            <p>Choisis un jour et un marché dans le calendrier : son analyse top-down s&apos;ouvre ici, de la plus grande UT à la plus petite.</p>
+            <LancerEtude jour={aujourdhui} occupe={lancement} lancer={lancerEtude} />
           </div>
         )}
         {choix && (
           <PanneauAnalyse choix={choix} donnees={analyse} fermer={() => setChoix(null)}
             completeDisponible={analyse?.completeDisponible ?? completeDisponible}
-            cocher={v => cocher(choix.jour, choix.marche, v)} />
+            cocher={v => cocher(choix.jour, choix.marche, v)}
+            lancerEtude={() => lancerEtude(choix.jour, choix.marche === SANS_MARCHE ? null : choix.marche)} occupe={lancement} />
         )}
       </section>
     </div>
   )
 }
 
-function PanneauAnalyse({ choix, donnees, fermer, completeDisponible, cocher }: {
+/**
+ * Le geste de départ de l'étude de prix, sous la phrase du panneau vide : un
+ * marché facultatif et un bouton. L'étude s'ouvre aussitôt, ses 7 blocs prêts.
+ */
+function LancerEtude({ jour, occupe, lancer }: { jour: string; occupe: boolean; lancer: (jour: string, marche: string | null) => void }) {
+  const [marche, setMarche] = useState('')
+  const lu = marcheSaisi(marche)
+  const illisible = !!marche.trim() && !lu
+  return (
+    <form className="grid gap-2 border-t pt-4" style={{ borderColor: 'var(--node-border)' }}
+      onSubmit={e => { e.preventDefault(); if (!illisible && !occupe) lancer(jour, lu) }}>
+      <p>
+        Ou prépare ta semaine : l&apos;étude de prix pose les 7 blocs dans l&apos;ordre, du 3M à l&apos;Intraday Session.
+        Une capture et une phrase par bloc.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={marche} onChange={e => setMarche(e.target.value)} placeholder="Marché (facultatif), ex. NQ" maxLength={24}
+          aria-label="Marché de l'étude, facultatif" aria-invalid={illisible}
+          className={`w-[13rem] rounded-full px-3 py-1.5 text-[13px] ${FOCUS}`}
+          style={{ background: 'var(--case-bg)', color: 'var(--node-title)', border: `1px solid ${illisible ? 'var(--trade-rouge)' : 'transparent'}` }} />
+        <button type="submit" disabled={occupe || illisible}
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS}`}
+          style={{ background: 'var(--trade-bleu)', color: 'white' }}>
+          <NotebookPen size={14} /> Lancer l&apos;étude de prix
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function PanneauAnalyse({ choix, donnees, fermer, completeDisponible, cocher, lancerEtude, occupe }: {
   choix: { jour: string; marche: string }
   donnees: DonneesAnalyse | null
   fermer: () => void
   completeDisponible: boolean
   cocher: (v: boolean) => void
+  lancerEtude: () => void
+  occupe: boolean
 }) {
   const prete = donnees && donnees.analyse.jour === choix.jour && donnees.analyse.marche === choix.marche
   return (
@@ -253,6 +338,12 @@ function PanneauAnalyse({ choix, donnees, fermer, completeDisponible, cocher }: 
           <h2 className="text-[20px] font-semibold" style={{ color: 'var(--node-title)' }}>{choix.marche}</h2>
         </div>
         <div className="flex items-center gap-3">
+          <button type="button" onClick={lancerEtude} disabled={occupe}
+            title={`Les 7 blocs de l'étude de prix du ${titreJour(choix.jour)}, prêts à remplir`}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium disabled:opacity-60 ${FOCUS}`}
+            style={{ background: 'var(--case-bg)', color: 'var(--node-title)' }}>
+            <NotebookPen size={13} /> Étude de prix
+          </button>
           <CaseComplete coche={!!prete && donnees.completes.includes(choix.marche)} disponible={completeDisponible}
             libelle={`${choix.marche} complété`} onChange={cocher} />
           <button type="button" onClick={fermer} aria-label="Fermer l'analyse"

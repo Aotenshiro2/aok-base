@@ -78,7 +78,7 @@ export async function lireNotesPeriode(userId: string, depuis: string, jusqu: st
       ],
     },
     select: {
-      id: true, title: true, sourceUrl: true, createdAt: true, firstSyncAt: true, trades: true,
+      id: true, title: true, source: true, sourceUrl: true, createdAt: true, firstSyncAt: true, trades: true,
       messages: { select: { id: true, type: true, content: true, order: true }, orderBy: { order: 'asc' } },
     },
   })
@@ -86,6 +86,7 @@ export async function lireNotesPeriode(userId: string, depuis: string, jusqu: st
   const notes: NoteSource[] = lignes.map(n => ({
     id: n.id,
     title: n.title,
+    source: n.source,
     sourceUrl: n.sourceUrl,
     createdAt: n.createdAt ? n.createdAt.toISOString() : null,
     firstSyncAt: n.firstSyncAt.toISOString(),

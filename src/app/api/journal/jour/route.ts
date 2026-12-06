@@ -2,7 +2,7 @@
 // un marché, case « Complété ». Logique pure : src/lib/journal-du-jour-pur.ts.
 //
 // GET ?depuis=AAAA-MM-JJ&jusqu=AAAA-MM-JJ (62 jours au plus)
-//     -> { jours: [{ jour, marches: [...] }], completes: { jour: [marchés] }, completeDisponible, rangementDisponible }
+//     -> { jours: [{ jour, marches: [...] }], etudes: [{ id, jour, marche, remplies, total }], completes: { jour: [marchés] }, completeDisponible, rangementDisponible }
 // GET ?jour=AAAA-MM-JJ&marche=EURUSD
 //     -> { analyse, completes: [marchés], completeDisponible, rangementDisponible }
 // PUT { jour, marche, complete } -> { marches } ; 503 si la table de la case manque.
@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getUserId } from '@/lib/api-auth'
 import { JOUR_VALIDE, analyseTopDown, decalerJour, regrouperParJour } from '@/lib/journal-du-jour-pur'
 import { lireCompletes, lireNotesPeriode, poserComplete } from '@/lib/journal-du-jour-serveur'
+import { lireEtudesPeriode } from '@/lib/etude-prix-serveur'
 
 const SANS_CACHE = { 'Cache-Control': 'no-store' }
 const PERIODE_MAX_JOURS = 62
@@ -41,13 +42,15 @@ export async function GET(req: NextRequest) {
     if (!depuis || !jusqu || jusqu < depuis || decalerJour(depuis, PERIODE_MAX_JOURS) < jusqu) {
       return NextResponse.json({ error: 'Période invalide.' }, { status: 400 })
     }
-    const [{ notes, rangementDisponible }, completes] = await Promise.all([
+    const [{ notes, rangementDisponible }, completes, etudes] = await Promise.all([
       lireNotesPeriode(userId, depuis, jusqu),
       lireCompletes(userId, depuis, jusqu),
+      lireEtudesPeriode(userId, depuis, jusqu),
     ])
     const jours = [...regrouperParJour(notes)].map(([j, marches]) => ({ jour: j, marches }))
     return NextResponse.json({
       jours,
+      etudes,
       completes: completes.parJour,
       completeDisponible: completes.disponible,
       rangementDisponible,
