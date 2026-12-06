@@ -44,7 +44,7 @@ import { prisma } from '@/lib/db'
 import { textOf } from '@/lib/ai'
 import { coutMicroEuros } from '@/lib/ia-prix'
 import { expurgerLiensInvitation } from '@/lib/stripe-actions'
-import { filtrerSortie } from '@/lib/politique-information'
+import { filtrerSortie, PRENOMS_PUBLICS_LIVE_CLUB } from '@/lib/politique-information'
 import { trouverCours } from '@/lib/trouver-cours'
 import { NOM_OUTIL_TROUVER_COURS } from '@/lib/trouver-cours-pur'
 import { NOM_OUTIL_CONTENUS_MELANIE, resultatContenusMelanie } from '@/lib/contenus-melanie-pur'
@@ -303,7 +303,7 @@ async function boucleAgentMembre(
   // emails et telephones que le membre n'a pas ecrits lui-meme.
   const textesDuMembre = [question, ...historique.filter(m => m.role === 'user').map(m => m.content)]
   const nettoyer = (brut: string): string => {
-    const f = filtrerSortie(expurgerLiensInvitation(brut), textesDuMembre)
+    const f = filtrerSortie(expurgerLiensInvitation(brut), textesDuMembre, PRENOMS_PUBLICS_LIVE_CLUB)
     if (f.retraits) console.warn(`[liveclub/agent] ${f.retraits} donnee(s) retiree(s) de la reponse pour u${telegramId}`)
     return f.texte
   }

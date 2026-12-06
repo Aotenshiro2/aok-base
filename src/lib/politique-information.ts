@@ -383,6 +383,14 @@ const RE_TELEPHONE = /(?:\+\d{1,3}(?:[\s.()-]{0,2}\d){7,12}|\b0[1-9](?:[\s.-]?\d
  */
 export const PRENOMS_EQUIPE_NON_PUBLICS: readonly string[] = ['Adil', 'Adrien', 'Geoffrey']
 
+/**
+ * (06/12, Brice) Dans le bot du Live Club SEULEMENT, Adrien est un coach
+ * public : il anime les lives du groupe et ses replays sont dans le sujet
+ * Replay ; le bot cite son contenu (« pareil pour le contenu d'Adrien »,
+ * renvois entre coachs). Le chat support du site garde le filet entier.
+ */
+export const PRENOMS_PUBLICS_LIVE_CLUB: readonly string[] = ['Adrien']
+
 // Un prenom entier, sans lettre collee avant ou apres (Adrienne ne compte pas).
 const RE_PRENOMS_EQUIPE = new RegExp(`(?<!\\p{L})(?:${PRENOMS_EQUIPE_NON_PUBLICS.join('|')})(?!\\p{L})`, 'giu')
 
@@ -400,7 +408,7 @@ function chiffres(s: string): string {
  * contexte : ce qui passe ici serait une invention ou une fuite. Renvoie le
  * texte et le nombre de retraits (pour les logs, jamais la valeur).
  */
-export function filtrerSortie(texte: string, textesDuMembre: readonly string[]): { texte: string; retraits: number } {
+export function filtrerSortie(texte: string, textesDuMembre: readonly string[], prenomsPublics: readonly string[] = []): { texte: string; retraits: number } {
   const ecrit = textesDuMembre.join('\n').toLowerCase()
   const numerosEcrits = new Set((textesDuMembre.join('\n').match(RE_TELEPHONE) ?? []).map(chiffres))
   let retraits = 0
@@ -415,7 +423,7 @@ export function filtrerSortie(texte: string, textesDuMembre: readonly string[]):
     retraits++
     return TEXTE_RETIRE
   })
-  const prenomsEcrits = new Set((textesDuMembre.join('\n').match(RE_PRENOMS_EQUIPE) ?? []).map(p => p.toLowerCase()))
+  const prenomsEcrits = new Set([...(textesDuMembre.join('\n').match(RE_PRENOMS_EQUIPE) ?? []), ...prenomsPublics].map(p => p.toLowerCase()))
   const sansPrenoms = sansTelephones.replace(RE_PRENOMS_EQUIPE, m => {
     if (prenomsEcrits.has(m.toLowerCase())) return m
     retraits++

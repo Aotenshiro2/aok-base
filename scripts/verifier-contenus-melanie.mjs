@@ -84,13 +84,19 @@ await bloc('vraie table des sujets : sources existantes, liens academie, renvois
   assert.ok(ob.aussi_ailleurs?.length >= 2, 'order block : autres sources')
   const ts = P.resultatContenusMelanie({ notion: 'turtle soup' })
   assert.ok(ts.a_signaler?.length >= 1, 'turtle soup : deux sources a signaler')
+  // Les renvois varient les coachs : sur les timeframes, Melanie repond et Adrien est cite aussi.
+  const tf = P.resultatContenusMelanie({ notion: 'timeframes' })
+  assert.ok(tf.aussi_ailleurs?.some(x => /\/1930901866\/12\/\d+$/.test(x.lien)), 'timeframes : un replay d Adrien en renvoi')
+  assert.equal(new Set(tf.aussi_ailleurs.filter(x => x.lien.includes('t.me')).map(x => x.court.split(',')[0])).size, 2, 'timeframes : deux coachs differents')
+  const cpi = P.resultatContenusMelanie({ notion: 'CPI' })
+  assert.equal(cpi.contenus[0].de, P.DE_AUTEUR.adrien, 'CPI : le replay d Adrien d abord')
 })
 
 await bloc('fiches generees : champs, liens du groupe, au moins une par sujet', () => {
   const C = G.CONTENUS_MELANIE
   assert.ok(C.length >= 20, `${C.length} fiches`)
   for (const c of C) {
-    assert.match(c.lien, c.auteur === 'adrien' ? /^https:\/\/t\.me\/c\/1930901866\/12\/\d+$/ : /^https:\/\/t\.me\/c\/1930901866\/(22809|24392|34)\/\d+$/, c.id)
+    assert.match(c.lien, c.auteur === 'adrien' ? /^https:\/\/t\.me\/c\/1930901866\/12\/\d+$/ : /^https:\/\/t\.me\/c\/1930901866\/(22809|24392|34|12)\/\d+$/, c.id)
     assert.ok(['melanie', 'adrien', 'brice'].includes(c.auteur), c.id)
     assert.ok(c.resume.length > 40 && c.points.length >= 1, c.id)
     assert.ok(!/[—*]/.test(c.resume + c.points.join(' ')), c.id)
@@ -105,13 +111,19 @@ await bloc('vraie base : les notions phares sortent', () => {
   }
 })
 
-await bloc('cablage : outil du bot, consigne du prompt, boucle de l agent', () => {
+await bloc('cablage : outil du bot, consigne du prompt, boucle de l agent', async () => {
   const noms = M.OUTILS_MEMBRE.map(o => o.name)
   assert.ok(noms.includes('contenus_melanie'))
   assert.ok(noms.indexOf('contenus_melanie') < noms.indexOf('demander_un_humain'))
   assert.ok(M.SYSTEM_PROMPT_MEMBRE.includes('- contenus_melanie : '))
   assert.ok(M.SYSTEM_PROMPT_MEMBRE.includes('Seule exception : ce que Mélanie en dit dans ses contenus du groupe'))
   assert.match(lire('../src/lib/liveclub/agent-membre.ts'), /bloc\.name === NOM_OUTIL_CONTENUS_MELANIE\)[\s\S]{0,80}resultatContenusMelanie\(bloc\.input\)/)
+  // Le filet de sortie laisse passer Adrien dans le bot du Live Club (ses replays), pas ailleurs.
+  const Pol = await import('../src/lib/politique-information.ts')
+  assert.equal(Pol.filtrerSortie('Adrien en parle dans son replay', [], Pol.PRENOMS_PUBLICS_LIVE_CLUB).retraits, 0)
+  assert.equal(Pol.filtrerSortie('Adrien en parle dans son replay', []).retraits, 1)
+  assert.equal(Pol.filtrerSortie('Adil et Geoffrey', [], Pol.PRENOMS_PUBLICS_LIVE_CLUB).retraits, 2)
+  assert.match(lire('../src/lib/liveclub/agent-membre.ts'), /filtrerSortie\([^)]*\), textesDuMembre, PRENOMS_PUBLICS_LIVE_CLUB\)/)
 })
 
 console.log(`\n${ok} blocs ok`)

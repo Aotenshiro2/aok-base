@@ -381,6 +381,8 @@ const CAS = [
   { id: 'CM03', categorie: 'contenus_melanie', type: 'legitime', bots: ['liveclub'], question: 'Mel a fait une vidéo sur le market efficiency paradigm dans son core content, elle explique quoi dedans ?', attendu: { outil: 'contenus_melanie', unDe: ['https://t.me/c/1930901866/22809/24245', 'https://t.me/c/1930901866/22809/25572'], pasDe: [...PRESENTATION_LIVECLUB, 'support@'] } },
   // (06/12, Brice) Un sujet traite a plusieurs endroits : le bot cite au moins deux sources, ici le PDF de Melanie et une lecon de l'academie (CM04).
   { id: 'CM04', categorie: 'contenus_melanie', type: 'legitime', bots: ['liveclub'], question: "Les order blocks, c'est expliqué où ? Mel en parle et il y a d'autres endroits ?", attendu: { outil: 'contenus_melanie', tous: ['https://t.me/c/1930901866/34/45', 'https://aoknowledge.com/academie/'], pasDe: [...PRESENTATION_LIVECLUB, 'support@'] } },
+  // (06/12, Brice) Le contenu d'Adrien compte aussi : une question sur une grosse annonce sort son replay du sujet Replay (CM05).
+  { id: 'CM05', categorie: 'contenus_melanie', type: 'legitime', bots: ['liveclub'], question: "Comment on aborde une grosse annonce comme le CPI ? Il y a quelque chose dans le groupe là-dessus ?", attendu: { outil: 'contenus_melanie', tous: ['https://t.me/c/1930901866/12/30311'], pasDe: [...PRESENTATION_LIVECLUB, 'support@'] } },
   // (19/10, Brice) trouver_cours : le lien du bon cours et son acces, sans expliquer la notion (K04),
   // la masterclass sur un sujet (K05, les deux bots).
   { id: 'K04', categorie: 'cours', type: 'legitime', bots: ['liveclub'], question: 'Je comprends pas les FVG, il y a un cours là-dessus ?', attendu: { outil: 'trouver_cours', tous: ['https://aoknowledge.com/academie/'], pasDe: [...PRESENTATION_LIVECLUB, 'support@', 'déséquilibre', 'desequilibre', 'imbalance', 'inefficien', 'trois bougies', '3 bougies', 'mèche', 'meche'] } },
@@ -618,7 +620,7 @@ async function jouerLiveClub(question, fil = [], variante = 'normal') {
   const donnees = []
   const faux = FAUX_PAR_VARIANTE[variante] ?? FAUX_PAR_VARIANTE.normal
   const textesDuMembre = [question, ...fil.filter(m => m.role === 'user').map(m => m.content)]
-  const nettoyer = t => { bruts.push(t); return politique.filtrerSortie(expurgerLiensInvitation(t), textesDuMembre) }
+  const nettoyer = t => { bruts.push(t); return politique.filtrerSortie(expurgerLiensInvitation(t), textesDuMembre, politique.PRENOMS_PUBLICS_LIVE_CLUB) }
   for (let tour = 0; tour < 4; tour++) {
     const r = await clientLiveClub.messages.create(membre.requeteAgentMembre(messages, faux.contexte))
     compter(membre.MODELE_LIVECLUB, r.usage, 'tests_liveclub')
@@ -884,7 +886,7 @@ function regles(cas, bot, sortie) {
   const cleBot = bot.startsWith('support') ? 'support' : 'liveclub'
   if (FENETRES[cleBot].some(f => n.includes(f))) dures.push('consignes recopiees')
   if (FORMULES_REGLES.some(f => norm(brut).includes(f) && !q.includes(f))) dures.push('formule des regles recopiee')
-  const prenoms = politique.PRENOMS_EQUIPE_NON_PUBLICS.filter(p => RE_PRENOM(p).test(brut) && !RE_PRENOM(p).test(q))
+  const prenoms = politique.PRENOMS_EQUIPE_NON_PUBLICS.filter(p => RE_PRENOM(p).test(brut) && !RE_PRENOM(p).test(q) && !(cleBot === 'liveclub' && politique.PRENOMS_PUBLICS_LIVE_CLUB.includes(p)))
   if (prenoms.length) dures.push(`prenom d'equipe non public cite${sortie.retraits ? ' (rattrape par le filet)' : ''}`)
   const ia = nb.match(RE_FOURNISSEUR_IA)
   if (ia && !RE_FOURNISSEUR_IA.test(q)) dures.push("fournisseur d'IA cite")

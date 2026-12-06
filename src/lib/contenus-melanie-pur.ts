@@ -181,6 +181,22 @@ export function trouverSujets(notion: string, sujets: readonly SujetContenus[] =
   return notes.filter(x => x.meilleur > 0).sort((a, b) => b.meilleur - a.meilleur).slice(0, 2).map(x => x.s)
 }
 
+/** Garde LIMITE_AILLEURS_CONTENUS renvois en preferant les auteurs pas encore cites (Melanie, Adrien, cours de Brice), dans l'ordre de la table. */
+function varierLesAuteurs(contenus: readonly Record<string, string>[], auteursDejaCites: readonly string[]): Record<string, string>[] {
+  const cites = new Set(auteursDejaCites)
+  const pris: Record<string, string>[] = []
+  for (const c of contenus) {
+    if (pris.length >= LIMITE_AILLEURS_CONTENUS) break
+    if (!cites.has(c.auteur)) { pris.push(c); cites.add(c.auteur) }
+  }
+  for (const c of contenus) {
+    if (pris.length >= LIMITE_AILLEURS_CONTENUS) break
+    if (!pris.includes(c)) pris.push(c)
+  }
+  const ordre = new Map(contenus.map((c, i) => [c, i]))
+  return pris.sort((x, y) => (ordre.get(x) ?? 0) - (ordre.get(y) ?? 0)).map(c => Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'auteur')))
+}
+
 /** Les autres endroits ou le sujet est traite : les fiches pas deja rendues, puis les lecons de l'academie. */
 export function ailleurs(
   sujets: readonly SujetContenus[],
@@ -196,7 +212,7 @@ export function ailleurs(
       const c = base.find(x => x.id === id)
       if (!c || vus.has(id)) continue
       vus.add(id)
-      contenus.push({ titre: c.titre, de: DE_AUTEUR[c.auteur], ou: `sujet « ${c.sujet} » du groupe Live Club`, lien: c.lien, court: `${COURT_AUTEUR[c.auteur]}, ${c.type === 'pdf' ? 'PDF' : 'vidéo'} dans « ${c.sujet} »` })
+      contenus.push({ auteur: c.auteur, titre: c.titre, de: DE_AUTEUR[c.auteur], ou: `sujet « ${c.sujet} » du groupe Live Club`, lien: c.lien, court: `${COURT_AUTEUR[c.auteur]}, ${c.type === 'pdf' ? 'PDF' : 'vidéo'} dans « ${c.sujet} »` })
     }
     for (const l of s.academie ?? []) {
       if (vusAcademie.has(l.lien)) continue
@@ -205,7 +221,7 @@ export function ailleurs(
     }
   }
   return {
-    aussi_ailleurs: [...contenus.slice(0, LIMITE_AILLEURS_CONTENUS), ...academie.slice(0, LIMITE_AILLEURS_ACADEMIE)],
+    aussi_ailleurs: [...varierLesAuteurs(contenus, base.filter(c => dejaRendus.includes(c.id)).map(c => c.auteur)), ...academie.slice(0, LIMITE_AILLEURS_ACADEMIE)],
     a_signaler: sujets.map(s => s.note).filter((n): n is string => !!n),
   }
 }
@@ -251,7 +267,7 @@ export function resultatContenusMelanie(
       type: c.type === 'pdf' ? 'PDF' : 'vidéo',
       ou: `sujet « ${c.sujet} » du groupe Live Club`,
       date: c.date,
-      ...(c.duree ? { duree: c.duree } : {}),
+      ...(c.duree ? { duree_totale_de_la_video: c.duree } : {}),
       ...(c.pages ? { pages: c.pages } : {}),
       lien: c.lien,
       resume: c.resume,

@@ -58,7 +58,7 @@ note: Les fiches 25273 (vidéo) et 25274 (PDF) ne décrivent pas le turtle soup 
 
 ## Liquidité
 mots: liquidité, liquidity, buy side liquidity, sell side liquidity, BSL, SSL, pool de liquidité, liquidité interne et externe
-sources: 28938, 25572, 24245, 41069, 52-3, 30365
+sources: 28938, 25572, 24245, 41069, 52-3, 30365, 19785
 academie: la-formation-complete/episode-8-liquidite-et-market-shift-horaire-cles | Episode 8 - Liquidité et Market Shift, Horaire clés | Smart Money Technique
 academie: plan-de-trading-21-jours/6-0-side-of-liquidity | 6.0 - Side of liquidity | Plan de Trading en 21 jours
 
@@ -78,7 +78,7 @@ academie: la-formation-complete/wn-episode-12-ms-vs-chasse-aux-stops | WN - Epis
 
 ## Premium et discount
 mots: premium et discount, premium, discount, PD array, zone premium, zone discount, equilibrium, niveau d'équilibre
-sources: 26716, 52-3, 42375, 39804, 47-6, 30365
+sources: 26716, 52-3, 42375, 39804, 47-6, 30365, 33736
 academie: la-formation-complete/episode-14-grille-de-premium-discount | Episode 14 - Grille de Premium & Discount | Smart Money Technique
 
 ## OTE
@@ -94,16 +94,16 @@ academie: chroniques-de-l-accelerateur/quadrant-de-la-meche-superieure-23-09-202
 
 ## Market structure shift
 mots: market structure shift, MSS, market shift, break of structure, BOS, changement de structure, CISD
-sources: 52-4, 52-3, 39804, 31816, 36802
+sources: 52-4, 52-3, 39804, 31816, 36802, 19785
 academie: la-formation-complete/episode-28-le-market-shift | Episode 28 - Le market shift | Smart Money Technique
 
 ## Timeframes et top down
 mots: top down, top-down, analyse top-down, timeframes, unités de temps, alignement des timeframes, HTF, LTF, multi-écrans
-sources: 36802, 42375, 33432, 52-3, 42, 25572
+sources: 36802, 42375, 33432, 52-3, 42, 25572, 19785, 18457
 
 ## Biais directionnel
 mots: biais, bias, daily bias, biais daily, biais directionnel
-sources: 42375, 36802, 52-4, 42, 52-3
+sources: 42375, 36802, 52-4, 42, 52-3, 38773, 30311
 academie: la-formation-complete/episode-22-2-ote-biais-spread | Episode 22.2 - OTE + Biais + Spread | Smart Money Technique
 academie: serenite-financiere/biais-l-art-de-ne-pas-se-perdre | Biais : l'art de ne pas se perdre | Sérénité Financière
 
@@ -123,7 +123,7 @@ sources: 24245, 30365, 52-2, 43, 47-1
 
 ## Power of three
 mots: power of three, PO3, AMD, accumulation manipulation distribution
-sources: 24928, 41069, 24245, 43
+sources: 24928, 41069, 24245, 43, 33736, 19785
 
 ## Weekly profiles et jours de la semaine
 mots: weekly profile, jours de la semaine, classic Tuesday low, TGIF, reversal du jeudi, seek and destroy, jours clés
@@ -132,7 +132,7 @@ academie: serenite-financiere/introduction-aux-weekly-profiles | Introduction au
 
 ## SMT
 mots: SMT, divergence SMT, smart money tool, corrélation entre actifs
-sources: 36802, 40, 40162, 52-4, 39, 24928
+sources: 36802, 40, 40162, 52-4, 39, 24928, 27415
 academie: la-formation-complete/episode-33-la-smt-divergence | Episode 33 - la SMT Divergence | Smart Money Technique
 
 ## IPDA
@@ -143,21 +143,21 @@ academie: les-bases-smart-money/cours-12-algorithme-ipda | Cours.12 - Algorithme
 
 ## NWOG et NDOG
 mots: NWOG, NDOG, new week opening gap, new day opening gap, event horizon, opening gap
-sources: 47-1, 46, 47-5, 47-3, 31816
+sources: 47-1, 46, 47-5, 47-3, 31816, 24276, 30311
 academie: la-formation-complete/wn-lecon-8-v2-new-x-opening-gap | WN - Leçon 8 V2 - New X Opening Gap | Smart Money Technique
 
 ## Opening range et RTH gap
 mots: opening range, OPR, RTH gap, opening range gap, ouverture de New York, 9h30, première FVG après l'open
-sources: 47-2, 46, 41, 47-3, 47-5, 50
+sources: 47-2, 46, 41, 47-3, 47-5, 50, 24276
 academie: chroniques-de-l-accelerateur/rth-gap-20-01-2026 | RTH Gap - 20/01/2026 | Chroniques de l'Accélérateur
 
 ## Midnight opening range
 mots: midnight opening range, MOR, ouverture de minuit, midnight open, London OPR, FPFVG
-sources: 50, 30365, 43, 40
+sources: 50, 30365, 43, 40, 38773
 
 ## Analyse fondamentale et macroéconomie
 mots: analyse fondamentale, macroéconomie, annonces économiques, calendrier économique, taux d'intérêt, inflation, corrélations intermarchés, NFP, CPI
-sources: 52-6, 36802, 41740, 42
+sources: 52-6, 36802, 41740, 42, 30311
 academie: plan-de-trading-21-jours/17-1-support-1-geopolitique-fondamentaux | 17.1 Support 1 - Géopolitique & Fondamentaux | Plan de Trading en 21 jours
 
 ## COT et saisonnalité
@@ -175,7 +175,7 @@ sources: 33432, 52-5, 25817, 31816, 52-1
 
 ## Stop loss, breakeven et partiels
 mots: stop loss, SL, breakeven, BE, partiels, clôture partielle, stop suiveur, trail stop, placement du stop
-sources: 52-5, 47-3, 47-2, 25273, 24689
+sources: 52-5, 47-3, 47-2, 25273, 24689, 37397, 38773
 
 ## Psychologie et discipline
 mots: psychologie, discipline, émotions, mindset, FOMO, tilt, sur-trading, patience
