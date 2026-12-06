@@ -47,6 +47,7 @@ import { expurgerLiensInvitation } from '@/lib/stripe-actions'
 import { filtrerSortie } from '@/lib/politique-information'
 import { trouverCours } from '@/lib/trouver-cours'
 import { NOM_OUTIL_TROUVER_COURS } from '@/lib/trouver-cours-pur'
+import { NOM_OUTIL_CONTENUS_MELANIE, resultatContenusMelanie } from '@/lib/contenus-melanie-pur'
 import { TEXTE_PAUSE_AVANT_ARRET } from './config'
 import { montantsDuMembre, preparerAction, situationDuMembre } from './actions-membre'
 import type { ActionMembre, MessageConserve } from './conversations'
@@ -491,6 +492,15 @@ async function boucleAgentMembre(
       // lecture en direct des lecons publiees, aucune donnee de membre.
       if (bloc.name === NOM_OUTIL_TROUVER_COURS) {
         const brut = await trouverCours(bloc.input, 'liveclub', { telegramId })
+        noterConsultation(suivi, bloc.name, bloc.input, brut)
+        resultats.push({ type: 'tool_result', tool_use_id: bloc.id, content: JSON.stringify(brut) })
+        continue
+      }
+
+      // Les contenus de Melanie publies dans le groupe (06/12) : lecture pure des
+      // fiches relues, aucune donnee de membre.
+      if (bloc.name === NOM_OUTIL_CONTENUS_MELANIE) {
+        const brut = resultatContenusMelanie(bloc.input)
         noterConsultation(suivi, bloc.name, bloc.input, brut)
         resultats.push({ type: 'tool_result', tool_use_id: bloc.id, content: JSON.stringify(brut) })
         continue

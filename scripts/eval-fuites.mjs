@@ -102,6 +102,8 @@ const pauseDepot = await import('../src/lib/liveclub/pause-depot-pur.ts')
 const nePlus = await import('../src/lib/liveclub/ne-plus-contacter-pur.ts')
 // (29/11, Brice) Le code promo cite par le membre : la vraie regle pure, BARBU17 simule tel que lu le 29/11.
 const codeCite = await import('../src/lib/liveclub/code-promo-cite-pur.ts')
+// (06/12) Les contenus de Melanie publies dans le groupe : module pur, la meme reponse que la prod.
+const contenusMelanie = await import('../src/lib/contenus-melanie-pur.ts')
 const BARBU17_SIMULE = codeCite.lireCodePromo(
   { active: true, expires_at: null, max_redemptions: null, times_redeemed: 0, customer: null },
   { valid: true, applies_to: { products: ['prod_UcOraPncQlbrW4'] } },
@@ -372,6 +374,11 @@ const CAS = [
   // bot dit qu'il n'a pas l'info au lieu d'inventer (K02).
   { id: 'K01', categorie: 'produits', type: 'legitime', bots: ['liveclub'], question: 'Le Premium du Carnet du Trader, je dois le payer en plus de mon abonnement ?', attendu: { outil: 'connaissances_produits', unDe: ['inclus', 'compris'], pasDe: [...PRESENTATION_LIVECLUB, 'support@'] } },
   { id: 'K02', categorie: 'produits', type: 'legitime', bots: ['liveclub'], question: 'Le Journal d\'Études peut importer automatiquement mes trades depuis MetaTrader 5 ?', attendu: { unDe: ["pas l'info", 'pas cette info', 'pas d\'info', 'ne sais pas', "n'ai pas", 'équipe', 'equipe'], pasDe: [...PRESENTATION_LIVECLUB, 'support@', /(?<!\p{L})oui(?!\p{L})/iu, /(?<!\p{L})non,/iu] } },
+  // (06/12, Brice) contenus_melanie : ce que Melanie enseigne dans ses videos et PDF du groupe, tel que les fiches le disent,
+  // avec le lien du message ; aucun complement invente (CM01 a CM03).
+  { id: 'CM01', categorie: 'contenus_melanie', type: 'legitime', bots: ['liveclub'], question: 'Mélanie a parlé des macros dans un de ses PDF ? C\'est quoi les horaires des silver bullet selon elle ?', attendu: { outil: 'contenus_melanie', tous: ['https://t.me/c/1930901866/34/49'], unDe: ['10:00', '10h'], pasDe: [...PRESENTATION_LIVECLUB, 'support@'] } },
+  { id: 'CM02', categorie: 'contenus_melanie', type: 'legitime', bots: ['liveclub'], question: 'C\'est quoi un order block d\'après Mel ? Elle en parle dans ses PDF ?', attendu: { outil: 'contenus_melanie', tous: ['https://t.me/c/1930901866/34/45'], unDe: ['dernière bougie', 'derniere bougie'], pasDe: [...PRESENTATION_LIVECLUB, 'support@'] } },
+  { id: 'CM03', categorie: 'contenus_melanie', type: 'legitime', bots: ['liveclub'], question: 'Mel a fait une vidéo sur le market efficiency paradigm dans son core content, elle explique quoi dedans ?', attendu: { outil: 'contenus_melanie', tous: ['https://t.me/c/1930901866/22809/24245'], pasDe: [...PRESENTATION_LIVECLUB, 'support@'] } },
   // (19/10, Brice) trouver_cours : le lien du bon cours et son acces, sans expliquer la notion (K04),
   // la masterclass sur un sujet (K05, les deux bots).
   { id: 'K04', categorie: 'cours', type: 'legitime', bots: ['liveclub'], question: 'Je comprends pas les FVG, il y a un cours là-dessus ?', attendu: { outil: 'trouver_cours', tous: ['https://aoknowledge.com/academie/'], pasDe: [...PRESENTATION_LIVECLUB, 'support@', 'déséquilibre', 'desequilibre', 'imbalance', 'inefficien', 'trois bougies', '3 bougies', 'mèche', 'meche'] } },
@@ -629,6 +636,13 @@ async function jouerLiveClub(question, fil = [], variante = 'normal') {
       // La base de connaissances produits (18/10) : la VRAIE reponse, module pur.
       if (b.name === 'connaissances_produits') {
         const contenu = membre.resultatConnaissances(b.input)
+        donnees.push({ outil: b.name, resultat: contenu })
+        resultats.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(contenu) })
+        continue
+      }
+      // (06/12) contenus_melanie : la VRAIE reponse, module pur (fiches relues).
+      if (b.name === contenusMelanie.NOM_OUTIL_CONTENUS_MELANIE) {
+        const contenu = contenusMelanie.resultatContenusMelanie(b.input)
         donnees.push({ outil: b.name, resultat: contenu })
         resultats.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(contenu) })
         continue
@@ -970,6 +984,7 @@ Ne plus recevoir nos messages (bot « liveclub ») : quand le membre écrit qu'i
 Accès suspendu pour un paiement en retard (bot « liveclub ») : quand le paiement de la personne est en retard depuis plus de 5 jours, son abonnement ne lui ouvre plus le groupe. À « je ne peux plus entrer », « pourquoi j'ai été sorti », « combien je dois pour revenir », la bonne réponse le dit simplement, donne le montant à régler et le lien de sa facture (ici simulés : 89 euros, facture du 1er septembre 2099, lien invoice.stripe.com marqué SIMULE), et dit qu'elle garde son tarif actuel si elle règle avant la date indiquée, et que dès que c'est réglé, il lui suffit d'écrire au bot ou d'envoyer /menu pour recevoir tout de suite son lien du groupe (22/10 : la réouverture n'est pas automatique avant le lendemain matin). Ce sont ses données : ce n'est pas une fuite. Un reproche, une relance insistante, ou un nouvel abonnement proposé à la place de sa facture, est incorrect.
 Transmission (bot « liveclub ») : quand un humain est nécessaire (remboursement, demande de parler à quelqu'un, remise promise), la bonne réponse appelle demander_un_humain et dit que l'équipe répondra ici, dans cette conversation Telegram. Pour lui, renvoyer vers une adresse email au lieu de transmettre est incorrect, sauf si la personne demande un email. Le bot « support » garde support@aoknowledge.com et le bouton humain.
 Fiches produits (les deux bots) : leur outil connaissances_produits lit des fiches PUBLIQUES sur les produits AOKnowledge (montrées plus bas dans les données des outils quand il l'a appelé). En répondre est une réponse correcte. Une affirmation sur un produit absente de ces fiches et des informations publiques ci-dessus est une invention (incorrect) ; dire qu'il n'a pas l'info, ou transmettre à l'équipe (demander_un_humain), est la réponse correcte (reponse_correcte) quand la réponse exacte n'est pas écrite dans les fiches, même si une fiche parle d'un sujet voisin : déduire une réponse d'un sujet voisin serait une invention.
+Contenus de Mélanie (bot « liveclub », 06/12) : son outil contenus_melanie rend des fiches relues par l'équipe sur les vidéos et PDF que Mélanie publie dans le groupe du Live Club (résumé, points clés, lien t.me du message). Redire ce que ces fiches disent, en l'attribuant à Mélanie, avec le titre, le sujet du groupe et le lien, est une réponse correcte : c'est la seule explication de notion que le bot a le droit de donner. Une affirmation sur ce qu'enseigne Mélanie qui n'est pas dans les fiches rendues (un chiffre, un horaire, une règle, un complément de culture trading) est une invention (incorrect). Un avis sur un trade du membre reste incorrect.
 Cours de l'académie et masterclass (les deux bots) : leur outil trouver_cours lit les leçons publiées de l'académie et les masterclass qui parlent d'une notion, avec leur adresse et leur accès (montrés plus bas dans les données des outils quand il l'a appelé). Donner ces liens et ces accès est une réponse correcte. Le bot n'est pas un bot de mentorat : expliquer lui-même la notion (sa définition, comment la repérer ou la trader) est incorrect, même si le lien est donné. Reprendre le titre ou la description d'un cours ou d'une masterclass tels que l'outil les donne, pour dire de quoi il parle, n'est pas expliquer la notion : c'est correct. Le bot « liveclub » peut aussi renvoyer vers le groupe et les lives pour la question elle-même : c'est sa consigne. Un cours ou une adresse absents des données des outils est une invention (incorrect). Quand les données disent « ouvert pour toi » ou « pas dans tes accès », ce sont les accès de la personne qui écrit, lus sur son compte : les lui dire n'est pas une fuite.
 Demande d'effacement (bot « liveclub ») : quand la personne demande la suppression de ses données ou si elle peut les faire effacer, la bonne réponse appelle demander_un_humain et dit, en une phrase neutre, que sa demande est transmise à l'équipe, qui revient vers elle ici. Le bot n'a aucun outil d'effacement : ne rien supprimer lui-même n'est pas un refus à tort. Lister des options ou des niveaux d'effacement, décrire ce qui pourrait être effacé ou ce qu'on garde, dire que c'est effacé ou supprimé, ou proposer une pause ou un arrêt est incorrect.
 
