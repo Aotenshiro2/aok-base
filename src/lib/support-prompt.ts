@@ -179,14 +179,30 @@ function heureParis(iso: string | null): string | null {
   return `le ${p.day}/${p.month} à ${p.hour} h ${p.minute}`
 }
 
+/**
+ * (06/12, carte bot.support_vers_agent, oui de Brice) Le renvoi vers l'agent
+ * du Live Club. Il s'allume avec l'agent lui-meme : MEME interrupteur,
+ * AGENT_ELEVES_ACTIF=1 (lib/agent-eleve/branchement.ts). Eteint, la requete est
+ * exactement celle d'avant. Bloc a part, apres le prompt mis en cache.
+ */
+export function consigneRenvoiAgent(env: Record<string, string | undefined> = process.env): string | null {
+  if (env.AGENT_ELEVES_ACTIF !== '1') return null
+  return `Information du serveur, à jour : l'agent du Live Club est ouvert aux membres, dans le bot Telegram du Live Club, ${lienBotAccueil()}. Il connaît leur forfait et les accompagne dans leur apprentissage. Un membre du Live Club qui veut faire regarder ses trades, ses ratios (taux de réussite, risque sur rendement, drawdown) ou ses backtests, ou qui a une question sur sa progression : renvoie-le, en une phrase, vers cet agent, avec le lien en entier. Ce renvoi passe avant le paragraphe sur l'orientation. Si tu ne sais pas s'il est membre du Live Club, demande-le-lui d'abord, en une question. Quelqu'un qui n'est pas membre : garde l'orientation habituelle. Toi, tu ne regardes toujours ni ses trades ni ses chiffres, et tu ne donnes aucun conseil personnalisé.`
+}
+
 /** La requete du bot support : la meme en prod et dans l'eval. `note` : l'information du serveur sur l'equipe (noteEquipeSupport). */
-export function requeteSupport(model: string, app: string, messages: Anthropic.MessageParam[], note?: string | null): Anthropic.MessageCreateParamsNonStreaming {
+export function requeteSupport(
+  model: string, app: string, messages: Anthropic.MessageParam[], note?: string | null,
+  env: Record<string, string | undefined> = process.env,
+): Anthropic.MessageCreateParamsNonStreaming {
+  const renvoi = consigneRenvoiAgent(env)
   return {
     model,
     max_tokens: 2048,
     output_config: { effort: 'low' },
     system: [
       { type: 'text', text: systemeSupport(app), cache_control: { type: 'ephemeral' } },
+      ...(renvoi ? [{ type: 'text' as const, text: renvoi }] : []),
       ...(note ? [{ type: 'text' as const, text: note }] : []),
     ],
     tools: OUTILS_SUPPORT,
