@@ -379,7 +379,7 @@ export function contexteAccesOffert(situation: string): string {
 export const NOM_OUTIL_MEMBRE_A_CONTACTER = 'membre_a_contacter'
 export const OUTIL_MEMBRE_A_CONTACTER: Anthropic.Tool = {
   name: NOM_OUTIL_MEMBRE_A_CONTACTER,
-  description: "Pour le relais d'accueil seulement : les faits utiles sur un membre de SA liste « à contacter » (arrivée dans le groupe, nombre de messages dans le groupe, premier et dernier message, activité dans l'académie). recherche = son nom ou son @pseudo, tel que le relais l'écrit. Recherche vide : la liste des membres qu'on lui a transmis.",
+  description: "Pour le relais d'accueil seulement : le nom, le @ et les dates d'entrée d'un membre de SA liste « à contacter » (dans le Live Club, dans le groupe Telegram). recherche = son nom ou son @pseudo, tel que le relais l'écrit. Recherche vide : la liste des membres qu'on lui a transmis.",
   input_schema: {
     type: 'object',
     properties: { recherche: { type: 'string', description: 'Nom ou @pseudo du membre, vide pour la liste.' } },
@@ -407,7 +407,7 @@ export const OUTIL_PROPOSER_CORRECTION_PSEUDO: Anthropic.Tool = {
   },
 }
 
-export const CONSIGNE_RELAIS = "Information du serveur (ce n'est pas un message du membre) : la personne qui t'écrit est un relais d'accueil du Live Club. Brice et Mélanie lui ont confié de dire un mot aux membres nouveaux ou silencieux que tu lui envoies chaque matin. Quand il te demande quelque chose sur un de ces membres (depuis quand il est là, s'il a été actif avant de décrocher, s'il suit l'académie), appelle membre_a_contacter et réponds avec ses faits, simplement, sans jugement. Tu ne dis jamais le contenu de ses messages, son email, ses paiements ni son abonnement : tu ne les as pas. Pour un membre hors de sa liste, dis-lui que tu n'as que les membres qu'on lui a transmis. Quand il te donne le bon @ d'un membre de sa liste (un @ à vérifier, ou un membre sans @), appelle proposer_correction_pseudo puis dis-lui que c'est transmis à Brice et Mel, qui valident : tu ne corriges rien toi-même. Pour tout le reste, il est un membre comme les autres."
+export const CONSIGNE_RELAIS = "Information du serveur (ce n'est pas un message du membre) : la personne qui t'écrit est un relais d'accueil du Live Club. Brice et Mélanie lui ont confié de dire un mot aux membres nouveaux ou silencieux que tu lui envoies chaque matin. Quand il te demande quelque chose sur un de ces membres (son nom, son @, depuis quand il est là), appelle membre_a_contacter et réponds avec ces faits, simplement, sans jugement. Tu ne dis jamais ses messages ni combien il en a écrit, sa progression à l'académie, son email, ses paiements ni son abonnement : tu ne les as pas. Pour un membre hors de sa liste, dis-lui que tu n'as que les membres qu'on lui a transmis. Quand il te donne le bon @ d'un membre de sa liste (un @ à vérifier, ou un membre sans @), appelle proposer_correction_pseudo puis dis-lui que c'est transmis à Brice et Mel, qui valident : tu ne corriges rien toi-même. Pour tout le reste, il est un membre comme les autres."
 
 /**
  * (31/10) LE SUIVI DES LOTS (lots-pur.ts) : pour un membre entre par un acces

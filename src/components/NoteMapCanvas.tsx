@@ -37,6 +37,9 @@ import { PoigneesCardinales } from './canvas/poignees'
 import { poigneesEntre } from './canvas/lienProche'
 import { ASSISTANCE_CONNEXION, connexionValide, lienDejaPresent } from './canvas/lienValide'
 import { CanvasToolbar, type ActionBarre } from './canvas/CanvasToolbar'
+import dynamic from 'next/dynamic'
+import { BasculeVue } from './canvas/BasculeVue'
+import { rechercheAvecVue, vueDepuisRecherche, type VueAccueil } from '@/lib/graphe-canvas-pur'
 import { ConceptNode } from './canvas/ConceptNode'
 import { ConceptPicker } from './canvas/ConceptPicker'
 import { RappelsTiroir } from './canvas/RappelsTiroir'
@@ -72,6 +75,9 @@ import {
 // ─── Tool type ────────────────────────────────────────────────────────────────
 
 type Tool = 'select' | 'connect' | 'pan'
+
+// La Vue concepts (06/12/2026) : son code ne part que quand le membre l'ouvre.
+const VueConcepts = dynamic(() => import('./canvas/VueConcepts'), { ssr: false, loading: () => null })
 
 // ─── Modes ────────────────────────────────────────────────────────────────────
 
@@ -829,6 +835,18 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
 
   // ── Picker de concepts (0.1.6) ──────────────────────────────────────────────
   const [conceptPickerOpen, setConceptPickerOpen] = useState(false)
+  // Vue de l'accueil (06/12/2026) : la carte par défaut, la Vue concepts sur
+  // demande (bascule à côté du titre, ou ?vue=concepts dans l'adresse).
+  const [vueAccueil, setVueAccueil] = useState<VueAccueil>('carte')
+  useEffect(() => {
+    const demandee = vueDepuisRecherche(window.location.search)
+    if (demandee !== 'carte') setVueAccueil(demandee)
+  }, [])
+  const changerVue = useCallback((v: VueAccueil) => {
+    setVueAccueil(v)
+    const { pathname, search, hash } = window.location
+    window.history.replaceState(window.history.state, '', pathname + rechercheAvecVue(search, v) + hash)
+  }, [])
   const dragEnterCounterRef = useRef(0)
   const { setCenter, screenToFlowPosition, flowToScreenPosition, getNode, getNodes, getInternalNode } = useReactFlow()
   // Table d'étude, brique B : le choix rapide du sens d'un lien (null = fermé).
@@ -1711,7 +1729,7 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
         )}
 
         {/* ── Top-left — module switcher + titre ── */}
-        <div style={{ position: 'absolute', top: 14, left: 14, zIndex: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ position: 'absolute', top: 14, left: 14, zIndex: vueAccueil === 'concepts' ? 41 : 20, display: 'flex', alignItems: 'center', gap: 8 }}>
           <SettingsPanel
             showGrid={showGrid} setShowGrid={setShowGrid}
             showMiniMap={showMiniMap} setShowMiniMap={setShowMiniMap}
@@ -1724,11 +1742,12 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
               {displayTitle}
             </span>
           )}
+          <BasculeVue vue={vueAccueil} onChanger={changerVue} compacte={isMobile} />
         </div>
 
         {/* ── Top-right — avatar ── */}
         {user && (
-          <div style={{ position: 'absolute', top: 14, right: 14, zIndex: 20 }}>
+          <div style={{ position: 'absolute', top: 14, right: 14, zIndex: vueAccueil === 'concepts' ? 41 : 20 }}>
             <AvatarBubble user={user} />
           </div>
         )}
@@ -1926,6 +1945,19 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
             onSupprime={syntheseSupprimee}
             onFermer={fermerSynthese}
           />
+        )}
+
+        {/* ── Vue concepts (06/12/2026) — par-dessus la carte, qui reste montée
+            en dessous : revenir à la carte la retrouve telle quelle. ── */}
+        {vueAccueil === 'concepts' && (
+          <div style={{ position: 'absolute', inset: 0, zIndex: 30 }}>
+            <VueConcepts
+              notes={notes}
+              isMobile={isMobile}
+              onOuvrirNote={(id, titre) => setPanneau({ id, titre })}
+              onRetourCarte={() => changerVue('carte')}
+            />
+          </div>
         )}
 
         {/* ── ReactFlow ── */}

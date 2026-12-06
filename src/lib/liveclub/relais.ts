@@ -558,9 +558,9 @@ const jourFr = (d: Date | null) => d ? d.toLocaleDateString('fr-FR', { day: 'num
 const joursDepuis = (d: Date | null) => d ? Math.max(0, Math.floor((Date.now() - d.getTime()) / 86_400_000)) : null
 
 /**
- * L'outil membre_a_contacter : les faits utiles sur un membre DEJA TRANSMIS a
- * ce relais (et a lui seul), jamais le contenu d'un message, un email, un
- * paiement ou un abonnement. Recherche vide : la liste des membres transmis.
+ * L'outil membre_a_contacter : nom, @ et dates d'entree d'un membre DEJA
+ * TRANSMIS a ce relais (et a lui seul), jamais ses messages ni leur nombre, sa
+ * progression a l'academie, un email, un paiement ou un abonnement. Recherche vide : la liste des membres transmis.
  * Ne jette pas.
  */
 export async function ficheMembrePourRelais(relaisId: number, entree: unknown, db: Client = prisma): Promise<Record<string, unknown>> {
@@ -591,45 +591,21 @@ export async function ficheMembrePourRelais(relaisId: number, entree: unknown, d
     const trouves = fiches.filter(f => [f.nomTg, f.pseudo, f.nom].some(v => normaliser(v) && (normaliser(v).includes(recherche) || recherche.includes(normaliser(v))))).slice(0, 3)
     if (trouves.length === 0) return { resultat: "Ce membre n'est pas dans ta liste : je n'ai que les membres qu'on t'a transmis.", membres_transmis: fiches.map(f => f.nomTg) }
 
-    const sortie = []
-    for (const f of trouves) {
-      const tgIds = f.comptes.map(c => String(c.telegram_id))
-      const [msg] = tgIds.length === 0 ? [null] : await db.$queryRaw<{ total: number; premier: Date | null; dernier: Date | null; trente: number }[]>`
-        select count(*)::int as total, min(dit_le) as premier, max(dit_le) as dernier,
-          count(*) filter (where dit_le > now() - interval '30 days')::int as trente
-        from public.cockpit_telegram_messages where telegram_id::text = any(${tgIds}::text[])`
-      // L'academie : par l'email du rattachement, relie au compte du site. Seulement des comptes, jamais l'email.
-      // (15/11/2026) Les lecons cochees par « Deja vu avant » (vu_par 'reprise', nb_sessions 0 tant qu'elles ne
-      // sont pas ouvertes) ne sont ni commencees ni terminees : le relais ne parle que de ce qui a ete regarde.
-      const [aca] = await db.$queryRaw<{ commencees: number; terminees: number; derniere: Date | null }[]>`
-        select count(*) filter (where p.nb_sessions > 0)::int as commencees,
-          count(*) filter (where p.terminee_le is not null
-                              or (p.vu_le is not null and p.vu_par is distinct from 'reprise'))::int as terminees,
-          max(p.derniere_vue_le) filter (where p.nb_sessions > 0) as derniere
-        from public.academie_progression p
-        where p.user_id in (
-          select u.id from auth.users u join public.cockpit_liveclub_rattachements r on lower(u.email) = lower(r.email)
-          where r.membre_id = ${f.membre_id}::uuid and r.email is not null)`
+    // (06/12/2026, choix de Brice « Nom, @ et entree ») : le relais est un membre. Il ne recoit plus
+    // le nombre de messages d'un autre membre ni sa progression a l'academie : nom, @ et dates d'entree seulement.
+    const sortie = trouves.map(f => {
       const entreGroupe = f.comptes.map(c => c.entre_le).filter((d): d is Date => !!d).sort((a, b) => a.getTime() - b.getTime())[0] ?? null
-      sortie.push({
+      return {
         prenom_nom: f.nom,
         nom_telegram: f.nomTg,
         pseudo: f.pseudo ? `@${f.pseudo}` : null,
         membre_du_live_club_depuis: jourFr(f.date_entree),
         arrive_dans_le_groupe_telegram: jourFr(entreGroupe),
         jours_dans_le_groupe: joursDepuis(entreGroupe),
-        messages_dans_le_groupe: msg?.total ?? 0,
-        premier_message: jourFr(msg?.premier ?? null),
-        dernier_message: jourFr(msg?.dernier ?? null),
-        jours_depuis_dernier_message: joursDepuis(msg?.dernier ?? null),
-        messages_des_30_derniers_jours: msg?.trente ?? 0,
-        academie: aca && aca.commencees > 0
-          ? { lecons_commencees: aca.commencees, lecons_terminees: aca.terminees, derniere_lecon_regardee: jourFr(aca.derniere) }
-          : "aucune leçon regardée dans l'académie (ou compte du site non relié)",
         deja_marque_fait: f.fait,
-      })
-    }
-    return { membres: sortie, consigne: "Faits seulement : ni contenu de message, ni email, ni paiement. Les replays du groupe Telegram ne sont pas mesurés, seulement l'académie du site." }
+      }
+    })
+    return { membres: sortie, consigne: "Nom, @ et dates d'entrée seulement : ni ses messages ni leur nombre, ni sa progression à l'académie, ni email, ni paiement." }
   } catch (err) {
     console.warn(`[liveclub/relais] fiche illisible : ${messageErreur(err).slice(0, 160)}`)
     return { erreur: 'Lecture impossible pour le moment, réessaie plus tard.' }

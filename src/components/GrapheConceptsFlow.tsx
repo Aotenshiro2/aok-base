@@ -128,7 +128,16 @@ function Trait({ id, source, target, sourceX, sourceY, targetX, targetY, data }:
 const typesNoeuds = { rond: Rond }
 const typesTraits = { trait: Trait }
 
-export default function GrapheConceptsFlow({ vue }: { vue: VueGraphe }) {
+export default function GrapheConceptsFlow({ vue, onSurvol, positionControles = 'top-right', zoomMaxCadrage }: {
+  vue: VueGraphe
+  /** La Vue concepts de l'accueil suit le concept survolé (ses notes). */
+  onSurvol?: (id: string | null) => void
+  /** Sur l'accueil, l'avatar occupe le coin haut droit. */
+  positionControles?: 'top-right' | 'bottom-right'
+  /** Zoom maximal du cadrage d'ouverture : avec peu de concepts, le graphe
+   *  ne grossit pas jusqu'à des libellés énormes. Sans valeur, inchangé. */
+  zoomMaxCadrage?: number
+}) {
   const [survolId, setSurvolId] = useState<string | null>(null)
 
   // Nœuds et traits se calculent une fois par vue (filtre), jamais au survol.
@@ -159,8 +168,8 @@ export default function GrapheConceptsFlow({ vue }: { vue: VueGraphe }) {
     id: survolId,
     voisins: survolId ? voisinsDe(vue.aretes, survolId) : null,
     couleur: vue.noeuds.find(n => n.id === survolId)?.couleur ?? '',
-    poser: setSurvolId,
-  }), [survolId, vue])
+    poser: (id: string | null) => { setSurvolId(id); onSurvol?.(id) },
+  }), [survolId, vue, onSurvol])
 
   // Une clé par vue : changer de filtre remonte React Flow, donc recadre
   // (`fitView` ne s'applique qu'au premier rendu).
@@ -176,7 +185,7 @@ export default function GrapheConceptsFlow({ vue }: { vue: VueGraphe }) {
           nodeTypes={typesNoeuds}
           edgeTypes={typesTraits}
           fitView
-          fitViewOptions={{ padding: 0.12 }}
+          fitViewOptions={zoomMaxCadrage ? { padding: 0.12, maxZoom: zoomMaxCadrage } : { padding: 0.12 }}
           minZoom={0.2}
           maxZoom={2.5}
           nodesDraggable={false}
@@ -188,7 +197,7 @@ export default function GrapheConceptsFlow({ vue }: { vue: VueGraphe }) {
           proOptions={{ hideAttribution: true }}
         >
           {/* En haut à droite : en bas, la barre flottante du shell (Relire, Notes…) les recouvre. */}
-          <Controls showInteractive={false} position="top-right" />
+          <Controls showInteractive={false} position={positionControles} />
         </ReactFlow>
       </div>
     </SurvolCtx.Provider>
