@@ -515,6 +515,48 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
     ]
   },
   {
+    "id": "33432",
+    "titre": "Core content mois 2 : RR vs win rate et alignement des timeframes (daily, H1, M5)",
+    "type": "video",
+    "sujet": "Core content by MELMOM",
+    "date": "2026-11-01",
+    "duree": "12 min",
+    "lien": "https://t.me/c/1930901866/22809/33432",
+    "mots": [
+      "risk ratio (RR)",
+      "win rate (taux de réussite)",
+      "alignement des timeframes (timeframe alignment)",
+      "HTF",
+      "LTF",
+      "order block (OB)",
+      "bullish order block",
+      "turtle soup",
+      "rejection block (bloc de rejet)",
+      "equal highs",
+      "equal lows",
+      "trendline liquidity",
+      "FVG",
+      "BPR"
+    ],
+    "resume": "Vidéo de Mélanie sur le Core Content, mois 2 du Mentorship ICT en version raccourcie. Elle commence par le lien entre RR et win rate : pour être rentable, il faut connaître ce qu'on gagne par rapport à ce qu'on risque et son taux de réussite, et les suivre dans son journaling. Elle introduit ensuite pour la première fois l'alignement des timeframes : les unités de temps supérieures priment, les niveaux HTF se reportent sur les petites unités pour affiner l'entrée, resserrer le stop loss et améliorer le ratio gain/risque. Elle l'illustre avec un exemple d'ICT de 2016 sur l'AUD USD (daily vers H1), puis sur graphique avec un order block haussier daily travaillé en H1, et un cas baissier où le H1 s'aligne avec le M5. Elle montre des entrées en turtle soup dans un bloc de rejet, avec des cibles en equal highs, trendline liquidity ou Asian Low, et des RR de 2, 3 ou plus.",
+    "points": [
+      "[00:08] RR vs win rate : pour être rentable, il faut savoir combien on gagne par rapport à combien on risque par position, et son taux de réussite ; cela permet de savoir s'il faut augmenter le taux de réussite ou le RR, à observer dans le journaling.",
+      "[00:48] Première introduction de l'alignement des timeframes, pour structurer un trade à faible risque.",
+      "[01:01] On sélectionne les setups sur les unités de temps supérieures : les timeframes parents ont raison sur les timeframes enfants ; les niveaux HTF sont plus importants car les institutions tradent plutôt le daily, le weekly, le monthly.",
+      "[01:32] On cherche des niveaux de prix alignés avec le flux d'ordre institutionnel (order flow) en daily ou weekly, et les setups HTF se forment plus lentement, ce qui laisse le temps de planifier.",
+      "[02:12] Pour réduire le risque : l'unité supérieure influence d'abord davantage le prix ; tout est fractal, donc on reporte les niveaux HTF sur les graphiques LTF pour affiner les niveaux, avoir une confirmation supplémentaire et placer des stop loss plus serrés.",
+      "[03:07] Exemple donné par ICT en 2016 sur l'AUD USD, avec alignement daily, H1 et M5 : un order block haussier daily, comparé au modèle Macro Breaker (liquidation des equal lows, retour dans une zone HTF, puis recherche de la trendline liquidity ou des equal highs). Niveau retenu : 0.7512.",
+      "[04:05] En H1, le prix prend les equal lows, revient toucher 0.7512 et forme un bloc de rejet ; entrées turtle soup long dans ce bloc pour aller chercher la trendline liquidity vue en daily, qui apparaît en H1 sous forme d'equal highs.",
+      "[05:00] Sur graphique : prise de liquidité et bullish order block, qui peut être une bougie ou un ensemble de bougies ; elle le prend ici parce qu'il y a un BPR (balance price range), un range de prix équilibré avec des alternances sell side et buy side.",
+      "[06:25] Une fois la bougie clôturée, le swing est validé et le bloc de rejet est validé ; de l'autre côté il y a de nombreux equal highs, qui forment en daily une trendline liquidity.",
+      "[07:09] Entrée : turtle soup long dans le bloc de rejet, cible les premiers equal highs ; un RR de 5 a été atteint, mais on peut viser 2 ou 3 ; le SL reste le même car le niveau d'invalidation est le même ; elle note qu'elle n'a utilisé que deux concepts.",
+      "[08:09] Cas baissier : le H1 s'aligne avec le M5. Bearish order block et fair value gap en H1 (breakout d'une consolidation) ; en M5, bloc de rejet, short possible à partir de la bougie suivante, première cible l'Asian Low et la trendline liquidity.",
+      "[09:24] Si l'entrée turtle soup est ratée, on peut shorter sur l'impulsion baissière, au-dessus du 50 %, avec le SL au-dessus du haut ; 2,75 R en visant seulement l'Asian Low.",
+      "[10:19] Nouvelle séquence dans la même zone, avec seulement le H1 et le M5 : fair value gap, short, avec un SL placé à l'endroit qu'elle montre à l'écran, car il y a eu prise de liquidité (ce point devient un swing à long terme, l'autre un intermédiaire) ; cibles de 2R ou 3R, des 3R atteints assez vite.",
+      "[11:09] Conclusion : première introduction avec daily, H1 et M5, sans surcompliquer pour l'instant."
+    ]
+  },
+  {
     "id": "36",
     "titre": "Résoudre tes problèmes de discipline en trading",
     "type": "pdf",
