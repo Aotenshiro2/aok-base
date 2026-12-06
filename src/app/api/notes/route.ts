@@ -6,6 +6,8 @@ import { extractWikilinks } from '@/lib/wikilinks'
 import { nettoyerTradesCarnet } from '@/lib/prix-carnet'
 import { nettoyerCours } from '@/lib/cours-pur'
 import { avecLeconAcademie, coursDepuisSource } from '@/lib/cours-serveur'
+import { actionFolderFormation, coursAEcrire, nettoyerFolderFormation, positionsDesBlocs } from '@/lib/cours-libre-pur'
+import { ecrirePositions, upsertDepuisCarnet } from '@/lib/cours-libre-serveur'
 import { lireRangement, rangementVersCarnet } from '@/lib/journal-du-jour-pur'
 import { ecrireRangements, lireRangements } from '@/lib/journal-du-jour-serveur'
 import crypto from 'crypto'
@@ -157,6 +159,15 @@ export async function POST(req: NextRequest) {
     })
   }
 
+  // Cours libre (lot 1, 06/12/2026) : un dossier du Carnet marqué « formation »
+  // (folderFormation sans moduleSlug) devient une formation libre du membre,
+  // upsert sur (userId, folderId). Avec moduleSlug : rien (la note reste sous
+  // la formation de l'Académie). Absent ou invalide : ignoré, jamais de 400.
+  const folderFormation = nettoyerFolderFormation(body.folderFormation)
+  if (folderFormation && actionFolderFormation(folderFormation) === 'upsert') {
+    await upsertDepuisCarnet(userId, folderFormation)
+  }
+
   const cleanConcepts: string[] | null = Array.isArray(concepts)
     ? concepts.filter((c: unknown): c is string => typeof c === 'string' && c.trim().length > 0)
     : null
@@ -172,7 +183,8 @@ export async function POST(req: NextRequest) {
   const cleanDols = Array.isArray(dols) ? dols.filter((d: unknown) => d != null && typeof d === 'object') : null
 
   // Cours de la note (Carnet >= 1.12.0) : posé à la première capture, jamais
-  // réécrit ensuite. Leçon de l'Académie : leconId rapproché par les slugs.
+  // réécrit ensuite, sauf un cours choisi à la main (cours.manuel, 06/12/2026)
+  // qui remplace le cours stocké. Leçon de l'Académie : leconId rapproché par les slugs.
   // Repli : sans cours envoyé, une page de leçon de l'Académie (deux portes) suffit.
   const cleanCours = (await avecLeconAcademie(nettoyerCours(body.cours))) ?? (await coursDepuisSource(sourceUrl))
 
@@ -220,7 +232,7 @@ export async function POST(req: NextRequest) {
         ...(cleanWarmups !== null ? { warmups: cleanWarmups } : {}),
         ...(cleanDols !== null ? { dols: cleanDols } : {}),
         ...(folderId !== undefined ? { folderId: folderId ?? null } : {}),
-        ...(cleanCours && existing.cours == null ? { cours: cleanCours } : {}),
+        ...(cleanCours && coursAEcrire(existing.cours, cleanCours) ? { cours: cleanCours } : {}),
         lastModifiedAt: new Date(),
       },
     })
@@ -367,6 +379,10 @@ export async function POST(req: NextRequest) {
       await ecrireRangements(note.id, (messages as unknown[])
         .filter((msg): msg is { id: string } => !!msg && typeof msg === 'object' && typeof (msg as { id?: unknown }).id === 'string')
         .map(msg => ({ ext: msg.id, r: lireRangement(msg) })))
+
+      // Instant de la vidéo de chaque bloc (cours libres, 06/12/2026) :
+      // Message."positionSec", SQL brut, colonne absente = rien d'écrit.
+      await ecrirePositions(note.id, positionsDesBlocs(messages))
 
       // 0.1.4 — [[concept]] tapés dans l'extension : liés à la sync (mêmes
       // règles que la capture bar — concepts existants uniquement)

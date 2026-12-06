@@ -1,5 +1,31 @@
 # ETAT du journal d etudes
 
+## COURS LIBRES, LOT 1 : LES FORMATIONS SUIVIES HORS DE L'ACADEMIE (06/12/2026, branche cours-libre depuis etude-prix, version 0.1.2 ; migration 20261206180000 ECRITE, NON appliquee)
+
+- Ce que voit l'eleve, dans « Mes cours » (/cours) : sous les formations de l'Academie, « Tes formations hors Academie » (YouTube,
+  Skool, autre). Meme panneau : titre, plateforme, nombre d'episodes et de notes ; ouvert, les sections, les episodes et ses notes.
+  Geste : « Ajouter une formation » (titre, plateforme YouTube / Skool / Autre, lien facultatif) ; la formation creee s'ouvre avec
+  « Ajouter un episode » pret (titre, lien facultatif, Entree pour enchainer). « Retirer de mes cours » = deletedAt, rien d'efface.
+- Schema convenu avec le Carnet (ne pas changer sans le signaler) : tables "CoursLibre" (id uuid, userId, titre, plateforme
+  youtube|skool|autre, url, folderId unique par membre quand non null, origine carnet|journal|import_notion, creeLe, modifieLe,
+  deletedAt) et "CoursLibreEpisode" (id uuid, coursId, ordre, titre, titreAnglais, url, section ; seulement les episodes prevus a la
+  main ou importes de Notion) ; colonne Message."positionSec" (instant de la video du bloc). RLS sans policy, revoke anon et
+  authenticated. Fichier : prisma/migrations-manual/20261206180000_cours_libre.sql, A APPLIQUER par Brice.
+- Tout passe en SQL brut et tolere l'absence des tables et de la colonne (src/lib/cours-libre-serveur.ts) : deploiement possible
+  avant ou apres la migration. positionSec n'est PAS au modele Prisma Message (comme rangement) ; les deux tables y sont.
+- POST /api/notes : `folderFormation { folderId, nom, plateforme, url?, moduleSlug? }` sans moduleSlug = upsert du CoursLibre sur
+  (userId, folderId), titre = nom, origine carnet (un cours retire n'est pas ressuscite) ; avec moduleSlug = rien. `cours.manuel`
+  = le cours remplace celui stocke ; nettoyerCours garde manuel, coursLibreId, episodeId (uuid). `messages[].positionSec` entier
+  >= 0 ecrit par extensionMessageId. Champ absent ou invalide = ignore, jamais de 400.
+- GET /api/folders : `formation: true` sur un dossier qui porte un CoursLibre non retire (calcule).
+- Rangement dans le panneau : une note du dossier de la formation = un episode (sans ligne CoursLibreEpisode), son sous-dossier =
+  la section ; une note rattachee a la main (cours.coursLibreId) va sous son episode (cours.episodeId), sinon episode a elle seule.
+- Code : src/lib/cours-libre-pur.ts, src/lib/cours-libre-serveur.ts, /api/cours/libres (GET, POST), /api/cours/libres/[id]
+  (DELETE = retirer), /api/cours/libres/[id]/episodes (POST), src/components/MesCours.tsx. Verif : node scripts/verifier-cours-libre.mjs.
+- Pas verifie : ecriture reelle sur la base (tables pas creees) ; un envoi reel du Carnet avec folderFormation et positionSec.
+  Pas fait : retirer ou reordonner un episode, rattacher une note a la main depuis le Journal, import Notion, positionSec rendu au
+  pull du Carnet.
+
 ## JOURNAL DU JOUR, LOT 3 : ETUDE DE PRIX (06/12/2026, branche etude-prix poussee, NON fusionnee dans master ; AUCUNE migration)
 
 - Le modele Notion de Brice pour observer et preparer sa semaine, du plus haut au plus bas : 3M (3 Month chart), 1M (Monthly),

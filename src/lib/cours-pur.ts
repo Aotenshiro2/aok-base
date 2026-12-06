@@ -14,6 +14,12 @@ export type CoursNote = {
   url: string
   leconId?: string
   positionSec?: number
+  // Cours libres (lot 1, 06/12/2026) : cours choisi à la main dans le Carnet
+  // (remplace le cours déjà stocké), et rattachement à une formation libre
+  // (CoursLibre.id) et à un de ses épisodes (CoursLibreEpisode.id).
+  manuel?: boolean
+  coursLibreId?: string
+  episodeId?: string
 }
 
 const PLATEFORMES: PlateformeCours[] = ['academie', 'skool', 'youtube', 'autre']
@@ -40,6 +46,9 @@ export function nettoyerCours(brut: unknown): CoursNote | null {
   if (typeof o.positionSec === 'number' && Number.isFinite(o.positionSec) && o.positionSec >= 0) {
     cours.positionSec = Math.floor(o.positionSec)
   }
+  if (o.manuel === true) cours.manuel = true
+  if (typeof o.coursLibreId === 'string' && UUID.test(o.coursLibreId)) cours.coursLibreId = o.coursLibreId.toLowerCase()
+  if (typeof o.episodeId === 'string' && UUID.test(o.episodeId)) cours.episodeId = o.episodeId.toLowerCase()
   return cours
 }
 

@@ -43,6 +43,11 @@ model Note {
   @@index([userId, extensionNoteId])
 }
 
+// Message a deux colonnes hors modèle, volontairement (SQL brut, absence
+// tolérée) : la colonne jsonb du rangement des blocs
+// (20261204230000_message_rangement.sql) et "positionSec" int, l'instant de la
+// vidéo pour le bloc (20261206180000_cours_libre.sql). Les ajouter au modèle
+// seulement APRÈS leur migration, sinon chaque lecture de Message tombe.
 model Message {
   id      String       @id @default(uuid())
   noteId  String
@@ -613,4 +618,43 @@ model MemoireMembre {
   creeLe DateTime @default(now())
 
   @@unique([userId, app, cle])
+}
+
+// Cours libres (lot 1, 06/12/2026) : les formations suivies hors de l'Académie
+// (YouTube, Skool, autre). Migration manuelle
+// prisma/migrations-manual/20261206180000_cours_libre.sql ; lues et écrites en
+// SQL brut (src/lib/cours-libre-serveur.ts), absence tolérée. Unique
+// (userId, folderId) PARTIEL (folderId non null) : index SQL, pas exprimable ici.
+// Retirer = deletedAt, jamais de suppression dure.
+model CoursLibre {
+  id         String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String
+  titre      String
+  plateforme String              @default("autre")   // 'youtube' | 'skool' | 'autre'
+  url        String?
+  folderId   String?             // dossier du Carnet qui la porte (Folder.id, sans FK)
+  origine    String              @default("journal") // 'carnet' | 'journal' | 'import_notion'
+  creeLe     DateTime            @default(now())
+  modifieLe  DateTime            @default(now())
+  deletedAt  DateTime?
+  episodes   CoursLibreEpisode[]
+
+  @@index([userId])
+}
+
+// Épisodes prévus à la main ou importés de Notion, seulement : une note d'un
+// dossier de formation est un épisode à elle seule, sans ligne ici.
+model CoursLibreEpisode {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coursId      String     @db.Uuid
+  ordre        Int
+  titre        String
+  titreAnglais String?
+  url          String?
+  section      String?
+  creeLe       DateTime   @default(now())
+  modifieLe    DateTime   @default(now())
+  cours        CoursLibre @relation(fields: [coursId], references: [id], onDelete: Cascade)
+
+  @@index([coursId, ordre])
 }
