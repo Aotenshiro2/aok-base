@@ -1438,7 +1438,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
       "(p. 153) Parmi les solutions contre les émotions : se fixer une limite de temps entre deux prises de position, par exemple attendre 15 min après la clôture.",
       "(p. 167) Repères de vision du graphique : Daily entre 9 et 12 mois, H4 au moins 3 mois, H1 au moins 3 semaines, M15 entre 3 et 4 jours.",
       "(p. 193) Horaires clés indices (fuseau New-York, UTC -4/-5) : Londres 2:00 - 5:00, New-York matin 9:30 - 11h, New-York soir 13:30 - 15h30, Asiatique 20:00 - 00:00 ; p. 194 pour le forex : London 2:00 - 5:00, New-York 7:00 - 10:00, London close 10:00 - 12:00, Asiatique 20:00 - 00:00.",
-      "(p. 203) 25 pips par semaine avec 2 % de risque par trade suffisent à doubler son capital sur 1 an (6 % par mois) ; p. 212, le texte dit que le ratio de 4:1 crée les millionnaires et le 2:1 permet de vivre du trading."
+      "(p. 203 et 212) Le texte dit qu'il n'en faut pas beaucoup : ne pas chercher une opportunité tous les jours, travailler sur la gestion de ses risques et laisser ses compétences et ses ratios faire le reste, en visant de petits objectifs réguliers (« Less is More ») ; les chiffres d'illustration sont à lire dans leur contexte dans le PDF, pages 203 à 212."
     ]
   },
   {
@@ -1557,7 +1557,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
     "points": [
       "(p. 451) Exemple d'un capital de 100 000 € avec 30 % de risque par trade : en 2 trades la moitié du capital est brûlée ; à risque égal la descente est toujours plus rapide que la montée.",
       "(p. 454) Le cumul des pertes potentielles sur l'ensemble des trades ne doit pas dépasser 3 % du capital.",
-      "(p. 459) Tableau de croissance avec 2 % d'objectif de gain et 1 % de risque par jour, avec 40 % de retrait mensuel sur les bénéfices ; le texte dit que le retrait d'argent ne freine pas la croissance d'un capital.",
+      "(p. 459) La croissance d'un capital se planifie avec un objectif de gain et un risque maximum par jour, en sachant qu'il est impossible d'avoir 100 % de réussite ; le texte dit que retirer une part des bénéfices chaque mois ne freine pas la croissance d'un capital. Le tableau détaillé est à lire dans le PDF, page 459.",
       "(p. 460) Table des lots pour guider les débutants ; avec un capital entre 101 et 199 €, ne pas utiliser le lot 0.02 et rester à 0.01.",
       "(p. 467) Scalping : petites variations de 3 à 10 pips, parfois 20 ou 30 ; day trading (p. 469) : positions conservées de 15 minutes à 1 journée ; swing (p. 470) : de plusieurs jours à quelques semaines.",
       "(p. 471) Tableau récapitulatif : par exemple scalping sur M15-M5-M1 avec 10 à 50 positions par jour et 3 à 20 pips par position ; swing sur W-D1-H4 avec 1 à 10 positions par mois et 100 à 500 pips.",
