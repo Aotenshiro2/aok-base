@@ -180,10 +180,9 @@ bloc('aucun point, aucun temps de visionnage, aucun email pour une lecon reprise
   for (const f of ['../src/lib/academie/reprise.ts', '../src/lib/academie/reprise-pur.ts', '../src/app/api/academie/reprise/route.ts']) {
     assert.ok(!/resend|telegram|sendMessage|notifier|envoyerEmail|cloche/i.test(lire(f).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')), f)
   }
-  // Le relais d'accueil ne compte pas une reprise comme une lecon terminee ni commencee.
+  // Le relais d'accueil ne lit plus du tout la progression a l'academie (Brice, 06/12) : une reprise ne peut pas lui fuiter.
   const relais = lire('../src/lib/liveclub/relais.ts')
-  assert.match(relais, /p\.vu_le is not null and p\.vu_par is distinct from 'reprise'/)
-  assert.match(relais, /count\(\*\) filter \(where p\.nb_sessions > 0\)::int as commencees/)
+  assert.ok(!/academie_progression/.test(relais), 'le relais ne lit pas academie_progression')
 })
 
 bloc('le decochage : possible, et une reprise jamais ouverte redevient « pas encore ouverte »', () => {

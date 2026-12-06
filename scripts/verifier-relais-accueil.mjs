@@ -155,6 +155,18 @@ bloc('bouton « C\'est fait » : reserve au relais de l\'episode', () => {
   assert.match(serveur, /for update of e/)
 })
 
+bloc('fiche du relais (Brice, 06/12) : nom, @ et dates d entree seulement, ni messages ni academie', () => {
+  const fiche = serveurFiche()
+  assert.ok(!/cockpit_telegram_messages|academie_progression|auth\.users/.test(fiche), 'la fiche ne lit ni les messages ni l academie')
+  assert.ok(!/messages_dans_le_groupe|premier_message|dernier_message|messages_des_30|lecons_|academie:/.test(fiche), 'la fiche ne rend ni compte de messages ni progression')
+  for (const champ of ['prenom_nom', 'nom_telegram', 'pseudo', 'membre_du_live_club_depuis', 'arrive_dans_le_groupe_telegram', 'deja_marque_fait']) assert.ok(fiche.includes(champ), champ)
+  const prompt = readFileSync(new URL('../src/lib/liveclub/prompt-membre.ts', import.meta.url), 'utf8')
+  const outil = prompt.slice(prompt.indexOf('export const OUTIL_MEMBRE_A_CONTACTER'), prompt.indexOf('export const NOM_OUTIL_PROPOSER_CORRECTION_PSEUDO'))
+  assert.ok(!/nombre de messages|activité dans l'académie/.test(outil), 'la description de l outil ne promet plus messages ni academie')
+  const consigne = prompt.slice(prompt.indexOf('export const CONSIGNE_RELAIS'), prompt.indexOf('export const CONSIGNE_RELAIS') + 2000)
+  assert.ok(!/s'il suit l'académie|s'il a été actif/.test(consigne), 'la consigne ne propose plus de parler d activite ni d academie')
+})
+
 bloc('textes : prenom nom, nom Telegram, @pseudo ou lien, motif ; jamais email, montant, abonnement', () => {
   const fuite = {
     email: 'secret@exemple.fr', email_principal: 'secret@exemple.fr', montant: 139, produits: 'Live Club mensuel',
