@@ -1,6 +1,6 @@
 # ETAT du journal d etudes
 
-## BOT DES MEMBRES DU LIVE CLUB : LES CONTENUS DE MELANIE (06/12/2026, demande de Brice relayee par l'Orchestre Dev SaaS ; branche locale contenus-melanie depuis origin/master 378e736, commitee NON poussee ; aucune migration, aucun cout recurrent)
+## BOT DES MEMBRES DU LIVE CLUB : LES CONTENUS DE MELANIE (06/12/2026, demande de Brice relayee par l'Orchestre Dev SaaS ; EN PRODUCTION depuis le 06/12 au soir, master 4431c83 : 51 fiches, 21 videos et 30 fiches de PDF ; aucune migration, aucun cout recurrent)
 
 - Le bot des membres a un outil de plus, `contenus_melanie` : il cherche dans des fiches relues (`docs/contenus-melanie/<id>.md`, une par video ou PDF que Melanie a publie dans les sujets Core content by MELMOM, Macro Breaker strat et PDF du groupe Live Club) et rend titre, sujet, date, lien t.me du message, resume et points cles avec page ou minutage. Le prompt (`prompt-membre.ts`) l'autorise a redire ce que Melanie enseigne, attribue a elle, sans rien y ajouter ; c'est la seule exception a « pas de concept de trading ». Module pur `src/lib/contenus-melanie-pur.ts`, fiches compilees dans `src/lib/contenus-melanie.generated.ts`.
 - Textes bruts (transcriptions whisper, texte des PDF) : `D:\6_Societe\Pilotage\Academie\contenus-melanie\{pdf,video}\<id>.txt` + `manifeste.json`. Ils ne vont pas dans le depot. Tout se fait en local : transcription faster-whisper large-v3-turbo sur le GPU, 0 EUR.
