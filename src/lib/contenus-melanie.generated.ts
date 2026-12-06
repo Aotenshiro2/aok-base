@@ -795,6 +795,47 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
     ]
   },
   {
+    "id": "41069",
+    "titre": "Faux breakouts : les fausses cassures de consolidation et la liquidité",
+    "type": "video",
+    "sujet": "Core content by MELMOM",
+    "date": "2026-11-28",
+    "duree": "12 min",
+    "lien": "https://t.me/c/1930901866/22809/41069",
+    "mots": [
+      "faux breakout (fausse cassure)",
+      "consolidation",
+      "buy stops",
+      "sell stops",
+      "liquidité (liquidity)",
+      "market makers",
+      "equal highs",
+      "trendline liquidity",
+      "TRT (dealing range)",
+      "power of three",
+      "accumulation",
+      "manipulation",
+      "distribution",
+      "fair value gap (FVG)"
+    ],
+    "resume": "Vidéo de Mélanie sur les faux breakouts, les fausses cassures au-dessus ou en dessous d'une consolidation. Elle explique pourquoi un marché consolide à un niveau d'équilibre, comment les traders de cassure placent leurs ordres de part et d'autre du range, et comment les market makers viennent chercher ces ordres. Elle rappelle ce que sont les buy stops et les sell stops selon ICT et pourquoi la liquidité agit comme un aimant pour le prix. Sur graphique, elle montre des consolidations de mi-expansion sur les 50 %, les phases d'accumulation, manipulation, distribution, et comment projeter une expansion en la dupliquant, y compris après un retracement plus profond. Elle conclut qu'il faut observer le fair value gap qui casse la consolidation, car une cassure de consolidation signifie en règle générale une prise de liquidité et pas forcément un retournement.",
+    "points": [
+      "[00:10] Sujet : les fausses cassures au-dessus d'une consolidation. À un niveau d'équilibre du prix, le marché entre en consolidation (range), par exemple une consolidation de mi-expansion ou un range sur les 50 % du TRT, du dealing range ; c'est normal.",
+      "[00:39] Les traders débutants ou de cassure placent des ordres de part et d'autre du range ; les market makers envoient le prix au-dessus du range pour déclencher les stops d'achat puis repartent dans l'autre sens (marché baissier) ; à l'inverse en marché haussier, ils envoient le prix sous le range pour déclencher les ordres de vente.",
+      "[01:14] Selon ICT : au-dessus des anciens hauts se trouvent les buy stops (stop loss des vendeurs et ordres d'achat des traders de breakout) ; en dessous des bas, les sell stops (stop loss des acheteurs et ordres de vente des traders qui anticipent une cassure baissière).",
+      "[02:16] Ces ordres créent des réserves de liquidité : chercher les buy stops déclenche des ordres d'achat qui peuvent permettre aux gros intervenants de vendre, et inversement avec les sell stops. La liquidité est un aimant pour le prix ; l'objectif du trader est d'identifier où elle se trouve et d'anticiper où le prix peut aller.",
+      "[03:00] Sur graphique : la cible est les equal highs, la trendline liquidity ; les consolidations observées sont des consolidations de mi-expansion, sur les 50 %. Elle dit de le noter : très souvent les consolidations se forment sur les 50 % de l'expansion depuis la dernière impulsion haussière.",
+      "[04:12] Phases de consolidation avec manipulation : hauts et bas équivalents, buy stops au-dessus et sell stops en dessous. Quand le marché liquide les sell stops, il sort les acheteurs et déclenche les ordres de ceux qui veulent trader cette accélération sous le range.",
+      "[05:30] Projection : on prend le bas de retournement de la première expansion et la phase consolidation, manipulation, distribution (power of three : accumulation, manipulation, distribution). L'expansion est répétable : à partir de la deuxième, on peut s'attendre à quasiment la même, sans être à quelques points près.",
+      "[06:40] Retracement plus profond : on retrace sous les 50 % de l'impulsion haussière, on liquide la trendline liquidity et les equal lows. Cela arrive quand le marché a déjà pris des liquidités importantes.",
+      "[07:25] Choix de target : elle préfère le haut du corps d'une bougie plutôt que la mèche, car la majorité du volume est contenue dans le corps ; le haut de la dernière impulsion baissière est aussi une target à forte probabilité, car les vendeurs placent leur stop au-dessus ; c'est aussi un bloc de rejet.",
+      "[08:31] Les jambes de prix sont duplicables : à partir de la première phase consolidation, manipulation, distribution, on a plus ou moins la même expansion ensuite.",
+      "[09:02] Après un retracement plus profond, on peut à nouveau dupliquer la projection pour voir jusqu'où le marché peut aller, puis la dupliquer encore.",
+      "[10:01] On a des retracements plus profonds quand on prend de la liquidité externe ; elle repère à l'écran accumulation (violet), manipulation (vert) et distribution (orange), pratiquement duplicables à chaque fois.",
+      "[11:35] Conclusion : il faut toujours observer le fair value gap qui casse la consolidation par le haut ou par le bas, et ne pas croire qu'une cassure de consolidation veut forcément dire retournement : en règle générale, c'est une prise de liquidité pour que le marché continue ensuite dans sa direction."
+    ]
+  },
+  {
     "id": "42",
     "titre": "Core Content ICT 2017 mois 12 : analyse top down du mensuel à l'intraday",
     "type": "pdf",
