@@ -131,7 +131,8 @@ bloc('textes : une seule question hors perimetre, ni prix, ni code promo, ni lie
     ...['liveclub', null].map(raison => D.consigneDroits(D.droitsAgent({ raison, liveClub: 'non', acces: [] }, RIEN))),
   ]
   for (const t of textes) {
-    assert.doesNotMatch(t, /https?:\/\//, 'aucun lien en dur')
+    // Seul lien admis : la page de reservation du coaching donnee par Brice (06/12).
+    assert.doesNotMatch(D.PAGE_RESERVATION_COACHING ? t.split(D.PAGE_RESERVATION_COACHING).join('') : t, /https?:\/\//, 'aucun lien en dur')
     assert.doesNotMatch(t, /\d+\s?(€|euros?)/i, 'aucun prix')
     assert.doesNotMatch(t, /code\s+[A-Z0-9]{4,}/, 'aucun code promo')
   }
@@ -150,6 +151,7 @@ bloc('textes : une seule question hors perimetre, ni prix, ni code promo, ni lie
   assert.doesNotMatch(D.CONSIGNE_HORS_PERIMETRE, /sans citer de prix/, 'pas de contradiction sur le prix avec la proposition d offre')
   assert.match(D.CONSIGNE_HORS_PERIMETRE, /un prix seulement après son oui/)
   if (D.PAGE_RESERVATION_COACHING === null) assert.match(D.CONSIGNE_PROPOSITION_OFFRE, /sans donner d'adresse/)
+  else assert.ok(D.CONSIGNE_PROPOSITION_OFFRE.includes(D.PAGE_RESERVATION_COACHING), 'la page du coaching est donnee')
   assert.doesNotMatch(D.CONSIGNE_PROPOSITION_OFFRE, /code promo|remise|réduction/i)
   for (const p of ['liveclub', null]) {
     const c = D.consigneDroits(D.droitsAgent({ raison: p, liveClub: 'non', acces: [] }, RIEN))
@@ -173,6 +175,9 @@ bloc('regles a valider : accueil court, texte avec le bouton, version, risque un
   assert.equal((R.TEXTE_REGLES.match(/aoknowledge\.com/g) || []).length, 1, 'une seule adresse')
   assert.ok(R.TEXTE_REGLES.includes(R.PHRASE_RISQUE_PERTE))
   assert.match(R.TEXTE_REGLES, /tant que tu es membre, puis un an/)
+  assert.doesNotMatch(R.TEXTE_REGLES, /intelligence artificielle|une IA\b/i, 'pas d annonce d IA avant l evolution du bot (Brice, 05/12)')
+  assert.match(R.TEXTE_REGLES, /mon cerveau est un modèle d'Anthropic|Mon cerveau est un modèle d'Anthropic/)
+  assert.ok(Buffer.byteLength(R.DATA_ACCEPTER) <= 64)
   assert.equal(R.reglesAAccepter(null), true)
   assert.equal(R.reglesAAccepter('2026-01-01'), true)
   assert.equal(R.reglesAAccepter(R.VERSION_REGLES), false)
@@ -180,6 +185,18 @@ bloc('regles a valider : accueil court, texte avec le bouton, version, risque un
   assert.equal(R.rappelRisqueAFaire(null, t0), true)
   assert.equal(R.rappelRisqueAFaire(new Date(t0.getTime() - 29 * 864e5), t0), false)
   assert.equal(R.rappelRisqueAFaire(new Date(t0.getTime() - 30 * 864e5), t0), true)
+})
+
+bloc('regles : clic garde, montrees au /start et avant l agent', () => {
+  const bm = readFileSync(new URL('../src/lib/liveclub/bot-membre.ts', import.meta.url), 'utf8')
+  const conv = bm.slice(bm.indexOf('async function converserAvecAgent('))
+  assert.ok(conv.indexOf('reglesAMontrer(u.id, r)') < conv.indexOf('preparerAgentEleve(u.id, r)'), 'les regles avant le modele')
+  assert.match(bm, /if \(data === DATA_ACCEPTER\) \{[\s\S]{0,200}enregistrerAcceptation\(u\.id\)/)
+  assert.match(bm, /if \(!agentElevesActif\(\) \|\| !r\) return false/)
+  assert.match(bm, /if \(start && await reglesAMontrer\(u\.id, r\)\)/)
+  const sql = readFileSync(new URL('../prisma/migrations-manual/20261206120000_liveclub_regles.sql', import.meta.url), 'utf8')
+  assert.match(sql, /PRIMARY KEY \(telegram_id, version\)/)
+  assert.match(sql, /REVOKE ALL ON TABLE public\.cockpit_liveclub_regles FROM anon, authenticated/)
 })
 
 bloc('branchement : eteint par defaut, branche dans la conversation du bot', () => {
@@ -197,7 +214,7 @@ bloc('branchement : eteint par defaut, branche dans la conversation du bot', () 
 })
 
 bloc('fichiers du chantier : pas de tiret long ni de guillemets courbes, pas d email ni de nom loggue', () => {
-  for (const f of ['src/lib/agent-eleve/droits-pur.ts', 'src/lib/agent-eleve/regles-pur.ts', 'src/lib/agent-eleve/branchement.ts', 'src/lib/agent-eleve/droits.ts', 'scripts/verifier-agent-eleve.mjs']) {
+  for (const f of ['src/lib/agent-eleve/droits-pur.ts', 'src/lib/agent-eleve/regles-pur.ts', 'src/lib/agent-eleve/branchement.ts', 'src/lib/agent-eleve/regles.ts', 'src/lib/agent-eleve/droits.ts', 'scripts/verifier-agent-eleve.mjs']) {
     const t = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
     assert.doesNotMatch(t, /[\u2014\u2013\u201C\u201D\u2018\u2019]/, f)
   }

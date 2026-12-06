@@ -1933,6 +1933,7 @@ export function parcoursSansRattachement(rattachement: 'aucun' | 'illisible', dr
 // ---------------------------------------------------------------------------
 
 const LIBELLES_BOUTONS: Record<string, string> = {
+  'm:regles_ok': "J'ai lu et j'accepte",
   'm:abo': 'Mon abonnement',
   'm:pause': 'Mettre en pause',
   'm:arret': 'Arrêter',

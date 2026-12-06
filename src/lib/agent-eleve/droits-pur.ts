@@ -181,7 +181,7 @@ export const CONSIGNE_AVIS_SUR_SES_TRADES =
  * (cal.com), pas encore confirmees par Brice : null tant qu'il n'a pas tranche,
  * et l'agent ne donne alors aucune adresse.
  */
-export const PAGE_RESERVATION_COACHING: string | null = null
+export const PAGE_RESERVATION_COACHING: string | null = 'https://cal.com/brice-delannay/consulting'
 
 const PHRASE_PAGE_COACHING = PAGE_RESERVATION_COACHING
   ? `donne la page de réservation du coaching (${PAGE_RESERVATION_COACHING})`

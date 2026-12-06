@@ -147,7 +147,9 @@ import {
   type ChoixCompte, type CompteTelegramLu,
 } from './comptes-telegram-pur'
 import { repondreAuMembre } from './agent-membre'
-import { preparerAgentEleve } from '@/lib/agent-eleve/branchement'
+import { agentElevesActif, preparerAgentEleve } from '@/lib/agent-eleve/branchement'
+import { enregistrerAcceptation, reglesAcceptees } from '@/lib/agent-eleve/regles'
+import { BOUTON_ACCEPTER, DATA_ACCEPTER, TEXTE_REGLES, TEXTE_REGLES_ACCEPTEES, TEXTE_REGLES_ECHEC } from '@/lib/agent-eleve/regles-pur'
 import { PHRASE_ACCUEIL_DONNEES, avecAvertissementRisque, ligneIdentiteAccueil } from './mentions-pur'
 // (27/11) Ne plus recevoir nos messages, compte non rattache (ne-plus-contacter-pur.ts).
 import {
@@ -1627,6 +1629,18 @@ async function equipeAEcritDepuis(telegramId: number, depuis: number): Promise<b
  *   ligne « [système] » le dit au fil, et rien n'entre a l'historique de
  *   l'agent (le membre ne l'a pas lue).
  */
+/**
+ * (06/12) Les regles de l'agent eleves, a valider une fois avec « J'ai lu et
+ * j'accepte » : seulement interrupteur allume, pour un membre rattache qui
+ * n'a pas accepte la version courante. Table illisible : on ne bloque pas.
+ */
+async function reglesAMontrer(telegramId: number, r: Rattachement | null): Promise<boolean> {
+  if (!agentElevesActif() || !r) return false
+  return (await reglesAcceptees(telegramId)) === false
+}
+
+const CLAVIER_REGLES: Bouton[][] = [[{ texte: BOUTON_ACCEPTER, data: DATA_ACCEPTER }]]
+
 async function converserAvecAgent(
   chat: number,
   u: Utilisateur,
@@ -1648,6 +1662,10 @@ async function converserAvecAgent(
   // eteint tant que AGENT_ELEVES_ACTIF n'est pas a 1, et alors rien ne change.
   // Allume : plafond par forfait (texte fixe, sans appel au modele) et
   // consigne des droits ajoutee au contexte de l'agent.
+  if (await reglesAMontrer(u.id, r)) {
+    await repondre(TEXTE_REGLES, CLAVIER_REGLES)
+    return
+  }
   const agentEleve = await preparerAgentEleve(u.id, r)
   if (agentEleve.bloque) {
     await repondre(agentEleve.bloque, clavier)
@@ -1799,6 +1817,8 @@ export async function traiterMessagePrive(message: MessageTg, updateId: number):
       // (13/10) Un tarif reserve a son email ou a son compte, pas encore paye : SON lien.
       if (await proposerTarifReserve(chat, u, { emailVerifie: r.email, entete })) return
       await envoyerMenu(chat, u.id, entete, r)
+      // (06/12) Au /start, les regles a valider juste apres l'accueil court.
+      if (start && await reglesAMontrer(u.id, r)) await envoyer(chat, TEXTE_REGLES, CLAVIER_REGLES, r)
       return
     }
     // (06/10) Sans rattachement lisible, le droit d'abord : un acces offert
@@ -2164,6 +2184,15 @@ export async function traiterBouton(bouton: BoutonTg, updateId: number): Promise
   }
   // (06/11) Tout autre bouton ferme l'etape « Il me manque quelque chose ».
   await oublierEtapeBesoin(u.id)
+
+  // (06/12) « J'ai lu et j'accepte » sous les regles de l'agent eleves : le clic est garde.
+  if (data === DATA_ACCEPTER) {
+    await repondreBouton(bouton.id)
+    const garde = await enregistrerAcceptation(u.id)
+    if (garde) await retirerBoutons(chat, message.message_id)
+    await envoyer(chat, garde ? TEXTE_REGLES_ACCEPTEES : TEXTE_REGLES_ECHEC, undefined, identite)
+    return
+  }
 
   // « Contacter l'equipe » : le fil passe en « veut un humain » (decision 5),
   // la reponse de l'equipe arrivera ici par le bot. (22/10) Selon l'etat du fil.

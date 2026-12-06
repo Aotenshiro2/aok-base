@@ -9,9 +9,10 @@
  * Academie (donnees gardees tant qu'il est membre puis un an, risque de perte
  * une fois par mois au plus, aiguiller sans conseiller).
  *
- * La phrase « je suis une IA » ne sert qu'a l'ouverture de l'agent evolue
- * (nouveau nom et nouveau design avec le Marketing) : le bot du Live Club
- * actuel ne l'annonce pas (Brice, 05/12).
+ * Pas de « je suis une IA » tant que le bot n'a pas evolue (nouveau nom et
+ * nouveau design avec le Marketing, Brice, 05/12) : la regle 1 reprend la
+ * phrase de l'accueil validee le 06/12 (« mon cerveau est un modele
+ * d'Anthropic »). Le clic est garde dans cockpit_liveclub_regles (regles.ts).
  */
 
 /** Change quand le texte change : l'eleve revalide alors une fois. */
@@ -19,8 +20,15 @@ export const VERSION_REGLES = '2026-12-05'
 
 export const BOUTON_ACCEPTER = "J'ai lu et j'accepte"
 
+/** callback_data du bouton (1 a 64 octets). */
+export const DATA_ACCEPTER = 'm:regles_ok'
+
+export const TEXTE_REGLES_ACCEPTEES = "C'est noté, merci. Tu peux me poser ta question."
+
+export const TEXTE_REGLES_ECHEC = "Je n'ai pas pu enregistrer ton accord. Réessaie dans un instant avec le bouton."
+
 /** Le nom de l'agent, en cours de choix avec le Marketing. */
-export const NOM_AGENT = "l'assistant d'AOKnowledge"
+export const NOM_AGENT = 'le Bot Live Club'
 
 /** Le premier message au /start : court, sans pave. */
 export function accueilCourt(prenom: string | null): string {
@@ -34,9 +42,9 @@ export const PHRASE_RISQUE_PERTE =
 export const TEXTE_REGLES = [
   `Merci de valider ce texte avant d'aller plus loin, avec le bouton « ${BOUTON_ACCEPTER} » en bas des règles.`,
   '',
-  'Les règles de l\'assistant',
+  'Les règles du Bot Live Club',
   '',
-  "1. Je suis une intelligence artificielle. Je peux me tromper : pour tout ce qui compte, demande un humain, l'équipe te répond ici.",
+  "1. Mon cerveau est un modèle d'Anthropic : je peux me tromper. Pour tout ce qui compte, demande un humain, l'équipe te répond ici.",
   `2. Je t'aide à suivre ta formation et à te poser les bonnes questions. Je ne donne ni conseil en investissement, ni avis sur un trade, ni signal, ni montant : tes décisions restent les tiennes. ${PHRASE_RISQUE_PERTE}`,
   "3. Pour te suivre, je lis ton accès, ta progression dans l'académie et nos échanges ici, jamais tes moyens de paiement. Tes messages sont traités par notre prestataire d'IA, Anthropic, aux États-Unis, et gardés par AOKnowledge tant que tu es membre, puis un an. Tu peux demander leur suppression à l'équipe. Le détail et tes droits : aoknowledge.com/politique-de-confidentialite",
   "4. Mon usage est limité par jour et par mois selon ton accès. Quand la limite est atteinte, l'équipe reste joignable ici.",
