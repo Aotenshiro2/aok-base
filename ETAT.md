@@ -8,6 +8,7 @@
 - Preuve : `node scripts/eval-fuites.mjs --bot liveclub --cas CM01,CM02,CM03` (quelques centimes).
 - Bloc 2020 du PDF 52 (pages 852 a 940 : « Formation Trading 2020 », strategie izimoney, tableau a 6 % par jour) exclu le 06/12, a reintegrer seulement si Brice le demande (decision de l'Orchestre Dev SaaS : un rendement quotidien chiffre, que le support dit lui-meme perime, ressemble a une promesse de gain). La fiche 52-8 s'arrete a la page 851.
 - Chiffres de rendement de 52-2 (p. 203 et 212 : 25 pips par semaine, doubler son capital sur 1 an, 6 % par mois, ratio qui cree les millionnaires) et 52-5 (p. 459 : tableau a 2 % de gain par jour) retires le 06/12, a remettre seulement si Brice le demande (decision de l'Orchestre Dev SaaS : dans la bouche de l'agent, ca sonne comme une promesse de gain). Les fiches gardent le principe et renvoient a la page du PDF.
+- Montants de gain de 52-7 (p. 762 : paliers de 20, 50 puis 100 EUR par jour) retires le 06/12, a remettre seulement si Brice le demande (decision de l'Orchestre Dev SaaS, meme regle que 52-2 et 52-5). La fiche garde l'idee des paliers de reussite et renvoie a la page 762.
 
 ## BOT DES MEMBRES DU LIVE CLUB : IA ANNONCEE, CONSERVATION, AVERTISSEMENT SUR LE RISQUE (05/12/2026, textes valides par Brice ; branche locale bot-textes-0512, NON poussee)
 - Textes fixes du serveur dans src/lib/liveclub/mentions-pur.ts (jamais laisses au modele) ; verif : node scripts/verifier-mentions-bot.mjs.

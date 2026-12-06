@@ -2083,7 +2083,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
       "(p. 747) Pour l'anti boy scout, l'acronyme PREPARE : Pattern et Price, Ratio, Entrée et sortie faciles, Past performance, A quelle heure, Raison, Environnement du marché.",
       "(p. 748) Pour le parieur, la solution est de ne jamais miser plus de 3 % sur 1 trade.",
       "(p. 755) Quatre étapes de traitement d'une information : incompétence inconsciente, incompétence consciente, compétence consciente, compétence inconsciente.",
-      "(p. 762) Mentalité d'évolution : avant de faire 100 € par jour il faut maintenir 50 € par jour, et avant cela 20 € ; p. 766, le meilleur moyen de franchir un palier est de trader sa limite de gain tous les jours.",
+      "(p. 762) Mentalité d'évolution : on avance dans le trading par paliers de réussite, en maîtrisant un niveau avant de passer au suivant (l'exemple chiffré est à lire dans son contexte dans le PDF, page 762) ; p. 766, le meilleur moyen de franchir un palier est de trader sa limite de gain tous les jours.",
       "(p. 771) Empirisme négatif : chercher les cas où malgré le respect des règles le trade ou la méthode a échoué ; p. 772, le texte cite Nassim Taleb et son empirisme naïf.",
       "(p. 779) Bilan : règles d'or de Brice, dont utiliser un carnet de trading, bannir l'empressement, anticiper les semaines NFP, retirer ou séparer fréquemment ses gains pour se faire un parachute, et si la méthode est bonne le résultat à court terme a peu d'importance."
     ]
