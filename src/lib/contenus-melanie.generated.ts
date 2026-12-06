@@ -67,7 +67,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
     "mots": [
       "macro breaker",
       "macro (macros horaires)",
-      "breaker (BRK)",
+      "breaker",
       "IFVG",
       "FVG",
       "order block (OB)",
@@ -84,16 +84,16 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
     "points": [
       "[00:02] Première vidéo de la stratégie Macro Breaker : concept et modèle d'abord, puis le contexte HTF, des exemples et des backtests viendront ensuite.",
       "[00:49] Il y a des macros toutes les demi-heures (la macro de 20 à 40 et la macro de 50 à 10) ; certaines sont à haute probabilité, d'autres non. Le PDF contient les macros à plus haute probabilité.",
-      "[02:39] Macros de manipulation citées : 8h20 à 8h40 (ouverture CME, souvent des annonces économiques, souvent un reversal), 9h20 à 9h40 (open du New York Stock Exchange), 10h20 à 10h40 (macro du Silver Bullet), puis 11h20, midi 20, 13h20, 14h20 et 15h15 à 15h45.",
+      "[02:39] Macros de manipulation citées : 8h20 à 8h40 (ouverture CME, souvent des annonces économiques, souvent un reversal), 9h20 à 9h40 (open du New York Stock Exchange), 10h20 à 10h40 (macro du Silver Bullet), puis 11h20 à 11h40, midi 20 à midi 40, 13h20 à 13h40, 14h20 à 14h40 et 15h15 à 15h45.",
       "[04:12] Macros d'expansion/distribution : en général une continuation après la manipulation précédente (8h50 à 9h10, 9h50 à 10h10, 10h50 à 11h10) ; 15h50 à 16h10 est la settlement macro, dernière macro de la journée, à très forte probabilité ; 11h50 à 12h10 et 12h50 à 13h10 ne sont pas trop traitées. 9h50 à 10h10 fait de la continuation de tendance dans 65% des cas (35% de chances de reversal) ; 10h50 à 11h10 donne 70% de chances de continuation par rapport au mouvement de 10h20 à 10h40. Cela permet d'adapter la taille de risque.",
       "[07:12] Trois silver bullet par jour, heures de New York : Londres 3h à 4h, un de 10h à 11h, un de 14h à 15h ; macros à haute probabilité à l'intérieur : 3h20 à 3h40 et 3h50 à 4h10, 10h20 à 10h40 et 10h50 à 11h10, 14h20 à 14h40 et 14h50 à 15h10.",
-      "[08:38] Mélanie annonce sept types de breakers : classique, avec FVG, avec IFVG, avec order block, avec VI sur la troisième jambe, avec liquidity void, et breaker plus BPR (l'énumération donnée n'en nomme que six distinctement).",
-      "[10:34] Breaker à haute probabilité : on entre dans une zone HTF avec prise de liquidité, puis un haut, un bas, un plus haut (chasse au stop), un plus bas ; jambe du reaper, jambe de manipulation, jambe de confirmation. Pour activer le breaker il faut clôturer en dessous du corps de la bougie (en dessous du swing, c'est encore mieux).",
+      "[08:38] Mélanie annonce sept types de breakers : classique, avec FVG, avec IFVG, avec order block, avec VI sur la troisième jambe, avec liquidity void, et breaker plus BPR, qu'elle décrit comme un des modèles les plus courants.",
+      "[10:34] Breaker à haute probabilité (exemple baissier) : on entre dans une zone HTF avec prise de liquidité, puis un haut, un bas, un plus haut (chasse au stop), un plus bas ; jambe du reaper, jambe de manipulation, jambe de confirmation. Pour activer le breaker il faut clôturer en dessous du corps de la bougie (en dessous du swing, c'est encore mieux).",
       "[11:50] Un breaker donne en règle générale « RR22 » (tel que transcrit) pour aller chercher equal high, equal low, FVG non comblés ou zone HTF ; idéalement prise de liquidité juste avant ou au début de la macro, activation, entrée et TP en macro.",
       "[13:44] Deux entrées : l'entrée agressive (dès la clôture de la bougie d'activation, bougie suivante) et l'entrée sur le retest du breaker, décrite comme la plus safe, littéralement sans drawdown. Le SL ne couvre pas seulement la dernière bougie : il va au-dessus du breaker (le corps), ou plus safe au-dessus du swing, car le breaker est l'ensemble des trois bougies.",
       "[17:25] Breaker avec double FVG : on rentre toujours sur la première FVG (celle qui casse la structure) ; le SL couvre le breaker plus la bougie qui a créé la FVG, soit trois PD Array qui protègent l'entrée.",
       "[21:01] Breaker avec IFVG sur la jambe de manipulation : permet une entrée anticipée avant l'activation du breaker, avec SL sous l'IFVG (« très généreux » : sous le bas).",
-      "[25:40] Breaker avec order block (order block de continuation ou propulsion block) : entrée anticipée possible avec SL très serré sur l'order block, sans couvrir le swing. Breaker avec BPR : formé dans la zone premium de la deuxième et de la troisième jambe ; le corps des bougies doit rester en dessous du BPR.",
+      "[25:40] Breaker avec order block (order block de continuation ou propulsion block) : en entrant sur le breaker, on peut couvrir très serré l'order block sans être obligé de couvrir le swing ; une entrée anticipée est aussi possible. Breaker avec BPR : formé dans la zone premium de la deuxième et de la troisième jambe ; le corps des bougies doit rester en dessous du BPR.",
       "[29:47] Entrées dans le reaper (théorie avancée, première jambe du breaker) : une FVG inversée par la manipulation puis retraversée devient une reclaimed FVG, décrite comme l'une des entrées les plus puissantes pour anticiper le breaker. Reclaimed breaker : un breaker inversé, comme dans les concepts ICT où l'on utilise une zone dans sa fonction d'origine et inversée.",
       "[33:33] Pour tenir un trade plus longtemps : zone HTF H4 (FVG, implied FVG, volume imbalance), OTE, premium, puis breaker ; objectif H4 possible avec de gros trades de 100, 150, 200 points.",
       "[35:41] Standard déviation sur le swing de la jambe de manipulation pour projeter les targets (1, 1,5, voire 2), de mèche à mèche (la méthode de Mélanie) ou de corps à corps. Formation de quatre bougies dans un PD Array à haute probabilité pour anticiper une accélération du prix."
@@ -165,7 +165,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
     "points": [
       "[00:07] Objectif de la vidéo : comprendre comment emboîter le HTF avec le LTF et chercher des modèles à haute probabilité avec création de liquidité, ainsi que des inversions de fair value gap à haute probabilité.",
       "[00:33] Premier exemple : un bullish breaker se forme en H1 (un bas, un haut, un plus bas, prise de liquidité, puis clôture au-dessus du corps de la bougie) ; en low time frame, création de liquidité short term avec trendline liquidity et equal high buy side non pris.",
-      "[02:39] Sur cet exemple, Mélanie n'a pas placé le SL sous le breaker mais plus serré, car l'IFVG a déjà accumulé, manipulé et distribué ; objectif : 2R pour liquider la buy side, dans la macro silver bullet 10h20, 10h40.",
+      "[02:39] Sur cet exemple, Mélanie n'a pas placé le SL sous le breaker mais plus serré, car on a déjà accumulé, manipulé et distribué dans l'IFVG et le bas est protégé par un order block ; objectif : 2R pour liquider la buy side, dans la macro silver bullet 10h20, 10h40.",
       "[03:43] Second trade depuis la même zone : on place des niveaux de cadran sur le breaker et on s'attend à une réaction à partir des 50 % ; la liquidation des equal low se fait pendant la macro de 9h20, 9h40.",
       "[05:40] Avec la macro, on s'attend toujours aux trois livraisons du prix, AMD (accumulation, manipulation, distribution), aussi appelé power of three ou PO3 ; il faut une création de liquidité short term des deux côtés (engineering liquidity).",
       "[06:29] En règle générale : accumulation avant la macro, manipulation juste avant ou au début de la macro, distribution pendant la macro.",
@@ -298,6 +298,51 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
     ]
   },
   {
+    "id": "25572",
+    "titre": "Core content, vidéo 3 : le market efficiency paradigm et le journal de price action",
+    "type": "video",
+    "sujet": "Core content by MELMOM",
+    "date": "2026-09-19",
+    "duree": "42 min",
+    "lien": "https://t.me/c/1930901866/22809/25572",
+    "mots": [
+      "market efficiency paradigm",
+      "liquidité (liquidity)",
+      "smart money",
+      "retail",
+      "stop-loss",
+      "buy-side liquidity",
+      "sell-side liquidity",
+      "equal highs",
+      "equal lows",
+      "previous daily high",
+      "previous daily low",
+      "journal de price action",
+      "daily",
+      "H4",
+      "H1",
+      "M15"
+    ],
+    "resume": "Troisième vidéo de Mélanie sur le Core Content d'ICT (premier mois du Mentorship 2017), qui clôt le market efficiency paradigm. Elle explique qu'il faut changer de regard sur le marché : au lieu de se demander si le prix monte ou descend, se demander qui est positionné où, où sont les stops et où est la liquidité. Elle oppose la lecture de la foule (support, résistance, indicateurs) à celle de la smart money, centrée sur les ordres, et illustre le poids des banques centrales avec le choc de la Banque nationale suisse du 15 janvier 2015. Elle présente ensuite les quatre comportements du prix (consolidation, expansion, retracement, reversal) et demande de mettre les setups de côté pour tenir un journal quotidien de price action : observer, noter les niveaux, les hauts et bas non revisités, les equal highs et lows, le jour et l'heure, en descendant du daily au H4, au H1 puis au M15.",
+    "points": [
+      "[00:17] Mélanie présente le troisième enseignement du premier mois du Core Content d'ICT, le Mentorship 2017, et dit que c'est une façon de regarder le marché, plus importante pour elle qu'un setup.",
+      "[01:45] Exemple du RSI en survente : au lieu de demander ce que dit l'indicateur, se demander ce que pensent tous les traders qui le regardent ; s'ils achètent tous, ils placent leur stop au même endroit, et cela forme la liquidité.",
+      "[03:11] Elle précise qu'il ne s'agit pas d'imaginer quelqu'un qui surveille un stop précis, mais de comprendre où les ordres s'accumulent : autour des anciens hauts et des anciens bas, autour de niveaux que beaucoup de traders surveillent.",
+      "[06:30] Dans le modèle présenté par ICT, la smart money porte son attention sur le comportement des participants moins informés, dont les ordres créent la liquidité disponible ; un marché a besoin d'acheteurs et de vendeurs.",
+      "[12:02] Le stop d'un vendeur placé au-dessus d'un high déclenche un ordre d'achat : on peut y trouver de la buy-side liquidity, et de la sell-side liquidity sous un low ; à [15:17] elle résume : ancien haut, buy-side liquidity potentielle ; ancien bas, sell-side liquidity potentielle.",
+      "[13:02] Cette différence de perception entre la foule et la smart money, avec le même graphique et pas la même lecture, est ce qu'elle appelle le market efficiency paradigm.",
+      "[14:47] Sur les banques centrales : influence énorme sur une devise (taux, politique monétaire, liquidité, communication), mais pas de contrôle permanent du prix exact ; à [16:44], exemple du 15 janvier 2015, quand la Banque nationale suisse abandonne son taux plancher de 1,20 franc suisse pour 1 euro.",
+      "[18:29] Elle demande de chercher le mécanisme (liquidité, efficacité) plutôt qu'un coupable ; si le prix vient chercher un stop, la bonne question est pourquoi le stop était dans une zone aussi évidente.",
+      "[20:21] Le prix ne fait que quatre choses : il consolide, il expand, il retrace ou il reverse ; elle veut qu'on se demande ce que le prix est en train de faire et d'où il vient avant de cliquer sur un setup.",
+      "[22:24] Règle de la mini-série : au début, le travail n'est pas de prédire mais d'observer ; elle demande de mettre de côté fair value gap, order blocks, breakers, OTE, SMT et premium discount pour construire d'abord l'oeil.",
+      "[23:07] Journal quotidien de price action : screenshots sur plusieurs timeframes, environ 9 à 12 mois sur le daily, environ 3 mois sur le H4, environ 3 semaines sur le H1, environ 3 à 4 jours sur le M15.",
+      "[24:42] Preuves à noter : les niveaux d'où le prix est parti vite, les hauts et bas récents pas encore revisités, les hauts et bas trop clean comme les equal highs et equal lows ; elle précise qu'ils ne seront pas forcément pris par le prix.",
+      "[26:37] Ajouter le temps (ICT, c'est time and price) : jour de la semaine où se forment le weekly high et le weekly low, kill zone (Londres, New York), et la même chose pour le daily high et le daily low.",
+      "[29:40] Méthode : un seul actif, daily d'abord (hauts et bas récents, niveaux de forte réaction), puis H4 (equal highs et lows, displacement), H1, puis M15 avec les previous daily high et low ; elle conseille de séparer analyse et exécution sur des graphiques distincts.",
+      "[40:06] Ne pas tomber amoureux de son scénario : l'analyse donne une hypothèse et non une certitude, et il faut pouvoir réévaluer, changer de scénario ou ne pas trader."
+    ]
+  },
+  {
     "id": "26345",
     "titre": "Macro breaker : suivi d'un long en cours depuis une FVG H1 (vidéo)",
     "type": "video",
@@ -317,10 +362,10 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
       "stop loss (SL)",
       "2R"
     ],
-    "resume": "Courte vidéo de suivi en direct, où Mélanie commente un long macro de 2h50, 3h10 pris depuis une fair value gap H1, qui vise la trendline liquidity et une possible entrée dans la fair value gap H1 apparue. Elle observe que le prix respecte le cadran supérieur de cette fair value gap H1 et que le breaker vient d'être activé en macro 9h20, 9h40 (heure telle que transcrite). Elle envisage un add-in à partir du breaker, avec un SL sous la mèche du breaker et un objectif d'environ 2R, puis évoque un add-in en macro 3h20, 3h40. La transcription est approximative et le début comme la fin sont bruités.",
+    "resume": "Courte vidéo de suivi en direct, où Mélanie commente un long macro de 2h50, 3h10 pris depuis une fair value gap H1, qui vise la trendline liquidity et peut-être un retour dans une fair value gap H1 apparue. Elle observe que le prix respecte le cadran supérieur de cette fair value gap H1 et que le breaker vient d'être activé. Elle envisage un add-in à partir du breaker, avec un SL sous la mèche du breaker et un objectif d'environ 2R, puis évoque un add-in en macro 3h20, 3h40. La transcription est approximative, avec un aparté sur sa caméra et une fin parasitée.",
     "points": [
       "[00:00] Mélanie parle d'un long dans la macro de 2h50, 3h10, depuis une fair value gap H1, pour récupérer une trendline liquidity.",
-      "[00:45] Elle indique que le breaker vient d'être activé, en macro de 9h20, 9h40 (heure telle que transcrite), et que le prix respecte le cadran supérieur de la fair value gap H1.",
+      "[00:45] Elle indique que le breaker vient d'être activé, et que le prix respecte le cadran supérieur de la fair value gap H1.",
       "[01:11] Possibilité d'un add-in dans le trade à partir du breaker, avec le SL sous la mèche du breaker et une cible d'un petit 2R.",
       "[01:35] L'activation du breaker est timide, mais il y a une accumulation dans le cadran supérieur, ce qu'elle juge plutôt bon signe.",
       "[02:25] Add-in en macro de 3h20, 3h40 ; le prix reste dans le cadran supérieur du breaker et commence à en sortir, ce qui lui fait penser que cela va bientôt accélérer."
@@ -626,7 +671,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
       "[00:49] À l'ouverture de la nouvelle bougie H1, le prix manipule à l'intérieur de la mèche mais reste au-dessus du cadran supérieur de cette mèche, ce qu'elle lit comme une indication de force du prix.",
       "[01:02] Un bullish breaker est présent ; accumuler au-dessus du breaker est normal selon elle.",
       "[01:16] Elle relève une fair value gap non comblée et des equal high (certains en train de se créer), et note que le prix n'était pas encore revenu dans un premium.",
-      "[01:34] SMT : l'ES fait trois prises de liquidité consécutives alors que le NAS prend le bar que l'ES ne prend pas ; deux SMT de suite, lues comme une indication de force du NAS.",
+      "[01:34] SMT : elle montre l'ES, qui fait trois prises de liquidité consécutives, et relève deux SMT de suite avec le NAS, qu'elle lit comme une indication de force de la part du NAS.",
       "[02:07] Elle est entrée sur l'activation du mitigation block, parce qu'il y a eu SMT avec ES : la bougie qui a activé le mitigation block sur le NAS est celle qui a activé le breaker sur l'ES, après une prise de liquidité.",
       "[02:38] Le tout s'est passé en macro reversal haute probabilité de 3h20, 3h40, et le TP a été déclenché au tic près."
     ]
@@ -841,6 +886,51 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
       "(p. 45) Reclaimed orderblock : bougie ayant servi à acheter le prix (version haussière) ; p. 48 la version baissière, pour les positions short.",
       "(p. 50) Bloc de propulsion : les 50 % (meantreashold) doivent tenir ; p. 51 le prix ne doit pas revenir aux 50 %, on veut une réponse immédiate et agressive, sinon l'idée de trade n'est pas bonne.",
       "(p. 53) Vacuum block : « gap » créé après un événement de volatilité (ex. rapport NFP, ou ouverture de session sur les marchés à terme) ; p. 55 on cherche un OB qui empêcherait de clôturer le gap, avec SL sous l'OB et réponse immédiate."
+    ]
+  },
+  {
+    "id": "46",
+    "titre": "Notes du mentorat ICT 2024, partie 2 (tape reading, high et low resistance, du 7 au 28 octobre)",
+    "type": "pdf",
+    "sujet": "PDF",
+    "date": "2026-05-26",
+    "pages": 92,
+    "lien": "https://t.me/c/1930901866/34/46",
+    "mots": [
+      "tape reading",
+      "high resistance (HRLR)",
+      "low resistance (LRLR)",
+      "DOL (draw on liquidity)",
+      "RTH gap",
+      "overnight range",
+      "dealing range",
+      "quadrants",
+      "FVG",
+      "IFVG (inverse FVG)",
+      "breaker",
+      "turtle soup",
+      "macro 50-10",
+      "NWOG",
+      "NDOG",
+      "gallow"
+    ],
+    "resume": "PDF de 92 pages publié par Mélanie (page de titre « Notes trading, Mentorship 2024 ICT, Partie 2 »), qui reprend le mentorat ICT 2024 : chaque page de notes porte un en-tête de date (du 07 au 28 octobre) et le titre de la séance, avec des captures de graphiques et de courtes notes en français. Les notes reprennent ce qu'ICT montre en direct : tape reading de plusieurs matins, lecture des journées high resistance et low resistance, revue de CPI et de PPI, utilisation du RTH gap, de l'overnight range, des quadrants d'un dealing range, des FVG et de leurs inversions, des macros, des NWOG et NDOG, une journée sur un marché décorrélé (YM, ES, NQ), un nouveau PD array appelé le gallow, puis des règles de discipline et de gestion de trade. Surtout des graphiques annotés avec peu de texte.",
+    "points": [
+      "(p. 6) Tape reading du 07 octobre : quand le prix passe beaucoup de temps dans ses inefficacités, c'est un signe de high resistance ; ces jours-là, la note conseille d'attendre ses setups low resistance plutôt que de trader frustré et stressé, ce qui crée un mauvais mindset.",
+      "(p. 8) Le biais pour l'AM est toujours le retour au RTH gap ; 50 % du RTH gap atteint, DOL atteint même si on n'a pas tradé.",
+      "(p. 21) ICT utilise toujours au moins 3 éléments pour entrer dans un trade (pas seulement un FVG, un OB ou un breaker), sinon le trade reste de basse probabilité ; p. 22 exemple : un FVG bullish à l'intérieur d'un bullish breaker, après avoir pris de la liquidité opposée.",
+      "(p. 14) Si le DOL est le PWH, il faut avoir des objectifs dans cette direction (ex. les 50 % de la mèche daily, ou les 0.75 % de la mèche) ; on peut ne pas avoir raison sur son DOL et être profitable quand même. ICT appelle « premium wick » une mèche en haut de bougie et « discount wick » une mèche en bas.",
+      "(p. 24) Premium et discount sont définis entre le SMR et la target finale ; tout ce qui est en premium peut être ajouté (add in), tout ce qui est en discount non.",
+      "(p. 28-29) Overnight range : on prend le plus haut et le plus bas entre 00:00 NY time et 5:00 am (sans les bougies de minuit et de 5:00 am), on mesure le dealing range et on pose les quadrants ; ce concept ne s'utilise que dans un grand range daily (consolidation HTF), pas en tendance (p. 29 et p. 36).",
+      "(p. 32) Exemple du 15 octobre : une FVG bullish se forme juste sous le lower quadrant de l'overnight range lors de la macro de 5:50-6:10, puis devient un reclaimed FVG ; p. 36 la note insiste sur les macros 50-10, plus sensibles car l'algo est programmé pour faciliter la distribution pendant ces macros.",
+      "(p. 38) Les PD arrays bullish utilisés pendant l'overnight peuvent servir à l'inverse : IFVG, inversion OB, inversion breaker (tout ce qui n'est plus respecté peut être utilisé dans l'autre sens).",
+      "(p. 42) Meilleurs FVG : premium/discount, niveau clé et temps, valable pour tous les PD arrays ; sur la 2e entrée (retour dans le breaker et appui sur les 0.75 % de la SIBI daily), ICT ne rentre pas directement, il attend du displacement.",
+      "(p. 43-49) Marché décorrélé du 16 octobre : trade en low probability, RTH gap ridicule, YM monte, ES squatte, NQ short ; même pour ICT c'est difficile d'être précis quand chaque actif fait ce qu'il veut, et le biais NQ a été pris en fonction des EQH de ES.",
+      "(p. 54) Le 17 octobre, ICT introduit un nouveau PD array, le gallow ; la note dit que ICT a 81 PD arrays et autant d'inversés, et que bias et narrative sont deux choses différentes (la narration est le comment et le pourquoi du daily bias). La note dit aussi de faire attention au premier FVG de la semaine, le lundi, et de l'étendre sur toute la semaine pour observer ; p. 61 le gallow est un fibo (50 %) posé entre le haut de la mèche de l'annonce et le haut des EQH.",
+      "(p. 69-70) Protocole d'ouverture d'un RTH gap : référence = clôture de vendredi (un lundi) ; si on ouvre en dessous, biais bullish pour les 30 premières minutes avec un retour aux 50 % attendu entre 9:30 et 10:00 ; sans news, on se concentre sur les hauts et bas de sessions.",
+      "(p. 82) LRLR (bullish) : les bougies baissières supportent le prix et les FVG ne sont pas comblés entièrement ; high resistance : beaucoup d'allers-retours et chaque FVG est fermé complètement ; IOFED est décrit comme un mécanisme d'entrée où l'on revient dans un FVG dont une partie reste ouverte ; « ALL YOU NEED IS A DOL ».",
+      "(p. 85) Règle du 28 octobre : pas de news de 8:30 à 10:00 un lundi, on ne trade pas l'AM mais le pré-market ; la note dit que chaque lundi de NFP on peut trader et que le mercredi matin AM est un STOP pour la semaine.",
+      "(p. 86-87) Gestion et discipline : se demander si le plan est toujours valide et sortir si non, viser le premier objectif plausible vers le DOL (le prix n'a pas à l'atteindre pour être rentable), préférer de petits objectifs réguliers (exemple de 35 points au lieu de 100, de 200 $ par jour) ; p. 91-92 le SL en LRLR est au-dessus de la bougie qui fait la SIBI, en high resistance au-dessus de la première bougie."
     ]
   },
   {
