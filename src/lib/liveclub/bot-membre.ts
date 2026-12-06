@@ -147,6 +147,7 @@ import {
   type ChoixCompte, type CompteTelegramLu,
 } from './comptes-telegram-pur'
 import { repondreAuMembre } from './agent-membre'
+import { preparerAgentEleve } from '@/lib/agent-eleve/branchement'
 import { PHRASE_ACCUEIL_DONNEES, avecAvertissementRisque, ligneIdentiteAccueil } from './mentions-pur'
 // (27/11) Ne plus recevoir nos messages, compte non rattache (ne-plus-contacter-pur.ts).
 import {
@@ -1643,6 +1644,16 @@ async function converserAvecAgent(
     return
   }
 
+  // (06/12) Agent eleves (cartes bot.droits_par_forfait et bot.regles_offre) :
+  // eteint tant que AGENT_ELEVES_ACTIF n'est pas a 1, et alors rien ne change.
+  // Allume : plafond par forfait (texte fixe, sans appel au modele) et
+  // consigne des droits ajoutee au contexte de l'agent.
+  const agentEleve = await preparerAgentEleve(u.id, r)
+  if (agentEleve.bloque) {
+    await repondre(agentEleve.bloque, clavier)
+    return
+  }
+
   let sousLePlafond: boolean
   let historique: Awaited<ReturnType<typeof lireHistorique>>
   try {
@@ -1661,7 +1672,9 @@ async function converserAvecAgent(
   await appelTelegram('sendChatAction', { chat_id: chat, action: 'typing' })
   let reponse: Awaited<ReturnType<typeof repondreAuMembre>>
   try {
-    reponse = await repondreAuMembre(u.id, historique, texte, { contexte })
+    reponse = await repondreAuMembre(u.id, historique, texte, {
+      contexte: [contexte, agentEleve.consigne].filter(Boolean).join('\n\n') || undefined,
+    })
   } catch (err) {
     console.warn(`[liveclub/bot] agent indisponible : ${messageErreur(err)}`)
     // (06/11) L'agent n'a pas abouti, le bot retombe sur le menu : signal.

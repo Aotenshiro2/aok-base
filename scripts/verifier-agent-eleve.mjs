@@ -147,6 +147,8 @@ bloc('textes : une seule question hors perimetre, ni prix, ni code promo, ni lie
   assert.match(D.CONSIGNE_PROPOSITION_OFFRE, /Seulement s'il répond oui/)
   assert.match(D.CONSIGNE_PROPOSITION_OFFRE, /un seul lien/)
   assert.match(D.CONSIGNE_PROPOSITION_OFFRE, /TTC/)
+  assert.doesNotMatch(D.CONSIGNE_HORS_PERIMETRE, /sans citer de prix/, 'pas de contradiction sur le prix avec la proposition d offre')
+  assert.match(D.CONSIGNE_HORS_PERIMETRE, /un prix seulement après son oui/)
   if (D.PAGE_RESERVATION_COACHING === null) assert.match(D.CONSIGNE_PROPOSITION_OFFRE, /sans donner d'adresse/)
   assert.doesNotMatch(D.CONSIGNE_PROPOSITION_OFFRE, /code promo|remise|réduction/i)
   for (const p of ['liveclub', null]) {
@@ -180,8 +182,22 @@ bloc('regles a valider : accueil court, texte avec le bouton, version, risque un
   assert.equal(R.rappelRisqueAFaire(new Date(t0.getTime() - 30 * 864e5), t0), true)
 })
 
+bloc('branchement : eteint par defaut, branche dans la conversation du bot', () => {
+  const b = readFileSync(new URL('../src/lib/agent-eleve/branchement.ts', import.meta.url), 'utf8')
+  assert.match(b, /env\.AGENT_ELEVES_ACTIF === '1'/, 'interrupteur a 1 seulement')
+  assert.match(b, /if \(!agentElevesActif\(env\) \|\| !r\) return RIEN/, 'eteint ou non rattache : rien ne change')
+  assert.match(b, /catch \(err\)[\s\S]*return RIEN/, 'base illisible : rien ne change')
+  const bot = readFileSync(new URL('../src/lib/liveclub/bot-membre.ts', import.meta.url), 'utf8')
+  const conv = bot.slice(bot.indexOf('async function converserAvecAgent('))
+  const iPrep = conv.indexOf('await preparerAgentEleve(u.id, r)')
+  assert.ok(iPrep > 0, 'preparation dans converserAvecAgent')
+  assert.ok(iPrep < conv.indexOf('reserverMessageIA(u.id)'), 'plafond lu avant de compter le message')
+  assert.ok(iPrep < conv.indexOf('repondreAuMembre('), 'avant l appel au modele')
+  assert.match(conv, /\[contexte, agentEleve\.consigne\]\.filter\(Boolean\)/, 'consigne ajoutee au contexte')
+})
+
 bloc('fichiers du chantier : pas de tiret long ni de guillemets courbes, pas d email ni de nom loggue', () => {
-  for (const f of ['src/lib/agent-eleve/droits-pur.ts', 'src/lib/agent-eleve/regles-pur.ts', 'src/lib/agent-eleve/droits.ts', 'scripts/verifier-agent-eleve.mjs']) {
+  for (const f of ['src/lib/agent-eleve/droits-pur.ts', 'src/lib/agent-eleve/regles-pur.ts', 'src/lib/agent-eleve/branchement.ts', 'src/lib/agent-eleve/droits.ts', 'scripts/verifier-agent-eleve.mjs']) {
     const t = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
     assert.doesNotMatch(t, /[\u2014\u2013\u201C\u201D\u2018\u2019]/, f)
   }

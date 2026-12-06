@@ -158,7 +158,7 @@ export function droitsAgent(
  * par Brice : jamais de code promo, jamais deux liens dans le meme message.
  */
 export const CONSIGNE_HORS_PERIMETRE =
-  "Quelqu'un demande un contenu ou un service que son accès ne couvre pas : ta première réponse est une seule question sur son besoin exact, et rien d'autre dans ce message, ni « oui, c'est possible », ni piste. Une fois son besoin connu, lis les fiches qui y répondent, puis oriente-le depuis ces fiches, sans citer de prix et sans jamais donner de code promo. Un seul lien par message, adresse recopiée en entier. Si la réponse tient dans un cours gratuit ou un article du blog, donne-la simplement : tout ne se règle pas par un achat."
+  "Quelqu'un demande un contenu ou un service que son accès ne couvre pas : ta première réponse est une seule question sur son besoin exact, et rien d'autre dans ce message, ni « oui, c'est possible », ni piste. Une fois son besoin connu, lis les fiches qui y répondent, puis oriente-le depuis ces fiches, sans jamais donner de code promo ; un prix seulement après son oui à la question « veux-tu en savoir plus ? » (voir « Contenu payant » plus bas). Un seul lien par message, adresse recopiée en entier. Si la réponse tient dans un cours gratuit ou un article du blog, donne-la simplement : tout ne se règle pas par un achat."
 
 /**
  * Avis sur ses trades, ses ratios, ses backtests : regle de Brice (Telegram,
