@@ -26,8 +26,16 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(notes)
   }
 
+  // Les études de prix (source 'etude-prix') vivent dans le Journal seulement :
+  // le Carnet ne les récupère pas, sinon il pourrait les renvoyer et réécrire
+  // l'ordre ou les identifiants des blocs qui rangent l'étude.
+  const pourCarnet = !!req.headers.get('x-extension-source')
   const notes = await prisma.note.findMany({
-    where: { userId, deletedAt: null },
+    where: {
+      userId,
+      deletedAt: null,
+      ...(pourCarnet ? { OR: [{ source: null }, { source: { not: 'etude-prix' } }] } : {}),
+    },
     orderBy: { lastModifiedAt: 'desc' },
     select: {
       id: true,
