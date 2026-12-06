@@ -20,9 +20,14 @@ async function bloc(nom, f) {
 }
 
 const FAUSSE_BASE = [
-  { id: 'a', titre: 'Macro et style de breaker', type: 'video', sujet: 'Macro Breaker strat', date: '2026-09-15', duree: '37 min', lien: 'https://t.me/c/1/2/3', mots: ['macro', 'breaker', 'stop loss'], resume: 'Placement du stop.', points: ['[01:00] un point'] },
-  { id: 'b', titre: 'Théorie des order blocks', type: 'pdf', sujet: 'PDF', date: '2026-05-26', pages: 58, lien: 'https://t.me/c/1/2/4', mots: ['order block'], resume: 'Les order blocks.', points: ['(p. 3) un point'] },
-  { id: 'c', titre: 'La discipline en trading', type: 'pdf', sujet: 'PDF', date: '2026-05-26', pages: 114, lien: 'https://t.me/c/1/2/5', mots: ['discipline', 'psychologie'], resume: 'Tenir ses règles.', points: ['(p. 1) un point'] },
+  { id: 'a', auteur: 'melanie', titre: 'Macro et style de breaker', type: 'video', sujet: 'Macro Breaker strat', date: '2026-09-15', duree: '37 min', lien: 'https://t.me/c/1/2/3', mots: ['macro', 'breaker', 'stop loss'], resume: 'Placement du stop.', points: ['[01:00] un point'] },
+  { id: 'b', auteur: 'brice', titre: 'Théorie des order blocks', type: 'pdf', sujet: 'PDF', date: '2026-05-26', pages: 58, lien: 'https://t.me/c/1/2/4', mots: ['order block'], resume: 'Les order blocks.', points: ['(p. 3) un point'] },
+  { id: 'c', auteur: 'adrien', titre: 'La discipline en trading', type: 'pdf', sujet: 'PDF', date: '2026-05-26', pages: 114, lien: 'https://t.me/c/1/2/5', mots: ['discipline', 'psychologie'], resume: 'Tenir ses règles.', points: ['(p. 1) un point'] },
+]
+
+const FAUX_SUJETS = [
+  { nom: 'Order block', mots: ['order block', 'OB'], sources: ['b', 'a'], academie: [{ titre: 'Leçon OB', module: 'Smart Money Technique', lien: 'https://aoknowledge.com/academie/m/l' }] },
+  { nom: 'Discipline', mots: ['discipline', 'psychologie'], sources: ['c'], note: 'Deux sources disent autre chose.' },
 ]
 
 await bloc('recherche : abreviations, accents, mots de la demande ignores', () => {
@@ -47,15 +52,51 @@ await bloc('resultat : lien, sujet, consigne ; entree invalide ; rien trouve', (
   assert.match(vide.consigne, /sans rien inventer/)
 })
 
+await bloc('table des sujets : renvois aussi_ailleurs, academie, a_signaler, auteur', () => {
+  assert.deepEqual(P.trouverSujets('les order blocks', FAUX_SUJETS).map(s => s.nom), ['Order block'])
+  assert.deepEqual(P.trouverSujets('OB', FAUX_SUJETS).map(s => s.nom), ['Order block'])
+  assert.deepEqual(P.trouverSujets('cryptomonnaies', FAUX_SUJETS), [])
+  const r = P.resultatContenusMelanie({ notion: 'order block' }, FAUSSE_BASE, FAUX_SUJETS)
+  assert.deepEqual(r.contenus.map(c => c.lien), ['https://t.me/c/1/2/4'])
+  assert.equal(r.contenus[0].de, P.DE_AUTEUR.brice)
+  assert.deepEqual(r.aussi_ailleurs.map(x => x.lien), ['https://t.me/c/1/2/3', 'https://aoknowledge.com/academie/m/l'])
+  assert.equal(r.aussi_ailleurs[0].de, P.DE_AUTEUR.melanie)
+  assert.match(r.aussi_ailleurs[1].de, /académie AOKnowledge, module « Smart Money Technique »/)
+  assert.equal(r.a_signaler, undefined)
+  assert.equal(r.a_recopier_a_la_fin, "C'est aussi traité ici : Mélanie, vidéo dans « Macro Breaker strat » : https://t.me/c/1/2/3 ; l'académie, « Leçon OB » : https://aoknowledge.com/academie/m/l")
+  const d = P.resultatContenusMelanie({ notion: 'discipline' }, FAUSSE_BASE, FAUX_SUJETS)
+  assert.equal(d.contenus[0].de, P.DE_AUTEUR.adrien)
+  assert.deepEqual(d.a_signaler, ['Deux sources disent autre chose.'])
+  assert.equal(d.aussi_ailleurs, undefined)
+  assert.match(P.CONSIGNE_CONTENUS_MELANIE, /a_recopier_a_la_fin/)
+  assert.match(P.CONSIGNE_CONTENUS_MELANIE, /sans trancher/)
+})
+
+await bloc('vraie table des sujets : sources existantes, liens academie, renvois reels', () => {
+  const ids = new Set(G.CONTENUS_MELANIE.map(c => c.id))
+  assert.ok(G.SUJETS_CONTENUS.length >= 30, `${G.SUJETS_CONTENUS.length} sujets`)
+  for (const s of G.SUJETS_CONTENUS) {
+    assert.ok(s.sources.length >= 1, s.nom)
+    for (const id of s.sources) assert.ok(ids.has(id), `${s.nom} : ${id}`)
+    for (const l of s.academie ?? []) assert.match(l.lien, /^https:\/\/aoknowledge\.com\/academie\/[^/]+\/[^/]+$/, s.nom)
+  }
+  const ob = P.resultatContenusMelanie({ notion: 'order block' })
+  assert.ok(ob.aussi_ailleurs?.length >= 2, 'order block : autres sources')
+  const ts = P.resultatContenusMelanie({ notion: 'turtle soup' })
+  assert.ok(ts.a_signaler?.length >= 1, 'turtle soup : deux sources a signaler')
+})
+
 await bloc('fiches generees : champs, liens du groupe, au moins une par sujet', () => {
   const C = G.CONTENUS_MELANIE
   assert.ok(C.length >= 20, `${C.length} fiches`)
   for (const c of C) {
-    assert.match(c.lien, /^https:\/\/t\.me\/c\/1930901866\/(22809|24392|34)\/\d+$/, c.id)
+    assert.match(c.lien, c.auteur === 'adrien' ? /^https:\/\/t\.me\/c\/1930901866\/12\/\d+$/ : /^https:\/\/t\.me\/c\/1930901866\/(22809|24392|34)\/\d+$/, c.id)
+    assert.ok(['melanie', 'adrien', 'brice'].includes(c.auteur), c.id)
     assert.ok(c.resume.length > 40 && c.points.length >= 1, c.id)
     assert.ok(!/[—*]/.test(c.resume + c.points.join(' ')), c.id)
   }
   for (const s of ['Core content by MELMOM', 'Macro Breaker strat', 'PDF']) assert.ok(C.some(c => c.sujet === s), s)
+  assert.ok(C.some(c => c.auteur === 'brice'), 'cours de Brice')
 })
 
 await bloc('vraie base : les notions phares sortent', () => {

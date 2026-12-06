@@ -1,8 +1,12 @@
-// GENERE par scripts/generer-contenus-melanie.mjs depuis docs/contenus-melanie/*.md : ne pas modifier a la main.
+// GENERE par scripts/generer-contenus-melanie.mjs depuis docs/contenus-melanie/*.md,
+// docs/contenus-adrien/*.md et docs/sujets/sujets.md : ne pas modifier a la main.
 // Module pur, lu par src/lib/contenus-melanie-pur.ts (outil contenus_melanie du bot du Live Club).
+
+export type AuteurContenu = 'melanie' | 'adrien' | 'brice'
 
 export type ContenuMelanie = {
   id: string
+  auteur: AuteurContenu
   titre: string
   type: 'video' | 'pdf'
   sujet: string
@@ -15,9 +19,19 @@ export type ContenuMelanie = {
   points: string[]
 }
 
+/** Un sujet traite a plusieurs endroits (docs/sujets/sujets.md) : ses fiches, ses lecons de l'academie, une note si deux sources different. */
+export type SujetContenus = {
+  nom: string
+  mots: string[]
+  sources: string[]
+  academie?: { titre: string; module: string; lien: string }[]
+  note?: string
+}
+
 export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   {
     "id": "22811",
+    "auteur": "melanie",
     "titre": "Core content : les éléments d'un trade, les quatre conditions de marché et leurs outils",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -62,6 +76,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "24245",
+    "auteur": "melanie",
     "titre": "Le market efficiency paradigm : voir la liquidité derrière le prix, phases et temps",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -102,6 +117,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "24689",
+    "auteur": "melanie",
     "titre": "Macro breaker : les macros et les types de breakers, placement du SL, entrées anticipées (vidéo)",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -145,6 +161,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "24691",
+    "auteur": "melanie",
     "titre": "Full stratégie Macro Breaker : macros et breakers (PDF)",
     "type": "pdf",
     "sujet": "Macro Breaker strat",
@@ -181,6 +198,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "24928",
+    "auteur": "melanie",
     "titre": "Macro breaker : emboîter le HTF et le LTF, profils à haute probabilité (vidéo)",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -226,6 +244,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "24929",
+    "auteur": "melanie",
     "titre": "Macro breaker : breaker HTF pour exécution LTF (PDF)",
     "type": "pdf",
     "sujet": "Macro Breaker strat",
@@ -264,6 +283,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "25273",
+    "auteur": "melanie",
     "titre": "Macro breaker : maîtriser le turtle soup (vidéo)",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -307,6 +327,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "25274",
+    "auteur": "melanie",
     "titre": "Macro breaker : maîtriser le turtle soup (PDF)",
     "type": "pdf",
     "sujet": "Macro Breaker strat",
@@ -343,6 +364,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "25572",
+    "auteur": "melanie",
     "titre": "Core content, vidéo 3 : le market efficiency paradigm et le journal de price action",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -388,6 +410,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "25817",
+    "auteur": "melanie",
     "titre": "Macro breaker : revue des trades récents, setups et objectif de RR de 2",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -429,6 +452,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "26345",
+    "auteur": "melanie",
     "titre": "Macro breaker : suivi d'un long en cours depuis une FVG H1 (vidéo)",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -458,6 +482,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "26716",
+    "auteur": "melanie",
     "titre": "Equilibrium, discount et Optimal Trade Entry (OTE) : situer le prix dans son range",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -503,6 +528,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "28938",
+    "auteur": "melanie",
     "titre": "La liquidité : buy side et sell side, High Resistance et Low Resistance Liquidity Run (HRLR, LRLR)",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -539,6 +565,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "29620",
+    "auteur": "melanie",
     "titre": "Macro breaker : éviter un stop loss grâce à la macro (exemple H1)",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -569,6 +596,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "30365",
+    "auteur": "melanie",
     "titre": "Core content : impulse swings et market protraction, la dimension du temps",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -613,6 +641,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "30387",
+    "auteur": "melanie",
     "titre": "Core content mois 1 : lectures ICT 2017, éléments d'un trade et routine d'analyse",
     "type": "pdf",
     "sujet": "Core content by MELMOM",
@@ -656,6 +685,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "31204",
+    "auteur": "melanie",
     "titre": "Macro breaker : un trade commenté en direct, entrée sur IFVG pendant la macro de 4h20, 4h40",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -690,6 +720,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "31816",
+    "auteur": "melanie",
     "titre": "Macro breaker : revue des top positions de la semaine, du lundi au vendredi",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -734,6 +765,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "33432",
+    "auteur": "melanie",
     "titre": "Core content mois 2 : RR vs win rate et alignement des timeframes (daily, H1, M5)",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -776,6 +808,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "36",
+    "auteur": "melanie",
     "titre": "Résoudre tes problèmes de discipline en trading",
     "type": "pdf",
     "sujet": "PDF",
@@ -815,6 +848,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "36802",
+    "auteur": "melanie",
     "titre": "Top-down analyse : construire un scénario à partir de trois niveaux d'analyse",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -857,6 +891,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "37",
+    "auteur": "melanie",
     "titre": "Résoudre tes problèmes en trading (gestion mentale et émotionnelle)",
     "type": "pdf",
     "sujet": "PDF",
@@ -895,6 +930,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "39",
+    "auteur": "melanie",
     "titre": "Core Content ICT 2017 mois 10 : commodities, obligations, indices et actions",
     "type": "pdf",
     "sujet": "PDF",
@@ -939,6 +975,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "39804",
+    "auteur": "melanie",
     "titre": "Anticiper les pièges : faux bull flags et bear flags, le contexte HTF et le premium discount",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -983,6 +1020,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "40",
+    "auteur": "melanie",
     "titre": "Core content ICT mois 3 : sélection de timeframe, flux d'ordres institutionnel, SMT et trendlines (notes de Mélanie)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1024,6 +1062,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "40162",
+    "auteur": "melanie",
     "titre": "Macro breaker : trade d'un matin, mitigation block avec SMT (vidéo)",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -1058,6 +1097,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "41",
+    "auteur": "melanie",
     "titre": "Advanced ICT Liquidity Concepts : RTH GAP, niveaux de quadrants et staging shorts (mentorat ICT du 11 octobre 2025)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1100,6 +1140,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "41069",
+    "auteur": "melanie",
     "titre": "Faux breakouts : les fausses cassures de consolidation et la liquidité",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -1141,6 +1182,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "41740",
+    "auteur": "melanie",
     "titre": "Le boom de l'intelligence artificielle, un risque sous-estimé pour les marchés : une révolution qui coûte cher",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -1185,6 +1227,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "42",
+    "auteur": "melanie",
     "titre": "Core Content ICT 2017 mois 12 : analyse top down du mensuel à l'intraday",
     "type": "pdf",
     "sujet": "PDF",
@@ -1230,6 +1273,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "42375",
+    "auteur": "melanie",
     "titre": "Core content, mois 3 : sélection des timeframes, familles de setup et construction d'un modèle de trading",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -1277,6 +1321,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "43",
+    "auteur": "melanie",
     "titre": "Core content mois 8 : modèle de day trading ICT (daily range, CBDR, profils intraday, quand éviter Londres, 0 GMT)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1319,6 +1364,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "44",
+    "auteur": "melanie",
     "titre": "Core content ICT mois 7 : trading à court terme (ranges Monthly et Weekly, weekly profiles, IPDA 20/40/60 jours, OSOK)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1362,6 +1408,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "45",
+    "auteur": "melanie",
     "titre": "La théorie des order blocks (mentorat ICT, core content mois 4)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1402,6 +1449,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "46",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 2 (tape reading, high et low resistance, du 7 au 28 octobre)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1447,6 +1495,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "47-1",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 1, 1 : débuts du mentorat (épisodes 1 à 7, NWOG et NDOG, IFVG, EQH et EQL, mindset)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1491,6 +1540,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "47-2",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 1, 2 : IOFED, RTH gap, opening range, TGIF et lunch (épisodes 8 à 13)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1533,6 +1583,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "47-3",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 1, 3 : block de rejet, IPDA 60 jours, PDH et PDL, Jackson Hole (épisodes 14 à 21)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1576,6 +1627,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "47-4",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 1, 4 : top down du 1er septembre, le modèle, NFP du 6 septembre et semaine du 9 au 13 septembre",
     "type": "pdf",
     "sujet": "PDF",
@@ -1620,6 +1672,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "47-5",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 1, 5 : choisir la bonne FVG, CFD, seek and destroy, high resistance, premarket (16 au 30 septembre)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1663,6 +1716,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "47-6",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 1, 6 : pinball drills, trade asian, tape reading et semaine de NFP (1er au 7 octobre)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1704,6 +1758,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "49",
+    "auteur": "melanie",
     "titre": "Modèle de trading complet : breaker, unicorn et macros horaires",
     "type": "pdf",
     "sujet": "PDF",
@@ -1746,6 +1801,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "50",
+    "auteur": "melanie",
     "titre": "London OPR Strategy : Midnight Opening Range sur le Nasdaq",
     "type": "pdf",
     "sujet": "PDF",
@@ -1786,6 +1842,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-1",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 1 : fondations, Smart Money, règles du trading, psychologie et règles de la formation",
     "type": "pdf",
     "sujet": "PDF",
@@ -1830,6 +1887,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-2",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 2 : TradingView, lecture du graphique, aperçu du modèle ICT 2022, horaires clés, points de pression et création de richesse",
     "type": "pdf",
     "sujet": "PDF",
@@ -1874,6 +1932,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-3",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 3 : Premium et Discount, Fibonacci, liquidité, IOF, swings, FVG, market shift et stratégie multi-écrans",
     "type": "pdf",
     "sujet": "PDF",
@@ -1917,6 +1976,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-4",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 4 : modèle ICT 2022 en 10 étapes, divergence, déviation standard, order block et compte démo",
     "type": "pdf",
     "sujet": "PDF",
@@ -1961,6 +2021,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-5",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 5 : money management, types de trading, ratios, levier et commissions, gestion des risques, stop loss et breakeven",
     "type": "pdf",
     "sujet": "PDF",
@@ -2005,6 +2066,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-6",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 6 : manipulation des marchés, horaires des bourses, analyse fondamentale, devises et corrélations",
     "type": "pdf",
     "sujet": "PDF",
@@ -2049,6 +2111,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-7",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 7 : mentalité du trader, plan de trading, carnet, 10 commandements, 7 péchés, éducation, empirisme et bilan",
     "type": "pdf",
     "sujet": "PDF",
@@ -2090,6 +2153,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-8",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 8 : figures chartistes et dojis",
     "type": "pdf",
     "sujet": "PDF",
@@ -2119,6 +2183,985 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
       "(p. 816) XABCD : TP 1 retracement complet du range, TP 2 retracement complet plus la taille du range, TP 3 sortie manuelle quand le marché sort du canal à contre tendance.",
       "(p. 839) Les figures s'interchangent : un maquillage qui sert soit de tuteur visuel, soit à habituer l'œil à voir les recherches de liquidité pour trader à terme avec un graphique nu ; p. 842, inutile de connaître toutes les figures.",
       "(p. 847) Pour distinguer un doji : le corps, la mèche et la proximité d'un niveau clé, pas les niveaux OHBC ; une mèche en bas signifie un rejet des acheteurs, une mèche en haut un rejet des vendeurs."
+    ]
+  }
+]
+
+export const SUJETS_CONTENUS: readonly SujetContenus[] = [
+  {
+    "nom": "Order block",
+    "mots": [
+      "order block",
+      "OB",
+      "bloc de contrat",
+      "bloc d'ordre",
+      "orderblock",
+      "bullish order block",
+      "bearish order block"
+    ],
+    "sources": [
+      "45",
+      "52-4",
+      "42375",
+      "22811",
+      "30387",
+      "33432"
+    ],
+    "academie": [
+      {
+        "titre": "14 - OrderBloc Original",
+        "module": "Macros : Les Archives Privées",
+        "lien": "https://aoknowledge.com/academie/macros-les-archives-privees/14-orderbloc-original"
+      },
+      {
+        "titre": "15 - Orderbloc Theory",
+        "module": "Macros : Les Archives Privées",
+        "lien": "https://aoknowledge.com/academie/macros-les-archives-privees/15-orderbloc-theory"
+      }
+    ]
+  },
+  {
+    "nom": "Mitigation block et autres blocs",
+    "mots": [
+      "mitigation block",
+      "propulsion block",
+      "bloc de propulsion",
+      "reclaimed order block",
+      "vacuum block",
+      "mean threshold",
+      "bloc de suspension"
+    ],
+    "sources": [
+      "45",
+      "47-3",
+      "40162",
+      "24928"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 20.3 - ICT Mitigation Block",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-20-3-ict-mitigation-block"
+      }
+    ]
+  },
+  {
+    "nom": "Bloc de rejet",
+    "mots": [
+      "bloc de rejet",
+      "rejection block",
+      "block de rejet"
+    ],
+    "sources": [
+      "45",
+      "25273",
+      "33432",
+      "47-3"
+    ]
+  },
+  {
+    "nom": "Fair value gap",
+    "mots": [
+      "fair value gap",
+      "FVG",
+      "déséquilibre",
+      "imbalance",
+      "liquidity void",
+      "volume imbalance",
+      "écart de valeur"
+    ],
+    "sources": [
+      "52-3",
+      "47-5",
+      "42375",
+      "22811",
+      "41069",
+      "39804"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 27.2 - Fair Value Gap",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-27-2-fair-value-gap"
+      }
+    ]
+  },
+  {
+    "nom": "IFVG",
+    "mots": [
+      "IFVG",
+      "inverse fair value gap",
+      "FVG inversée",
+      "inversion de FVG",
+      "reclaimed FVG"
+    ],
+    "sources": [
+      "24928",
+      "24689",
+      "31204",
+      "47-1",
+      "47-2",
+      "46"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 27.2 - Fair Value Gap",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-27-2-fair-value-gap"
+      }
+    ]
+  },
+  {
+    "nom": "Breaker",
+    "mots": [
+      "breaker",
+      "breaker block",
+      "bullish breaker",
+      "bearish breaker",
+      "BRK",
+      "reclaimed breaker",
+      "breaker inversé",
+      "unicorn"
+    ],
+    "sources": [
+      "49",
+      "24689",
+      "24691",
+      "45",
+      "29620",
+      "26345"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 20.2 - ICT Breaker Block",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-20-2-ict-breaker-block"
+      },
+      {
+        "titre": "18 - Macro + breaker tout savoir",
+        "module": "Macros : Les Archives Privées",
+        "lien": "https://aoknowledge.com/academie/macros-les-archives-privees/18-macro-breaker-tout-savoir"
+      }
+    ]
+  },
+  {
+    "nom": "Macro",
+    "mots": [
+      "macro",
+      "macros horaires",
+      "macros haute probabilité",
+      "macro de manipulation",
+      "macro d'expansion",
+      "settlement macro"
+    ],
+    "sources": [
+      "24689",
+      "49",
+      "24691",
+      "29620",
+      "31204",
+      "47-4"
+    ],
+    "academie": [
+      {
+        "titre": "1 - Qu'est-ce qu'une macro ?",
+        "module": "Macros : Les Archives Privées",
+        "lien": "https://aoknowledge.com/academie/macros-les-archives-privees/1-qu-est-ce-qu-une-macro"
+      },
+      {
+        "titre": "Macro Breaker - Niveau 1 : la macro",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/macro-breaker-niveau-1-la-macro"
+      }
+    ]
+  },
+  {
+    "nom": "Macro breaker",
+    "mots": [
+      "macro breaker",
+      "stratégie macro breaker",
+      "breaker HTF pour exécution LTF",
+      "macro et breaker",
+      "MELMOM macro breaker"
+    ],
+    "sources": [
+      "24689",
+      "24928",
+      "25273",
+      "25817",
+      "31816",
+      "29620"
+    ],
+    "academie": [
+      {
+        "titre": "Macro Breaker : introduction",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/macro-breaker-introduction"
+      },
+      {
+        "titre": "Macro Breaker - Niveau 0 : la règle mère",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/macro-breaker-niveau-0-la-regle-mere"
+      },
+      {
+        "titre": "18 - Macro + breaker tout savoir",
+        "module": "Macros : Les Archives Privées",
+        "lien": "https://aoknowledge.com/academie/macros-les-archives-privees/18-macro-breaker-tout-savoir"
+      }
+    ]
+  },
+  {
+    "nom": "Silver bullet",
+    "mots": [
+      "silver bullet",
+      "SB",
+      "macro silver bullet",
+      "fenêtre silver bullet",
+      "premier FVG après l'open"
+    ],
+    "sources": [
+      "49",
+      "24689",
+      "47-5",
+      "24928"
+    ],
+    "academie": [
+      {
+        "titre": "10 - Silver Bullet",
+        "module": "Macros : Les Archives Privées",
+        "lien": "https://aoknowledge.com/academie/macros-les-archives-privees/10-silver-bullet"
+      },
+      {
+        "titre": "Support 3 - Silver Bullets",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/support-3-silver-bullets"
+      }
+    ]
+  },
+  {
+    "nom": "Turtle soup",
+    "mots": [
+      "turtle soup",
+      "turtle soup long",
+      "turtle soup short",
+      "TS",
+      "stop run",
+      "prise de liquidité puis réintégration"
+    ],
+    "sources": [
+      "25273",
+      "25274",
+      "24929",
+      "33432",
+      "45",
+      "26716"
+    ],
+    "note": "Les fiches 25273 (vidéo) et 25274 (PDF) ne décrivent pas le turtle soup de la même façon : la vidéo place les meilleurs turtle soup haussiers entre les niveaux 1, 0,75 et 0,5 et les baissiers entre 0, 0,25 et 0,5, et met le SL au-dessus de la zone si elle est très grande, sinon 20 à 25 points au-dessus de la zone HTF (sans ajouter ces points si la zone est déjà grande) ; le PDF (page 7) dit d'attendre pour une grande PD Array un rejet aux niveaux 0,5 et 0,75 en baissier ou 0,25 en haussier, avec le SL au-dessus du plus haut (baissier) ou sous le plus bas (haussier). Le bot donne les deux sources sans trancher."
+  },
+  {
+    "nom": "Liquidité",
+    "mots": [
+      "liquidité",
+      "liquidity",
+      "buy side liquidity",
+      "sell side liquidity",
+      "BSL",
+      "SSL",
+      "pool de liquidité",
+      "liquidité interne et externe"
+    ],
+    "sources": [
+      "28938",
+      "25572",
+      "24245",
+      "41069",
+      "52-3",
+      "30365"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 8 - Liquidité et Market Shift, Horaire clés",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-8-liquidite-et-market-shift-horaire-cles"
+      },
+      {
+        "titre": "6.0 - Side of liquidity",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/6-0-side-of-liquidity"
+      }
+    ]
+  },
+  {
+    "nom": "Equal highs, equal lows et trendline liquidity",
+    "mots": [
+      "equal highs",
+      "equal lows",
+      "EQH",
+      "EQL",
+      "trendline liquidity",
+      "hauts et bas équivalents",
+      "clean highs"
+    ],
+    "sources": [
+      "25273",
+      "24928",
+      "25817",
+      "41069",
+      "30365",
+      "47-1"
+    ]
+  },
+  {
+    "nom": "HRLR et LRLR",
+    "mots": [
+      "HRLR",
+      "LRLR",
+      "high resistance liquidity run",
+      "low resistance liquidity run",
+      "high resistance",
+      "low resistance",
+      "chemin de moindre résistance"
+    ],
+    "sources": [
+      "28938",
+      "46",
+      "47-3",
+      "47-5",
+      "44",
+      "30387"
+    ]
+  },
+  {
+    "nom": "Chasse aux stops et faux breakout",
+    "mots": [
+      "chasse aux stops",
+      "stop hunt",
+      "faux breakout",
+      "fausse cassure",
+      "faux mouvement",
+      "buy stops",
+      "sell stops"
+    ],
+    "sources": [
+      "41069",
+      "52-6",
+      "52-2",
+      "39804",
+      "24245"
+    ],
+    "academie": [
+      {
+        "titre": "La chasse aux stops",
+        "module": "L'Appât du Grand Public",
+        "lien": "https://aoknowledge.com/academie/l-appat-du-grand-public/la-chasse-aux-stops"
+      },
+      {
+        "titre": "WN - Episode 12 - MS vs Chasse aux stops",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/wn-episode-12-ms-vs-chasse-aux-stops"
+      }
+    ]
+  },
+  {
+    "nom": "Premium et discount",
+    "mots": [
+      "premium et discount",
+      "premium",
+      "discount",
+      "PD array",
+      "zone premium",
+      "zone discount",
+      "equilibrium",
+      "niveau d'équilibre"
+    ],
+    "sources": [
+      "26716",
+      "52-3",
+      "42375",
+      "39804",
+      "47-6",
+      "30365"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 14 - Grille de Premium & Discount",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-14-grille-de-premium-discount"
+      }
+    ]
+  },
+  {
+    "nom": "OTE",
+    "mots": [
+      "OTE",
+      "optimal trade entry",
+      "zone OTE",
+      "0",
+      "705",
+      "70",
+      "5",
+      "Fibonacci",
+      "fibo"
+    ],
+    "sources": [
+      "26716",
+      "52-3",
+      "52-4",
+      "30365",
+      "40"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 22.1 - Optimal Trade Entry",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-22-1-optimal-trade-entry"
+      }
+    ],
+    "note": "Les fiches 26716 et 52-3 ne délimitent pas l'OTE de la même façon : la vidéo 26716 (et la fiche 52-4) parle d'une zone entre 0,62 et 0,79 avec un intérêt particulier pour 0,705, alors que le PDF de la formation de Brice (fiche 52-3, page 281) dit qu'entre 62 et 70 % se trouve la zone optimale d'attaque ; le bot donne les sources sans trancher."
+  },
+  {
+    "nom": "Quadrants et niveaux de cadran",
+    "mots": [
+      "quadrants",
+      "niveaux de quadrant",
+      "niveaux de cadran",
+      "cadran supérieur",
+      "0",
+      "25 0",
+      "5 0",
+      "75",
+      "quadrant levels",
+      "dealing range"
+    ],
+    "sources": [
+      "25273",
+      "42375",
+      "46",
+      "41",
+      "47-6",
+      "40"
+    ],
+    "academie": [
+      {
+        "titre": "Quadrant de la mèche supérieure - 23/09/2025",
+        "module": "Chroniques de l'Accélérateur",
+        "lien": "https://aoknowledge.com/academie/chroniques-de-l-accelerateur/quadrant-de-la-meche-superieure-23-09-2025"
+      }
+    ]
+  },
+  {
+    "nom": "Market structure shift",
+    "mots": [
+      "market structure shift",
+      "MSS",
+      "market shift",
+      "break of structure",
+      "BOS",
+      "changement de structure",
+      "CISD"
+    ],
+    "sources": [
+      "52-4",
+      "52-3",
+      "39804",
+      "31816",
+      "36802"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 28 - Le market shift",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-28-le-market-shift"
+      }
+    ]
+  },
+  {
+    "nom": "Timeframes et top down",
+    "mots": [
+      "top down",
+      "top-down",
+      "analyse top-down",
+      "timeframes",
+      "unités de temps",
+      "alignement des timeframes",
+      "HTF",
+      "LTF",
+      "multi-écrans"
+    ],
+    "sources": [
+      "36802",
+      "42375",
+      "33432",
+      "52-3",
+      "42",
+      "25572"
+    ]
+  },
+  {
+    "nom": "Biais directionnel",
+    "mots": [
+      "biais",
+      "bias",
+      "daily bias",
+      "biais daily",
+      "biais directionnel"
+    ],
+    "sources": [
+      "42375",
+      "36802",
+      "52-4",
+      "42",
+      "52-3"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 22.2 - OTE + Biais + Spread",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-22-2-ote-biais-spread"
+      },
+      {
+        "titre": "Biais : l'art de ne pas se perdre",
+        "module": "Sérénité Financière",
+        "lien": "https://aoknowledge.com/academie/serenite-financiere/biais-l-art-de-ne-pas-se-perdre"
+      }
+    ]
+  },
+  {
+    "nom": "Les quatre conditions de marché",
+    "mots": [
+      "expansion",
+      "retracement",
+      "reversal",
+      "consolidation",
+      "quatre conditions de marché",
+      "contexte de marché",
+      "holding pattern"
+    ],
+    "sources": [
+      "22811",
+      "30387",
+      "25572",
+      "52-3",
+      "24245"
+    ],
+    "academie": [
+      {
+        "titre": "2.0 Statuts du marché",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/2-0-statuts-du-marche"
+      }
+    ]
+  },
+  {
+    "nom": "Sessions et killzones",
+    "mots": [
+      "killzone",
+      "kill zone",
+      "sessions",
+      "horaires clés",
+      "session de Londres",
+      "session de New York",
+      "session asiatique",
+      "heures clés"
+    ],
+    "sources": [
+      "52-2",
+      "43",
+      "52-4",
+      "52-6",
+      "42",
+      "30365"
+    ],
+    "note": "Les fiches ne donnent pas toutes les mêmes heures (fuseau de New York) : la fiche 52-2 (page 193) donne pour les indices Londres 2h à 5h, New York matin 9h30 à 11h, New York soir 13h30 à 15h30, Asiatique 20h à 0h, et pour le forex New York 7h à 10h ; la fiche 52-4 donne New York matin 8h30 à 12h et soir 13h à 16h30 ; la fiche 43 donne la killzone de Londres de 1h à 5h et celle de New York de 7h à 10h ; la fiche 42 situe l'essentiel du volume quotidien entre 3h et 10h. Le bot donne les sources sans trancher."
+  },
+  {
+    "nom": "Judas swing",
+    "mots": [
+      "judas swing",
+      "judas",
+      "market protraction",
+      "faux mouvement d'ouverture",
+      "manipulation de session"
+    ],
+    "sources": [
+      "24245",
+      "30365",
+      "52-2",
+      "43",
+      "47-1"
+    ]
+  },
+  {
+    "nom": "Power of three",
+    "mots": [
+      "power of three",
+      "PO3",
+      "AMD",
+      "accumulation manipulation distribution"
+    ],
+    "sources": [
+      "24928",
+      "41069",
+      "24245",
+      "43"
+    ]
+  },
+  {
+    "nom": "Weekly profiles et jours de la semaine",
+    "mots": [
+      "weekly profile",
+      "jours de la semaine",
+      "classic Tuesday low",
+      "TGIF",
+      "reversal du jeudi",
+      "seek and destroy",
+      "jours clés"
+    ],
+    "sources": [
+      "44",
+      "43",
+      "52-6",
+      "42",
+      "47-2"
+    ],
+    "academie": [
+      {
+        "titre": "Introduction aux Weekly Profiles",
+        "module": "Sérénité Financière",
+        "lien": "https://aoknowledge.com/academie/serenite-financiere/introduction-aux-weekly-profiles"
+      }
+    ]
+  },
+  {
+    "nom": "SMT",
+    "mots": [
+      "SMT",
+      "divergence SMT",
+      "smart money tool",
+      "corrélation entre actifs"
+    ],
+    "sources": [
+      "36802",
+      "40",
+      "40162",
+      "52-4",
+      "39",
+      "24928"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 33 - la SMT Divergence",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-33-la-smt-divergence"
+      }
+    ]
+  },
+  {
+    "nom": "IPDA",
+    "mots": [
+      "IPDA",
+      "interbank price delivery algorithm",
+      "algorithme",
+      "IPDA 20 40 60 jours",
+      "true day"
+    ],
+    "sources": [
+      "22811",
+      "36802",
+      "52-1",
+      "44",
+      "47-3",
+      "42"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 4 - L'IPDA et Théorie du Temps et du Prix",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-4-l-ipda-et-theorie-du-temps-et-du-prix"
+      },
+      {
+        "titre": "Cours.12 - Algorithme IPDA",
+        "module": "Les bases Smart Money",
+        "lien": "https://aoknowledge.com/academie/les-bases-smart-money/cours-12-algorithme-ipda"
+      }
+    ]
+  },
+  {
+    "nom": "NWOG et NDOG",
+    "mots": [
+      "NWOG",
+      "NDOG",
+      "new week opening gap",
+      "new day opening gap",
+      "event horizon",
+      "opening gap"
+    ],
+    "sources": [
+      "47-1",
+      "46",
+      "47-5",
+      "47-3",
+      "31816"
+    ],
+    "academie": [
+      {
+        "titre": "WN - Leçon 8 V2 - New X Opening Gap",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/wn-lecon-8-v2-new-x-opening-gap"
+      }
+    ]
+  },
+  {
+    "nom": "Opening range et RTH gap",
+    "mots": [
+      "opening range",
+      "OPR",
+      "RTH gap",
+      "opening range gap",
+      "ouverture de New York",
+      "9h30",
+      "première FVG après l'open"
+    ],
+    "sources": [
+      "47-2",
+      "46",
+      "41",
+      "47-3",
+      "47-5",
+      "50"
+    ],
+    "academie": [
+      {
+        "titre": "RTH Gap - 20/01/2026",
+        "module": "Chroniques de l'Accélérateur",
+        "lien": "https://aoknowledge.com/academie/chroniques-de-l-accelerateur/rth-gap-20-01-2026"
+      }
+    ]
+  },
+  {
+    "nom": "Midnight opening range",
+    "mots": [
+      "midnight opening range",
+      "MOR",
+      "ouverture de minuit",
+      "midnight open",
+      "London OPR",
+      "FPFVG"
+    ],
+    "sources": [
+      "50",
+      "30365",
+      "43",
+      "40"
+    ]
+  },
+  {
+    "nom": "Analyse fondamentale et macroéconomie",
+    "mots": [
+      "analyse fondamentale",
+      "macroéconomie",
+      "annonces économiques",
+      "calendrier économique",
+      "taux d'intérêt",
+      "inflation",
+      "corrélations intermarchés",
+      "NFP",
+      "CPI"
+    ],
+    "sources": [
+      "52-6",
+      "36802",
+      "41740",
+      "42"
+    ],
+    "academie": [
+      {
+        "titre": "17.1 Support 1 - Géopolitique & Fondamentaux",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/17-1-support-1-geopolitique-fondamentaux"
+      }
+    ]
+  },
+  {
+    "nom": "COT et saisonnalité",
+    "mots": [
+      "COT",
+      "commitment of traders",
+      "saisonnalité",
+      "tendances saisonnières",
+      "seasonality",
+      "open interest"
+    ],
+    "sources": [
+      "39",
+      "42",
+      "36802"
+    ]
+  },
+  {
+    "nom": "Gestion du risque",
+    "mots": [
+      "gestion du risque",
+      "gérer son risque",
+      "gérer le risque",
+      "gérer risque",
+      "money management",
+      "gestion des risques",
+      "risque par trade",
+      "taille de position",
+      "levier"
+    ],
+    "sources": [
+      "52-5",
+      "52-1",
+      "52-7",
+      "52-4",
+      "43"
+    ],
+    "note": "Les fiches 52-5 et 52-7 ne fixent pas la même limite de risque par trade : la fiche 52-5 dit que le stop loss ne doit jamais dépasser 2 % du capital pour un trade unique (et que le cumul des pertes potentielles reste sous 3 %, réparti par exemple en parts égales), alors que la fiche 52-7 (le parieur) dit de ne jamais miser plus de 3 % sur un trade ; le bot donne les deux sources sans trancher."
+  },
+  {
+    "nom": "Ratio risque gain et win rate",
+    "mots": [
+      "ratio risque gain",
+      "RR",
+      "risk reward",
+      "win rate",
+      "taux de réussite",
+      "profit factor",
+      "2R"
+    ],
+    "sources": [
+      "33432",
+      "52-5",
+      "25817",
+      "31816",
+      "52-1"
+    ]
+  },
+  {
+    "nom": "Stop loss, breakeven et partiels",
+    "mots": [
+      "stop loss",
+      "SL",
+      "breakeven",
+      "BE",
+      "partiels",
+      "clôture partielle",
+      "stop suiveur",
+      "trail stop",
+      "placement du stop"
+    ],
+    "sources": [
+      "52-5",
+      "47-3",
+      "47-2",
+      "25273",
+      "24689"
+    ]
+  },
+  {
+    "nom": "Psychologie et discipline",
+    "mots": [
+      "psychologie",
+      "discipline",
+      "émotions",
+      "mindset",
+      "FOMO",
+      "tilt",
+      "sur-trading",
+      "patience"
+    ],
+    "sources": [
+      "36",
+      "37",
+      "52-7",
+      "47-3",
+      "47-5",
+      "52-1"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 1.5 - la psychologie du tradeur",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-1-5-la-psychologie-du-tradeur"
+      }
+    ]
+  },
+  {
+    "nom": "Journal de trading",
+    "mots": [
+      "journal",
+      "journal de trading",
+      "carnet de trading",
+      "journal de price action",
+      "journaling",
+      "journal de discipline"
+    ],
+    "sources": [
+      "25572",
+      "30387",
+      "52-7",
+      "52-2",
+      "47-6",
+      "47-3"
+    ],
+    "academie": [
+      {
+        "titre": "Introduction : Le Pouvoir du Journaling",
+        "module": "Journaling : la clé de ta progression",
+        "lien": "https://aoknowledge.com/academie/journaling/introduction-le-pouvoir-du-journaling"
+      }
+    ]
+  },
+  {
+    "nom": "Backtest",
+    "mots": [
+      "backtest",
+      "backtesting",
+      "forward test",
+      "tester sa stratégie",
+      "échantillon de trades"
+    ],
+    "sources": [
+      "42375",
+      "52-2",
+      "52-7",
+      "33432"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 5 - Comment travailler en backtest",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-5-comment-travailler-en-backtest"
+      }
+    ]
+  },
+  {
+    "nom": "Figures chartistes",
+    "mots": [
+      "figures chartistes",
+      "chart patterns",
+      "bull flag",
+      "bear flag",
+      "double top",
+      "double bottom",
+      "triangle",
+      "canal",
+      "doji",
+      "trendline"
+    ],
+    "sources": [
+      "52-8",
+      "39804",
+      "40"
+    ],
+    "academie": [
+      {
+        "titre": "Les figures chartistes (Retail )",
+        "module": "L'Appât du Grand Public",
+        "lien": "https://aoknowledge.com/academie/l-appat-du-grand-public/les-figures-chartistes-retail"
+      }
     ]
   }
 ]
