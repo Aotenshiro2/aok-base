@@ -1742,7 +1742,7 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
               {displayTitle}
             </span>
           )}
-          <BasculeVue vue={vueAccueil} onChanger={changerVue} />
+          <BasculeVue vue={vueAccueil} onChanger={changerVue} compacte={isMobile} />
         </div>
 
         {/* ── Top-right — avatar ── */}

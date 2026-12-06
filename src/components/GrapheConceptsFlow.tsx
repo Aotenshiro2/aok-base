@@ -128,12 +128,15 @@ function Trait({ id, source, target, sourceX, sourceY, targetX, targetY, data }:
 const typesNoeuds = { rond: Rond }
 const typesTraits = { trait: Trait }
 
-export default function GrapheConceptsFlow({ vue, onSurvol, positionControles = 'top-right' }: {
+export default function GrapheConceptsFlow({ vue, onSurvol, positionControles = 'top-right', zoomMaxCadrage }: {
   vue: VueGraphe
   /** La Vue concepts de l'accueil suit le concept survolé (ses notes). */
   onSurvol?: (id: string | null) => void
   /** Sur l'accueil, l'avatar occupe le coin haut droit. */
   positionControles?: 'top-right' | 'bottom-right'
+  /** Zoom maximal du cadrage d'ouverture : avec peu de concepts, le graphe
+   *  ne grossit pas jusqu'à des libellés énormes. Sans valeur, inchangé. */
+  zoomMaxCadrage?: number
 }) {
   const [survolId, setSurvolId] = useState<string | null>(null)
 
@@ -182,7 +185,7 @@ export default function GrapheConceptsFlow({ vue, onSurvol, positionControles = 
           nodeTypes={typesNoeuds}
           edgeTypes={typesTraits}
           fitView
-          fitViewOptions={{ padding: 0.12 }}
+          fitViewOptions={zoomMaxCadrage ? { padding: 0.12, maxZoom: zoomMaxCadrage } : { padding: 0.12 }}
           minZoom={0.2}
           maxZoom={2.5}
           nodesDraggable={false}

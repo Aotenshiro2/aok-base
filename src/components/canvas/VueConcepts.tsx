@@ -130,8 +130,10 @@ export default function VueConcepts({ notes, isMobile, onOuvrirNote, onRetourCar
 
   return (
     <div style={fond}>
-      <div style={{ position: 'absolute', inset: 0 }}>
-        <GrapheConceptsFlow vue={vue} onSurvol={surSurvol} positionControles="bottom-right" />
+      {/* Sur ordinateur, le graphe se cadre à droite de la liste des notes
+          (sinon les ronds de gauche passent dessous). */}
+      <div style={{ position: 'absolute', top: 56, right: 0, bottom: 0, left: !isMobile && listeOuverte ? 348 : 0 }}>
+        <GrapheConceptsFlow vue={vue} onSurvol={surSurvol} positionControles="bottom-right" zoomMaxCadrage={1.5} />
       </div>
 
       {/* Les notes concernées, en bas à gauche comme les notes du Carnet sur la carte. */}
@@ -151,7 +153,7 @@ export default function VueConcepts({ notes, isMobile, onOuvrirNote, onRetourCar
           style={{ display: 'flex', alignItems: 'center', gap: 6, border: 'none', background: 'none', cursor: 'pointer', padding: '0 8px 6px', textAlign: 'left', color: 'var(--node-title)', fontSize: 12, fontWeight: 600 }}
         >
           <FileText size={13} aria-hidden style={{ color: 'var(--node-meta)', flexShrink: 0 }} />
-          <span style={{ flex: 1, minWidth: 0 }}>{listeOuverte ? 'Notes' : `Notes qui relient · ${reliees.total}`}</span>
+          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{listeOuverte ? 'Notes' : nomChoisi ? `Notes avec « ${nomChoisi} » · ${reliees.total}` : `Notes qui relient · ${reliees.total}`}</span>
           {listeOuverte ? <ChevronDown size={13} aria-hidden /> : <ChevronUp size={13} aria-hidden />}
         </button>
         {listeOuverte && (
