@@ -23,12 +23,12 @@ academie: la-formation-complete/episode-27-2-fair-value-gap | Episode 27.2 - Fai
 
 ## IFVG
 mots: IFVG, inverse fair value gap, FVG inversée, inversion de FVG, reclaimed FVG
-sources: 24928, 24689, 31204, 47-1, 47-2, 46
+sources: 24928, 24689, 31204, 47-1, 47-2, 46, 21953
 academie: la-formation-complete/episode-27-2-fair-value-gap | Episode 27.2 - Fair Value Gap | Smart Money Technique
 
 ## Breaker
 mots: breaker, breaker block, bullish breaker, bearish breaker, BRK, reclaimed breaker, breaker inversé, unicorn
-sources: 49, 24689, 24691, 45, 29620, 26345
+sources: 49, 24689, 24691, 45, 29620, 26345, 39167
 academie: la-formation-complete/episode-20-2-ict-breaker-block | Episode 20.2 - ICT Breaker Block | Smart Money Technique
 academie: macros-les-archives-privees/18-macro-breaker-tout-savoir | 18 - Macro + breaker tout savoir | Macros : Les Archives Privées
 
@@ -40,7 +40,7 @@ academie: plan-de-trading-21-jours/macro-breaker-niveau-1-la-macro | Macro Break
 
 ## Macro breaker
 mots: macro breaker, stratégie macro breaker, breaker HTF pour exécution LTF, macro et breaker, MELMOM macro breaker
-sources: 24689, 24928, 25273, 25817, 31816, 29620
+sources: 24689, 24928, 25273, 25817, 31816, 29620, 36816
 academie: plan-de-trading-21-jours/macro-breaker-introduction | Macro Breaker : introduction | Plan de Trading en 21 jours
 academie: plan-de-trading-21-jours/macro-breaker-niveau-0-la-regle-mere | Macro Breaker - Niveau 0 : la règle mère | Plan de Trading en 21 jours
 academie: macros-les-archives-privees/18-macro-breaker-tout-savoir | 18 - Macro + breaker tout savoir | Macros : Les Archives Privées
@@ -94,7 +94,7 @@ academie: chroniques-de-l-accelerateur/quadrant-de-la-meche-superieure-23-09-202
 
 ## Market structure shift
 mots: market structure shift, MSS, market shift, break of structure, BOS, changement de structure, CISD
-sources: 52-4, 52-3, 39804, 31816, 36802, 19785
+sources: 52-4, 52-3, 39804, 31816, 36802, 19785, 21953
 academie: la-formation-complete/episode-28-le-market-shift | Episode 28 - Le market shift | Smart Money Technique
 
 ## Timeframes et top down
@@ -127,7 +127,7 @@ sources: 24928, 41069, 24245, 43, 33736, 19785
 
 ## Weekly profiles et jours de la semaine
 mots: weekly profile, jours de la semaine, classic Tuesday low, TGIF, reversal du jeudi, seek and destroy, jours clés
-sources: 44, 43, 52-6, 42, 47-2
+sources: 44, 43, 52-6, 42, 47-2, 39167
 academie: serenite-financiere/introduction-aux-weekly-profiles | Introduction aux Weekly Profiles | Sérénité Financière
 
 ## SMT
@@ -171,7 +171,7 @@ note: Les fiches 52-5 et 52-7 ne fixent pas la même limite de risque par trade 
 
 ## Ratio risque gain et win rate
 mots: ratio risque gain, RR, risk reward, win rate, taux de réussite, profit factor, 2R
-sources: 33432, 52-5, 25817, 31816, 52-1
+sources: 33432, 52-5, 25817, 31816, 52-1, 36816
 
 ## Stop loss, breakeven et partiels
 mots: stop loss, SL, breakeven, BE, partiels, clôture partielle, stop suiveur, trail stop, placement du stop
@@ -179,12 +179,12 @@ sources: 52-5, 47-3, 47-2, 25273, 24689, 37397, 38773
 
 ## Psychologie et discipline
 mots: psychologie, discipline, émotions, mindset, FOMO, tilt, sur-trading, patience
-sources: 36, 37, 52-7, 47-3, 47-5, 52-1
+sources: 36, 37, 52-7, 47-3, 47-5, 52-1, 36816
 academie: la-formation-complete/episode-1-5-la-psychologie-du-tradeur | Episode 1.5 - la psychologie du tradeur | Smart Money Technique
 
 ## Journal de trading
 mots: journal, journal de trading, carnet de trading, journal de price action, journaling, journal de discipline
-sources: 25572, 30387, 52-7, 52-2, 47-6, 47-3
+sources: 25572, 30387, 52-7, 52-2, 47-6, 47-3, 36816
 academie: journaling/introduction-le-pouvoir-du-journaling | Introduction : Le Pouvoir du Journaling | Journaling : la clé de ta progression
 
 ## Backtest
