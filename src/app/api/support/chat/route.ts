@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getUserId } from '@/lib/api-auth'
+import { avecAnnonceBouee } from '@/lib/assistant'
+import { lienAgentDuCompte } from '@/lib/liveclub/lien-agent'
 import { aiClient, AI_MODEL, logAiUsage, textOf, aiErrorMessage } from '@/lib/ai'
 import { corsHeaders, corsPreflight } from '@/lib/support-cors'
 import { filtrerSortie } from '@/lib/politique-information'
@@ -80,6 +82,8 @@ export async function POST(req: NextRequest) {
     // (03/12) Les lignes « [système] » du fil ne vont pas au modele : il niait
     // une escalade faite. Le serveur lui dit seulement si l'equipe est prevenue.
     const note = noteEquipeSupport(etatEquipePrevenue(thread?.messages))
+    // (07/12) Agent allume : le lien personnel du compte vers le bot (null sinon).
+    const lienAgent = await lienAgentDuCompte(userId)
     let texte = ''
     // Un message du membre = un echange, quel que soit le nombre de tours d'outils.
     const echange = randomUUID()
@@ -92,7 +96,7 @@ export async function POST(req: NextRequest) {
     const suivi = suiviLimites()
     suivi.prudence = analyserTexte(message, { niveau: 'injection' }).suspect
     for (let tour = 0; tour < MAX_TOURS_SUPPORT; tour++) {
-      const response = await client.messages.create(requeteSupport(model, app, messages, note))
+      const response = await client.messages.create(requeteSupport(model, app, messages, note, process.env, lienAgent))
       await logAiUsage(userId, 'support', model, response.usage, null, { usage: 'support_chat', echange })
       if (response.stop_reason !== 'tool_use') {
         texte = textOf(response)
@@ -119,7 +123,11 @@ export async function POST(req: NextRequest) {
     // l'équipe (réponses 'human' du fil, qu'il a déjà lues).
     const filtre = filtrerSortie(texte, [message, ...recent.filter(m => m.role === 'user' || m.role === 'human').map(m => m.content)])
     if (filtre.retraits) console.warn(`[support/chat] ${filtre.retraits} donnee(s) retiree(s) de la reponse`)
-    const reply = filtre.texte || 'Je ne peux pas répondre à ça. Utilise « Parler à un humain » et on te répondra directement.'
+    // (07/12, Brice) La premiere reponse d'un fil dit que c'est une IA (hors interrupteur).
+    const reply = avecAnnonceBouee(
+      filtre.texte || 'Je ne peux pas répondre à ça. Utilise « Parler à un humain » et on te répondra directement.',
+      history,
+    )
 
     const now = new Date().toISOString()
     const updated: ThreadMessage[] = [

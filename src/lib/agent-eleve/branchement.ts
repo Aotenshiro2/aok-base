@@ -15,7 +15,7 @@
 
 import { prisma } from '@/lib/db'
 import { droitsAgentEleve } from './droits'
-import { consigneDroits, textePlafondAtteint } from './droits-pur'
+import { consigneDroits, textePlafondAtteint, type Forfait } from './droits-pur'
 
 export function agentElevesActif(env: Record<string, string | undefined> = process.env): boolean {
   return env.AGENT_ELEVES_ACTIF === '1'
@@ -26,9 +26,11 @@ export type PreparationAgentEleve = {
   bloque: string | null
   /** Bloc a ajouter au contexte de l'agent. */
   consigne: string | null
+  /** (07/12) Le forfait lu ; null si eteint, non rattache ou droits illisibles. */
+  forfait: Forfait | null
 }
 
-const RIEN: PreparationAgentEleve = { bloque: null, consigne: null }
+const RIEN: PreparationAgentEleve = { bloque: null, consigne: null, forfait: null }
 
 /** Les emails connus d'un membre rattache : celui du rattachement et ceux de sa fiche du cockpit. */
 async function emailsConnus(r: { email: string | null; membre_id: string | null }): Promise<string[]> {
@@ -49,8 +51,8 @@ export async function preparerAgentEleve(
   if (!agentElevesActif(env) || !r) return RIEN
   try {
     const d = await droitsAgentEleve(telegramId, await emailsConnus(r))
-    if (d.etatPlafond !== 'ok') return { bloque: textePlafondAtteint(d.etatPlafond), consigne: null }
-    return { bloque: null, consigne: consigneDroits(d) }
+    if (d.etatPlafond !== 'ok') return { bloque: textePlafondAtteint(d.etatPlafond), consigne: null, forfait: d.forfait }
+    return { bloque: null, consigne: consigneDroits(d), forfait: d.forfait }
   } catch (err) {
     console.warn(`[agent-eleve] droits illisibles, comportement d'avant : ${err instanceof Error ? err.name : 'erreur'}`)
     return RIEN

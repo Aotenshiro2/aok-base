@@ -147,10 +147,12 @@ import {
   type ChoixCompte, type CompteTelegramLu,
 } from './comptes-telegram-pur'
 import { repondreAuMembre } from './agent-membre'
-import { agentElevesActif, preparerAgentEleve } from '@/lib/agent-eleve/branchement'
+import { agentElevesActif, preparerAgentEleve, type PreparationAgentEleve } from '@/lib/agent-eleve/branchement'
 import { enregistrerAcceptation, reglesAcceptees } from '@/lib/agent-eleve/regles'
 import { BOUTON_ACCEPTER, DATA_ACCEPTER, TEXTE_REGLES, TEXTE_REGLES_ACCEPTEES, TEXTE_REGLES_ECHEC } from '@/lib/agent-eleve/regles-pur'
-import { ANNONCE_IA, PHRASE_ACCUEIL_DONNEES, avecAvertissementRisque, premiereLigneAccueil } from './mentions-pur'
+import {
+  ANNONCE_IA, PHRASE_ACCUEIL_DONNEES, PHRASE_GRAPHIQUE, annonceDejaFaite, avecAvertissementRisque, imageDuMessagePrecedent, premiereLigneAccueil,
+} from './mentions-pur'
 // (27/11) Ne plus recevoir nos messages, compte non rattache (ne-plus-contacter-pur.ts).
 import {
   QUESTION_DOUTE_NE_PLUS_CONTACTER, TEXTE_NE_PLUS_CONTACTER_NOTE, TEXTE_NE_PLUS_CONTACTER_PANNE,
@@ -272,7 +274,8 @@ function texteAccueil(prenom?: string): string {
     + `Je te fais entrer dans le groupe, et je gère ton abonnement avec toi : le voir, le mettre en pause, l'arrêter.\n\n`
     + `Je suis aussi là pour tout ce qui touche à l'académie : les cours, les outils, ton compte, une question sur une offre. `
     + `Écris-moi simplement ta question, je te réponds ici. Les boutons sont là pour aller plus vite.\n\n`
-    + `Je ne suis pas un bot de mentorat : je n'analyse pas tes charts. Pour ça, il y a le groupe et les lives, et je peux t'indiquer le cours qui en parle.\n\n`
+    // (07/12, Brice) « je regarde ton graphique avec toi, sans faire l analyse a ta place » remplace l ancienne phrase sur les charts.
+    + `Je ne suis pas un bot de mentorat : ${PHRASE_GRAPHIQUE} Pour aller plus loin, il y a le groupe et les lives, et je peux t'indiquer le cours qui en parle.\n\n`
     + PHRASE_ACCUEIL_DONNEES
 }
 
@@ -1591,6 +1594,11 @@ async function imageVersAgentEleve(chat: number, u: Utilisateur, message: Messag
   if (lecture.genre === 'vide' || lecture.genre === 'non_lu' || lecture.genre === 'trop_gros' || !lecture.image) return false
   const texteFil = texteFilImage(lu.legende)
   if (await versEquipeSiElleALaMain(u, r, texteFil, lu.piece)) return true
+  // (07/12, Brice) Sans forfait payant (« aucun »), droits illisibles, plafond atteint ou
+  // regles pas encore acceptees : l'image part a l'equipe, comme avant.
+  if (await reglesAMontrer(u.id, r)) return false
+  const preparation = await preparerAgentEleve(u.id, r)
+  if (!preparation.forfait || preparation.forfait === 'aucun' || preparation.bloque) return false
   const telechargement = await telechargerImageTelegram('liveclub', lecture.image)
   if (!telechargement.ok) return false
   try {
@@ -1600,7 +1608,7 @@ async function imageVersAgentEleve(chat: number, u: Utilisateur, message: Messag
   } catch (err) {
     console.warn(`[liveclub/bot] fil support non ecrit : ${messageErreur(err)}`)
   }
-  await converserAvecAgent(chat, u, texteFil, r, clavierMenu(), recuLe, undefined, telechargement.image)
+  await converserAvecAgent(chat, u, texteFil, r, clavierMenu(), recuLe, undefined, { image: telechargement.image, preparation })
   return true
 }
 
@@ -1683,8 +1691,12 @@ async function converserAvecAgent(
   clavier: Bouton[][],
   recuLe: number,
   contexte?: string,
-  /** (07/12, B3) L'image du membre (agent des eleves allume) : ce message part sur le modele des images. */
-  image?: ImageDuTour | null,
+  /**
+   * (07/12, B3) image : l'image du membre (agent des eleves allume), ce message
+   * part sur le modele des images. preparation : les droits deja lus par
+   * imageVersAgentEleve (pas de seconde lecture).
+   */
+  extra: { image?: ImageDuTour | null; preparation?: PreparationAgentEleve } = {},
 ): Promise<void> {
   const repondre = repondeur(chat, u.id, r)
 
@@ -1700,13 +1712,27 @@ async function converserAvecAgent(
   // consigne des droits ajoutee au contexte de l'agent.
   if (await reglesAMontrer(u.id, r)) {
     // (07/12, B5) Premier message du bot a ce membre depuis l'allumage : l'annonce de l'IA en tete.
-    await repondre(`${ANNONCE_IA}\n\n${TEXTE_REGLES}`, CLAVIER_REGLES)
+    // Une seule fois : l'accueil du /start l'a peut-etre deja dite (le fil garde les messages du bot).
+    await repondre(annonceDejaFaite(etat?.messages ?? []) ? TEXTE_REGLES : `${ANNONCE_IA}\n\n${TEXTE_REGLES}`, CLAVIER_REGLES)
     return
   }
-  const agentEleve = await preparerAgentEleve(u.id, r)
+  const agentEleve = extra.preparation ?? await preparerAgentEleve(u.id, r)
   if (agentEleve.bloque) {
     await repondre(agentEleve.bloque, clavier)
     return
+  }
+  // (07/12, suite de B3) La question qui SUIT une image revoit cette image (Sonnet 5.5) :
+  // une fois, si l'image est le message du membre juste avant et date de moins de 30 min.
+  // Forfait payant seulement (jamais « aucun ») ; image irrecuperable : le texte seul, comme avant.
+  let image = extra.image ?? null
+  if (!image && r && agentEleve.forfait && agentEleve.forfait !== 'aucun') {
+    const piece = imageDuMessagePrecedent(etat?.messages ?? [], new Date())
+    if (piece) {
+      const t = await telechargerImageTelegram('liveclub', {
+        fileId: piece.file_id, source: piece.type === 'photo' ? 'photo' : 'document', typeAnnonce: null, taille: piece.taille,
+      })
+      if (t.ok) image = t.image
+    }
   }
 
   let sousLePlafond: boolean

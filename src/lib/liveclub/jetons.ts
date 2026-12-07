@@ -45,6 +45,27 @@ export type NouveauJeton = {
   email?: string | null
 }
 
+/**
+ * (07/12) Le jeton 'retour' d'un compte du site, a son email seul (ni
+ * abonnement ni acces) : celui qui n'a pas servi et vaut encore au moins un
+ * jour, sinon un nouveau (7 jours). Ouvert, le bot relie ce compte Telegram a
+ * cet email (traiterStartJeton). Jette si la table manque.
+ */
+export async function jetonDuCompte(email: string, dureeJours = 7): Promise<string> {
+  const e = normaliserEmail(email)
+  try {
+    const l = await prisma.$queryRaw<{ jeton: string }[]>`
+      select jeton from public.cockpit_liveclub_jetons
+      where email = ${e} and usage = 'retour' and abonnement_id is null and acces_id is null
+        and utilise_le is null and expire_le > now() + interval '1 day'
+      order by expire_le desc limit 1`
+    if (l[0]?.jeton) return l[0].jeton
+  } catch (err) {
+    tableJetons(err)
+  }
+  return creerJeton({ usage: 'retour', email: e }, dureeJours)
+}
+
 /** Cree un jeton de 24 caracteres valable `dureeJours` jours. Jette si l'insert echoue. */
 export async function creerJeton(n: NouveauJeton, dureeJours = 30): Promise<string> {
   if (n.usage !== 'entree' && n.usage !== 'retour') throw new Error('usage de jeton inconnu.')
