@@ -301,11 +301,66 @@ export const CONSIGNE_CONTENUS_MENTOR = "Ces fiches résument des contenus publi
 
 export const CONSIGNE_AUCUN_CONTENU_MENTOR = "Aucun contenu publié ne traite cette notion dans les fiches. Ne renvoie à rien et n'invente aucun titre ni lien ; continue le travail avec l'élève."
 
-/** « publié par Mélanie (signé ...) » : le resume des fiches nomme parfois l'auteur ; le mentor ne le recoit pas. */
-export function sansAuteur(texte: string): string {
+function sansAccents(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
+
+/**
+ * Les noms et pseudos des educateurs, tires des donnees (aucun appel au
+ * modele) : les noms propres de COURT_AUTEUR (Mélanie, Adrien, Brice), les
+ * pseudos entre parentheses de DE_AUTEUR (MELMOM, YesIndeed), les signatures
+ * des resumes (« signé Mel-Mom-Trader ») et la fin des sujets du groupe
+ * (« Core content by MELMOM »). Chaque nom aussi sans accent. Du plus long au
+ * plus court, pour que « Mel-Mom-Trader » passe avant « Mel ».
+ */
+export function nomsEducateurs(base: readonly ContenuMelanie[] = CONTENUS_MELANIE): string[] {
+  const noms = new Set<string>()
+  for (const v of Object.values(COURT_AUTEUR)) {
+    for (const m of v.matchAll(/\b\p{Lu}[\p{L}-]+/gu)) noms.add(m[0])
+  }
+  for (const v of Object.values(DE_AUTEUR)) {
+    for (const m of v.matchAll(/\(([^)«»]+)\)/g)) {
+      if (!/\s/.test(m[1].trim())) noms.add(m[1].trim())
+    }
+  }
+  for (const c of base) {
+    for (const m of c.resume.matchAll(/sign[ée]e? (\p{Lu}[\p{L}-]*)/gu)) noms.add(m[1])
+    const by = c.sujet.match(/\bby (\p{Lu}[\p{L}-]*)\s*$/u)
+    if (by) noms.add(by[1])
+  }
+  for (const n of [...noms]) noms.add(sansAccents(n))
+  return [...noms].filter(n => n.length >= 3).sort((a, b) => b.length - a.length)
+}
+
+const NOMS_EDUCATEURS = nomsEducateurs()
+
+function echapperRe(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function alternance(noms: readonly string[]): string {
+  return noms.map(echapperRe).join('|')
+}
+
+/**
+ * Retire d'un resume ou d'un emplacement ce qui dit qui explique :
+ * « publié par Mélanie (signé ...) », « (signé X) », « by MELMOM », « par X »,
+ * « de X », « d'X », et le nom seul qui resterait.
+ */
+export function sansAuteur(texte: string, noms: readonly string[] = NOMS_EDUCATEURS): string {
+  if (!noms.length) return texte
+  const N = `(?:${alternance(noms)})`
+  const fin = '(?![\\p{L}-])'
   return texte
-    .replace(/publi[ée]e?s? par (?:Mélanie|Melanie|Adrien|Brice)(?: \([^)]*\))?/g, 'publié dans le groupe')
+    .replace(new RegExp(`publi[ée]e?s? par ${N}${fin}(?: \\([^)]*\\))?`, 'gu'), 'publié dans le groupe')
+    .replace(new RegExp(`\\s*\\((?:sign[ée]e? )?${N}${fin}[^)]*\\)`, 'gu'), '')
+    .replace(new RegExp(`\\s+(?:by|par|de|du|chez) ${N}${fin}`, 'gu'), '')
+    .replace(new RegExp(`\\s+d['’]${N}${fin}`, 'gu'), '')
+    .replace(new RegExp(`(?<![\\p{L}-])${N}${fin}`, 'gu'), '')
+    .replace(/\(\s*\)/g, '')
     .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+([,.;:)])/g, '$1')
+    .trim()
 }
 
 /** Le resultat de l'outil du mentor : celui de contenus_melanie, sans qui l'explique. */
@@ -318,12 +373,15 @@ export function resultatContenusMentor(
   if (r.erreur) return r
   const contenus = (r.contenus as Record<string, unknown>[] | undefined) ?? []
   if (!contenus.length) return { contenus: [], consigne: CONSIGNE_AUCUN_CONTENU_MENTOR }
-  const aussi = ((r.aussi_ailleurs as Record<string, string>[] | undefined) ?? []).map(x => ({ titre: x.titre, lien: x.lien }))
+  const aussi = ((r.aussi_ailleurs as Record<string, string>[] | undefined) ?? []).map(x => ({ titre: sansAuteur(x.titre), lien: x.lien }))
   return {
     contenus: contenus.map(c => {
       const reste: Record<string, unknown> = { ...c }
       delete reste.de
       if (typeof reste.resume === 'string') reste.resume = sansAuteur(reste.resume)
+      // L'emplacement : le nom du sujet du groupe, sans l'auteur (« Core content by MELMOM » -> « Core content »).
+      if (typeof reste.ou === 'string') reste.ou = sansAuteur(reste.ou)
+      if (Array.isArray(reste.points_cles)) reste.points_cles = reste.points_cles.map(x => (typeof x === 'string' ? sansAuteur(x) : x))
       return reste
     }),
     ...(aussi.length ? { aussi_ailleurs: aussi } : {}),

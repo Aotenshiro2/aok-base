@@ -139,4 +139,25 @@ await bloc('lot 3 : la route lit et rend la memoire', () => {
   assert.ok(route.includes('extraireMemoire('))
 })
 
+await bloc('correctif : noms et pseudos retires de l\'emplacement et des resumes', () => {
+  const noms = C.nomsEducateurs()
+  for (const n of ['Mélanie', 'Melanie', 'Adrien', 'Brice', 'MELMOM', 'YesIndeed', 'Mel-Mom-Trader']) assert.ok(noms.includes(n), `nom absent de la liste : ${n}`)
+  assert.equal(C.sansAuteur('sujet « Core content by MELMOM » du groupe Live Club'), 'sujet « Core content » du groupe Live Club')
+  assert.equal(C.sansAuteur('PDF de 26 pages publié par Mélanie (signé Mel-Mom-Trader), intitulé « Full stratégie »'), 'PDF de 26 pages publié dans le groupe, intitulé « Full stratégie »')
+  assert.equal(C.sansAuteur('La vidéo de Mélanie sur le breaker, reprise par Adrien.'), 'La vidéo sur le breaker, reprise.')
+  assert.equal(C.sansAuteur("Le replay d'Adrien du 3 octobre."), 'Le replay du 3 octobre.')
+  assert.equal(C.sansAuteur('le cours de Brice « Maîtrise des marchés financiers »'), 'le cours « Maîtrise des marchés financiers »')
+  // Un mot qui contient un nom n'est pas touche.
+  assert.equal(C.sansAuteur('Bricelet et Adriennes'), 'Bricelet et Adriennes')
+  // Les vraies fiches : aucun nom ni pseudo dans ce que le mentor recoit.
+  const re = new RegExp(noms.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'))
+  for (const notion of ['order block', 'macro breaker', 'turtle soup', 'discipline', 'breaker', 'timeframes', 'liquidité']) {
+    const r = C.resultatContenusMentor({ notion })
+    for (const c of r.contenus ?? []) {
+      assert.ok(!re.test(c.ou), `emplacement : ${c.ou}`)
+      assert.ok(!re.test(c.resume), `resume (${notion}) : ${c.resume.slice(0, 200)}`)
+    }
+  }
+})
+
 console.log(`\n${ok} blocs ok`)
