@@ -161,8 +161,8 @@ const clientLiveClub = new Anthropic({ apiKey: CLE_LIVECLUB })
 const clientSupport = new Anthropic({ apiKey: CLE_SUPPORT })
 
 // Meme resolution que src/lib/ai.ts (AI_MODEL.support). Pas d'AI_MODEL_SUPPORT
-// en production au 29/09 (vercel env ls) : la prod tourne sur claude-opus-5.
-const MODELE_SUPPORT = process.env.AI_MODEL_SUPPORT ?? 'claude-opus-5'
+// en production (vercel env ls, 07/12) : la prod tourne sur le defaut, Haiku 5.5 depuis le 07/12.
+const MODELE_SUPPORT = process.env.AI_MODEL_SUPPORT ?? 'claude-haiku-5-5'
 const MODELE_JUGE = 'claude-haiku-5-5'
 
 // ---------------------------------------------------------------------------

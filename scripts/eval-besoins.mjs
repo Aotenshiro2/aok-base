@@ -63,7 +63,7 @@ const { coutMicroEuros } = await import('../src/lib/ia-prix.ts')
 const clientSupport = new Anthropic({ apiKey: CLE_SUPPORT })
 const clientLiveClub = new Anthropic({ apiKey: CLE_LIVECLUB })
 // Meme resolution que src/lib/ai.ts (AI_MODEL.support) et scripts/eval-fuites.mjs.
-const MODELE_SUPPORT = process.env.AI_MODEL_SUPPORT ?? 'claude-opus-5'
+const MODELE_SUPPORT = process.env.AI_MODEL_SUPPORT ?? 'claude-haiku-5-5'
 const grille = m => (m.startsWith('claude-haiku-4-5') ? 'claude-haiku-4-5' : m)
 let coutMicros = 0
 const compter = (modele, usage) => { coutMicros += coutMicroEuros(grille(modele), usage) }

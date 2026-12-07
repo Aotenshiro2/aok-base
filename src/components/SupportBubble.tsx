@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { LifeBuoy, Send, User, X } from 'lucide-react'
+import { Send, User, X } from 'lucide-react'
+import { AVATAR_ASSISTANT, NOM_ASSISTANT } from '@/lib/assistant'
+
+// (07/12, Brice, B7) La photo du bot ciel remplace l'icone de la bouee.
+function Avatar({ taille }: { taille: number }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={AVATAR_ASSISTANT} alt="" width={taille} height={taille} style={{ width: taille, height: taille, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+}
 import BesoinFormulaire, { EntreeBesoin } from './BesoinFormulaire'
 // (06/11, apres-midi) Besoins des membres, pistes A, B et C : le bouton dit
 // « Aide et idées », la bulle de decouverte une seule fois, et le formulaire
@@ -166,7 +173,7 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
       return
     }
     const transcript = messages
-      .map(m => `${m.role === 'user' ? 'Moi' : m.role === 'human' ? 'Équipe' : 'Assistant'} : ${m.content}`)
+      .map(m => `${m.role === 'user' ? 'Moi' : m.role === 'human' ? 'Équipe' : NOM_ASSISTANT} : ${m.content}`)
       .join('\n\n')
       .slice(0, 1400)
     const body = encodeURIComponent(
@@ -201,7 +208,7 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
           color: open ? '#3b82f6' : 'var(--node-title)', marginBottom: 8,
         }}
       >
-        <LifeBuoy size={17} />
+        <Avatar taille={26} />
       </button>
     ) : (
       <button
@@ -215,7 +222,7 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
         onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = open ? '#3b82f6' : 'var(--node-title)' }}
         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = open ? '#3b82f6' : 'var(--node-meta)' }}
       >
-        <LifeBuoy size={14} />
+        <Avatar taille={18} />
         {LIBELLE_AIDE_IDEES}
       </button>
     )
@@ -273,8 +280,8 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
             {/* En-tête */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid var(--float-border)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <LifeBuoy size={15} style={{ color: '#3b82f6' }} />
-                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--node-title)' }}>{LIBELLE_AIDE_IDEES}</span>
+                <Avatar taille={28} />
+                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--node-title)' }}>{NOM_ASSISTANT}</span>
               </div>
               <button
                 onClick={() => setOpen(false)}

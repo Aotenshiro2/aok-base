@@ -11,6 +11,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { consignesPolitique } from './politique-information'
 import { lienBotAccueil } from './liveclub/config'
+import { effortBas } from './ia-effort'
 import { NOM_OUTIL_CONNAISSANCES, OUTIL_CONNAISSANCES_SUPPORT, resultatConnaissances } from './connaissances-outil'
 import { NOM_OUTIL_TROUVER_COURS, OUTIL_TROUVER_COURS } from './trouver-cours-pur'
 // (06/11) Besoins des membres, lot 1 : l'outil noter_besoin (module pur, commun au bot Live Club).
@@ -185,21 +186,26 @@ function heureParis(iso: string | null): string | null {
  * AGENT_ELEVES_ACTIF=1 (lib/agent-eleve/branchement.ts). Eteint, la requete est
  * exactement celle d'avant. Bloc a part, apres le prompt mis en cache.
  */
-export function consigneRenvoiAgent(env: Record<string, string | undefined> = process.env): string | null {
+export function consigneRenvoiAgent(env: Record<string, string | undefined> = process.env, lien?: string | null): string | null {
   if (env.AGENT_ELEVES_ACTIF !== '1') return null
-  return `Information du serveur, à jour : l'agent du Live Club est ouvert aux membres, dans le bot Telegram du Live Club, ${lienBotAccueil()}. Il connaît leur forfait et les accompagne dans leur apprentissage. Un membre du Live Club qui veut faire regarder ses trades, ses ratios (taux de réussite, risque sur rendement, drawdown) ou ses backtests, ou qui a une question sur sa progression : renvoie-le, en une phrase, vers cet agent, avec le lien en entier. Ce renvoi passe avant le paragraphe sur l'orientation. Si tu ne sais pas s'il est membre du Live Club, demande-le-lui d'abord, en une question. Quelqu'un qui n'est pas membre : garde l'orientation habituelle. Toi, tu ne regardes toujours ni ses trades ni ses chiffres, et tu ne donnes aucun conseil personnalisé.`
+  // (07/12) lien : le lien PERSONNEL du compte connecte (lienAgentDuCompte,
+  // jeton a son email), pour qu'il arrive rattache, avec son forfait ; sans
+  // lui (lecture ratee, eval), le lien d'accueil.
+  return `Information du serveur, à jour : l'agent du Live Club est ouvert aux membres, dans le bot Telegram du Live Club, ${lien || lienBotAccueil()}. Il connaît leur forfait et les accompagne dans leur apprentissage. Un membre du Live Club qui veut faire regarder ses trades, ses ratios (taux de réussite, risque sur rendement, drawdown) ou ses backtests, ou qui a une question sur sa progression : renvoie-le, en une phrase, vers cet agent, avec le lien en entier. Ce renvoi passe avant le paragraphe sur l'orientation. Si tu ne sais pas s'il est membre du Live Club, demande-le-lui d'abord, en une question. Quelqu'un qui n'est pas membre : garde l'orientation habituelle. Toi, tu ne regardes toujours ni ses trades ni ses chiffres, et tu ne donnes aucun conseil personnalisé.`
 }
 
 /** La requete du bot support : la meme en prod et dans l'eval. `note` : l'information du serveur sur l'equipe (noteEquipeSupport). */
 export function requeteSupport(
   model: string, app: string, messages: Anthropic.MessageParam[], note?: string | null,
   env: Record<string, string | undefined> = process.env,
+  lienAgent?: string | null,
 ): Anthropic.MessageCreateParamsNonStreaming {
-  const renvoi = consigneRenvoiAgent(env)
+  const renvoi = consigneRenvoiAgent(env, lienAgent)
   return {
     model,
     max_tokens: 2048,
-    output_config: { effort: 'low' },
+    // (07/12, B2) Haiku 5.5 accepte effort ; un ancien Haiku (surcharge) non.
+    ...effortBas(model),
     system: [
       { type: 'text', text: systemeSupport(app), cache_control: { type: 'ephemeral' } },
       ...(renvoi ? [{ type: 'text' as const, text: renvoi }] : []),

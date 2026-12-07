@@ -41,13 +41,14 @@ export function aiClient(product: AiProduct): Anthropic {
 }
 
 // Modèles par défaut, surchargeables par env sans redéployer de code.
-// claude-opus-5 par défaut (qualité d'abord) ; passer AI_MODEL_SUPPORT à
-// claude-haiku-5-5 divise le coût du support par ~10 si Brice le décide.
+// (07/12/2026, Brice, B2) Le support (la bouee, site et apps) passe sur le
+// bot ciel en Haiku 5.5 au lieu d'Opus 5 : memes droits (fiches produits et
+// cours, aucun compte). AI_MODEL_SUPPORT reste une surcharge possible.
 export const AI_MODEL: Record<AiProduct, string> & { pilotageAccueil: string } = {
   // (07/12/2026) Le mentor et l'étude choisissent leur modèle par palier
   // (ia-modeles.ts) ; ces deux valeurs ne servent plus que de repli.
   mentorat: process.env.AI_MODEL_MENTORAT ?? 'claude-opus-5-5',
-  support: process.env.AI_MODEL_SUPPORT ?? 'claude-opus-5',
+  support: process.env.AI_MODEL_SUPPORT ?? 'claude-haiku-5-5',
   // Capture = travail de SECRÉTAIRE (extraire, trier, ne rien juger). Haiku
   // s'en sort très bien et coûte 0,4 centime ; mesuré au banc du 30/08, il
   // n'invente plus rien dès qu'on ne lui demande plus d'avis. C'est le bon
