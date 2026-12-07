@@ -68,7 +68,12 @@ export const TYPES_PAS_LIVE = ['biais'] as const
 const MINUTE = 60_000
 const JOUR = 86_400_000
 
-export type Doute = { cle: string | null; raison: string }
+/**
+ * Un point a verifier. genre (07/12/2026) : ce que le message du programme dit deja a sa place
+ * (a_definir : « horaire a definir » ECRIT sur le flyer, le live est pose ; sans_heure et intervenant :
+ * live du flyer non pose ; heure_illisible : l'heure ecrite n'a pas pu etre lue). Sans genre : un doute libre.
+ */
+export type Doute = { cle: string | null; raison: string; genre?: 'a_definir' | 'sans_heure' | 'intervenant' | 'heure_illisible' }
 
 // ---------------------------------------------------------------------------
 // L'heure de Paris (Intl, sans import)
@@ -213,7 +218,7 @@ export const CONSIGNE_MODELE = [
   "- jour : le jour en francais et en minuscules (l'image peut ecrire WEDNESDAY, THURSDAY, FRIDAY : mercredi, jeudi, vendredi).",
   "- heure : l'heure de debut ecrite, au format HH:MM sur 24 h (9:00 devient 09:00). Chaine vide si aucune heure n'est ecrite.",
   "- heure_fin : l'heure de fin si une plage est ecrite (11:00 - 12:00 donne 12:00), sinon chaine vide.",
-  "- horaire_a_definir : vrai si l'image dit horaire a definir (ou l'equivalent) pour ce live.",
+  "- horaire_a_definir : vrai seulement si l'image ECRIT pour ce live horaire a definir (ou l'equivalent ecrit : TBD, a venir, heure a definir). Une heure presente mais illisible n'est pas a definir : horaire_a_definir faux, heure vide, et tu le dis dans remarques.",
   "- a_confirmer : vrai si l'image dit a confirmer (ou l'equivalent) pour ce live.",
   "- intervenants : parmi Brice, Mel, Adrien. MELMOM, MEL, MELANIE : Mel. YESINDEED, ADRIEN, ADRI : Adrien. BRICE : Brice. YESINDEED VS MELMOM ou YESINDEED & MELMOM : Adrien et Mel.",
   "- autres_noms : un nom d'intervenant ecrit qui n'est pas dans cette liste, tel qu'il est ecrit. Liste vide sinon.",
@@ -324,7 +329,7 @@ export function lireReponseModele(brut: unknown, estSuspect?: (t: string) => boo
       type: ty,
       titre: t,
     })
-    if (heure.trim() && !heureLue(heure)) doutes.push({ cle: null, raison: `${jour} : heure illisible (${ligneLue(heure, 20)})` })
+    if (heure.trim() && !heureLue(heure)) doutes.push({ cle: null, raison: `${jour} : heure illisible (${ligneLue(heure, 20)})`, genre: 'heure_illisible' })
   }
   const remarques = brut.remarques.map(r => ligneLue(r, 200)).filter(Boolean).slice(0, 5)
   return { ok: true, programme: { est_programme: brut.est_programme, lives, remarques }, doutes }
@@ -370,12 +375,12 @@ export function livesDuProgramme(p: ProgrammeLu, semaine: string, message: numbe
     const jour = jourDeLaSemaine(semaine, l.jour)
     const ici = `${l.jour} ${jour.slice(8, 10)}/${jour.slice(5, 7)}`
     if (l.autres_noms.length || l.intervenants.length === 0) {
-      doutes.push({ cle: null, raison: `${ici} : intervenant inconnu (${l.autres_noms.join(', ') || 'aucun nom lu'}), live non écrit` })
+      doutes.push({ cle: null, raison: `${ici} : intervenant inconnu (${l.autres_noms.join(', ') || 'aucun nom lu'}), live non écrit`, genre: 'intervenant' })
       continue
     }
     const aDefinir = l.horaire_a_definir && !l.heure
     if (!l.heure && !l.horaire_a_definir) {
-      doutes.push({ cle: null, raison: `${ici} : live sans heure (${animateurDe(l.intervenants)}), non écrit` })
+      doutes.push({ cle: null, raison: `${ici} : live sans heure (${animateurDe(l.intervenants)}), non écrit`, genre: 'sans_heure' })
       continue
     }
     const heure = aDefinir ? null : l.heure
@@ -402,7 +407,7 @@ export function livesDuProgramme(p: ProgrammeLu, semaine: string, message: numbe
       intervenants: l.intervenants, animateur: animateurDe(l.intervenants), type_live: l.type || null,
       titre: l.titre || l.type || 'Live', message,
     })
-    if (aDefinir) doutes.push({ cle, raison: `${ici} : horaire à définir (${animateurDe(l.intervenants)}), aucun passage du lien tant que l'heure n'est pas posée` })
+    if (aDefinir) doutes.push({ cle, raison: `${ici} : horaire à définir (${animateurDe(l.intervenants)}), aucun passage du lien tant que l'heure n'est pas posée`, genre: 'a_definir' })
   }
   return { lives, doutes }
 }
@@ -841,11 +846,164 @@ select l.slug, m.slug as module, l.live_le::text as live_le, coalesce(l.live_int
 export const SQL_REPLAYS_PRIS = `select replay from public.academie_lives where replay is not null`
 
 /** L'equipe a prevenir (comme les autres alertes du cockpit). */
-export const SQL_EQUIPE = `select telegram_id::text as telegram_id from public.cockpit_telegram_comptes where diffusion = 'equipe' and user_id in (select a.user_id from public.cockpit_allowlist a) order by cree_le`
+export const SQL_EQUIPE = `select telegram_id::text as telegram_id, libelle from public.cockpit_telegram_comptes where diffusion = 'equipe' and user_id in (select a.user_id from public.cockpit_allowlist a) order by cree_le`
 
 // ---------------------------------------------------------------------------
 // Les textes des alertes (texte brut, jamais un lien de live ni un texte de message)
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// (07/12/2026) LE MESSAGE DU PROGRAMME DE LA SEMAINE. Brice : le message doit
+// donner le programme ENTIER, jour par jour (« pas de live » compris), dire ce
+// qui est ecrit sur le flyer (« horaire a definir » ecrit tel quel) et le
+// distinguer d'un vrai doute de lecture, et ne jamais dire « rien n'a ete
+// ecrit » quand les lives sont en base. Texte brut, sans tiret cadratin,
+// heures a la francaise, personnalise par destinataire (« toi »).
+// ---------------------------------------------------------------------------
+
+/** Le nom public d'un intervenant (celui du flyer). */
+export const NOM_PUBLIC: Readonly<Record<Intervenant, string>> = { Brice: 'Brice', Mel: 'Mel', Adrien: 'YesIndeed' }
+
+/** « 14:00 » en « 14 h », « 11:27 » en « 11 h 27 ». */
+export function heureFr(hhmm: string): string {
+  const [h, m] = hhmm.split(':')
+  return `${Number(h)} h${m && m !== '00' ? ` ${m}` : ''}`
+}
+
+/** « a », « a et b », « a, b et c ». */
+export function listeFr(x: readonly string[]): string {
+  return x.length <= 1 ? (x[0] ?? '') : `${x.slice(0, -1).join(', ')} et ${x[x.length - 1]}`
+}
+
+/** L'intervenant d'un compte de l'equipe (libelle de cockpit_telegram_comptes), ou null. */
+export function intervenantDuLibelle(libelle: string | null | undefined): Intervenant | null {
+  const t = (libelle ?? '').trim().toLowerCase()
+  if (t.startsWith('brice')) return 'Brice'
+  if (t.startsWith('mel')) return 'Mel'
+  if (t.startsWith('adrien') || t.startsWith('yesindeed')) return 'Adrien'
+  return null
+}
+
+export type ProgrammeAEnvoyer = {
+  semaine: string
+  /** Instant ISO du message du flyer, et l'admin qui l'a poste. */
+  poste_le: string
+  auteur: Intervenant | null
+  lu: ProgrammeLu
+  lives: readonly LiveProgramme[]
+  doutes: readonly Doute[]
+  /** Combien des lives du flyer sont en base (Cockpit), et dans l'agenda. */
+  en_base: number
+  en_agenda: number
+  maintenant: number
+  destinataire: Intervenant | null
+}
+
+const minusculeInitiale = (t: string) => (t ? t[0].toLowerCase() + t.slice(1) : t)
+const SANS_CADRATIN = (t: string) => t.replace(/\u2014/g, ',')
+
+/** Le message du programme de la semaine, pour un destinataire. */
+export function texteProgramme(o: ProgrammeAEnvoyer): string {
+  const moi = o.destinataire
+  const qui = (ins: readonly Intervenant[]) => listeFr(ins.map(i => (i === moi ? 'toi' : NOM_PUBLIC[i])))
+  const aujourdhui = jourParis(o.maintenant)
+  const jourPoste = jourParis(o.poste_le)
+  const nomPoste = JOURS_SEMAINE[jourIso(jourPoste) - 1]
+  const quandPoste = jourPoste === aujourdhui ? `ce ${nomPoste}` : `le ${nomPoste} ${jjmm(jourPoste)}`
+  const auteur = o.auteur ? (o.auteur === moi ? 'toi' : NOM_PUBLIC[o.auteur]) : 'un admin'
+  const lignes = [`Live Club : programme de la semaine du ${jjmm(o.semaine)} (flyer posté par ${auteur} ${quandPoste} à ${heureFr(heureParis(o.poste_le))})`]
+
+  const parCle = new Map(o.lives.map(l => [l.cle, l]))
+  const vus = new Set<string>()
+  const joursNonPoses = new Set<string>()
+  const lisible = o.lu.est_programme && o.lu.lives.length > 0
+  if (lisible) {
+    JOURS_SEMAINE.forEach((nom, i) => {
+      const jour = ajouterJours(o.semaine, i)
+      const ici = `${nom} ${jjmm(jour)}`
+      const duJour = o.lu.lives.filter(l => l.jour === nom)
+        .sort((a, b) => (a.heure ?? '99:99').localeCompare(b.heure ?? '99:99'))
+      if (!duJour.length) {
+        if (i < 5) lignes.push(`- ${ici} : pas de live`)
+        return
+      }
+      for (const l of duJour) {
+        const type = minusculeInitiale(l.type || 'live') + (l.titre && l.titre !== l.type ? ` (${l.titre})` : '')
+        const aDefinir = l.horaire_a_definir && !l.heure
+        const cle = l.intervenants.length ? cleProgramme(o.semaine, jour, aDefinir ? null : l.heure, l.intervenants) : ''
+        const pose = cle ? parCle.get(cle) : undefined
+        if (pose) {
+          if (vus.has(cle)) continue
+          vus.add(cle)
+          if (pose.horaire_a_definir) {
+            lignes.push(`- ${ici} : ${type}, ${qui(l.intervenants)}, horaire à définir (écrit ainsi sur le flyer)`)
+            continue
+          }
+          const h = heureParis(pose.debut)
+          let fin = pose.a_confirmer ? ', à confirmer (écrit ainsi sur le flyer)' : ''
+          if (moi && l.intervenants.includes(moi) && jour === aujourdhui && Date.parse(pose.debut) > o.maintenant) {
+            fin += `, ${h >= '18:00' ? 'ce soir' : h >= '12:00' ? 'cet après-midi' : 'ce matin'} à ${heureFr(h)}`
+          }
+          lignes.push(`- ${ici}, ${heureFr(h)} : ${type}, ${qui(l.intervenants)}${fin}`)
+          continue
+        }
+        // Un live du flyer qui n'a pas ete pose : on dit pourquoi, a verifier.
+        joursNonPoses.add(nom)
+        const quiLu = l.intervenants.length && !l.autres_noms.length
+          ? qui(l.intervenants)
+          : `intervenant non reconnu sur le flyer (${l.autres_noms.join(', ') || 'aucun nom lu'})`
+        const illisible = o.doutes.some(d => d.genre === 'heure_illisible' && d.raison.split(' ')[0] === nom)
+        const pourquoi = l.heure || aDefinir ? 'à vérifier' : illisible ? 'heure illisible sur le flyer, à vérifier' : 'aucune heure lue sur le flyer, à vérifier'
+        lignes.push(`- ${ici}${l.heure ? `, ${heureFr(l.heure)}` : ''} : ${type}, ${quiLu}, ${pourquoi} (pas posé dans le Cockpit)`)
+      }
+    })
+  }
+
+  // Les doutes que les lignes des jours ne disent pas deja.
+  const autres = o.doutes.filter(d => {
+    if (d.genre === 'a_definir' || d.genre === 'sans_heure' || d.genre === 'intervenant') return !lisible
+    if (d.genre === 'heure_illisible') return !joursNonPoses.has(d.raison.split(' ')[0])
+    return true
+  })
+  if (autres.length) {
+    lignes.push('À vérifier :')
+    for (const d of autres) lignes.push(`- ${d.raison}`)
+  }
+
+  const n = o.lives.length
+  const fin: string[] = []
+  if (n === 0) fin.push("Aucun live n'a été posé dans le Cockpit ni dans l'agenda.")
+  else if (o.en_base >= n && o.en_agenda >= n) fin.push(n === 1 ? "Le live est dans l'agenda et dans le Cockpit." : `Les ${n} lives sont dans l'agenda et dans le Cockpit.`)
+  else if (o.en_base >= n) fin.push(`${n === 1 ? 'Le live est' : `Les ${n} lives sont`} dans le Cockpit ; l'agenda n'est pas encore à jour (${o.en_agenda} sur ${n}).`)
+  else fin.push(`${o.en_base} live(s) sur ${n} dans le Cockpit, ${o.en_agenda} dans l'agenda.`)
+  const aDefinir = o.lives.filter(l => l.horaire_a_definir)
+  if (aDefinir.length) {
+    const jours = [...new Set(aDefinir.map(l => JOURS_SEMAINE[jourIso(l.jour) - 1]))]
+    const par = [...new Set(aDefinir.flatMap(l => l.intervenants))]
+    const donnee = moi && par.length === 1 && par[0] === moi ? "qu'une fois que tu auras donné l'heure" : `qu'une fois l'heure donnée par ${qui(par)}`
+    fin.push(`Pour ${listeFr(jours)}, le lien ne sera relayé ${donnee}.`)
+  }
+  lignes.push(fin.join(' '))
+  return SANS_CADRATIN(lignes.join('\n')).slice(0, 3500)
+}
+
+/**
+ * (07/12/2026) Le rattrapage du flyer : tant que le programme de la semaine n'est pas lu, la tache
+ * repasse a chaque heure pleine de Paris de 8 h a 20 h (le dimanche, de 18 h a 20 h, pour la semaine
+ * qui vient). Un passage sans image nouvelle n'appelle pas le modele. Rend l'instant ISO du prochain.
+ */
+export function prochainRattrapage(t: number): string {
+  const HEURE = 60 * MINUTE
+  // Deux minutes de marge : un reveil tire a l'heure pile ne se rearme pas sur lui-meme.
+  const base = Math.floor((t + 2 * MINUTE) / HEURE) * HEURE
+  for (let k = 1; k <= 48; k++) {
+    const c = base + k * HEURE
+    const h = Number(heureParis(c).slice(0, 2))
+    const dimanche = jourIso(jourParis(c)) === 7
+    if (h >= (dimanche ? 18 : 8) && h <= 20) return new Date(c).toISOString()
+  }
+  return new Date(base + HEURE).toISOString()
+}
 
 export function texteAlerte(titre: string, lignes: readonly string[]): string {
   return [`Lives de l'académie : ${titre}`, '', ...lignes.map(l => `- ${l}`), '', "Rien n'a été écrit pour ces points. À corriger dans le cockpit (Académie, onglet Lives) si besoin."].join('\n').slice(0, 3500)

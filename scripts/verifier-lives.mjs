@@ -813,4 +813,104 @@ bloc('la tache : controle dans le Cockpit (aucun message), agenda sans invitatio
   assert.match(PG.SQL_ETAT_TACHE, /insert into public\.cockpit_collectes_etat/)
   assert.doesNotMatch(PG.SQL_ETAT_TACHE, /delete/i)
 })
+
+// ===========================================================================
+// (07/12/2026) LE MESSAGE DU PROGRAMME ENTIER ET LE RATTRAPAGE HORAIRE DU FLYER
+// Brice : « il n'y a pas les bonnes infos ». Le message donne la semaine jour
+// par jour, dit ce qui est ecrit sur le flyer, se personnalise (« toi »).
+// ===========================================================================
+const LU_4275 = {
+  est_programme: true,
+  lives: [
+    { jour: 'lundi', heure: '14:00', heure_fin: '', horaire_a_definir: false, a_confirmer: false, intervenants: ['Adrien'], autres_noms: [], type: 'Live analyse ICT', titre: '' },
+    { jour: 'lundi', heure: '21:00', heure_fin: '', horaire_a_definir: false, a_confirmer: false, intervenants: ['Brice'], autres_noms: [], type: 'Live formation', titre: '' },
+    { jour: 'mercredi', heure: '11:00', heure_fin: '', horaire_a_definir: false, a_confirmer: false, intervenants: ['Adrien'], autres_noms: [], type: 'Live', titre: '' },
+    { jour: 'jeudi', heure: '', heure_fin: '', horaire_a_definir: true, a_confirmer: false, intervenants: ['Mel'], autres_noms: [], type: 'Live trading', titre: '' },
+    { jour: 'vendredi', heure: '', heure_fin: '', horaire_a_definir: true, a_confirmer: false, intervenants: ['Mel'], autres_noms: [], type: 'Live trading', titre: '' },
+  ],
+  remarques: ['Mardi : No live.'],
+}
+function messageProgramme(brut, destinataire, { maintenant = Date.parse('2026-12-07T11:45:00Z'), enBase = null } = {}) {
+  const lu = PG.lireReponseModele(brut)
+  assert.ok(lu.ok)
+  const { lives, doutes } = PG.livesDuProgramme(lu.programme, '2026-12-07', 42750)
+  doutes.unshift(...lu.doutes)
+  return PG.texteProgramme({
+    semaine: '2026-12-07', poste_le: '2026-12-07T10:27:00.000Z', auteur: 'Mel', lu: lu.programme, lives, doutes,
+    en_base: enBase ?? lives.length, en_agenda: enBase ?? lives.length, maintenant, destinataire,
+  })
+}
+
+bloc('message du programme : la semaine entiere, pas de live, horaire a definir ecrit sur le flyer, toi ce soir', () => {
+  const brice = messageProgramme(LU_4275, 'Brice')
+  assert.equal(brice, [
+    'Live Club : programme de la semaine du 07/12 (flyer posté par Mel ce lundi à 11 h 27)',
+    '- lundi 07/12, 14 h : live analyse ICT, YesIndeed',
+    '- lundi 07/12, 21 h : live formation, toi, ce soir à 21 h',
+    '- mardi 08/12 : pas de live',
+    '- mercredi 09/12, 11 h : live, YesIndeed',
+    '- jeudi 10/12 : live trading, Mel, horaire à définir (écrit ainsi sur le flyer)',
+    '- vendredi 11/12 : live trading, Mel, horaire à définir (écrit ainsi sur le flyer)',
+    "Les 5 lives sont dans l'agenda et dans le Cockpit. Pour jeudi et vendredi, le lien ne sera relayé qu'une fois l'heure donnée par Mel.",
+  ].join('\n'))
+  const mel = messageProgramme(LU_4275, 'Mel')
+  assert.match(mel, /flyer posté par toi ce lundi à 11 h 27/)
+  assert.match(mel, /- lundi 07\/12, 21 h : live formation, Brice\n/)
+  assert.match(mel, /- jeudi 10\/12 : live trading, toi, horaire à définir \(écrit ainsi sur le flyer\)/)
+  assert.match(mel, /qu'une fois que tu auras donné l'heure\.$/)
+  // Le lendemain : plus de « ce lundi », la date ; plus de « ce soir » pour un live passe.
+  const mardi = messageProgramme(LU_4275, 'Brice', { maintenant: Date.parse('2026-12-08T08:00:00Z') })
+  assert.match(mardi, /flyer posté par Mel le lundi 07\/12 à 11 h 27/)
+  assert.match(mardi, /- lundi 07\/12, 21 h : live formation, toi\n/)
+  for (const t of [brice, mel, mardi]) {
+    assert.doesNotMatch(t, /—/)
+    assert.doesNotMatch(t, /Rien n'a été écrit/)
+    assert.doesNotMatch(t, /\d{2}:\d{2}/, 'heures a la francaise')
+  }
+  // Sans destinataire connu : aucun « toi ».
+  assert.doesNotMatch(messageProgramme(LU_4275, null), /toi|tu auras/)
+})
+
+bloc('message du programme : une heure illisible est un doute, distinct de « horaire a definir »', () => {
+  const brut = structuredClone(LU_4275)
+  brut.lives[3] = { ...brut.lives[3], heure: '1?h', horaire_a_definir: false }
+  const t = messageProgramme(brut, 'Brice', { enBase: 4 })
+  assert.match(t, /- jeudi 10\/12 : live trading, Mel, heure illisible sur le flyer, à vérifier \(pas posé dans le Cockpit\)/)
+  assert.doesNotMatch(t, /jeudi 10\/12 : live trading, Mel, horaire à définir/)
+  assert.doesNotMatch(t, /À vérifier :/, 'le doute est dit une fois, sur sa ligne')
+  assert.match(t, /Les 4 lives sont dans l'agenda et dans le Cockpit\. Pour vendredi, le lien/)
+  // Un doute libre (live disparu du flyer) va dans « À vérifier ».
+  const lu = PG.lireReponseModele(LU_4275)
+  const { lives, doutes } = PG.livesDuProgramme(lu.programme, '2026-12-07', 42750)
+  const avec = PG.texteProgramme({
+    semaine: '2026-12-07', poste_le: '2026-12-07T10:27:00.000Z', auteur: 'Mel', lu: lu.programme, lives,
+    doutes: [...doutes, { cle: 'x', raison: "« Live » (2026-12-12 10:00) n'est plus sur l'image : rien n'est retiré" }],
+    en_base: 5, en_agenda: 3, maintenant: Date.parse('2026-12-07T11:45:00Z'), destinataire: 'Brice',
+  })
+  assert.match(avec, /À vérifier :\n- « Live » \(2026-12-12 10:00\) n'est plus sur l'image/)
+  assert.match(avec, /Les 5 lives sont dans le Cockpit ; l'agenda n'est pas encore à jour \(3 sur 5\)\./)
+  // La consigne distingue l'ecrit « a definir » de l'illisible.
+  assert.match(PG.CONSIGNE_MODELE, /ECRIT pour ce live horaire a definir/)
+  assert.match(PG.CONSIGNE_MODELE, /illisible n'est pas a definir/)
+})
+
+bloc('rattrapage du flyer : chaque heure pleine de 8 h a 20 h (dimanche des 18 h), deux minutes de marge', () => {
+  const r = (iso) => PG.quandCourt(PG.prochainRattrapage(Date.parse(iso)))
+  assert.equal(r('2026-12-07T11:45:00Z'), 'lun. 07/12 13:00')
+  assert.equal(r('2026-12-07T11:59:30Z'), 'lun. 07/12 14:00')
+  assert.equal(r('2026-12-07T19:30:00Z'), 'mar. 08/12 08:00')
+  assert.equal(r('2026-12-08T05:00:00Z'), 'mar. 08/12 08:00')
+  assert.equal(r('2026-12-06T09:00:00Z'), 'dim. 06/12 18:00')
+  assert.equal(PG.intervenantDuLibelle('melanie'), 'Mel')
+  assert.equal(PG.intervenantDuLibelle('brice'), 'Brice')
+  assert.equal(PG.intervenantDuLibelle('adil'), null)
+  assert.equal(PG.heureFr('11:27'), '11 h 27')
+  assert.equal(PG.heureFr('09:00'), '9 h')
+  const s = lire('./lives-programme.mjs')
+  assert.match(s, /case 'renvoyer-programme'/)
+  assert.match(s, /NON envoye, \$\{r\.raison\}/, 'chaque destinataire rate est journalise avec sa raison')
+  assert.match(s, /armer\(lives, MAINTENANT, !etat\.programme\[cible\]/)
+  assert.match(s, /lectures_echouees\[r\.message\.id\] \?\? 0\) >= 3/, 'une image illisible n est pas relue a chaque heure')
+  assert.match(PG.SQL_EQUIPE, /libelle/)
+})
 console.log(`\n${blocs} blocs ok`)
