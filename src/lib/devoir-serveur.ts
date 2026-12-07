@@ -4,6 +4,7 @@
 // aux notes du membre.
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
+import { capturerAvantEcriture } from '@/lib/note-versions-serveur'
 import {
   SOURCE_DEVOIR, blocAEcrire, coursDuDevoir, idBlocDevoir, idDuBloc, lireDevoir, placeCaptureDevoir, rangTemps, resumeDevoir,
   type Devoir, type DevoirResume, type NoteDevoir, type RattachementDevoir,
@@ -65,6 +66,7 @@ export async function creerDevoir(userId: string, titre: string, r: Rattachement
 
 /** Renomme le devoir (le titre anglais). */
 export async function renommerDevoir(userId: string, id: string, titre: string): Promise<Devoir | null> {
+  await capturerAvantEcriture(userId, id)
   const r = await prisma.note.updateMany({ where: { id, userId, source: SOURCE_DEVOIR, deletedAt: null }, data: { title: titre } })
   return r.count ? lireDevoirMembre(userId, id) : null
 }
@@ -88,6 +90,7 @@ export async function ecrireBloc(userId: string, id: string, cle: string, valeur
   if (!bloc) return 'refuse'
   const n = await noteDevoir(userId, id)
   if (!n) return null
+  await capturerAvantEcriture(userId, id)
   const existant = idDuBloc(lireDevoir(n), cle)
   if (!bloc.html) {
     if (existant) await prisma.message.deleteMany({ where: { id: existant, noteId: id } })
@@ -109,6 +112,7 @@ export async function ajouterCaptureDevoir(userId: string, id: string, cle: stri
   if (!n) return null
   const order = placeCaptureDevoir(lireDevoir(n), cle, n.messages.map(m => m.order))
   if (order === null) return 'plein'
+  await capturerAvantEcriture(userId, id)
   await prisma.message.create({
     data: { noteId: id, type: 'image', content: url, order, extensionMessageId: idBlocDevoir(cle, 'capture') },
   })
@@ -122,6 +126,7 @@ export async function retirerCaptureDevoir(userId: string, id: string, blocId: s
   if (!n) return null
   const d = lireDevoir(n)
   if (!d.temps.some(t => t.captures.some(c => c.id === blocId))) return d
+  await capturerAvantEcriture(userId, id)
   await prisma.message.deleteMany({ where: { id: blocId, noteId: id, type: 'image' } })
   await prisma.note.update({ where: { id }, data: { lastModifiedAt: new Date() } })
   return lireDevoirMembre(userId, id)

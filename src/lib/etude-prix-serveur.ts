@@ -2,6 +2,7 @@
 // Aucune table ni colonne neuve : une Note (source « etude-prix ») et ses
 // Message. Toutes les écritures sont limitées aux notes du membre.
 import { prisma } from '@/lib/db'
+import { capturerAvantEcriture } from '@/lib/note-versions-serveur'
 import { decalerJour, jourParis } from '@/lib/journal-du-jour-pur'
 import {
   SOURCE_ETUDE, idBlocEtude, instantEtude, lireEtude, ordreBloc, phraseEnHtml, placeCapture, rangEtape, resumeEtude, titreEtude,
@@ -74,6 +75,7 @@ export async function poserPhrase(userId: string, id: string, cle: string, texte
   if (rangEtape(cle) < 0) return null
   const n = await noteEtude(userId, id)
   if (!n) return null
+  await capturerAvantEcriture(userId, id)
   const etude = lireEtude(versNote(n))
   const phraseId = etude.etapes.find(e => e.cle === cle)?.phraseId ?? null
   const html = phraseEnHtml(texte)
@@ -97,6 +99,7 @@ export async function ajouterCapture(userId: string, id: string, cle: string, ur
   if (!n) return null
   const order = placeCapture(lireEtude(versNote(n)), cle, n.messages.map(m => m.order))
   if (order === null) return 'plein'
+  await capturerAvantEcriture(userId, id)
   await prisma.message.create({
     data: { noteId: id, type: 'image', content: url, order, extensionMessageId: idBlocEtude(cle, 'capture') },
   })
@@ -110,6 +113,7 @@ export async function retirerCapture(userId: string, id: string, blocId: string)
   if (!n) return null
   const etude = lireEtude(versNote(n))
   if (!etude.etapes.some(e => e.captures.some(c => c.id === blocId))) return etude
+  await capturerAvantEcriture(userId, id)
   await prisma.message.deleteMany({ where: { id: blocId, noteId: id, type: 'image' } })
   await prisma.note.update({ where: { id }, data: { lastModifiedAt: new Date() } })
   return lireEtudeMembre(userId, id)

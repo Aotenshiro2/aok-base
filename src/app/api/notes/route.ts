@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
+import { capturerAvantEcriture } from '@/lib/note-versions-serveur'
 import { getUserId } from '@/lib/api-auth'
 import { extractWikilinks } from '@/lib/wikilinks'
 import { nettoyerTradesCarnet } from '@/lib/prix-carnet'
@@ -236,6 +237,9 @@ export async function POST(req: NextRequest) {
         })
       : null
   )
+
+  // Versions (07/12/2026) : la version du jour, puis l'historique, AVANT l'écriture. Ne lève jamais.
+  if (existing) await capturerAvantEcriture(userId, existing.id)
 
   if (existing) {
     note = await prisma.note.update({

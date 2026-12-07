@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
+import { capturerAvantEcriture } from '@/lib/note-versions-serveur'
 import { extractWikilinks } from '@/lib/wikilinks'
 import { createClient } from '@/lib/supabase/server'
 import { createClient as createBrowserClient } from '@supabase/supabase-js'
@@ -51,6 +52,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'empty text block rejected' }, { status: 400 })
   }
 
+  await capturerAvantEcriture(userId, id)
   const lastMessage = await prisma.message.findFirst({
     where: { noteId: id }, orderBy: { order: 'desc' },
   })

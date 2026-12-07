@@ -5,6 +5,7 @@
 // aux notes du membre.
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
+import { capturerAvantEcriture } from '@/lib/note-versions-serveur'
 import {
   SOURCE_REJEU, captureDuRejeu, capturesDuTrade, coursDuRejeu, ecriturePhrase, ecritureTexte, etapeLibre, idDeLaPhrase, idDuTexte,
   lireRejeu, ordreEtape, prochaineEtape, titreRejeu, tradeDeLaSeance,
@@ -75,6 +76,7 @@ export async function capturesDuCarnet(userId: string, r: Rejeu): Promise<string
 }
 
 export async function renommerRejeu(userId: string, id: string, titre: string): Promise<Rejeu | null> {
+  await capturerAvantEcriture(userId, id)
   const r = await prisma.note.updateMany({ where: { id, userId, source: SOURCE_REJEU, deletedAt: null }, data: { title: titre, lastModifiedAt: new Date() } })
   return r.count ? lireRejeuMembre(userId, id) : null
 }
@@ -96,6 +98,7 @@ export async function ecrireTexte(userId: string, id: string, cle: string, valeu
   if (!e) return 'refuse'
   const n = await noteRejeu(userId, id)
   if (!n) return null
+  await capturerAvantEcriture(userId, id)
   await poser(id, idDuTexte(lireRejeu(n), cle as BlocTexte), e)
   return lireRejeuMembre(userId, id)
 }
@@ -106,6 +109,7 @@ export async function ecrirePhrase(userId: string, id: string, etape: number, va
   if (!e) return 'refuse'
   const n = await noteRejeu(userId, id)
   if (!n) return null
+  await capturerAvantEcriture(userId, id)
   await poser(id, idDeLaPhrase(lireRejeu(n), etape), e)
   return lireRejeuMembre(userId, id)
 }
@@ -117,6 +121,7 @@ export async function ajouterCapture(userId: string, id: string, etape: number |
   const r = lireRejeu(n)
   const numero = etape ?? prochaineEtape(r)
   if (numero === null || !etapeLibre(r, numero)) return 'plein'
+  await capturerAvantEcriture(userId, id)
   await prisma.message.create({
     data: { noteId: id, type: 'image', content: url, order: ordreEtape(numero, 'capture'), extensionMessageId: `${SOURCE_REJEU}:e${numero}:capture` },
   })
@@ -139,6 +144,7 @@ export async function partirDuCarnet(userId: string, id: string): Promise<Rejeu 
     numero++
   }
   if (data.length) {
+    await capturerAvantEcriture(userId, id)
     await prisma.message.createMany({ data })
     await toucher(id)
   }
@@ -151,6 +157,7 @@ export async function retirerCapture(userId: string, id: string, blocId: string)
   if (!n) return null
   const r = lireRejeu(n)
   if (!captureDuRejeu(r, blocId)) return r
+  await capturerAvantEcriture(userId, id)
   await prisma.message.deleteMany({ where: { id: blocId, noteId: id, type: 'image' } })
   await toucher(id)
   return lireRejeuMembre(userId, id)

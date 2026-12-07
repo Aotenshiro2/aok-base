@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
+import { patchJugementChangeContenu } from '@/lib/note-versions-pur'
+import { capturerAvantEcriture } from '@/lib/note-versions-serveur'
 import { getUserId } from '@/lib/api-auth'
 import { nettoyerConcepts } from '@/lib/trade-concept-pur'
 import { enregistrerConceptsDuTrade } from '@/lib/trade-concept-serveur'
@@ -78,6 +80,9 @@ export async function POST(req: NextRequest) {
       if (!note) return NextResponse.json({ error: 'Note introuvable' }, { status: 404 })
       resolvedNoteId = note.id
     }
+
+    // Versions (07/12/2026) : un jugement A/B/C rattaché à une note fait partie de sa copie.
+    if (resolvedNoteId) await capturerAvantEcriture(userId, resolvedNoteId)
 
     const data = {
       noteId: resolvedNoteId,
@@ -159,6 +164,9 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'causeCategory invalide' }, { status: 400 })
     }
 
+    // « reviewed » seul (relecture marquée) ne change pas le contenu : pas de version.
+    if (patchJugementChangeContenu(body)) await capturerAvantEcriture(userId, existing.noteId)
+
     const annotation = await prisma.annotation.update({
       where: { id: existing.id },
       data: {
@@ -190,6 +198,8 @@ export async function DELETE(req: NextRequest) {
   const body = await req.json().catch(() => ({}))
   const id = typeof body.id === "string" && body.id ? body.id : null
   if (!id) return NextResponse.json({ error: "id manquant" }, { status: 400 })
+  const visee = await prisma.annotation.findFirst({ where: { id, userId }, select: { noteId: true } })
+  if (visee?.noteId) await capturerAvantEcriture(userId, visee.noteId)
   const r = await prisma.annotation.deleteMany({ where: { id, userId } })
   return NextResponse.json({ deleted: r.count })
 }

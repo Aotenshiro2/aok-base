@@ -5,6 +5,7 @@
 // la montre. Toutes les écritures sont limitées aux notes et aux tags du membre.
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/db'
+import { capturerAvantEcriture } from '@/lib/note-versions-serveur'
 import {
   SOURCE_BACKTEST, captureDeLaSerie, coursDeLaSerie, ecritureJour, ecritureTexte, idDuChampJour, idDuTexte, legendesDeLaSerie,
   lienSerie, lireSerie, placeCapture, prochainJour, resumeSerie, titreSerie,
@@ -55,6 +56,7 @@ export async function creerSerie(userId: string, tagId: string): Promise<Serie |
 }
 
 export async function renommerSerie(userId: string, id: string, titre: string): Promise<Serie | null> {
+  await capturerAvantEcriture(userId, id)
   const r = await prisma.note.updateMany({ where: { id, userId, source: SOURCE_BACKTEST, deletedAt: null }, data: { title: titre } })
   return r.count ? lireSerieMembre(userId, id) : null
 }
@@ -89,6 +91,7 @@ export async function ecrireTexte(userId: string, id: string, cle: string, valeu
   if (!e) return 'refuse'
   const n = await noteSerie(userId, id)
   if (!n) return null
+  await capturerAvantEcriture(userId, id)
   await poser(id, idDuTexte(lireSerie(n), cle as BlocTexte), e)
   return lireSerieMembre(userId, id)
 }
@@ -99,6 +102,7 @@ export async function ecrireJour(userId: string, id: string, jour: number, u: 0 
   if (!e) return 'refuse'
   const n = await noteSerie(userId, id)
   if (!n) return null
+  await capturerAvantEcriture(userId, id)
   await poser(id, idDuChampJour(lireSerie(n), jour, u, champ), e)
   return lireSerieMembre(userId, id)
 }
@@ -118,6 +122,7 @@ export async function ajouterCapture(userId: string, id: string, jour: number | 
   if (order === null) return 'plein'
   // Le tag doit être à lui : la série a pu être créée sur un tag supprimé depuis.
   const tag = s.tagId ? await prisma.tag.findFirst({ where: { id: s.tagId, userId }, select: { id: true } }) : null
+  await capturerAvantEcriture(userId, id)
   await prisma.message.create({
     data: {
       noteId: id, type: 'image', content: url, order, extensionMessageId: `${SOURCE_BACKTEST}:j${numero}u${u}:capture`,
@@ -134,6 +139,7 @@ export async function retirerCapture(userId: string, id: string, blocId: string)
   if (!n) return null
   const s = lireSerie(n)
   if (!captureDeLaSerie(s, blocId)) return s
+  await capturerAvantEcriture(userId, id)
   await prisma.message.deleteMany({ where: { id: blocId, noteId: id, type: 'image' } })
   await toucher(id)
   return lireSerieMembre(userId, id)

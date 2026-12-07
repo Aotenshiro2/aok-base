@@ -7,6 +7,7 @@ import { NoteData, MessageData, AnnotationData, TradeSegmentData } from '@/types
 import { extractImageSrc } from '@/lib/utils'
 import ImageLightbox from './ImageLightbox'
 import ClasserTrades from './ClasserTrades'
+import VersionDuJour from './VersionDuJour'
 import { useRouter } from 'next/navigation'
 import { useShowMeta } from '@/hooks/useShowMeta'
 import { renderWikilinks } from '@/lib/wikilinks'
@@ -97,6 +98,7 @@ export default function NoteReader({ note }: NoteReaderProps) {
       {noteAnnotation?.phrase && (
         <p className="text-[11px] italic mb-3" style={{ color: 'var(--node-meta)' }}>« {noteAnnotation.phrase} »</p>
       )}
+      <VersionDuJour noteId={note.id} />
       {(note.folderName || tags.length > 0) && (
         <div className="flex flex-wrap items-center gap-1 mb-3">
           {note.folderName && (
