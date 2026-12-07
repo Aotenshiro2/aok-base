@@ -658,3 +658,37 @@ model CoursLibreEpisode {
 
   @@index([coursId, ordre])
 }
+
+// Quiz du jour (lot 6, 07/12/2026) : prisma/migrations-manual/20261207150000_quiz.sql ;
+// lues et écrites en SQL brut (src/lib/quiz-serveur.ts), absence tolérée.
+// Une carte = une capture (Message.id, FK en cascade dans le SQL, sans relation
+// ici pour ne pas toucher au modèle Message) et un type de question.
+model QuizCarte {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String
+  messageId   String
+  type        String   // 'phrase' | 'concept'
+  boite       Int      @default(0) // 0 = jamais réussie, 1 à 6 = 1, 2, 4, 7, 15, 30 jours
+  prochaineAt DateTime
+  vues        Int      @default(0)
+  reussites   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now())
+
+  @@unique([userId, messageId, type])
+  @@index([userId, prochaineAt])
+  @@index([messageId])
+}
+
+// Une ligne par membre : série de jours, points, cartes sues (les médailles en découlent).
+model QuizProfil {
+  userId         String   @id
+  points         Int      @default(0)
+  serie          Int      @default(0)
+  meilleureSerie Int      @default(0)
+  dernierJour    String?  // AAAA-MM-JJ, heure de Paris
+  sues           Int      @default(0)
+  vues           Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now())
+}

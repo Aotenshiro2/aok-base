@@ -774,9 +774,11 @@ interface NoteMapCanvasProps {
   user?: { email: string; name: string; avatarUrl?: string }
   title?: string
   dueCount?: number
+  /** Cartes du quiz du jour (lot 6) : l'entrée « Quiz » n'apparaît que s'il y en a. */
+  quizCount?: number
 }
 
-function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCanvasProps) {
+function NoteMapCanvasInner({ notes, canvas, user, title, dueCount, quizCount }: NoteMapCanvasProps) {
   const router = useRouter()
   const pathname = usePathname()
   const activeMode = MODES.find(m => m.match(pathname)) ?? MODES[0]
@@ -1857,6 +1859,15 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
                         <span style={{ fontSize: 10, fontWeight: 600, color: '#fff', background: '#ef4444', borderRadius: 999, padding: '0 6px', lineHeight: '15px' }}>{dueCount}</span>
                       )}
                     </Link>
+                    {!!quizCount && quizCount > 0 && (
+                      <Link href="/quiz" onClick={() => setQuickOpen(false)}
+                        style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 14px', fontSize: 13, color: 'var(--node-title)', textDecoration: 'none' }}
+                      >
+                        <Star size={14} style={{ color: 'var(--node-meta)', flexShrink: 0 }} />
+                        <span style={{ flex: 1 }}>Quiz du jour</span>
+                        <span style={{ fontSize: 11, color: 'var(--node-meta)' }}>{quizCount}</span>
+                      </Link>
+                    )}
                     {/* « Notes » vient ici parce qu'on a retiré la bulle en bas
                         à gauche : un seul endroit pour la navigation. */}
                     <Link href="/notes" onClick={() => setQuickOpen(false)}
@@ -1900,6 +1911,17 @@ function NoteMapCanvasInner({ notes, canvas, user, title, dueCount }: NoteMapCan
                 <span style={{ fontSize: 10, fontWeight: 600, color: '#fff', background: '#ef4444', borderRadius: 999, padding: '0 6px', lineHeight: '15px' }}>{dueCount}</span>
               )}
             </Link>
+            {!!quizCount && quizCount > 0 && (
+              <Link href="/quiz"
+                title={`Quiz du jour : ${quizCount} carte${quizCount > 1 ? 's' : ''}`}
+                style={{ fontSize: 12, color: 'var(--node-meta)', padding: '4px 8px', borderRadius: 6, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--node-title)'; (e.currentTarget as HTMLElement).style.background = 'var(--canvas-bg)' }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--node-meta)'; (e.currentTarget as HTMLElement).style.background = 'none' }}
+              >
+                Quiz
+                <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--node-title)', background: 'var(--canvas-bg)', border: '1px solid var(--float-border)', borderRadius: 999, padding: '0 6px', lineHeight: '15px' }}>{quizCount}</span>
+              </Link>
+            )}
             {/* Guide, Versions et Aide et idées : dans le menu du compte (30/11/2026). */}
             {[
               { href: '/notes', label: 'Notes' },

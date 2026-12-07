@@ -5,6 +5,7 @@ import NoteMapCanvas from '@/components/NoteMapCanvasDiffere'
 import Landing from '@/components/Landing'
 import OnboardingOverlay from '@/components/OnboardingOverlay'
 import { NoteData, CanvasData } from '@/types'
+import { compterQuizDuJour } from '@/lib/quiz-serveur'
 
 // Badge « Relire » toujours frais (recalculé à chaque visite, jamais mis en cache)
 export const dynamic = 'force-dynamic'
@@ -45,9 +46,13 @@ export default async function HomePage({
   })
 
   // Notes réorganisées mais pas encore relues (relue = mémorisée) — pour le badge « Relire »
-  const dueCount = await prisma.canvas.count({
-    where: { userId: user.id, type: 'note-study', reviewedAt: null, nodes: { some: {} } },
-  })
+  // Quiz du jour (lot 6, 07/12/2026) : ses captures à revoir aujourd'hui. Jamais d'exception.
+  const [dueCount, quizCount] = await Promise.all([
+    prisma.canvas.count({
+      where: { userId: user.id, type: 'note-study', reviewedAt: null, nodes: { some: {} } },
+    }),
+    compterQuizDuJour(user.id),
+  ])
 
   let canvas = await prisma.canvas.findFirst({
     where: { userId: user.id, type: 'note-map', noteId: null },
@@ -92,6 +97,7 @@ export default async function HomePage({
         }}
         title="Journal d'Études"
         dueCount={dueCount}
+        quizCount={quizCount}
       />
       <OnboardingOverlay show={showOnboarding} />
     </div>
