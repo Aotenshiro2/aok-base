@@ -24,15 +24,15 @@ const TRIMESTRE = { interval: 'month', interval_count: 3 }
 
 await bloc('libelles : chaque forfait situe par sa formule et son prix', () => {
   const s = (centimes, periode = TRIMESTRE, prixId) => F.situerForfait({ periode, centimes, prixId }).libelle
-  assert.equal(s(23900), "3 mois · 239 € (prix d'Adil)")
-  assert.equal(s(24900), '3 mois · 249 € (Black Friday)')
+  assert.equal(s(23900), '3 mois · 239 € (Black Friday)')
+  assert.equal(s(24900), '3 mois · 249 € (ancien prix Black Friday)')
   assert.equal(s(26700), '3 mois · 267 €')
   assert.equal(s(25500), '3 mois · 255 € (prix non répertorié)')
   assert.equal(s(9900, { interval: 'month', interval_count: 1 }), 'mois · 99 €')
   assert.equal(s(4500, { interval: 'month', interval_count: 1 }), 'mois · 45 € (prix non répertorié)')
   assert.equal(s(45000, { interval: 'month', interval_count: 6 }), '6 mois · 450 €')
   assert.equal(s(null), '3 mois · montant non lu')
-  assert.equal(s(null, null, 'price_1UeGf4CbHiN0O0Xi0vQFXXQy'), "3 mois · 239 € (prix d'Adil)", 'l id gagne')
+  assert.equal(s(null, null, 'price_1UeGf4CbHiN0O0Xi0vQFXXQy'), '3 mois · 239 € (Black Friday)', 'l id gagne')
   assert.equal(s(26700, null, 'price_1UdsPkCbHiN0O0XiPgpXJIIt'), '3 mois · 267 €')
   assert.equal(s(26750), '3 mois · 267,50 € (prix non répertorié)')
   assert.equal(F.situerForfait({ periode: TRIMESTRE, centimes: 24900 }).formule, 'forfait_3_mois')
@@ -40,14 +40,14 @@ await bloc('libelles : chaque forfait situe par sa formule et son prix', () => {
   assert.equal(F.situerForfait({ periode: 'mois', centimes: 9900 }).formule, 'mensuel')
   assert.equal(F.situerForfait({ periode: 'year', centimes: 9900 }).formule, 'autre')
   // Les lignes du Cockpit (cockpit_abonnements : montant en euros, periodicite month / quarter / year).
-  assert.equal(F.libelleLigneCockpit({ montant: 249, periodicite: 'quarter' }), '3 mois · 249 € (Black Friday)')
+  assert.equal(F.libelleLigneCockpit({ montant: 249, periodicite: 'quarter' }), '3 mois · 249 € (ancien prix Black Friday)')
   assert.equal(F.libelleLigneCockpit({ montant: '267.00', periodicite: 'quarter' }), '3 mois · 267 €')
-  assert.equal(F.libelleLigneCockpit({ montant: 239, periodicite: 'quarter' }), "3 mois · 239 € (prix d'Adil)")
+  assert.equal(F.libelleLigneCockpit({ montant: 239, periodicite: 'quarter' }), '3 mois · 239 € (Black Friday)')
   assert.equal(F.libelleLigneCockpit({ montant: 99, periodicite: 'month' }), 'mois · 99 €')
   assert.equal(F.libelleLigneCockpit({ montant: 210, periodicite: 'quarter' }), '3 mois · 210 € (prix non répertorié)')
   assert.equal(F.libelleLigneCockpit({ montant: null, periodicite: 'quarter' }), '3 mois · montant non lu')
   // Les lectures du bot (AbonnementResume : « mois », « 3 mois »).
-  assert.equal(F.situerAbonnement({ periodicite: '3 mois', montantPeriode: { centimes: 24900, devise: 'eur' } }).libelle, '3 mois · 249 € (Black Friday)')
+  assert.equal(F.situerAbonnement({ periodicite: '3 mois', montantPeriode: { centimes: 24900, devise: 'eur' } }).libelle, '3 mois · 249 € (ancien prix Black Friday)')
   assert.equal(F.situerAbonnement({ periodicite: 'mois', montantPeriode: null }).libelle, 'mois · montant non lu')
   for (const [x, m] of [['3 mois', 3], ['quarter', 3], ['month', 1], ['mois', 1], ['year', 12], ['6 mois', 6], [{ interval: 'year' }, 12], ['bidule', null], [null, null]]) {
     assert.equal(F.moisDePeriode(x), m, JSON.stringify(x))
@@ -74,9 +74,9 @@ function sub3Mois(id, centimes, achat) {
 await bloc('aucun membre bloque pour son prix : 239, 249, 267 EUR ou autre, achete a n importe quelle date', () => {
   const maintenant = Date.parse('2026-12-07T12:00:00Z')
   for (const [centimes, achat, libelle] of [
-    [24900, '2026-12-05T10:00:00Z', '3 mois · 249 € (Black Friday)'],
-    [23900, '2026-12-06T10:00:00Z', "3 mois · 239 € (prix d'Adil)"],
-    [23900, '2026-11-28T10:00:00Z', "3 mois · 239 € (prix d'Adil)"],
+    [24900, '2026-12-05T10:00:00Z', '3 mois · 249 € (ancien prix Black Friday)'],
+    [23900, '2026-12-06T10:00:00Z', '3 mois · 239 € (Black Friday)'],
+    [23900, '2026-11-28T10:00:00Z', '3 mois · 239 € (Black Friday)'],
     [26700, '2026-12-02T10:00:00Z', '3 mois · 267 €'],
     [21000, '2026-12-03T10:00:00Z', '3 mois · 210 € (prix non répertorié)'],
   ]) {

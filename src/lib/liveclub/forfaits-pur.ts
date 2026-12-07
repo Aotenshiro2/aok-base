@@ -6,7 +6,7 @@
 //
 // LA table de correspondance unique : une periode (1, 3, 6 mois...) et un
 // montant (ou un id de prix Stripe) donnent un libelle lisible, ex.
-// « 3 mois · 239 € (prix d'Adil) ». Elle SITUE, elle ne juge jamais :
+// « 3 mois · 239 € (Black Friday) ». Elle SITUE, elle ne juge jamais :
 // « si le client est entre a 249 ou 239 en dehors des dates, tant pis, le
 // client a acces a ce qu'on lui a vendu » (Brice, 07/12). Un abonnement de
 // 3 mois, quel que soit son montant et sa date d'achat, est un forfait de
@@ -43,8 +43,8 @@ export type PrixConnu = {
 export const PRIX_LIVE_CLUB_CONNUS: readonly PrixConnu[] = [
   { mois: 1, centimes: 9900, prixId: PRIX_MENSUEL_99, note: null },
   { mois: 1, centimes: 13900, prixId: null, note: null },
-  { mois: 3, centimes: 23900, prixId: PRIX_FORFAIT_3_MOIS_ADIL, note: "prix d'Adil" },
-  { mois: 3, centimes: 24900, prixId: null, note: 'Black Friday' },
+  { mois: 3, centimes: 23900, prixId: PRIX_FORFAIT_3_MOIS_ADIL, note: 'Black Friday' },
+  { mois: 3, centimes: 24900, prixId: null, note: 'ancien prix Black Friday' },
   { mois: 3, centimes: 26700, prixId: PRIX_FORFAIT_3_MOIS_267, note: null },
 ]
 
@@ -82,7 +82,7 @@ export type ForfaitSitue = {
   centimes: number | null
   /** Le prix trouve dans la table, ou null (montant non repertorie ou non lu). */
   connu: PrixConnu | null
-  /** « 3 mois · 239 € (prix d'Adil) », « mois · 99 € », « 3 mois · 255 € (prix non répertorié) ». */
+  /** « 3 mois · 239 € (Black Friday) », « mois · 99 € », « 3 mois · 255 € (prix non répertorié) ». */
   libelle: string
 }
 
