@@ -498,8 +498,8 @@ export const SECTIONS_PAR_FAMILLE: Record<Exclude<FamilleCanal, 'autre'>, readon
   // commun ») sont justement celles que Brice voit revenir a chaque post (20/10).
   // Ses deux lecons propres (reboucler sur l'ouverture, chute sans date) sont dans le noyau.
   telegram: [...VOIX, '4-live-club', '4-post-skool', '9-typographie'],
-  // Newsletter : sa recette, la narration (scene, tension), la checklist, les guillemets.
-  newsletter: [...VOIX, '4-newsletter', '4bis-narration', '8-checklist', '9-typographie'],
+  // Newsletter : sa recette (et celle du mensuel « Échos de l'Académie », 07/12), la narration (scene, tension), la checklist, les guillemets.
+  newsletter: [...VOIX, '4-newsletter', '4-echos-academie', '4bis-narration', '8-checklist', '9-typographie'],
   // Skool (communaute) : la recette Post Skool.
   skool: [...VOIX, '4-post-skool', '9-typographie'],
   // Skool / Classroom (chroniques) : un format long et pedagogique.
