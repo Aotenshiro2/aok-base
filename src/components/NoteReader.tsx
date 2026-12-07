@@ -11,6 +11,7 @@ import VersionDuJour from './VersionDuJour'
 import { useRouter } from 'next/navigation'
 import { useShowMeta } from '@/hooks/useShowMeta'
 import { renderWikilinks } from '@/lib/wikilinks'
+import { sanitizeHtml } from '@/lib/sanitize'
 
 interface NoteReaderProps {
   note: NoteData
@@ -222,7 +223,7 @@ export default function NoteReader({ note }: NoteReaderProps) {
           if (target instanceof HTMLImageElement && target.src) { setZoomSrc(target.src); return }
           if (target.classList.contains('wikilink')) window.location.assign('/concepts')
         }}
-        dangerouslySetInnerHTML={{ __html: renderWikilinks(note.content) }}
+        dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderWikilinks(note.content)) }}
       />
       {(() => {
         const imageMessages = (note.messages ?? []).filter(

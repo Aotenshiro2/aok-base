@@ -58,6 +58,7 @@ import { useTheme } from '@/contexts/ThemeContext'
 import { useShowMeta } from '@/hooks/useShowMeta'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { renderWikilinks } from '@/lib/wikilinks'
+import { sanitizeHtml } from '@/lib/sanitize'
 import {
   Tooltip,
   TooltipContent,
@@ -459,12 +460,12 @@ function NoteContentRenderer({ note, className, onImageClick, showMeta = false }
           }
           return IMAGE_TYPES.has(msg.type)
             ? <img key={msg.id} src={extractImageSrc(msg.content) ?? msg.content} alt="" style={{ maxWidth: '100%', borderRadius: 6, margin: '6px 0', display: 'block', cursor: onImageClick ? 'zoom-in' : undefined }} />
-            : <div key={msg.id} dangerouslySetInnerHTML={{ __html: renderWikilinks(msg.content) }} />
+            : <div key={msg.id} dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderWikilinks(msg.content)) }} />
         })}
       </div>
     )
   }
-  return <div className={className} onClick={handleClick} dangerouslySetInnerHTML={{ __html: renderWikilinks(note.content || '<p>Aucun contenu</p>') }} />
+  return <div className={className} onClick={handleClick} dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderWikilinks(note.content || '<p>Aucun contenu</p>')) }} />
 }
 
 // ─── Note preview panel (left overlay) ───────────────────────────────────────
