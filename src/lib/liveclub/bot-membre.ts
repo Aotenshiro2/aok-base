@@ -152,6 +152,8 @@ import { agentElevesActif, preparerAgentEleve, type PreparationAgentEleve } from
 import { repriseActive } from '@/lib/reprise/config'
 import { CONSIGNE_INCOMPRIS, declencheurApres, declencheurAvant, lireMarqueur, ligneReprise, type Declencheur } from '@/lib/reprise/declencheur-pur'
 import { reprisePresentee, textePriseDeMain } from '@/lib/reprise/textes-pur'
+import { ligneGeste, repriseEnCours } from '@/lib/reprise/consigne-pur'
+import { repondreEnReprise } from '@/lib/reprise/reprise'
 import { enregistrerAcceptation, reglesAcceptees } from '@/lib/agent-eleve/regles'
 import { BOUTON_ACCEPTER, DATA_ACCEPTER, TEXTE_REGLES, TEXTE_REGLES_ACCEPTEES, TEXTE_REGLES_ECHEC } from '@/lib/agent-eleve/regles-pur'
 import {
@@ -1698,11 +1700,30 @@ const CLAVIER_REGLES: Bouton[][] = [[{ texte: BOUTON_ACCEPTER, data: DATA_ACCEPT
  * par fil) et T1 ou T2, signes Aoka (auteur 'reprise').
  */
 async function prendreLaMain(
-  chat: number, u: Utilisateur, r: Rattachement | null, _texte: string, d: Declencheur, messages: readonly unknown[],
+  chat: number, u: Utilisateur, r: Rattachement | null, texte: string, d: Declencheur, messages: readonly unknown[],
 ): Promise<void> {
   await tracerEtape(u.id, ligneReprise(d), { membreId: r?.membre_id ?? null })
   const repondre = repondeur(chat, u.id, r)
   await repondre(textePriseDeMain(d, reprisePresentee(messages)), undefined, true, undefined, { auteur: 'reprise' })
+  // (lot 2) Aoka relit l'echange prive et repond tout de suite.
+  await continuerReprise(chat, u, r, texte, messages)
+}
+
+/**
+ * (07/12, reprise lot 2) Une reponse d'Aoka : Opus 5.5, consigne T3 a T5, filet
+ * propre a la reprise ; un geste sensible prepare entre au fil en ligne
+ * « [système] » pour l'equipe (un humain valide). false = pas de reponse
+ * (panne, plafond) : l'appelant garde l'attente de l'equipe comme avant.
+ */
+async function continuerReprise(
+  chat: number, u: Utilisateur, r: Rattachement | null, texte: string, messages: readonly unknown[],
+): Promise<boolean> {
+  await appelTelegram('sendChatAction', { chat_id: chat, action: 'typing' })
+  const rep = await repondreEnReprise({ compte: `telegram:${u.id}`, fil: messages, texte })
+  if (!rep) return false
+  if (rep.geste) await tracerEtape(u.id, ligneGeste(rep.geste), { membreId: r?.membre_id ?? null })
+  await envoyer(chat, rep.texte, undefined, r, 'reprise')
+  return true
 }
 
 async function converserAvecAgent(
@@ -1723,6 +1744,10 @@ async function converserAvecAgent(
   const repondre = repondeur(chat, u.id, r)
 
   const etat = await lireEtatFil(u.id)
+  // (07/12, reprise lot 2) Aoka a la main (prise de main, ni equipe ni fermeture depuis) : elle repond.
+  if (etat?.attend && repriseActive() && repriseEnCours(etat.messages)) {
+    if (await continuerReprise(chat, u, r, texte, etat.messages)) return
+  }
   if (etat?.attend) {
     await repondreEnAttente(chat, u, r ? texte : masquerCodes(texte), r, clavier, etat, recuLe)
     return

@@ -134,4 +134,75 @@ test('branchements : bot du Live Club et chat du site, derriere l interrupteur',
   assert.match(lire('src/lib/liveclub/support-pont.ts'), /incompris: true as const/)
 })
 
+// ---------- Lot 2 : consigne, filet, geste sensible, reprise en cours
+const cp = await import('../src/lib/reprise/consigne-pur.ts')
+
+test('consigne : Opus 5.5, outil de geste, regles « ne dira jamais », textes T3 et T4', () => {
+  const q = cp.requeteReprise(config.MODELE_REPRISE, cp.messagesReprise([], 'bonjour'))
+  assert.equal(q.model, 'claude-opus-5-5')
+  assert.equal(q.tools[0].name, 'preparer_geste')
+  for (const mot of ['délai', 'code promo', 'résiliation', 'chiffre de gain', 'Ma demande est réglée', 'deux liens', 'statut', textes.T3_REFORMULATION, textes.T4_PROPOSITION])
+    assert.ok(cp.CONSIGNE_REPRISE.includes(mot), mot)
+  assert.ok(SANS_TIRET_LONG(cp.CONSIGNE_REPRISE))
+})
+
+test('filet : delai, geste promis, code promo, gain, statut, frein a la resiliation et fermeture retires ; un seul lien', () => {
+  const cas = [
+    "L'équipe te répond sous 24 h.", "Ton remboursement est accordé.", "Ton accès est rétabli.", "C'est annulé.",
+    "Il existe un code promo pour ça.", "Tu peux gagner 10 % par mois.", "Adrien est prestataire.", "Attends avant de résilier.",
+    "Je ferme ta demande.", "Je ne suis pas une IA.",
+  ]
+  for (const c of cas) {
+    const f = cp.filetReprise(`Je regarde. ${c} Merci de ta patience.`)
+    assert.equal(f.retraits, 1, c)
+    assert.equal(f.texte, 'Je regarde. Merci de ta patience.', c)
+  }
+  const deux = cp.filetReprise('Va sur https://aoknowledge.com/a puis https://aoknowledge.com/b ici.')
+  assert.equal(deux.retraits, 1)
+  assert.ok(deux.texte.includes('https://aoknowledge.com/a') && !deux.texte.includes('/b'))
+  assert.deepEqual(cp.filetReprise('Tout va bien, je relis.'), { texte: 'Tout va bien, je relis.', retraits: 0 })
+})
+
+test('geste : entree relue, ligne pour l equipe, T5 ajoute une fois', () => {
+  assert.equal(cp.lireGeste({ type: 'virement', resume: 'x' }), null)
+  assert.equal(cp.lireGeste({ type: 'argent', resume: '  ' }), null)
+  const g = cp.lireGeste({ type: 'abonnement', resume: 'Veut  mettre en pause.' })
+  assert.deepEqual(g, { type: 'abonnement', resume: 'Veut mettre en pause.' })
+  assert.match(cp.ligneGeste(g), /^Reprise par Aoka, geste préparé \(abonnement\), à valider par un humain/)
+  assert.equal(cp.texteReponseReprise('Je comprends.', g), `Je comprends.\n\n${textes.T5_GESTE}`)
+  assert.equal(cp.texteReponseReprise(`Ok. ${textes.T5_GESTE}`, g), `Ok. ${textes.T5_GESTE}`)
+  assert.equal(cp.texteReponseReprise('Ok.', null), 'Ok.')
+})
+
+test('reprise en cours : apres la prise de main, jusqu a l equipe, la fermeture ou 6 reponses', () => {
+  const prise = { role: 'system', content: '[système] Reprise par Aoka : demande d un humain.' }
+  assert.equal(cp.repriseEnCours([U('a')]), false)
+  assert.equal(cp.repriseEnCours([U('a'), prise, A('x', { auteur: 'reprise' })]), true)
+  assert.equal(cp.repriseEnCours([prise, A('x', { auteur: 'reprise' }), { role: 'human', content: 'equipe' }]), false)
+  assert.equal(cp.repriseEnCours([prise, { role: 'system', content: '[système] Demande réglée par la personne.' }]), false)
+  assert.equal(cp.repriseEnCours([prise, ...Array.from({ length: 6 }, () => A('x', { auteur: 'reprise' }))]), false)
+  assert.equal(cp.repriseEnCours([{ role: 'system', content: '[système] Reprise par Aoka, geste préparé (argent), à valider : x' }]), false)
+})
+
+test('transcription : echange prive seulement, message deja au fil pas repete', () => {
+  const fil = [U('bonjour'), A('salut'), { role: 'system', content: '[système] x' }, { role: 'human', content: 'equipe ici' }, U('mon souci')]
+  const m = cp.messagesReprise(fil, 'mon souci')
+  assert.equal(m.length, 1)
+  assert.ok(!m[0].content.includes('[système]'))
+  assert.equal(m[0].content.split('mon souci').length - 1, 1)
+  assert.ok(m[0].content.includes('Équipe : equipe ici'))
+})
+
+test('branchements lot 2 : Aoka repond a la prise de main et tant qu elle a la main', () => {
+  const bot = lire('src/lib/liveclub/bot-membre.ts')
+  assert.match(bot, /await continuerReprise\(chat, u, r, texte, messages\)/)
+  assert.match(bot, /etat\?\.attend && repriseActive\(\) && repriseEnCours\(etat\.messages\)/)
+  const site = lire('src/app/api/support/chat/route.ts')
+  assert.match(site, /const enReprise = reprise && !priseDeMain && repriseEnCours\(history\)/)
+  assert.match(site, /repondreEnReprise\(\{ compte: userId, fil: history, texte: message \}\)/)
+  const rep = lire('src/lib/reprise/reprise.ts')
+  assert.match(rep, /usage: 'reprise'/)
+  assert.match(rep, /filetReprise\(commun\.texte\)/)
+})
+
 console.log(`\n${n} blocs ok`)

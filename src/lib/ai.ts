@@ -116,6 +116,8 @@ export type PosteIA =
   | 'questions_proposer'
   // (04/12) Accueil par dialogue de Pilotage : un appel par message du membre (produit 'pilotage').
   | 'pilotage_accueil'
+  // (07/12) La reprise par Aoka (src/lib/reprise/) : Opus 5.5 sur la cle du support ; assiette du plafond du jour.
+  | 'reprise'
 
 export type EtiquetteUsage = { usage: PosteIA; echange?: string | null }
 

@@ -22,7 +22,9 @@ import { appliquerLimitesChat } from '@/lib/besoins/signaux'
 import { repriseActive } from '@/lib/reprise/config'
 import { CONSIGNE_INCOMPRIS, declencheurApres, declencheurAvant, lireMarqueur, ligneReprise, type Declencheur } from '@/lib/reprise/declencheur-pur'
 import { reprisePresentee, textePriseDeMain } from '@/lib/reprise/textes-pur'
-import { PREFIXE_SYSTEME } from '@/lib/liveclub/support-pont-pur'
+import { NOTE_EQUIPE_DEJA_PREVENUE, PREFIXE_SYSTEME } from '@/lib/liveclub/support-pont-pur'
+import { ligneGeste, repriseEnCours } from '@/lib/reprise/consigne-pur'
+import { repondreEnReprise } from '@/lib/reprise/reprise'
 
 // L'appel Claude peut dépasser les 10 s par défaut des fonctions Vercel
 export const maxDuration = 60
@@ -109,7 +111,9 @@ export async function POST(req: NextRequest) {
     // message suspect (detecteur d'injection) : noter_limite refuse, rien garde.
     const suivi = suiviLimites()
     suivi.prudence = analyserTexte(message, { niveau: 'injection' }).suspect
-    for (let tour = 0; !priseDeMain && tour < MAX_TOURS_SUPPORT; tour++) {
+    // (lot 2) Aoka a deja la main sur ce fil : le bot ciel ne repond pas.
+    const enReprise = reprise && !priseDeMain && repriseEnCours(history)
+    for (let tour = 0; !priseDeMain && !enReprise && tour < MAX_TOURS_SUPPORT; tour++) {
       const response = await client.messages.create(requeteSupport(model, app, messages, note, process.env, lienAgent))
       await logAiUsage(userId, 'support', model, response.usage, null, { usage: 'support_chat', echange })
       if (response.stop_reason !== 'tool_use') {
@@ -139,7 +143,7 @@ export async function POST(req: NextRequest) {
     if (filtre.retraits) console.warn(`[support/chat] ${filtre.retraits} donnee(s) retiree(s) de la reponse`)
     // (07/12) La reprise : le marqueur retire ; deuxieme incomprehension de suite = Aoka prend la main.
     let incompris = false
-    if (reprise && !priseDeMain) {
+    if (reprise && !priseDeMain && !enReprise) {
       const lu = lireMarqueur(filtre.texte)
       incompris = lu.incompris
       filtre.texte = lu.texte
@@ -151,13 +155,17 @@ export async function POST(req: NextRequest) {
       filtre.texte || 'Je ne peux pas répondre à ça. Utilise « Parler à un humain » et on te répondra directement.',
       history,
     )
+    // (07/12, reprise lot 2) Aoka repond : apres T1 ou T2 a la prise de main, ou seule si elle a deja la main.
+    const repAoka = priseDeMain || enReprise ? await repondreEnReprise({ compte: userId, fil: history, texte: message }) : null
+    const texteFinal = enReprise ? (repAoka?.texte ?? NOTE_EQUIPE_DEJA_PREVENUE) : repAoka ? `${reply}\n\n${repAoka.texte}` : reply
 
     const now = new Date().toISOString()
     const updated: ThreadMessage[] = [
       ...history,
       { role: 'user', content: message, at: now },
       ...(priseDeMain ? [{ role: 'system' as const, content: `${PREFIXE_SYSTEME}${ligneReprise(priseDeMain)}`, at: now }] : []),
-      { role: 'assistant', content: reply, at: now, ...(priseDeMain ? { auteur: 'reprise' as const } : incompris ? { incompris: true as const } : {}) },
+      ...(repAoka?.geste ? [{ role: 'system' as const, content: `${PREFIXE_SYSTEME}${ligneGeste(repAoka.geste)}`, at: now }] : []),
+      { role: 'assistant', content: texteFinal, at: now, ...(priseDeMain || enReprise ? { auteur: 'reprise' as const } : incompris ? { incompris: true as const } : {}) },
     ]
     // (07/12) Prise de main : la demande est ouverte pour l'equipe (ecran Support), comme une escalade.
     const escalade = priseDeMain ? { escalatedAt: thread?.escalatedAt ?? new Date() } : {}
@@ -179,7 +187,7 @@ export async function POST(req: NextRequest) {
     // texte garde est le message du membre tel qu'au fil). Enregistre et non
     // suspect : la phrase du serveur s'ajoute a la reponse, une fois, et le fil
     // est reecrit avec elle. Un echec : rien, la reponse part comme avant.
-    let replyFinale = reply
+    let replyFinale = texteFinal
     if (besoins.length) {
       const note = await noterBesoinsDuChat({ userId, app, filId: saved.id, texte: message, besoins, peutDire: !!filtre.texte })
       // (06/11, lots 2 a 4) Une demande enregistree SUSPECTE (texte cache,
@@ -193,7 +201,7 @@ export async function POST(req: NextRequest) {
         })
       }
       if (note.phrase) {
-        replyFinale = texteAvecPhrase(reply, true)
+        replyFinale = texteAvecPhrase(texteFinal, true)
         try {
           await prisma.supportThread.update({
             where: { id: saved.id },
