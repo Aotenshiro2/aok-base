@@ -1,5 +1,31 @@
 # ETAT du journal d etudes
 
+## LOT 4 : DEVOIR (07/12/2026, version 0.1.3, branche devoir, commite NON pousse ; AUCUNE migration)
+
+- Fait : la facon de Brice de faire un devoir de trading dans Notion (« Episode 15 Devoir »), en table d'etude. Titre anglais de
+  l'exercice, sa traduction juste dessous, consigne et lien video facultatifs, unites haute et basse reglables (15 min / 1 min par
+  defaut), puis 4 temps en colonne, chacun = des captures (6 au plus) et un lien TradingView facultatif : 1. Graphique nu (unite
+  haute), 2. Cadre de travail et annotations (le corrige), 3. Graphique nu (unite basse), 4. Le cadre transpose ; enfin « Le setup »,
+  le recit en 2-3 phrases, bloc mis en avant (fond violet).
+- Gestes : dans « Mes cours » (/cours), une formation ouverte (Academie ou hors Academie) montre « Tes devoirs » et « Ajouter un
+  devoir » (un titre anglais, Creer) ; le devoir cree s'ouvre en page /cours/devoir/<id>. L'en-tete de la formation compte ses
+  devoirs. Tout s'enregistre a la sortie du champ (Entree valide un titre) ; capture par bouton ou Ctrl+V dans le temps, envoi par
+  POST /api/notes/[id]/messages/upload comme l'etude de prix. Aucun bouton neuf hors de Mes cours.
+- Stockage SANS migration : une Note (source « devoir », titre = le titre anglais) ; Note.cours = { plateforme, formation,
+  devoir: { moduleSlug } | { coursLibreId }, uniteHaute, uniteBasse }, SANS adresse : lireCours le refuse, donc le devoir ne se
+  range jamais comme note de lecon ni comme episode. Blocs = Message ordinaires, bloc lu dans extensionMessageId
+  (« devoir:<bloc>:texte|lien|capture »), sinon dans order : 1 titre francais, 2 consigne, 3 video, temps n = n x 100 + 1..49
+  captures, + 50 lien TradingView, 550 recit. Texte et liens en HTML de bloc (<p>, <a>), la page de la note se lit dans l'ordre.
+- Exclusions : GET /api/notes ne rend pas les devoirs au Carnet (en-tete x-extension-source, notIn etude-prix et devoir) ; le
+  calendrier des marches du journal du jour les ignore (regrouperParJour, analyseTopDown).
+- Code : src/lib/devoir-pur.ts, src/lib/devoir-serveur.ts, /api/cours/devoir (GET, POST, PATCH, DELETE),
+  src/app/cours/devoir/[id]/page.tsx, src/components/cours/Devoir.tsx, src/components/cours/DevoirsFormation.tsx, MesCours.tsx.
+  Verif : node scripts/verifier-devoir.mjs (11 blocs).
+- Pas verifie : ecriture reelle sur la base (creation, envoi d'une capture), apercu sur donnees fictives seulement ; formation
+  libre verifiee par une requete SQL sur "CoursLibre" (fausse si la table manque : on refuse). Pas fait : retirer ou renommer
+  un devoir depuis Mes cours (la page renomme), devoir rattache a une lecon precise plutot qu'a la formation, correction par
+  l'equipe.
+
 ## COURS LIBRES, LOT 1 : LES FORMATIONS SUIVIES HORS DE L'ACADEMIE (06/12/2026, version 0.1.2, EN PRODUCTION le 07/12 sur go de Brice ; migration 20261206180000 APPLIQUEE le 07/12)
 
 - Ce que voit l'eleve, dans « Mes cours » (/cours) : sous les formations de l'Academie, « Tes formations hors Academie » (YouTube,
