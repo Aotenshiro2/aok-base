@@ -1,5 +1,33 @@
 # ETAT du journal d etudes
 
+## LOT B : LE QUIZ SUR SES NOTES DE COURS (07/12/2026, version 0.1.17, branche quiz-cours ; AUCUNE migration)
+
+- Demande de Brice (06/12) : un quiz qui se base sur ses notes de cours, pour voir s'il se rappelle de ses propres ecrits.
+- Fait : de nouvelles cartes « cours » dans le quiz du jour, sans capture. Une carte = un bloc de texte de lui (Message type text) :
+  d'une note dont Note.cours se lit (lecon de l'Academie, video, episode d'une formation hors Academie, import Notion
+  « ICT Mentorship 2022 ») ; d'une note rangee dans le dossier (ou sous-dossier) d'une formation libre (CoursLibre.folderId) ;
+  d'un devoir (source devoir, sans le titre francais ni le lien de la video) ; ou un bloc tague d'un concept ailleurs (« notes
+  de concept »). Les notes d'etude de prix, de backtest et de rejeu n'en donnent pas (leurs textes sont des phrases de capture).
+- Filtres : bloc de moins de 40 caracteres (adresses retirees), titre seul (h1 a h6), lien nu, ligne de contexte du Carnet,
+  et tout bloc qui sert deja de phrase a une capture (CandidatQuiz.sourceId) : pas de doublon avec les cartes de captures.
+- La carte montre la lecon ou l'episode (« ICT Mentorship 2022 · Episode 12 », « Devoir · titre », « Concept · tag ») et
+  l'amorce = le premier tiers de sa phrase, coupe a un mot, entre 12 et 120 caracteres ; question « Complete ta phrase.
+  Qu'avais-tu ecrit ? » ; au retournement SON texte (600 caracteres au plus), puis « je savais » ou « a revoir ».
+- Session : memes 10 cartes, meme plafond de 10 nouvelles par jour, meme serie, memes points et medailles. Les nouvelles
+  de captures et de cours se melent une a une (sinon ses ~1 200 blocs de cours noieraient ses 600 captures). Filtre
+  « Tout / Captures / Notes de cours » en haut de /quiz (?filtre=captures|cours, aussi sur GET /api/quiz).
+- Stockage SANS migration : une carte de cours = une ligne QuizCarte de type 'phrase' sur le Message.id du bloc de texte.
+  Une capture et un bloc de texte n'ont jamais le meme id, la contrainte CHECK et la cle (userId, messageId, type) restent.
+  POST /api/quiz accepte un Message text pour une question phrase seulement, toujours borne a note.userId de la session.
+- Base (07/12, lecture seule, compte de Brice) : 1 232 cartes de cours (1 225 episodes ICT 2022 importes de Notion,
+  4 autres lecons, 1 devoir, 2 blocs de concept) a cote de 621 captures. Lecture du quiz : +0,3 s environ depuis WSL
+  (requetes de cours lancees en parallele des captures).
+- Code : src/lib/quiz-pur.ts (extraireCartesCours, amorcer, estTitreSeul, estLienNu, entrelacer, filtre), src/lib/quiz-serveur.ts
+  (lireCandidatsCours), src/components/QuizSession.tsx, src/app/quiz/page.tsx, src/app/api/quiz/route.ts.
+  Verif : node scripts/verifier-quiz.mjs (20 blocs, dont 7 du lot B).
+- Pas fait : choisir la formation ou l'episode a reviser, masquer un mot-cle plutot que couper au tiers, ecarter a la main
+  un bloc qui ne lui plait pas comme carte.
+
 
 ## LOT A : ANNOTER UNE CAPTURE (07/12/2026, version 0.1.16, branche annotation, commite NON pousse ; MIGRATION A APPLIQUER)
 

@@ -19,6 +19,17 @@
 // Gamification : points, série de jours consécutifs, une médaille par palier de
 // cartes sues.
 //
+// Lot B (07/12/2026, demande de Brice du 06/12 : « un quiz qui se base sur ses
+// notes de cours et lui demande de se tester pour voir s'il se rappelle de ses
+// propres écrits ») : des cartes « cours », sans capture. Une carte = un bloc
+// de texte de lui (Message type « text ») d'une note de leçon de l'Académie,
+// d'un épisode d'une formation hors Académie (import Notion compris), d'un
+// devoir, ou un bloc qu'il a tagué d'un concept. La carte montre la leçon et
+// le premier tiers de sa phrase (« Complète ta phrase »), puis SON texte. Elle
+// se stocke comme une carte « phrase » sur le Message du bloc : AUCUNE
+// migration (la contrainte CHECK et la clé (userId, messageId, type) restent ;
+// une capture et un bloc de texte n'ont jamais le même Message.id).
+//
 // Aucune Note n'est créée par le quiz : rien à exclure du Carnet ni du
 // calendrier. Module PUR : aucune base, aucun réseau. Testé par
 // scripts/verifier-quiz.mjs.
@@ -27,6 +38,17 @@ import { decalerJour, jourParis } from './journal-du-jour-pur'
 
 export type TypeQuestion = 'phrase' | 'concept'
 export const TYPES_QUESTION: readonly TypeQuestion[] = ['phrase', 'concept']
+
+/** D'où vient la carte : une capture, ou un bloc de texte de ses notes de cours. */
+export type GenreCarte = 'capture' | 'cours'
+/** Le filtre de /quiz : « Tout / Captures / Notes de cours ». */
+export type FiltreQuiz = 'tout' | 'captures' | 'cours'
+export const FILTRES_QUIZ: readonly { cle: FiltreQuiz; libelle: string }[] = [
+  { cle: 'tout', libelle: 'Tout' },
+  { cle: 'captures', libelle: 'Captures' },
+  { cle: 'cours', libelle: 'Notes de cours' },
+]
+export const lireFiltre = (v: unknown): FiltreQuiz => (v === 'captures' || v === 'cours' ? v : 'tout')
 
 /** Les boîtes de Leitner, en jours. Boîte 1 = demain. */
 export const INTERVALLES = [1, 2, 4, 7, 15, 30] as const
@@ -74,10 +96,21 @@ export interface CandidatQuiz {
   noteId: string
   noteTitre: string
   jour: string | null
-  image: string
+  /** Absent : capture. */
+  genre?: GenreCarte
+  /** La capture ; null pour une carte de cours. */
+  image: string | null
   phrase: string | null
   tags: string[]
+  /** Capture : le bloc de texte d'où vient sa phrase (il ne refait pas une carte de cours). */
+  sourceId?: string | null
+  /** Carte de cours : la leçon, l'épisode, le devoir ou le concept. */
+  contexte?: string | null
+  /** Carte de cours : le début de sa phrase. */
+  amorce?: string | null
 }
+
+export const genreDe = (c: { genre?: GenreCarte }): GenreCarte => c.genre ?? 'capture'
 
 const ENTITES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' }
 
@@ -171,8 +204,92 @@ export function extraireCandidats(note: NoteQuiz, jugements: ReadonlyMap<string,
       image,
       phrase: phrase ? phrase.slice(0, PHRASE_QUIZ_MAX) : null,
       tags,
+      sourceId: source?.id ?? null,
     })
   })
+  return sortie
+}
+
+// ── Cartes de cours (lot B) ─────────────────────────────────────────────────
+
+/** En dessous, un bloc de cours ne fait pas de carte (« Episode 12 », « OK vu »). */
+export const COURS_TEXTE_MIN = 40
+/** L'amorce : le premier tiers de la phrase, coupé à un mot, jamais plus long. */
+export const AMORCE_MAX = 120
+export const AMORCE_MIN = 12
+
+/** Un bloc qui n'est qu'un titre (h1 à h6). */
+export const estTitreSeul = (contenu: string) =>
+  /^\s*<h[1-6][^>]*>[\s\S]*<\/h[1-6]>\s*$/i.test(contenu) && !/<\/h[1-6]>[\s\S]*<h[1-6]/i.test(contenu)
+
+/** Un bloc qui n'est qu'un lien : adresse nue, ou une balise a seule. */
+export function estLienNu(contenu: string): boolean {
+  const html = contenu.trim()
+  if (/^(<p[^>]*>\s*)?<a\s[^>]*>[^<]*<\/a>(\s*<\/p>)?$/i.test(html)) return true
+  return sansAdresses(texteBrut(html)).replace(/[\s\-–:|•]+/g, '').length === 0
+}
+
+/** Le texte sans les adresses, pour juger de sa longueur. */
+const sansAdresses = (t: string) => t.replace(/https?:\/\/\S+/gi, '').replace(/\s+/g, ' ').trim()
+
+/**
+ * L'amorce d'une phrase : son premier tiers, coupé à la fin d'un mot, entre
+ * AMORCE_MIN et AMORCE_MAX caractères. null si la phrase est trop courte pour
+ * laisser quelque chose à compléter.
+ */
+export function amorcer(texte: string): string | null {
+  const t = texte.replace(/\s+/g, ' ').trim()
+  if (t.length < COURS_TEXTE_MIN) return null
+  const cible = Math.min(AMORCE_MAX, Math.max(AMORCE_MIN, Math.round(t.length / 3)))
+  let fin = t.lastIndexOf(' ', cible)
+  if (fin < AMORCE_MIN) {
+    fin = t.indexOf(' ', cible)
+    if (fin < 0 || fin > AMORCE_MAX) return null
+  }
+  const amorce = t.slice(0, fin).replace(/[\s,;:(\-–]+$/, '')
+  return amorce.length >= AMORCE_MIN && t.length - amorce.length >= 10 ? amorce : null
+}
+
+/** Les blocs d'un devoir qui ne sont pas de lui : titre français et lien de la vidéo. */
+const estEnTeteDevoir = (ext: string | null) => !!ext && /^devoir:(titre-fr|video):/.test(ext)
+/** Les blocs des séries d'étude (étude de prix, backtest, rejeu) : des phrases de capture, pas des notes de cours. */
+const estBlocSerie = (ext: string | null) => !!ext && /^(etude-prix|backtest|rejeu):/.test(ext)
+
+/**
+ * Les cartes de cours d'une note : chaque bloc de texte de lui assez long, ni
+ * titre seul, ni lien nu, ni ligne de contexte, ni en-tête de devoir, ni phrase
+ * déjà portée par une capture (exclus = les sourceId des captures).
+ * seulementTagues : ne garder que les blocs qui portent un tag (ses notes de
+ * concept, prises hors cours).
+ */
+export function extraireCartesCours(
+  note: NoteQuiz,
+  opts: { contexte: string; exclus?: ReadonlySet<string>; seulementTagues?: boolean },
+): CandidatQuiz[] {
+  const sortie: CandidatQuiz[] = []
+  for (const m of [...note.messages].sort((a, b) => a.order - b.order)) {
+    if (m.type !== 'text' || opts.exclus?.has(m.id)) continue
+    if (opts.seulementTagues && m.tags.length === 0) continue
+    if (estEnTeteDevoir(m.extensionMessageId) || estBlocSerie(m.extensionMessageId)) continue
+    if (estTitreSeul(m.content) || estLienNu(m.content)) continue
+    const texte = texteDeLui(m.content)
+    if (!texte || sansAdresses(texte).length < COURS_TEXTE_MIN) continue
+    const phrase = texte.slice(0, PHRASE_QUIZ_MAX)
+    const amorce = amorcer(phrase)
+    if (!amorce) continue
+    sortie.push({
+      messageId: m.id,
+      noteId: note.id,
+      noteTitre: note.title,
+      jour: note.jour,
+      genre: 'cours',
+      image: null,
+      phrase,
+      tags: [...new Set(m.tags.map(t => t.trim()).filter(Boolean))],
+      contexte: opts.contexte,
+      amorce,
+    })
+  }
   return sortie
 }
 
@@ -258,12 +375,17 @@ export interface QuestionQuiz {
   cle: string
   messageId: string
   type: TypeQuestion
-  image: string
+  genre: GenreCarte
+  /** La capture ; null pour une carte de cours. */
+  image: string | null
   noteId: string
   noteTitre: string
   jour: string | null
   /** La phrase de lui : la réponse d'une question « phrase », le rappel d'une question « concept ». */
   phrase: string | null
+  /** Carte de cours : la leçon ou l'épisode, et le début de sa phrase. */
+  contexte: string | null
+  amorce: string | null
   choix: string[] | null
   bonne: string | null
   nouvelle: boolean
@@ -272,13 +394,27 @@ export interface QuestionQuiz {
 
 export const cleCarte = (messageId: string, type: TypeQuestion) => `${messageId}:${type}`
 
-/** Les types de question qu'une capture permet. */
+/** Les types de question qu'une carte permet. Une carte de cours, sans capture : la phrase seule. */
 export function typesPossibles(c: CandidatQuiz, tousTags: readonly string[]): TypeQuestion[] {
   const t: TypeQuestion[] = []
-  if (c.phrase) t.push('phrase')
-  if (c.tags.length > 0 && tirerChoix(c.tags, tousTags, () => 0) !== null) t.push('concept')
+  if (c.phrase && (genreDe(c) === 'capture' || c.amorce)) t.push('phrase')
+  if (genreDe(c) === 'capture' && c.tags.length > 0 && tirerChoix(c.tags, tousTags, () => 0) !== null) t.push('concept')
   return t
 }
+
+/** Deux listes mêlées une à une (la première prise au hasard), le reste à la suite. */
+export function entrelacer<T>(a: readonly T[], b: readonly T[], alea: Alea): T[] {
+  const [x, y] = alea() < 0.5 ? [a, b] : [b, a]
+  const sortie: T[] = []
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if (i < x.length) sortie.push(x[i])
+    if (i < y.length) sortie.push(y[i])
+  }
+  return sortie
+}
+
+export const garderGenre = (filtre: FiltreQuiz) => (c: { genre?: GenreCarte }) =>
+  filtre === 'tout' || (filtre === 'captures' ? genreDe(c) === 'capture' : genreDe(c) === 'cours')
 
 /** Les nouvelles cartes déjà ouvertes aujourd'hui (plafond du jour). */
 export const nouvellesDuJour = (cartes: readonly CarteQuiz[], jour: string) =>
@@ -289,6 +425,9 @@ export const nouvellesDuJour = (cartes: readonly CarteQuiz[], jour: string) =>
  * plus basses boîtes), puis des nouvelles, SESSION_MAX au plus, et pas plus de
  * NOUVELLES_PAR_JOUR nouvelles ouvertes dans la journée. Une carte dont la
  * capture ne porte plus de texte ni de tag est sautée.
+ * Lot B : les nouvelles de captures et de cours se mêlent une à une (sinon
+ * ses ~2 000 blocs de cours noieraient ses captures), sous le même plafond.
+ * filtre : « captures » ou « cours » ne garde que ce genre, échues comprises.
  */
 export function composerSession(args: {
   candidats: readonly CandidatQuiz[]
@@ -297,8 +436,10 @@ export function composerSession(args: {
   jour: string
   alea: Alea
   max?: number
+  filtre?: FiltreQuiz
 }): QuestionQuiz[] {
-  const { candidats, cartes, tousTags, jour, alea } = args
+  const { cartes, tousTags, jour, alea } = args
+  const candidats = args.candidats.filter(garderGenre(args.filtre ?? 'tout'))
   const max = args.max ?? SESSION_MAX
   const parMessage = new Map(candidats.map(c => [c.messageId, c]))
   const connues = new Set(cartes.map(c => cleCarte(c.messageId, c.type)))
@@ -314,9 +455,11 @@ export function composerSession(args: {
       choix = t.choix
       bonne = t.bonne
     }
+    if (genreDe(c) === 'cours' && (type !== 'phrase' || !c.amorce)) return null
     return {
-      cle: cleCarte(c.messageId, type), messageId: c.messageId, type, image: c.image,
-      noteId: c.noteId, noteTitre: c.noteTitre, jour: c.jour, phrase: c.phrase, choix, bonne, nouvelle, boite,
+      cle: cleCarte(c.messageId, type), messageId: c.messageId, type, genre: genreDe(c), image: c.image,
+      noteId: c.noteId, noteTitre: c.noteTitre, jour: c.jour, phrase: c.phrase,
+      contexte: c.contexte ?? null, amorce: c.amorce ?? null, choix, bonne, nouvelle, boite,
     }
   }
 
@@ -335,13 +478,24 @@ export function composerSession(args: {
   if (place <= 0) return questions
   // Une seule question par capture dans une session, et les deux types mêlés.
   const dejaLa = new Set(questions.map(q => q.messageId))
-  const possibles: { c: CandidatQuiz; type: TypeQuestion }[] = []
-  for (const c of melanger(candidats, alea)) {
-    if (dejaLa.has(c.messageId)) continue
-    const types = typesPossibles(c, tousTags).filter(t => !connues.has(cleCarte(c.messageId, t)))
-    if (types.length === 0) continue
-    possibles.push({ c, type: types[Math.floor(alea() * types.length)] })
+  // On ne passe en revue que ce qui peut entrer (place x 4 par genre au plus,
+  // pour ne pas tirer les choix de milliers de blocs à chaque accueil).
+  const tirer = (liste: readonly CandidatQuiz[]) => {
+    const pris: { c: CandidatQuiz; type: TypeQuestion }[] = []
+    for (const c of melanger(liste, alea)) {
+      if (pris.length >= place * 4) break
+      if (dejaLa.has(c.messageId)) continue
+      const types = typesPossibles(c, tousTags).filter(t => !connues.has(cleCarte(c.messageId, t)))
+      if (types.length === 0) continue
+      pris.push({ c, type: types[Math.floor(alea() * types.length)] })
+    }
+    return pris
   }
+  const possibles = entrelacer(
+    tirer(candidats.filter(c => genreDe(c) === 'capture')),
+    tirer(candidats.filter(c => genreDe(c) === 'cours')),
+    alea,
+  )
   for (const { c, type } of possibles) {
     if (place <= 0) break
     const q = faire(c, type, true, 0)

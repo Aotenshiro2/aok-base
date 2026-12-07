@@ -94,6 +94,135 @@ bloc('jugement A/B/C en dernier recours', () => {
   assert.equal(c[1].phrase, 'Mon texte à moi', 'le texte de lui passe avant le jugement')
 })
 
+// ── Lot B : cartes de notes de cours ───────────────────────────────────────
+
+bloc('lot B : la capture dit d\'ou vient sa phrase (sourceId)', () => {
+  const c = Q.extraireCandidats(note('nb', [
+    msg('i1', 'image', IMG('i1'), 1),
+    msg('t1', 'text', 'Le prix revient dans le FVG avant de partir', 2),
+    msg('i2', 'image', IMG('i2'), 3, null, ['FVG']),
+  ]))
+  assert.equal(c[0].sourceId, 't1')
+  assert.equal(c[1].sourceId, null, 'tag seul : pas de bloc source')
+})
+
+bloc('lot B : amorce = premier tiers, coupe a un mot', () => {
+  const t = 'Le Judas Swing piege les traders du mauvais cote avant le vrai mouvement de la session de New York.'
+  const a = Q.amorcer(t)
+  assert.ok(t.startsWith(a), 'le debut de SA phrase, mot pour mot')
+  assert.ok(a.length >= Q.AMORCE_MIN && a.length <= Math.ceil(t.length / 3) + 1, `un tiers environ (${a.length} sur ${t.length})`)
+  assert.equal(t[a.length], ' ', 'coupee a la fin d\'un mot')
+  const long = 'Phrase longue '.repeat(40).trim()
+  assert.ok(Q.amorcer(long).length <= Q.AMORCE_MAX, 'jamais plus de AMORCE_MAX')
+  assert.equal(Q.amorcer('Trop court pour une carte.'), null)
+  assert.equal(Q.amorcer('a'.repeat(50)), null, 'un seul mot : rien a completer proprement')
+})
+
+bloc('lot B : filtres des blocs de cours', () => {
+  assert.ok(Q.estTitreSeul('<h2>Episode 12 : Market Maker Buy Model en detail</h2>'))
+  assert.ok(!Q.estTitreSeul('<h2>Titre</h2><p>Puis un paragraphe de lui</p>'))
+  assert.ok(Q.estLienNu('https://www.youtube.com/watch?v=abc123def456'))
+  assert.ok(Q.estLienNu('<p><a href="https://youtu.be/x">https://youtu.be/x</a></p>'))
+  assert.ok(Q.estLienNu('<a href="https://www.notion.so/Episode-12">Episode 12 Market Maker Buy Model video</a>'))
+  assert.ok(!Q.estLienNu('<p>Voir <a href="https://x.y">ce live</a> : le prix a pris la liquidite avant de partir</p>'))
+  const bon = 'Le Market Maker Buy Model commence par une phase de consolidation, puis une prise du SSL.'
+  const cartes = Q.extraireCartesCours(note('nc', [
+    msg('h', 'text', '<h1>ICT Mentorship 2022 Episode 12</h1>', 10, 'notion:h'),
+    msg('l', 'text', '<p><a href="https://youtu.be/abc">https://youtu.be/abc</a></p>', 20, 'notion:l'),
+    msg('court', 'text', '<p>A revoir demain</p>', 30, 'notion:c'),
+    msg('meta', 'text', '📅 28/09/2026 12:55:01 • 🌐 MNQ1! un contexte assez long pour passer le seuil', 40),
+    msg('img', 'image', IMG('x'), 50, 'notion:img'),
+    msg('legende', 'text', 'La legende de la capture, deja une carte de capture a elle seule', 60, 'notion:img:legende'),
+    msg('bon', 'text', `<p>${bon}</p>`, 70, 'notion:b', ['MMBM']),
+    msg('url', 'text', 'https://www.tradingview.com/x/abcdef/ et https://www.tradingview.com/x/ghijkl/', 80),
+    msg('dtitre', 'text', '<p>Le titre francais d\'un devoir, assez long pour le seuil</p>', 1, 'devoir:titre-fr:texte'),
+    msg('struct', 'text', 'La phrase d\'un bloc d\'etude de prix, deja une phrase de capture', 350, 'etude-prix:1W:phrase'),
+  ], 'Episode 12'), { contexte: 'ICT Mentorship 2022 · Episode 12', exclus: new Set(['legende']) })
+  assert.deepEqual(cartes.map(c => c.messageId), ['bon'], 'titre, lien nu, bloc court, ligne de contexte, capture, phrase de capture, adresses seules, en-tete de devoir et bloc d\'etude ecartes')
+  const c = cartes[0]
+  assert.equal(c.genre, 'cours')
+  assert.equal(c.image, null)
+  assert.equal(c.phrase, bon, 'SON texte d\'origine, sans balise')
+  assert.equal(c.contexte, 'ICT Mentorship 2022 · Episode 12')
+  assert.ok(bon.startsWith(c.amorce))
+  assert.deepEqual(c.tags, ['MMBM'])
+  assert.deepEqual(Q.typesPossibles(c, ['MMBM', 'FVG', 'BSL', 'SSL']), ['phrase'], 'sans capture, jamais de question concept')
+  const concept = Q.extraireCartesCours(note('nk', [
+    msg('k1', 'text', 'Un bloc sans tag, ecarte quand on ne garde que ses notes de concept', 1),
+    msg('k2', 'text', 'Le breaker est un order block qui a echoue puis a ete casse par le prix', 2, null, ['breaker']),
+  ]), { contexte: 'Concept · breaker', seulementTagues: true })
+  assert.deepEqual(concept.map(x => x.messageId), ['k2'])
+})
+
+const candCours = (id, phrase = `Sa phrase de cours numero ${id}, assez longue pour faire une carte`) =>
+  ({ messageId: id, noteId: 'nc', noteTitre: 'Episode', jour: '2026-12-01', genre: 'cours', image: null, phrase, tags: [], contexte: 'ICT · Episode', amorce: Q.amorcer(phrase) })
+const carteB = (id, type, boite, prochain, cree = '2026-11-01T10:00:00.000Z') =>
+  ({ messageId: id, type, boite, prochaineAt: Q.instantDuJour(prochain).toISOString(), vues: 1, reussites: 0, createdAt: cree })
+const candCapt = (id) =>({ messageId: id, noteId: 'n', noteTitre: 'N', jour: '2026-12-01', image: IMG(id), phrase: `phrase ${id}`, tags: [] })
+
+bloc('lot B : captures et cours meles dans la meme session', () => {
+  const candidats = [
+    ...Array.from({ length: 5 }, (_, i) => candCapt(`k${i}`)),
+    ...Array.from({ length: 2000 }, (_, i) => candCours(`c${i}`)),
+  ]
+  const s = Q.composerSession({ candidats, cartes: [], tousTags: [], jour: '2026-12-07', alea: Q.aleaGraine(4) })
+  assert.equal(s.length, Q.SESSION_MAX)
+  const genres = s.map(q => q.genre)
+  assert.equal(genres.filter(g => g === 'capture').length, 5, '5 captures malgre 2 000 blocs de cours')
+  assert.equal(genres.filter(g => g === 'cours').length, 5)
+  for (let i = 1; i < 10 && i < 2 * 5; i++) assert.notEqual(genres[i], genres[i - 1], 'une a une tant que les deux genres ont des cartes')
+  const qc = s.find(q => q.genre === 'cours')
+  assert.equal(qc.type, 'phrase')
+  assert.equal(qc.image, null)
+  assert.ok(qc.amorce && qc.contexte && qc.phrase.startsWith(qc.amorce))
+  const qk = s.find(q => q.genre === 'capture')
+  assert.equal(qk.amorce, null)
+  assert.equal(qk.contexte, null)
+})
+
+bloc('lot B : meme plafond de nouvelles, echues de cours d\'abord', () => {
+  const candidats = [...Array.from({ length: 20 }, (_, i) => candCapt(`k${i}`)), ...Array.from({ length: 20 }, (_, i) => candCours(`c${i}`))]
+  const deja = [
+    ...Array.from({ length: 4 }, (_, i) => carteB(`c${i}`, 'phrase', 1, '2026-12-08', '2026-12-07T09:00:00.000Z')),
+    ...Array.from({ length: 3 }, (_, i) => carteB(`k${i}`, 'phrase', 1, '2026-12-08', '2026-12-07T09:00:00.000Z')),
+  ]
+  const s = Q.composerSession({ candidats, cartes: deja, tousTags: [], jour: '2026-12-07', alea: Q.aleaGraine(8) })
+  assert.equal(s.length, Q.NOUVELLES_PAR_JOUR - 7, 'cartes de cours et de captures ouvertes aujourd\'hui comptent ensemble')
+  const echue = [carteB('c15', 'phrase', 2, '2026-12-06')]
+  const e = Q.composerSession({ candidats, cartes: echue, tousTags: [], jour: '2026-12-07', alea: Q.aleaGraine(8) })
+  assert.equal(e[0].messageId, 'c15', 'une carte de cours echue passe d\'abord')
+  assert.equal(e[0].nouvelle, false)
+  assert.equal(e[0].genre, 'cours')
+})
+
+bloc('lot B : filtre Tout / Captures / Notes de cours', () => {
+  assert.deepEqual(Q.FILTRES_QUIZ.map(f => f.libelle), ['Tout', 'Captures', 'Notes de cours'])
+  assert.equal(Q.lireFiltre('cours'), 'cours')
+  assert.equal(Q.lireFiltre('captures'), 'captures')
+  assert.equal(Q.lireFiltre('n importe quoi'), 'tout')
+  assert.equal(Q.lireFiltre(undefined), 'tout')
+  const candidats = [...Array.from({ length: 12 }, (_, i) => candCapt(`k${i}`)), ...Array.from({ length: 12 }, (_, i) => candCours(`c${i}`))]
+  const echues = [carteB('k1', 'phrase', 2, '2026-12-06'), carteB('c1', 'phrase', 2, '2026-12-06')]
+  const cours = Q.composerSession({ candidats, cartes: echues, tousTags: [], jour: '2026-12-07', alea: Q.aleaGraine(1), filtre: 'cours' })
+  assert.ok(cours.length > 0 && cours.every(q => q.genre === 'cours'), 'echues comprises')
+  assert.ok(cours.some(q => q.messageId === 'c1' && !q.nouvelle))
+  const capt = Q.composerSession({ candidats, cartes: echues, tousTags: [], jour: '2026-12-07', alea: Q.aleaGraine(1), filtre: 'captures' })
+  assert.ok(capt.length > 0 && capt.every(q => q.genre === 'capture'))
+  const sansAmorce = { ...candCours('z'), amorce: null }
+  assert.equal(Q.composerSession({ candidats: [sansAmorce], cartes: [], tousTags: [], jour: '2026-12-07', alea: Q.aleaGraine(1) }).length, 0, 'une carte de cours sans amorce ne sort pas')
+})
+
+bloc('lot B : stockage sans migration, borne au membre', () => {
+  const serveur = lire('src/lib/quiz-serveur.ts')
+  assert.ok(serveur.includes("type === 'phrase' ? ['image', 'text'] : ['image']"), 'un bloc de texte ne repond qu\'a une question phrase')
+  assert.ok(/where: \{ userId, deletedAt: null, AND:/.test(serveur), 'notes de cours bornees au membre')
+  assert.ok(serveur.includes('note: { userId, deletedAt: null, ...horsSeries }'), 'blocs tagues bornes au membre')
+  assert.ok(serveur.includes('"userId" = ${userId} and "deletedAt" is null'), 'formations libres bornees au membre')
+  assert.ok(!/ALTER TABLE|CREATE TABLE/i.test(serveur))
+  const sql = lire('prisma/migrations-manual/20261207150000_quiz.sql')
+  assert.ok(sql.includes(`CHECK ("type" IN ('phrase', 'concept'))`), 'la contrainte reste : une carte de cours est une carte phrase')
+})
+
 bloc('boites de Leitner : 1, 2, 4, 7, 15, 30 jours', () => {
   assert.deepEqual([...Q.INTERVALLES], [1, 2, 4, 7, 15, 30])
   const j = '2026-12-07'

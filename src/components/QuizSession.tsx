@@ -10,13 +10,17 @@
 // balayer à droite « je savais » ou à gauche « à revoir » (boutons et flèches
 // aussi). Question « concept » : un choix parmi ses tags (touches 1 à 4),
 // corrigé tout seul, puis on passe (Entrée ou flèche droite).
+//
+// Lot B : une carte de notes de cours n'a pas de capture. Elle montre la leçon
+// ou l'épisode et le début de sa phrase (« Complète ta phrase »), puis SON
+// texte au retournement ; même geste que la question « phrase ».
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, Flame, RotateCcw, Sparkles, Star } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, Flame, RotateCcw, Sparkles, Star } from 'lucide-react'
 import {
-  MEDAILLES, POINTS_A_REVOIR, POINTS_SU, libelleCartes, medaillesDe, medaillesFranchies, prochaineMedaille, profilApres, serieEnCours,
-  type Medaille, type ProfilQuiz, type QuestionQuiz,
+  FILTRES_QUIZ, MEDAILLES, POINTS_A_REVOIR, POINTS_SU, libelleCartes, medaillesDe, medaillesFranchies, prochaineMedaille, profilApres, serieEnCours,
+  type FiltreQuiz, type Medaille, type ProfilQuiz, type QuestionQuiz,
 } from '@/lib/quiz-pur'
 
 export interface SessionQuizClient {
@@ -25,6 +29,9 @@ export interface SessionQuizClient {
   profil: ProfilQuiz
   enregistre: boolean
   captures: number
+  /** Lot B : les blocs de notes de cours qui peuvent faire une carte. */
+  cours?: number
+  filtre?: FiltreQuiz
 }
 
 const VERT = '#16a34a'
@@ -180,7 +187,25 @@ export default function QuizSession({ initial, apercu = false }: { initial: Sess
     <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 18 }}>
       <div>
         <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--node-title)', margin: 0 }}>Quiz du jour</h1>
-        <p style={{ fontSize: 13, color: 'var(--node-meta)', margin: '4px 0 0' }}>Tes captures, tes phrases, tes concepts. Ce que tu as vu toi-même.</p>
+        <p style={{ fontSize: 13, color: 'var(--node-meta)', margin: '4px 0 0' }}>Tes captures, tes phrases, tes concepts, tes notes de cours. Ce que tu as vu et écrit toi-même.</p>
+        {!apercu && (
+          <nav aria-label="Filtrer les cartes" style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+            {FILTRES_QUIZ.map(f => {
+              const actif = (initial.filtre ?? 'tout') === f.cle
+              return (
+                <Link key={f.cle} href={f.cle === 'tout' ? '/quiz' : `/quiz?filtre=${f.cle}`} aria-current={actif ? 'page' : undefined}
+                  className="canvas-float-pill"
+                  style={{
+                    padding: '4px 10px', fontSize: 12, textDecoration: 'none',
+                    color: actif ? 'var(--canvas-bg)' : 'var(--node-title)', background: actif ? 'var(--node-title)' : undefined,
+                  }}
+                >
+                  {f.libelle}
+                </Link>
+              )
+            })}
+          </nav>
+        )}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span className="canvas-float-pill" title="Jours de suite avec au moins une carte" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 10px', fontSize: 12, color: 'var(--node-title)' }}>
@@ -214,7 +239,9 @@ export default function QuizSession({ initial, apercu = false }: { initial: Sess
           </p>
           <p style={{ fontSize: 13, color: 'var(--node-preview)', margin: 0, lineHeight: 1.6 }}>
             {initial.captures === 0
-              ? 'Le quiz se nourrit de tes captures qui portent une phrase de toi ou un tag de concept. Écris une phrase sous une capture, et elle viendra ici.'
+              ? (initial.filtre === 'cours'
+                ? 'Ces cartes se nourrissent de tes notes de cours : ce que tu écris sous une leçon, un épisode ou dans un devoir. Écris une phrase de toi, et elle viendra ici.'
+                : 'Le quiz se nourrit de tes captures qui portent une phrase de toi ou un tag de concept, et de tes notes de cours. Écris une phrase sous une capture ou une leçon, et elle viendra ici.')
               : 'Tes cartes reviendront à leur date. Reviens demain pour garder ta série.'}
           </p>
           <Link href="/" style={{ display: 'inline-block', marginTop: 18, fontSize: 13, color: 'var(--node-title)' }}>Retour à l&apos;accueil</Link>
@@ -314,10 +341,22 @@ export default function QuizSession({ initial, apercu = false }: { initial: Sess
             <span key={eclat.id} className="quiz-points" style={{ color: eclat.couleur }}>{eclat.texte}</span>
           )}
 
-          <div style={{ borderRadius: 12, overflow: 'hidden', background: '#0b0d10', display: 'flex', alignItems: 'center', justifyContent: 'center', height: 320 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={q.image} alt="Ta capture" draggable={false} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
-          </div>
+          {q.image ? (
+            <div style={{ borderRadius: 12, overflow: 'hidden', background: '#0b0d10', display: 'flex', alignItems: 'center', justifyContent: 'center', height: 320 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={q.image} alt="Ta capture" draggable={false} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
+            </div>
+          ) : (
+            <div style={{ borderRadius: 12, background: 'var(--canvas-bg)', padding: '22px 20px', minHeight: 170, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--node-meta)' }}>
+                <BookOpen size={14} style={{ flexShrink: 0 }} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{q.contexte ?? q.noteTitre}</span>
+              </div>
+              <p style={{ fontSize: 17, lineHeight: 1.55, color: 'var(--node-title)', margin: 0, fontStyle: 'italic' }}>
+                « {q.amorce} … »
+              </p>
+            </div>
+          )}
 
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, margin: '10px 2px 0', fontSize: 11, color: 'var(--node-meta)' }}>
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{q.noteTitre}{q.jour && !q.noteTitre.includes(dateCourte(q.jour)) ? `, ${dateCourte(q.jour)}` : ''}</span>
@@ -325,7 +364,7 @@ export default function QuizSession({ initial, apercu = false }: { initial: Sess
           </div>
 
           <p style={{ fontSize: 16, fontWeight: 600, color: 'var(--node-title)', margin: '14px 2px 12px' }}>
-            {q.type === 'phrase' ? 'Qu’est-ce que tu y voyais ?' : 'Quel concept ?'}
+            {q.genre === 'cours' ? 'Complète ta phrase. Qu’avais-tu écrit ?' : q.type === 'phrase' ? 'Qu’est-ce que tu y voyais ?' : 'Quel concept ?'}
           </p>
 
           {q.type === 'phrase' && !retournee && (
@@ -337,7 +376,7 @@ export default function QuizSession({ initial, apercu = false }: { initial: Sess
           {q.type === 'phrase' && retournee && (
             <>
               <div className="quiz-retournee" style={{ padding: '12px 14px', borderRadius: 10, background: 'var(--canvas-bg)', borderLeft: '3px solid var(--node-title)' }}>
-                <div style={{ fontSize: 11, color: 'var(--node-meta)', marginBottom: 4 }}>Ta phrase</div>
+                <div style={{ fontSize: 11, color: 'var(--node-meta)', marginBottom: 4 }}>{q.genre === 'cours' ? 'Ce que tu avais écrit' : 'Ta phrase'}</div>
                 <p style={{ fontSize: 14, color: 'var(--node-title)', margin: 0, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{q.phrase}</p>
               </div>
               <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
