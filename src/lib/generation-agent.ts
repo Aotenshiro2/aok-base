@@ -20,11 +20,11 @@ import type { PieceAgent } from '@/lib/liveclub/support-pont-pur'
 export const OUTIL_GENERER_POST: Anthropic.Tool = {
   name: 'generer_post',
   description:
-    "Écrit un BROUILLON de post (Live Club, canal MELMOM, Skool, newsletter, réseau social) dans la voix de Brice ou de Mel, à partir d'une idée (sens idee) ou de la dernière capture reçue dans la conversation (sens capture), ou des deux : sens capture AVEC idee = l'idée fixe le sujet et l'intention, la capture l'illustre (le chart à joindre). Rien n'est publié ni envoyé : le brouillon revient ici et se copie-colle. Sans carte. AVANT d'appeler : il faut le canal cible et l'objectif ; pour une capture, demande en une seule fois ce qui manque parmi le sujet à enseigner (un mot), le biais du jour, le trade pris et son résultat, posté en direct ou en relecture (l'actif, l'unité de temps et la date seulement si le filigrane TradingView n'est pas lisible). Le vécu ne s'invente pas : s'il manque, l'outil le demande dans « questions ».",
+    "Écrit un BROUILLON de post (Live Club, canal MELMOM, Skool, newsletter, réseau social) dans la voix de Brice, de Mel ou d'Adrien, à partir d'une idée (sens idee) ou de la dernière capture reçue dans la conversation (sens capture), ou des deux : sens capture AVEC idee = l'idée fixe le sujet et l'intention, la capture l'illustre (le chart à joindre). Rien n'est publié ni envoyé : le brouillon revient ici et se copie-colle. Sans carte. AVANT d'appeler : il faut le canal cible et l'objectif ; pour une capture, demande en une seule fois ce qui manque parmi le sujet à enseigner (un mot), le biais du jour, le trade pris et son résultat, posté en direct ou en relecture (l'actif, l'unité de temps et la date seulement si le filigrane TradingView n'est pas lisible). Le vécu ne s'invente pas : s'il manque, l'outil le demande dans « questions ».",
   input_schema: {
     type: 'object',
     properties: {
-      personne: { type: 'string', enum: ['brice', 'mel'], description: 'Qui signe le post. Vide = ton interlocuteur.' },
+      personne: { type: 'string', enum: ['brice', 'mel', 'adrien'], description: 'Qui signe le post. Vide = ton interlocuteur.' },
       canal: {
         type: 'string',
         description: "Le canal cible, tel qu'il est nommé dans la base : « Live club / Mindset », « Live club / Explication charts. », « MELMOM | ICT Trading », « Skool (communauté) », « Newsletter (Kit) », ou un autre (réseau social, en clair).",
@@ -61,7 +61,7 @@ export async function genererPostPourAgent(
       select label from public.cockpit_allowlist where user_id = ${userId}::uuid limit 1`
     personne = lirePersonne(l?.label ?? null)
   }
-  if (!personne) return { contenu: erreur('Qui signe ce post, Brice ou Mel ? Redemande-le avant de rappeler l\'outil.'), erreur: true }
+  if (!personne) return { contenu: erreur('Qui signe ce post, Brice, Mel ou Adrien ? Redemande-le avant de rappeler l\'outil.'), erreur: true }
 
   let image: { media_type: string; data: string } | null = null
   if (e.sens === 'capture') {

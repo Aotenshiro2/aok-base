@@ -18,6 +18,7 @@ import {
   assemblerPassages, axeCible, choisirBanque, choisirFormes, choisirMatiereInspirations, depart,
   entreeGeneration, motsDeLaDemande, registreDuCanal, requeteAnglaise, systemeGeneration, termesAnglais, textesReference,
   validerSortie,
+  CLE_FICHE_ADRIEN,
   type ContenuGeneration, type DemandeGeneration, type Inspiration, type Parent, type Passage,
 } from '@/lib/generation-pur'
 import { garderCapture, lireCapture } from '@/lib/generation-capture'
@@ -40,7 +41,7 @@ export type ResultatGeneration =
 
 const MAX_PAGES = 2
 /** L'auteur des PDF d'une personne dans cockpit_matiere_pages (libelle de l'allowlist). */
-const AUTEUR_PDF: Record<DemandeGeneration['personne'], string> = { brice: 'Brice', mel: 'Mélanie' }
+const AUTEUR_PDF: Record<DemandeGeneration['personne'], string> = { brice: 'Brice', mel: 'Mélanie', adrien: 'Adrien' }
 
 function tableAbsente(err: unknown): boolean {
   return /42P01|42703|does not exist|n'existe pas/i.test(err instanceof Error ? err.message : String(err))
@@ -155,7 +156,11 @@ export async function preparerGeneration(
   const axe = axeCible(d.canal, d.sens, d.idee)
   const mots = motsDeLaDemande(d)
   const formes = choisirFormes(toutes, d, axe, mots)
-  if (!formes.length) {
+  // (07/12/2026) Adrien n'a pas encore de post « forme » dans la base : sa fiche de style suffit.
+  if (!formes.length && d.personne === 'adrien' && !regles.has(CLE_FICHE_ADRIEN)) {
+    return { ok: false, status: 503, erreur: 'La fiche de style d\'Adrien n\'est pas en base : lancer npm run pousser:inspirations (apps/cockpit).' }
+  }
+  if (!formes.length && d.personne !== 'adrien') {
     return { ok: false, status: 422, erreur: 'Aucune inspiration « forme » pour cette personne dans la base.' }
   }
   const requete = requeteTsquery(mots)

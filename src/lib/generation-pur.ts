@@ -21,7 +21,7 @@ export const OBJECTIFS = [
 ] as const
 export type Objectif = (typeof OBJECTIFS)[number]
 
-export type Personne = 'brice' | 'mel'
+export type Personne = 'brice' | 'mel' | 'adrien'
 /**
  * Le sens se DEDUIT depuis le 20/10 : une image presente = 'capture' (la lecture
  * du chart compte), sinon 'idee'. Une idee ET une capture ensemble restent
@@ -82,12 +82,14 @@ export function sansTiretLong(t: string): string {
   return t.replace(/[ \t]*—[ \t]*/g, ' - ').replace(/–/g, '-')
 }
 
-/** La personne d'une valeur libre (« Brice », « Mélanie », « mel »), ou null. */
+/** La personne d'une valeur libre (« Brice », « Mélanie », « mel », « Adrien », « YesIndeed »), ou null. */
 export function lirePersonne(x: unknown): Personne | null {
   if (typeof x !== 'string') return null
   const s = x.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   if (/brice/.test(s)) return 'brice'
   if (/^mel|melanie|melmom/.test(s)) return 'mel'
+  // (07/12/2026) Adrien, YesIndeed (pseudo Telegram Yes_indeed) : sa voix = sa fiche de style.
+  if (/adrien|yes[ _]?indeed/.test(s)) return 'adrien'
   return null
 }
 
@@ -95,7 +97,7 @@ export function lirePersonne(x: unknown): Personne | null {
 export function lireDemandeGeneration(brut: unknown): DemandeGeneration | string {
   if (!estObjet(brut)) return 'Corps de requête illisible.'
   const personne = lirePersonne(brut.personne)
-  if (!personne) return 'personne attendue : brice ou mel.'
+  if (!personne) return 'personne attendue : brice, mel ou adrien.'
   const canal = propre(brut.canal, 120)
   if (!canal) return 'canal requis.'
   const objectif = typeof brut.objectif === 'string' ? brut.objectif.trim() as Objectif : null
@@ -546,6 +548,13 @@ export function systemeGeneration(regles: Map<string, string>, d: Pick<DemandeGe
     ].join('\n\n'),
   }
   const blocs = [commun]
+  // (07/12/2026) Adrien : sa fiche ENTIERE (oral et ecrit, generateur:fiche-de-style-adrien),
+  // pas de decoupage par canal. Sans elle en base, sa voix ne tient qu'a ses inspirations.
+  if (d.personne === 'adrien') {
+    const fiche = regles.get(CLE_FICHE_ADRIEN)
+    if (fiche) blocs.push({ cles: [CLE_FICHE_ADRIEN], texte: `LA FICHE DE STYLE D'ADRIEN (sa voix, à l'oral et à l'écrit ; elle fait foi pour un texte signé Adrien) :\n\n${fiche}` })
+    return blocs
+  }
   if (d.personne !== 'brice') return blocs
   const famille = familleCanal(d.canal)
   const entiere = regles.get('generateur:fiche-de-style')
@@ -563,9 +572,13 @@ export function systemeGeneration(regles: Map<string, string>, d: Pick<DemandeGe
   return blocs
 }
 
+/** La fiche de style d'Adrien en base (poussee par npm run pousser:inspirations, apps/cockpit). */
+export const CLE_FICHE_ADRIEN = 'generateur:fiche-de-style-adrien'
+
 const NOMS: Record<Personne, string> = {
   brice: 'Brice (fondateur d\'AO Knowledge)',
   mel: 'Mel (Mélanie, MELMOM, associée de Brice, admin du Live Club). Il n\'existe pas de fiche de style pour elle : sa voix, ce sont ses inspirations « forme »',
+  adrien: 'Adrien (YesIndeed, éducateur du Live Club : le biais de la semaine, des lives, son groupe « YesIndeed | L\'art du trading »). Sa voix : SA fiche de style (prompt système), jamais celle de Brice ni la forme de Mel',
 }
 
 function bloc(x: string): string {
@@ -618,7 +631,9 @@ export function entreeGeneration(p: {
     lignesReponses.length ? `- Réponses de l'auteur :\n${lignesReponses.join('\n')}` : (d.image ? "- Réponses de l'auteur : aucune. Ce que l'image ne dit pas est une question." : null),
   ].filter((x): x is string => x !== null)
 
-  parties.push('', `INSPIRATIONS « FORME » (${p.formes.length}) : la voix et le format.`)
+  parties.push('', p.formes.length
+    ? `INSPIRATIONS « FORME » (${p.formes.length}) : la voix et le format.`
+    : 'INSPIRATIONS « FORME » (0) : aucun post publié de l\'auteur dans la base. Sa voix et ses formats viennent de sa fiche de style (prompt système) : ses citations réelles servent de modèle de forme. Laisse « inspirations » vide.')
   for (const f of p.formes) parties.push('', texteInspiration(f))
 
   if (p.passages.length) {
