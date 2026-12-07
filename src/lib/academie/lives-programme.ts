@@ -848,6 +848,48 @@ export const SQL_REPLAYS_PRIS = `select replay from public.academie_lives where 
 /** L'equipe a prevenir (comme les autres alertes du cockpit). */
 export const SQL_EQUIPE = `select telegram_id::text as telegram_id, libelle from public.cockpit_telegram_comptes where diffusion = 'equipe' and user_id in (select a.user_id from public.cockpit_allowlist a) order by cree_le`
 
+/**
+ * (07/12/2026, Brice) Les animateurs du Live Club, pour le message du programme SEULEMENT : tout compte avec un
+ * telegram_id dont le libelle designe un intervenant (Brice, Mel, Adrien), sans exiger l'allowlist ni la diffusion
+ * 'equipe' (Adrien est en 'support', hors allowlist, et doit le rester). Lecture seule. Le tri fin se fait par
+ * intervenantDuLibelle (destinatairesProgramme) : ce filtre-ci ne fait que borner la lecture.
+ */
+export const SQL_ANIMATEURS = `select telegram_id::text as telegram_id, libelle from public.cockpit_telegram_comptes where telegram_id is not null and (lower(trim(libelle)) like 'brice%' or lower(trim(libelle)) like 'mel%' or lower(trim(libelle)) like 'adrien%' or lower(trim(libelle)) like 'yesindeed%') order by cree_le`
+
+export type CompteTelegram = { telegram_id: string | null; libelle: string | null }
+export type Destinataire = { telegram_id: string; nom: string }
+
+/** Le nom d'un compte de l'equipe : l'intervenant (Brice, Mel, Adrien), sinon son libelle. */
+export function nomDuCompte(libelle: string | null | undefined): string {
+  return intervenantDuLibelle(libelle) ?? (String(libelle ?? '').trim() || 'compte sans libelle')
+}
+
+/** Les destinataires des alertes de l'equipe (lignes de SQL_EQUIPE), dans l'ordre. */
+export function destinatairesEquipe(comptes: readonly CompteTelegram[]): Destinataire[] {
+  return comptes.filter(x => x.telegram_id).map(x => ({ telegram_id: String(x.telegram_id), nom: nomDuCompte(x.libelle) }))
+}
+
+/**
+ * Les destinataires du message du programme : l'equipe (comme les autres alertes), puis les animateurs
+ * (intervenant reconnu par intervenantDuLibelle, hors allowlist possible), dedoublonnes par telegram_id.
+ */
+export function destinatairesProgramme(equipe: readonly CompteTelegram[], animateurs: readonly CompteTelegram[]): Destinataire[] {
+  const vus = new Set<string>()
+  const sortie: Destinataire[] = []
+  for (const d of [...destinatairesEquipe(equipe), ...destinatairesEquipe(animateurs.filter(x => intervenantDuLibelle(x.libelle)))]) {
+    if (vus.has(d.telegram_id)) continue
+    vus.add(d.telegram_id)
+    sortie.push(d)
+  }
+  return sortie
+}
+
+/** --a : le destinataire par son nom d'intervenant (mel, melanie, adrien, yesindeed, brice), sinon par son libelle. */
+export function estLeDestinataire(d: Destinataire, a: string): boolean {
+  const cible = intervenantDuLibelle(a) ?? a.trim()
+  return d.nom.toLowerCase() === cible.toLowerCase()
+}
+
 // ---------------------------------------------------------------------------
 // Les textes des alertes (texte brut, jamais un lien de live ni un texte de message)
 // ---------------------------------------------------------------------------

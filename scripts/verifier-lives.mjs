@@ -913,4 +913,48 @@ bloc('rattrapage du flyer : chaque heure pleine de 8 h a 20 h (dimanche des 18 h
   assert.match(s, /lectures_echouees\[r\.message\.id\] \?\? 0\) >= 3/, 'une image illisible n est pas relue a chaque heure')
   assert.match(PG.SQL_EQUIPE, /libelle/)
 })
+
+// (07/12/2026, Brice) Mel ET Adrien recoivent le message du programme. Adrien est en diffusion 'support', hors
+// allowlist, et doit le rester : une requete dediee aux animateurs, pour ce message seulement.
+bloc('message du programme pour Adrien : toi, cet apres-midi, ce matin ; destinataires equipe + animateurs', () => {
+  const adrien = messageProgramme(LU_4275, 'Adrien')
+  assert.match(adrien, /- lundi 07\/12, 14 h : live analyse ICT, toi, cet après-midi à 14 h\n/)
+  assert.match(adrien, /- lundi 07\/12, 21 h : live formation, Brice\n/)
+  assert.match(adrien, /- mercredi 09\/12, 11 h : live, toi\n/)
+  assert.match(adrien, /flyer posté par Mel ce lundi/)
+  assert.doesNotMatch(adrien, /YesIndeed/)
+  const mercredi = messageProgramme(LU_4275, 'Adrien', { maintenant: Date.parse('2026-12-09T08:00:00Z') })
+  assert.match(mercredi, /- mercredi 09\/12, 11 h : live, toi, ce matin à 11 h\n/)
+  assert.match(mercredi, /- lundi 07\/12, 14 h : live analyse ICT, toi\n/, 'live passe : plus de « cet apres-midi »')
+  const passe = messageProgramme(LU_4275, 'Adrien', { maintenant: Date.parse('2026-12-07T13:30:00Z') })
+  assert.match(passe, /- lundi 07\/12, 14 h : live analyse ICT, toi\n/, 'commence : plus d annonce')
+
+  // Destinataires : l'equipe (allowlist) + les animateurs reconnus, dedoublonnes par telegram_id.
+  const equipe = [{ telegram_id: '1', libelle: 'brice' }, { telegram_id: '2', libelle: 'melanie' }]
+  const animateurs = [{ telegram_id: '1', libelle: 'brice' }, { telegram_id: '2', libelle: 'melanie' }, { telegram_id: '4', libelle: 'adrien' }, { telegram_id: '5', libelle: 'adil' }, { telegram_id: null, libelle: 'adrien' }]
+  const d = PG.destinatairesProgramme(equipe, animateurs)
+  assert.deepEqual(d, [{ telegram_id: '1', nom: 'Brice' }, { telegram_id: '2', nom: 'Mel' }, { telegram_id: '4', nom: 'Adrien' }])
+  assert.deepEqual(PG.destinatairesEquipe(equipe).map(x => x.nom), ['Brice', 'Mel'], 'les autres alertes : equipe seule')
+  // Un compte d'equipe sans intervenant reste (comme aujourd'hui) ; un animateur deja dans l'equipe n'est pas double.
+  assert.deepEqual(PG.destinatairesProgramme([...equipe, { telegram_id: '3', libelle: 'support' }], [{ telegram_id: '2', libelle: 'mel' }]).map(x => x.nom), ['Brice', 'Mel', 'support'])
+  // --a : par le nom d'intervenant, pas seulement le libelle brut.
+  const choisir = (a) => d.filter(x => PG.estLeDestinataire(x, a)).map(x => x.telegram_id)
+  assert.deepEqual(choisir('mel'), ['2'])
+  assert.deepEqual(choisir('melanie'), ['2'])
+  assert.deepEqual(choisir('Mel'), ['2'])
+  assert.deepEqual(choisir('adrien'), ['4'])
+  assert.deepEqual(choisir('yesindeed'), ['4'])
+  assert.deepEqual(choisir('brice'), ['1'])
+  assert.deepEqual(choisir('adil'), [])
+
+  // La requete des animateurs : lecture seule, sans allowlist ni diffusion ; le programme seul l'utilise.
+  assert.match(PG.SQL_ANIMATEURS, /^select /)
+  assert.match(PG.SQL_ANIMATEURS, /telegram_id is not null/)
+  assert.doesNotMatch(PG.SQL_ANIMATEURS, /allowlist|diffusion|insert|update|delete/i)
+  const s = lire('./lives-programme.mjs')
+  assert.equal(s.match(/P\.SQL_ANIMATEURS/g)?.length, 1)
+  assert.equal(s.match(/pour: destinatairesDuProgramme/g)?.length, 1, 'seul le message du programme passe par les animateurs')
+  assert.match(s, /const manquants = \(await destinatairesDuProgramme\(\)\)/)
+  assert.match(s, /P\.estLeDestinataire\(d, a\)/)
+})
 console.log(`\n${blocs} blocs ok`)

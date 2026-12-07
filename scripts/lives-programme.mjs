@@ -138,8 +138,12 @@ function secret(env, fichier, champ) {
 // ---------------------------------------------------------------------------------------------- alertes
 /** L'equipe a prevenir : chaque compte avec son nom (Brice, Mel, Adrien, ou son libelle). Jamais l'identifiant dans le journal. */
 async function equipe() {
-  const lignes = await lire(P.SQL_EQUIPE)
-  return lignes.map(x => ({ telegram_id: x.telegram_id, nom: P.intervenantDuLibelle(x.libelle) ?? (String(x.libelle ?? '').trim() || 'compte sans libelle') }))
+  return P.destinatairesEquipe(await lire(P.SQL_EQUIPE))
+}
+
+/** (07/12/2026) Le message du programme seulement : l'equipe + les animateurs (Brice, Mel, Adrien), sans exiger l'allowlist. */
+async function destinatairesDuProgramme() {
+  return P.destinatairesProgramme(await lire(P.SQL_EQUIPE), await lire(P.SQL_ANIMATEURS))
 }
 
 const attendre = (ms) => new Promise(r => setTimeout(r, ms))
@@ -173,13 +177,14 @@ async function envoyerTelegram(jeton, chatId, texte) {
  * Une alerte a l'equipe, une fois par cle ET par destinataire (07/12/2026 : un destinataire rate repart
  * au passage suivant ; une ancienne cle globale vaut pour tous). texte(nom) : un texte par destinataire.
  * a : un seul destinataire (renvoyer-programme). forcer : sans regarder les envois passes.
+ * pour : la liste des destinataires (par defaut l'equipe ; le programme y ajoute les animateurs).
  */
-async function alerter(cle, titre, lignes, { texte = null, a = null, forcer = false } = {}) {
+async function alerter(cle, titre, lignes, { texte = null, a = null, forcer = false, pour = equipe } = {}) {
   if (!texte && !lignes.length) return
   const fabriquer = texte ?? (() => P.texteAlerte(titre, lignes))
-  let destinataires = await equipe()
-  if (a) destinataires = destinataires.filter(d => d.nom.toLowerCase() === a.toLowerCase())
-  if (!destinataires.length) { log(`alerte « ${titre} » : aucun destinataire${a ? ` « ${a} »` : ''} dans l'equipe (cockpit_telegram_comptes, diffusion 'equipe')`); return }
+  let destinataires = await pour()
+  if (a) destinataires = destinataires.filter(d => P.estLeDestinataire(d, a))
+  if (!destinataires.length) { log(`alerte « ${titre} » : aucun destinataire${a ? ` « ${a} »` : ''} (cockpit_telegram_comptes : equipe${pour === equipe ? '' : ' et animateurs'})`); return }
   const aFaire = forcer ? destinataires : destinataires.filter(d => !etat.alertes[cle] && !etat.alertes[`${cle}|${d.nom}`])
   if (!aFaire.length) { log(`alerte deja envoyee (${cle}) : pas de doublon`); return }
   if (SIM) {
@@ -376,7 +381,7 @@ async function alerterProgramme(res, { a = null, forcer = false } = {}) {
     doutes: res.doutes, en_base: enBase, en_agenda: enAgenda, maintenant: MAINTENANT,
     destinataire: P.INTERVENANTS.includes(nom) ? nom : null,
   })
-  await alerter(cleProgrammeEnvoye(res.semaine, res.message), `programme de la semaine du ${res.semaine.slice(8, 10)}/${res.semaine.slice(5, 7)}`, [], { texte, a, forcer })
+  await alerter(cleProgrammeEnvoye(res.semaine, res.message), `programme de la semaine du ${res.semaine.slice(8, 10)}/${res.semaine.slice(5, 7)}`, [], { texte, a, forcer, pour: destinatairesDuProgramme })
 }
 
 /** Le programme d'une semaine deja lue, refait depuis son fichier et la reponse du modele en cache : aucun appel au modele. */
@@ -417,7 +422,7 @@ async function rattraperEnvois(semaine) {
   if (!message) return
   const cle = cleProgrammeEnvoye(semaine, message)
   if (etat.alertes[cle]) return
-  const manquants = (await equipe()).filter(d => !etat.alertes[`${cle}|${d.nom}`])
+  const manquants = (await destinatairesDuProgramme()).filter(d => !etat.alertes[`${cle}|${d.nom}`])
   if (!manquants.length) return
   log(`message du programme : ${manquants.map(d => d.nom).join(', ')} sans le message, nouvel essai`)
   await alerterProgramme(await programmeDepuisFichier(semaine))
