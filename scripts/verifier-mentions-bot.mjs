@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-  ligneIdentiteAccueil, ligneIdentiteAccueilIA, ANNONCE_IA, ligneAnnonceIA, premiereLigneAccueil, PHRASE_ACCUEIL_DONNEES, TEXTE_AVERTISSEMENT_RISQUE, JOURS_ENTRE_AVERTISSEMENTS,
+  ligneIdentiteAccueil, ligneIdentiteAccueilIA, ANNONCE_IA, PHRASE_GRAPHIQUE, ligneAnnonceIA, premiereLigneAccueil, PHRASE_ACCUEIL_DONNEES, TEXTE_AVERTISSEMENT_RISQUE, JOURS_ENTRE_AVERTISSEMENTS,
   toucheAuTradingReel, avertissementRecent, avecAvertissementRisque,
 } from '../src/lib/liveclub/mentions-pur.ts'
 
@@ -182,9 +182,17 @@ test('annonce derriere l interrupteur : eteint = accueil d avant, allume = annon
   assert.ok(src.includes('premiereLigneAccueil(prenom, agentElevesActif())'), 'texteAccueil suit l interrupteur')
   // L'annonce avant les regles : seulement dans la branche reglesAMontrer (qui exige l'interrupteur allume).
   const i = src.indexOf('if (await reglesAMontrer(u.id, r)) {')
-  assert.ok(i > 0 && src.slice(i, i + 300).includes('`${ANNONCE_IA}\\n\\n${TEXTE_REGLES}`'))
+  assert.ok(i > 0 && src.slice(i, i + 400).includes('`${ANNONCE_IA}\\n\\n${TEXTE_REGLES}`'))
   const regles = src.slice(src.indexOf('async function reglesAMontrer'), src.indexOf('const CLAVIER_REGLES'))
   assert.ok(regles.includes('if (!agentElevesActif() || !r) return false'))
+})
+
+test('accueil : graphique regarde avec l eleve, plus « je n analyse pas tes charts » (Brice, 07/12)', () => {
+  const src = readFileSync(new URL('../src/lib/liveclub/bot-membre.ts', import.meta.url), 'utf8')
+  const regles = readFileSync(new URL('../src/lib/agent-eleve/regles-pur.ts', import.meta.url), 'utf8')
+  assert.equal(PHRASE_GRAPHIQUE, "je regarde ton graphique avec toi, sans faire l'analyse à ta place.")
+  assert.ok(src.includes('Je ne suis pas un bot de mentorat : ${PHRASE_GRAPHIQUE} Pour aller plus loin'))
+  for (const s of [src, regles]) assert.ok(!/analyse pas tes charts|n'analyse pas/i.test(s))
 })
 
 console.log(`\n${n} tests OK`)

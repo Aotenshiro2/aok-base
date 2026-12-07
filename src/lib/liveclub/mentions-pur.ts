@@ -30,6 +30,51 @@ export function ligneIdentiteAccueil(prenom?: string): string {
 export const ANNONCE_IA = "Hey, salut ! Si tu ne le savais pas déjà, je suis une IA conversationnelle : "
   + 'tu peux me parler normalement, je ne suis pas un menu de réponses toutes faites.'
 
+/** Le bout de l'annonce qui la reconnait dans le fil (avec ou sans prenom). */
+export const MARQUE_ANNONCE_IA = 'je suis une IA conversationnelle'
+
+/**
+ * L'annonce a-t-elle deja ete dite a ce membre ? Les messages du fil Support
+ * (le bot y trace ses messages, accueil du /start compris). Pur.
+ */
+export function annonceDejaFaite(messages: readonly unknown[]): boolean {
+  return messages.some(m => {
+    const c = (m as { content?: unknown } | null)?.content
+    return typeof c === 'string' && c.includes(MARQUE_ANNONCE_IA)
+  })
+}
+
+/** (07/12, Brice) Ce que le bot fait d'un graphique, dans l'accueil : il le regarde avec l'eleve, sans analyser a sa place. */
+export const PHRASE_GRAPHIQUE = "je regarde ton graphique avec toi, sans faire l'analyse à ta place."
+
+/** Delai pendant lequel la question qui suit une image revoit cette image. */
+export const MS_IMAGE_SUIVANTE = 30 * 60_000
+
+type PieceFil = { file_id: string; type: string; mime: string | null; taille: number | null }
+
+/**
+ * (07/12) L'image que la question du membre doit revoir : celle de son message
+ * JUSTE AVANT (le dernier message du membre au fil est la question elle-meme,
+ * deja tracee ; s'il porte deja une image, c'est elle), envoyee depuis moins
+ * de MS_IMAGE_SUIVANTE. Une seule question de suite : apres, le message
+ * d'avant est un texte. Pur.
+ */
+export function imageDuMessagePrecedent(messages: readonly unknown[], maintenant: Date, maxMs: number = MS_IMAGE_SUIVANTE): PieceFil | null {
+  const membre = messages.filter(m => (m as { role?: unknown } | null)?.role === 'membre') as {
+    content?: unknown; at?: unknown; piece?: Partial<PieceFil> | null
+  }[]
+  let i = membre.length - 1
+  const estImageFil = (p: Partial<PieceFil> | null | undefined): p is PieceFil =>
+    !!p && typeof p.file_id === 'string' && (p.type === 'photo' || /^image\/(jpeg|png|webp)$/.test(String(p.mime ?? '')))
+  if (i >= 0 && !estImageFil(membre[i].piece)) i--
+  if (i < 0) return null
+  const m = membre[i]
+  if (!estImageFil(m.piece)) return null
+  const at = typeof m.at === 'string' ? Date.parse(m.at) : NaN
+  if (!Number.isFinite(at) || maintenant.getTime() - at > maxMs || at > maintenant.getTime() + 60_000) return null
+  return { file_id: m.piece.file_id, type: m.piece.type, mime: m.piece.mime ?? null, taille: m.piece.taille ?? null }
+}
+
 /** L'annonce de l'IA avec le prenom (« Hey, salut Nelly ! »), seule sur sa ligne. */
 export function ligneAnnonceIA(prenom?: string): string {
   const p = prenom?.replace(/\s+/g, ' ').trim().slice(0, 40)
