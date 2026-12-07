@@ -21,6 +21,27 @@ export function ligneIdentiteAccueil(prenom?: string): string {
 }
 
 /**
+ * (07/12/2026, decision B5 de Brice) L'annonce de l'IA, ton leger, des que
+ * l'agent des eleves est allume (AGENT_ELEVES_ACTIF=1) : premiere ligne de
+ * l'accueil prive, et premier message du bot a un membre rattache (avant les
+ * regles a accepter). Eteint : l'accueil d'avant (ligneIdentiteAccueil).
+ * Jamais le modele exact (PHRASE_ACCUEIL_DONNEES dit « un modele d'Anthropic »).
+ */
+export const ANNONCE_IA = "Hey, salut ! Si tu ne le savais pas déjà, je suis une IA conversationnelle : "
+  + 'tu peux me parler normalement, je ne suis pas un menu de réponses toutes faites.'
+
+/** L'annonce de l'IA avec le prenom (« Hey, salut Nelly ! »), seule sur sa ligne. */
+export function ligneAnnonceIA(prenom?: string): string {
+  const p = prenom?.replace(/\s+/g, ' ').trim().slice(0, 40)
+  return p ? ANNONCE_IA.replace('Hey, salut !', `Hey, salut ${p} !`) : ANNONCE_IA
+}
+
+/** La premiere ligne de l'accueil prive : l'annonce de l'IA si l'agent des eleves est allume, sinon celle d'avant. */
+export function premiereLigneAccueil(prenom: string | undefined, agentElevesActif: boolean): string {
+  return agentElevesActif ? ligneAnnonceIA(prenom) : ligneIdentiteAccueil(prenom)
+}
+
+/**
  * VARIANTE GARDEE PRETE, non branchee : la premiere ligne qui annonce une IA,
  * pour le jour ou le bot evolue en assistant (meme moment que le message
  * epingle du groupe). Pour la brancher : l'appeler dans texteAccueil

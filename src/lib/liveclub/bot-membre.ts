@@ -150,7 +150,7 @@ import { repondreAuMembre } from './agent-membre'
 import { agentElevesActif, preparerAgentEleve } from '@/lib/agent-eleve/branchement'
 import { enregistrerAcceptation, reglesAcceptees } from '@/lib/agent-eleve/regles'
 import { BOUTON_ACCEPTER, DATA_ACCEPTER, TEXTE_REGLES, TEXTE_REGLES_ACCEPTEES, TEXTE_REGLES_ECHEC } from '@/lib/agent-eleve/regles-pur'
-import { PHRASE_ACCUEIL_DONNEES, avecAvertissementRisque, ligneIdentiteAccueil } from './mentions-pur'
+import { ANNONCE_IA, PHRASE_ACCUEIL_DONNEES, avecAvertissementRisque, premiereLigneAccueil } from './mentions-pur'
 // (27/11) Ne plus recevoir nos messages, compte non rattache (ne-plus-contacter-pur.ts).
 import {
   QUESTION_DOUTE_NE_PLUS_CONTACTER, TEXTE_NE_PLUS_CONTACTER_NOTE, TEXTE_NE_PLUS_CONTACTER_PANNE,
@@ -267,7 +267,8 @@ async function demandeDejaTraitee(updateId: number): Promise<boolean> {
 
 function texteAccueil(prenom?: string): string {
   // (05/12) Premiere ligne et derniere phrase : textes fixes valides par Brice (mentions-pur.ts).
-  return `${ligneIdentiteAccueil(prenom)}\n\n`
+  // (07/12, B5) Agent des eleves allume : la premiere ligne annonce l'IA ; eteint : celle d'avant.
+  return `${premiereLigneAccueil(prenom, agentElevesActif())}\n\n`
     + `Je te fais entrer dans le groupe, et je gère ton abonnement avec toi : le voir, le mettre en pause, l'arrêter.\n\n`
     + `Je suis aussi là pour tout ce qui touche à l'académie : les cours, les outils, ton compte, une question sur une offre. `
     + `Écris-moi simplement ta question, je te réponds ici. Les boutons sont là pour aller plus vite.\n\n`
@@ -1571,6 +1572,39 @@ async function recevoirImageMembre(chat: number, u: Utilisateur, message: Messag
 }
 
 /**
+ * (07/12/2026, decision B3 de Brice) Agent des eleves ALLUME (AGENT_ELEVES_ACTIF=1)
+ * et membre RATTACHE : sa photo ou sa capture (legende comprise) va a l'agent,
+ * qui la lit sur le modele des images (MODELE_LIVECLUB_IMAGE, Sonnet 5.5), avec
+ * les memes garde-fous qu'un message ecrit (equipe qui a la main, regles a
+ * accepter, plafond du forfait, plafond du jour). L'image entre au fil Support
+ * avec sa piece, sans demande d'humain. Eteint, non rattache, image trop lourde
+ * ou irrecuperable : false, le parcours d'avant (l'equipe la recoit).
+ */
+async function imageVersAgentEleve(chat: number, u: Utilisateur, message: MessageTg): Promise<boolean> {
+  if (!agentElevesActif()) return false
+  const lu = lirePieceImageMembre(message)
+  if (!lu) return false
+  const recuLe = Date.now()
+  const r = await rattachementOuNull(u.id)
+  if (!r || r === 'illisible') return false
+  const lecture = lireMessageTelegram(message)
+  if (lecture.genre === 'vide' || lecture.genre === 'non_lu' || lecture.genre === 'trop_gros' || !lecture.image) return false
+  const texteFil = texteFilImage(lu.legende)
+  if (await versEquipeSiElleALaMain(u, r, texteFil, lu.piece)) return true
+  const telechargement = await telechargerImageTelegram('liveclub', lecture.image)
+  if (!telechargement.ok) return false
+  try {
+    await enregistrerEchangeSupport({
+      telegramId: u.id, membreId: r.membre_id ?? null, email: r.email ?? null, role: 'membre', texte: texteFil, piece: lu.piece,
+    })
+  } catch (err) {
+    console.warn(`[liveclub/bot] fil support non ecrit : ${messageErreur(err)}`)
+  }
+  await converserAvecAgent(chat, u, texteFil, r, clavierMenu(), recuLe, undefined, telechargement.image)
+  return true
+}
+
+/**
  * (22/10, Brice) Le fil attend un humain, l'equipe n'a pas encore repondu, et
  * le membre ECRIT (son message est deja au fil). Le bot ne repond plus a
  * l'aveugle par un texte fixe : il LIT le message (lecture-attente.ts, un appel
@@ -1649,6 +1683,8 @@ async function converserAvecAgent(
   clavier: Bouton[][],
   recuLe: number,
   contexte?: string,
+  /** (07/12, B3) L'image du membre (agent des eleves allume) : ce message part sur le modele des images. */
+  image?: ImageDuTour | null,
 ): Promise<void> {
   const repondre = repondeur(chat, u.id, r)
 
@@ -1663,7 +1699,8 @@ async function converserAvecAgent(
   // Allume : plafond par forfait (texte fixe, sans appel au modele) et
   // consigne des droits ajoutee au contexte de l'agent.
   if (await reglesAMontrer(u.id, r)) {
-    await repondre(TEXTE_REGLES, CLAVIER_REGLES)
+    // (07/12, B5) Premier message du bot a ce membre depuis l'allumage : l'annonce de l'IA en tete.
+    await repondre(`${ANNONCE_IA}\n\n${TEXTE_REGLES}`, CLAVIER_REGLES)
     return
   }
   const agentEleve = await preparerAgentEleve(u.id, r)
@@ -1692,6 +1729,7 @@ async function converserAvecAgent(
   try {
     reponse = await repondreAuMembre(u.id, historique, texte, {
       contexte: [contexte, agentEleve.consigne].filter(Boolean).join('\n\n') || undefined,
+      image,
     })
   } catch (err) {
     console.warn(`[liveclub/bot] agent indisponible : ${messageErreur(err)}`)
@@ -1777,6 +1815,8 @@ export async function traiterMessagePrive(message: MessageTg, updateId: number):
     // du Cockpit, avec son image. Un membre, ou ce que l'agent ne lit pas
     // (vocal, PDF...) : comme avant.
     if (await transmettreSiEquipe(chat, u, message)) return
+    // (07/12, B3) Agent des eleves allume : l'image d'un membre rattache va a l'agent (Sonnet 5.5).
+    if (await imageVersAgentEleve(chat, u, message)) return
     // (16/10) L'image d'un membre va a l'equipe (fil Support, piece jointe).
     if (await recevoirImageMembre(chat, u, message)) return
     await versSupport(u.id, null, 'membre', '[message sans texte]')
