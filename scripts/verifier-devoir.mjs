@@ -151,7 +151,8 @@ bloc('hors du calendrier des marches (journal du jour)', () => {
 
 bloc('branchement : routes, page, Mes cours, exclusion du Carnet, aucune migration', () => {
   const notes = lire('src/app/api/notes/route.ts')
-  assert.match(notes, /notIn: \['etude-prix', 'devoir'\]/)
+  // D'autres sources du Journal s'ajoutent a la liste (backtest, lot 2) : seules etude-prix et devoir comptent ici.
+  assert.match(notes, /notIn: \['etude-prix', 'devoir'(, '[a-z-]+')*\]/)
   const route = lire('src/app/api/cours/devoir/route.ts')
   for (const m of ['GET', 'POST', 'PATCH', 'DELETE']) assert.match(route, new RegExp(`export async function ${m}\\(`))
   assert.match(route, /captureAcceptee/)
@@ -162,7 +163,8 @@ bloc('branchement : routes, page, Mes cours, exclusion du Carnet, aucune migrati
   assert.match(lire('src/components/cours/Devoir.tsx'), /messages\/upload/)
   const serveur = lire('src/lib/devoir-serveur.ts')
   assert.ok(!/create table|alter table|drop /i.test(serveur))
-  assert.match(lire('package.json'), /"version": "0\.1\.3"/)
+  // Le lot 4 est sorti en 0.1.3 ; les lots suivants montent la version.
+  assert.match(lire('package.json'), /"version": "0\.1\.\d+"/)
 })
 
 console.log(`\n${n} blocs verifies.`)

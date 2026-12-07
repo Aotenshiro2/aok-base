@@ -272,6 +272,11 @@ export function normaliserMarche(brut: string | null | undefined): string | null
 export const SOURCE_ETUDE = 'etude-prix'
 /** Les devoirs (lot 4, 07/12/2026) : hors du calendrier des marchés, comme les études. */
 export const SOURCE_DEVOIR = 'devoir'
+/** Les séries de backtest par concept (lot 2, 07/12/2026) : hors du calendrier aussi. */
+export const SOURCE_BACKTEST = 'backtest'
+/** Les notes du Journal qui ne sont pas des séances de marché. */
+const HORS_CALENDRIER: ReadonlySet<string> = new Set([SOURCE_ETUDE, SOURCE_DEVOIR, SOURCE_BACKTEST])
+const horsCalendrier = (source: string | null | undefined) => !!source && HORS_CALENDRIER.has(source)
 
 export interface NoteSource {
   id: string
@@ -352,7 +357,7 @@ export interface MarcheDuJour {
 export function regrouperParJour(notes: NoteSource[]): Map<string, MarcheDuJour[]> {
   const parJour = new Map<string, Map<string, MarcheDuJour & { _notes: Set<string> }>>()
   for (const n of notes) {
-    if (n.source === SOURCE_ETUDE || n.source === SOURCE_DEVOIR) continue
+    if (horsCalendrier(n.source)) continue
     const jour = jourDeNote(n)
     if (!jour) continue
     const marcheNote = marcheDeNote(n)
@@ -424,7 +429,7 @@ export function analyseTopDown(notes: NoteSource[], jour: string, marche: string
   const groupes = new Map<string, GroupeAnalyse>()
   const notesVues: { id: string; title: string }[] = []
   const triees = notes
-    .filter(n => n.source !== SOURCE_ETUDE && n.source !== SOURCE_DEVOIR && jourDeNote(n) === jour)
+    .filter(n => !horsCalendrier(n.source) && jourDeNote(n) === jour)
     .sort((a, b) => (a.createdAt ?? a.firstSyncAt).localeCompare(b.createdAt ?? b.firstSyncAt))
   for (const n of triees) {
     const marcheNote = marcheDeNote(n)

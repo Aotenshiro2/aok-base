@@ -89,7 +89,7 @@ function LigneEtat({ etat }: { etat: Etat }) {
  * Un champ enregistré à la sortie : la valeur relue du serveur ne remplace ce
  * qu'on tape que si elle a changé ailleurs.
  */
-function ChampEnregistre({ valeur, enregistrer, lien = false, multiligne = false, titre = false, rows = 2, className = '', style, placeholder, label, vide = true }: {
+export function ChampEnregistre({ valeur, enregistrer, lien = false, multiligne = false, titre = false, rows = 2, className = '', style, placeholder, label, vide = true, listeId }: {
   valeur: string
   enregistrer: (v: string) => Promise<void>
   lien?: boolean
@@ -103,6 +103,8 @@ function ChampEnregistre({ valeur, enregistrer, lien = false, multiligne = false
   label: string
   /** Faux : un champ vide n'est pas enregistré (le titre anglais). */
   vide?: boolean
+  /** Un <datalist> de propositions (les verdicts du backtest). */
+  listeId?: string
 }) {
   const [texte, setTexte] = useState(valeur)
   const [etat, setEtat] = useState<Etat>('')
@@ -140,14 +142,14 @@ function ChampEnregistre({ valeur, enregistrer, lien = false, multiligne = false
             // Un titre s'écrit sur une ligne logique : Entrée valide, le texte passe à la ligne à l'affichage.
             onKeyDown={titre ? ev => { if (ev.key === 'Enter') { ev.preventDefault(); (ev.target as HTMLTextAreaElement).blur() } } : undefined}
             className={`${commun.className} [field-sizing:content] ${titre ? 'resize-none' : 'resize-y leading-relaxed'}`} />
-        : <input {...commun} onChange={ev => setTexte(ev.target.value)} inputMode={lien ? 'url' : undefined}
+        : <input {...commun} onChange={ev => setTexte(ev.target.value)} inputMode={lien ? 'url' : undefined} list={listeId}
             onKeyDown={ev => { if (ev.key === 'Enter') (ev.target as HTMLInputElement).blur() }} />}
       <LigneEtat etat={etat} />
     </div>
   )
 }
 
-function OuvrirLien({ url, label }: { url: string; label: string }) {
+export function OuvrirLien({ url, label }: { url: string; label: string }) {
   const u = lienSaisi(url)
   if (!u) return null
   return (

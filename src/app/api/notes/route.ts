@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
   }
 
   // Les études de prix (source 'etude-prix') et les devoirs (source 'devoir',
-  // lot 4 du 07/12/2026) vivent dans le Journal seulement :
+  // lot 4 du 07/12/2026) et les séries de backtest (source 'backtest', lot 2) vivent dans le Journal seulement :
   // le Carnet ne les récupère pas, sinon il pourrait les renvoyer et réécrire
   // l'ordre ou les identifiants des blocs qui rangent l'étude.
   const pourCarnet = !!req.headers.get('x-extension-source')
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
     where: {
       userId,
       deletedAt: null,
-      ...(pourCarnet ? { OR: [{ source: null }, { source: { notIn: ['etude-prix', 'devoir'] } }] } : {}),
+      ...(pourCarnet ? { OR: [{ source: null }, { source: { notIn: ['etude-prix', 'devoir', 'backtest'] } }] } : {}),
     },
     orderBy: { lastModifiedAt: 'desc' },
     select: {

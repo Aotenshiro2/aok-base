@@ -12,6 +12,8 @@ import { KIND_SYNTHESE, trierSyntheses } from '@/lib/concepts/synthese-pur'
 import { tradesDuConcept } from '@/lib/trade-concept-pur'
 import { liensDuConcept } from '@/lib/trade-concept-serveur'
 import { lireSens } from '@/lib/sens-sigles-serveur'
+import { capturesDesSeries, seriesDuConcept } from '@/lib/backtest-serveur'
+import { SOURCE_BACKTEST } from '@/lib/backtest-pur'
 
 // Toujours frais : un tag posé il y a dix secondes doit apparaître ici.
 export const dynamic = 'force-dynamic'
@@ -69,6 +71,8 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     }),
   ])
   if (!tag) notFound()
+  // Ses séries de backtest sur ce concept (lot 2) : lues en même temps que le reste.
+  const backtestsLus = seriesDuConcept(userId, tag.id)
 
   const notesDirectes = new Set(tag.notes.map(n => n.noteId))
   const idsSeances = new Set<string>([...notesDirectes, ...blocs.map(b => b.noteId)])
@@ -120,6 +124,10 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     ]),
   ])
   const seanceParId = new Map(seancesBrutes.map(n => [n.id, n]))
+  // Les captures d'une série de backtest portent le tag du concept (MessageTag) :
+  // elles sont déjà dans la galerie. Il leur faut la légende de la série (« 3 · 5 min · No trade »).
+  const idsSeries = seancesBrutes.filter(n => n.source === SOURCE_BACKTEST).map(n => n.id)
+  const [backtests, capturesSeries] = await Promise.all([backtestsLus, capturesDesSeries(userId, idsSeries)])
 
   // ── Les chiffres ──────────────────────────────────────────────────────────
   // Le résultat est lu dans `Note.trades`, du JSON (source de vérité extension) :
@@ -156,14 +164,17 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
   // ── Galerie et références ────────────────────────────────────────────────
   const captures: DonneesConcept['captures'] = []
   const blocsTexteParSeance = new Map<string, { id: string; texte: string; tradeRef: string | null }[]>()
+  const legendeSerie = (id: string) => capturesSeries.get(id)
   for (const b of blocs.sort((x, y) => x.order - y.order)) {
     const seance = seanceParId.get(b.noteId)
     if (!seance) continue
     const { imgSrc, text } = parseBlockContent(b.content, b.type)
     if (imgSrc) {
+      const s = legendeSerie(b.id)
       captures.push({
-        id: b.id, src: imgSrc, legende: text.slice(0, 120),
-        seanceId: seance.id, seanceTitre: seance.title, date: jour(seance.createdAt ?? seance.firstSyncAt),
+        id: b.id, src: imgSrc, legende: s?.legende ?? text.slice(0, 120),
+        seanceId: seance.id, seanceTitre: s?.titre ?? seance.title, date: jour(seance.createdAt ?? seance.firstSyncAt),
+        ...(s ? { lien: s.lien } : {}),
       })
       continue
     }
@@ -290,6 +301,7 @@ export default async function PageConcept({ params }: { params: Promise<{ tagId:
     friction,
     suggestions,
     tradesNotes,
+    backtests,
     collectif: {
       membres: membres >= SEUIL_MEMBRES ? membres : null,
       notation: notationCollective,
@@ -332,7 +344,7 @@ async function lireSeances(userId: string, tagId: string, idsSeances: Set<string
   const [seancesBrutes, annotationsBrutes] = await Promise.all([
     prisma.note.findMany({
       where: { id: { in: ids }, userId, deletedAt: null },
-      select: { id: true, title: true, favicon: true, createdAt: true, firstSyncAt: true, trades: true },
+      select: { id: true, title: true, favicon: true, createdAt: true, firstSyncAt: true, trades: true, source: true },
     }),
     prisma.annotation.findMany({
       where: { userId, noteId: { in: ids } },

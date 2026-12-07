@@ -38,6 +38,8 @@ import CarteGlossaire, { type SensDuConcept } from './CarteGlossaire'
 import OuTuButes from './OuTuButes'
 import MesSyntheses, { type SyntheseFiche } from './MesSyntheses'
 import TradesDuConcept, { type LigneTradeConcept } from './TradesDuConcept'
+import BacktestsDuConcept from './concepts/BacktestsDuConcept'
+import type { ResumeSerie } from '@/lib/backtest-pur'
 
 export type DonneesConcept = {
   /** Base des cours, étape 3 : les leçons validées par l'équipe qui enseignent ce
@@ -65,6 +67,8 @@ export type DonneesConcept = {
   captures: {
     id: string; src: string; legende: string
     seanceId: string; seanceTitre: string; date: string | null
+    /** Une capture d'une série de backtest : la série s'ouvre au clic, la légende dit la journée et le verdict. */
+    lien?: string
   }[]
   voisins: { id: string; name: string; color: string; partagees: number }[]
   /** La seule donnée inter-membres de l'app, et elle ne contient que des NOMBRES.
@@ -101,6 +105,8 @@ export type DonneesConcept = {
   /** Ses trades notés avec ce concept coché (04/12/2026, table TradeConcept). Le
    *  seul lien concept <-> TRADE ; vide tant que la migration n'est pas passée. */
   tradesNotes?: LigneTradeConcept[]
+  /** Ses séries de backtest sur ce concept (lot 2, 07/12/2026) ; leurs captures sont dans `captures`. */
+  backtests?: ResumeSerie[]
   stats: {
     seances: number; blocs: number; captures: number
     resultats: { gain: number; perte: number; be: number }
@@ -314,8 +320,11 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
         {/* ── Ses trades notés avec ce concept coché (04/12/2026) ─────────── */}
         {donnees.tradesNotes && <TradesDuConcept trades={donnees.tradesNotes} />}
 
+        {/* ── Ses séries de backtest (07/12/2026) : elles nourrissent la galerie juste en dessous ── */}
+        {donnees.backtests && <BacktestsDuConcept tagId={tag.id} series={donnees.backtests} />}
+
         {/* ── La galerie ──────────────────────────────────────────────────── */}
-        <div className="flex items-center gap-2 mb-3">
+        <div id="galerie" className="flex items-center gap-2 mb-3 scroll-mt-4">
           <Images size={16} style={{ color: 'var(--node-title)' }} />
           <h2 className="text-sm font-semibold" style={{ color: 'var(--node-title)' }}>Ce que tu as vu</h2>
           <span className="text-[11px]" style={{ color: 'var(--node-meta)' }}>{captures.length}</span>
@@ -340,9 +349,10 @@ export default function ConceptStudy({ donnees }: { donnees: DonneesConcept }) {
                   </span>
                 </button>
                 <div className="px-2.5 py-2">
-                  <Link href={`/notes/${c.seanceId}`} className="block text-[11px] font-medium truncate hover:underline" style={{ color: 'var(--node-title)' }}>
+                  <Link href={c.lien ?? `/notes/${c.seanceId}`} className="block text-[11px] font-medium truncate hover:underline" style={{ color: 'var(--node-title)' }}>
                     {c.seanceTitre}
                   </Link>
+                  {c.lien && c.legende && <p className="text-[11px] truncate" style={{ color: 'var(--node-preview)' }}>{c.legende}</p>}
                   {c.date && <p className="text-[10px]" style={{ color: 'var(--node-meta)' }}>{c.date}</p>}
                 </div>
               </div>
