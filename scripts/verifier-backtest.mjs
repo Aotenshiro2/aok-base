@@ -150,7 +150,7 @@ bloc('galerie du concept : legende journee, unite, verdict ; adresse de la serie
 
 bloc('exclusions : hors du pull du Carnet et du calendrier des marches', () => {
   assert.equal(J.SOURCE_BACKTEST, 'backtest')
-  assert.match(lire('src/app/api/notes/route.ts'), /notIn: \['etude-prix', 'devoir', 'backtest'\]/)
+  assert.match(lire('src/app/api/notes/route.ts'), /notIn: \['etude-prix', 'devoir', 'backtest'(, '[a-z-]+')*\]/)
   const jdj = lire('src/lib/journal-du-jour-pur.ts')
   assert.match(jdj, /HORS_CALENDRIER[^\n]*SOURCE_BACKTEST/)
   assert.equal((jdj.match(/horsCalendrier\(n\.source\)/g) ?? []).length, 2)

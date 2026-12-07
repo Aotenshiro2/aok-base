@@ -17,6 +17,7 @@ import {
 } from '@/lib/mes-trades-pur'
 import { SURFACE, TEINTES, TeteBloc } from './commun'
 import { ContenuCaptures, ContenuJugement, ContenuRessenti } from './fiche-commun'
+import BoutonRejeu from '@/components/rejeu/BoutonRejeu'
 
 interface Ligne { libelle: string; prevu: ReactNode; effectif: ReactNode; ecart: ReactNode; couleur?: string }
 
@@ -147,6 +148,8 @@ export default function FicheDetail({ trade, integre = false }: { trade: TradeSy
         <div className="grid min-w-0 content-start gap-1.5 rounded-xl p-3" style={{ background: 'var(--case-bg)' }}>
           <TeteBloc icone={<ImageIcon className="size-3.5" aria-hidden="true" />}>Capture</TeteBloc>
           <ContenuCaptures trade={trade} />
+          {/* Le rejeu de la position (lot 5) : ses captures dans l'ordre du temps, état d'esprit, qualité du setup. */}
+          <BoutonRejeu seanceId={trade.noteId} tradeRef={trade.segmentId} />
         </div>
       </div>
     </section>
