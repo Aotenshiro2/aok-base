@@ -45,14 +45,14 @@ export async function repondreEnReprise(o: {
     const messages = messagesReprise(o.fil, o.texte)
     const echange = randomUUID()
     let geste: GestePrepare | null = null
-    let brut = ''
+    // Le texte de CHAQUE tour : le modele ecrit souvent sa reponse a cote de l'appel d'outil.
+    const textes: string[] = []
     for (let tour = 0; tour < MAX_TOURS_REPRISE; tour++) {
       const r = await client.messages.create(requeteReprise(modele, messages))
       await logAiUsage(o.compte, 'support', modele, r.usage, null, { usage: 'reprise', echange })
-      if (r.stop_reason !== 'tool_use') {
-        brut = textOf(r)
-        break
-      }
+      const texteTour = textOf(r).trim()
+      if (texteTour) textes.push(texteTour)
+      if (r.stop_reason !== 'tool_use') break
       messages.push({ role: 'assistant', content: r.content })
       const resultats: Anthropic.ToolResultBlockParam[] = []
       for (const bloc of r.content) {
@@ -72,6 +72,7 @@ export async function repondreEnReprise(o: {
       .map(m => m as { role?: unknown; content?: unknown })
       .filter(m => (m?.role === 'user' || m?.role === 'human') && typeof m.content === 'string')
       .map(m => m.content as string)]
+    const brut = textes.join('\n\n')
     const commun = filtrerSortie(brut, textesDuMembre)
     const filet = filetReprise(commun.texte)
     if (commun.retraits + filet.retraits) console.warn(`[reprise] ${commun.retraits + filet.retraits} passage(s) retire(s) de la reponse`)

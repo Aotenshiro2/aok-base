@@ -301,4 +301,31 @@ test('branchements lot 5 : synthese apres chaque prise de main (Telegram, chat, 
   assert.match(s, /usage: 'reprise'/)
 })
 
+// --- Lot 7 : le plafond du jour
+const pl = await import('../src/lib/reprise/plafond-pur.ts')
+
+test('lot 7 : modele selon la depense, alerte a 80 %, conversion, minuit de Paris', () => {
+  assert.equal(pl.modeleSelonDepense(0), 'claude-opus-5-5')
+  assert.equal(pl.modeleSelonDepense(1.99), 'claude-opus-5-5')
+  assert.equal(pl.modeleSelonDepense(2), 'claude-sonnet-5-5')
+  assert.equal(pl.modeleSelonDepense(2.99), 'claude-sonnet-5-5')
+  assert.equal(pl.modeleSelonDepense(3), null)
+  assert.equal(pl.modeleSelonDepense(Number.NaN), 'claude-opus-5-5')
+  assert.equal(pl.alertePlafond(1.59), false)
+  assert.equal(pl.alertePlafond(1.6), true)
+  assert.equal(pl.microEurosVersUsd(920_000, 0.92), 1)
+  assert.equal(pl.microEurosVersUsd(-5, 0.92), 0)
+  // Hiver : minuit Paris = 23 h UTC la veille.
+  assert.equal(pl.debutJourParis(new Date('2026-12-07T22:30:00.000Z')).toISOString(), '2026-12-06T23:00:00.000Z')
+  assert.equal(pl.debutJourParis(new Date('2026-12-07T23:30:00.000Z')).toISOString(), '2026-12-07T23:00:00.000Z')
+  // Ete : minuit Paris = 22 h UTC la veille.
+  assert.equal(pl.debutJourParis(new Date('2026-07-01T12:00:00.000Z')).toISOString(), '2026-06-30T22:00:00.000Z')
+})
+
+test('branchements lot 7 : somme du jour lue dans AiUsage', () => {
+  const p = lire('src/lib/reprise/plafond.ts')
+  assert.match(p, /usage = 'reprise'/)
+  assert.match(p, /modeleSelonDepense\(depense\)/)
+})
+
 console.log(`\n${n} blocs ok`)
