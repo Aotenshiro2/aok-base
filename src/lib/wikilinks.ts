@@ -18,6 +18,13 @@ export function extractWikilinks(content: string): string[] {
  *  HTML (dangerouslySetInnerHTML) — on ne touche qu'à la syntaxe [[…]]. */
 export function renderWikilinks(html: string): string {
   return html.replace(WIKILINK_RE, (_, name: string) =>
-    `<span class="wikilink" title="Concept — voir /concepts">${name.trim()}</span>`
+    `<span class="wikilink" title="Concept — voir /concepts">${echapperNom(name.trim())}</span>`
   )
+}
+
+/** Audit du 07/12/2026 (P11) : le nom entre [[ ]] ne doit jamais ouvrir une
+ *  balise ni un attribut. `&` est laissé tel quel : le contenu est déjà du HTML,
+ *  ses entités (&amp; etc.) ne doivent pas être doublées. */
+function echapperNom(nom: string): string {
+  return nom.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 }

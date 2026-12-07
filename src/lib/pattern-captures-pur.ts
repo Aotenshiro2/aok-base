@@ -81,7 +81,38 @@ export type ImageLue =
   | { ok: true; mime: string; ext: string; octets: Buffer }
   | { ok: false; erreur: string; statut: number }
 
-/** Lit une data URL d'image (base64), types image seulement, 8 Mo au plus. */
+/**
+ * Type réel d'une image d'après ses premiers octets (octets magiques), ou null
+ * si ce n'est ni un PNG, ni un JPEG, ni un WebP, ni un GIF. Le type annoncé par
+ * le client ne fait pas foi (audit du 07/12/2026, P12).
+ */
+export function typeParOctets(o: Uint8Array): string | null {
+  if (o.length >= 8 && o[0] === 0x89 && o[1] === 0x50 && o[2] === 0x4e && o[3] === 0x47
+    && o[4] === 0x0d && o[5] === 0x0a && o[6] === 0x1a && o[7] === 0x0a) return 'image/png'
+  if (o.length >= 3 && o[0] === 0xff && o[1] === 0xd8 && o[2] === 0xff) return 'image/jpeg'
+  if (o.length >= 6 && o[0] === 0x47 && o[1] === 0x49 && o[2] === 0x46 && o[3] === 0x38
+    && (o[4] === 0x37 || o[4] === 0x39) && o[5] === 0x61) return 'image/gif'
+  if (o.length >= 12 && o[0] === 0x52 && o[1] === 0x49 && o[2] === 0x46 && o[3] === 0x46
+    && o[8] === 0x57 && o[9] === 0x45 && o[10] === 0x42 && o[11] === 0x50) return 'image/webp'
+  return null
+}
+
+/**
+ * Nom de fichier sûr pour le stockage : le dernier segment du chemin proposé par
+ * le client, sans son extension, réduit à [A-Za-z0-9_-] (80 au plus), suivi de
+ * l'extension tirée du type RÉEL. Nom vide = `repli`.
+ */
+export function nomFichierSur(cheminPropose: unknown, ext: string, repli: string): string {
+  const dernier = typeof cheminPropose === 'string' ? (cheminPropose.split(/[\\/]/).pop() ?? '') : ''
+  const base = dernier.replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80)
+  return `${base || repli}.${ext}`
+}
+
+/**
+ * Lit une data URL d'image (base64), types image seulement, 8 Mo au plus.
+ * Le type retenu est celui des octets : un type annoncé hors liste est refusé,
+ * des octets qui ne sont pas une image de la liste aussi.
+ */
 export function lireDataUrlImage(brut: unknown): ImageLue {
   if (typeof brut !== 'string') return { ok: false, erreur: 'Image manquante', statut: 400 }
   const m = brut.match(/^data:([a-z0-9.+/-]+);base64,([\s\S]*)$/i)
@@ -94,7 +125,9 @@ export function lireDataUrlImage(brut: unknown): ImageLue {
   const octets = Buffer.from(m[2], 'base64')
   if (octets.length === 0) return { ok: false, erreur: 'Image vide', statut: 400 }
   if (octets.length > MAX_OCTETS) return { ok: false, erreur: 'Image trop lourde (8 Mo au plus)', statut: 413 }
-  return { ok: true, mime, ext, octets }
+  const reel = typeParOctets(octets)
+  if (!reel) return { ok: false, erreur: 'Le fichier n\'est pas une image PNG, JPEG, WebP ou GIF', statut: 415 }
+  return { ok: true, mime: reel, ext: TYPES_IMAGE[reel], octets }
 }
 
 /**

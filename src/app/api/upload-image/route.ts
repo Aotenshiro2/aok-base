@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createBrowserClient } from '@supabase/supabase-js'
+import { randomUUID } from 'crypto'
+import { lireDataUrlImage, nomFichierSur } from '@/lib/pattern-captures-pur'
 
 async function getUserId(req: NextRequest): Promise<string | null> {
   const authHeader = req.headers.get('authorization')
@@ -17,23 +19,22 @@ export async function POST(req: NextRequest) {
   const userId = await getUserId(req)
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const body = await req.json()
-  const { imageDataUrl, path: imagePath } = body
+  const body = await req.json().catch(() => null)
+  const { imageDataUrl, path: imagePath } = body ?? {}
 
-  if (!imageDataUrl?.startsWith('data:') || !imagePath) {
+  if (typeof imageDataUrl !== 'string' || !imageDataUrl.startsWith('data:')) {
     return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
   }
 
-  const [header, b64] = imageDataUrl.split(',')
-  const mime = header.match(/data:([^;]+)/)?.[1] ?? 'image/jpeg'
-  const bytes = Buffer.from(b64, 'base64')
+  // Audit 07/12 (P12) : png, jpeg, webp ou gif seulement, type lu dans les
+  // octets (pas dans l'en-tête envoyé), 8 Mo au plus.
+  const image = lireDataUrlImage(imageDataUrl)
+  if (!image.ok) return NextResponse.json({ error: image.erreur }, { status: image.statut })
+  const { octets: bytes, mime } = image
 
-  if (bytes.length > 8_000_000) {
-    return NextResponse.json({ error: 'Image too large (max 8MB)' }, { status: 413 })
-  }
-
-  // Sécurité : forcer le path sous le dossier userId, ignorer tout path traversal
-  const filename = imagePath.split('/').pop()
+  // Sécurité : forcer le path sous le dossier userId, nom réduit à des
+  // caractères sûrs, extension tirée du type réel.
+  const filename = nomFichierSur(imagePath, image.ext, randomUUID())
   const securePath = `${userId}/images/${filename}`
 
   const supabaseAdmin = createBrowserClient(

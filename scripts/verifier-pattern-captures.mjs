@@ -51,12 +51,30 @@ bloc('appartenance : son stockage, ses notes, ou deja sur la fiche', () => {
 })
 
 bloc('image envoyee : types image, 8 Mo au plus', () => {
-  const png = 'data:image/png;base64,' + Buffer.from('abc').toString('base64')
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
+  const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10])
+  const GIF = Buffer.from('GIF89a' + 'xxxx')
+  const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.from([0, 0, 0, 0]), Buffer.from('WEBPVP8 ')])
+  const png = 'data:image/png;base64,' + PNG.toString('base64')
   const lu = P.lireDataUrlImage(png)
   assert.equal(lu.ok, true)
   assert.equal(lu.ext, 'png')
   assert.equal(lu.mime, 'image/png')
-  assert.equal(P.lireDataUrlImage('data:image/jpeg;base64,' + Buffer.from('x').toString('base64')).ext, 'jpg')
+  assert.equal(P.lireDataUrlImage('data:image/jpeg;base64,' + JPG.toString('base64')).ext, 'jpg')
+  assert.equal(P.lireDataUrlImage('data:image/gif;base64,' + GIF.toString('base64')).ext, 'gif')
+  assert.equal(P.lireDataUrlImage('data:image/webp;base64,' + WEBP.toString('base64')).ext, 'webp')
+  // (07/12, P12) le type vient des octets : un PNG annonce en jpeg est range en png
+  const mal = P.lireDataUrlImage('data:image/jpeg;base64,' + PNG.toString('base64'))
+  assert.equal(mal.mime, 'image/png'); assert.equal(mal.ext, 'png')
+  // des octets qui ne sont pas une image (html, svg) annonces en png : refuses
+  assert.equal(P.lireDataUrlImage('data:image/png;base64,' + Buffer.from('<html><script>x</script>').toString('base64')).statut, 415)
+  assert.equal(P.lireDataUrlImage('data:image/png;base64,' + Buffer.from('abc').toString('base64')).statut, 415)
+  assert.equal(P.typeParOctets(Buffer.from('<svg>')), null)
+  // nom de fichier sur : dernier segment, caracteres surs, extension du type reel
+  assert.equal(P.nomFichierSur('images/ab12.jpeg', 'jpg', 'r'), 'ab12.jpg')
+  assert.equal(P.nomFichierSur('../../x/<b>.html', 'png', 'r'), 'b.png')
+  assert.equal(P.nomFichierSur(undefined, 'gif', 'r'), 'r.gif')
+  assert.equal(P.nomFichierSur('..', 'png', 'r'), 'r.png')
   assert.equal(P.lireDataUrlImage('data:image/svg+xml;base64,PHN2Zz4=').statut, 415)
   assert.equal(P.lireDataUrlImage('data:text/html;base64,PGI+').statut, 415)
   assert.equal(P.lireDataUrlImage('https://a.io/x.png').statut, 400)

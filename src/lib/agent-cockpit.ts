@@ -480,8 +480,8 @@ const SCHEMAS_INTERDITS = /\b(auth|storage|vault|extensions|pgsodium|graphql[a-z
 // (U&"..."), et des fonctions qui executent une requete passee en texte
 // (query_to_xml et famille, dblink, ts_stat, crosstab, connectby), avec
 // lesquelles le nom se construit par concatenation. Un filtre de texte reste
-// un filtre de texte : le vrai verrou serait un role en lecture seule sans
-// droit sur ces tables, pas en place a ce jour.
+// un filtre de texte : le vrai verrou est le role agent_lecture (07/12/2026,
+// voir lireLignesSql), qui n'a aucun droit sur ces tables.
 // Toutes les tables cockpit_liveclub_codes* : les codes ET cockpit_liveclub_codes_adresses (emails).
 // cockpit_oublis_emails (15/10) : les emails effaces, haches ; un hache se
 // retrouve en essayant des emails connus. Serveur et pipeline seulement.
@@ -556,6 +556,11 @@ async function lireLignesSql(
       // cockpit_telegram_noms_noter, en postgres). La base, elle, la refuse.
       await tx.$executeRawUnsafe('set transaction read only')
       await tx.$executeRawUnsafe(`set local statement_timeout = '8000ms'`)
+      // (07/12/2026, audit P10) Le vrai verrou, sous le filtre de texte : la
+      // lecture tourne dans un role Postgres en SELECT seulement, sans droit sur
+      // les tables serveur, perso et (sans acces_fonds) le fonds d'archive.
+      // Migrations securite_audit_p10_role_agent_lecture et _fonctions.
+      await tx.$executeRawUnsafe(`set local role ${fonds ? 'agent_lecture_fonds' : 'agent_lecture'}`)
       // Enveloppe : borne dure sur le volume, quelle que soit la requête.
       // (20/10) Les vues gardees par is_cockpit_member() ne rendaient rien ici
       // (role postgres, sans session) : relues par leur fonction serveur.
