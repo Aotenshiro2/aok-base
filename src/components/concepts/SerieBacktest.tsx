@@ -177,6 +177,20 @@ export default function SerieBacktest({ initial, source = SOURCE_SERIE_API, reto
           <ChampEnregistre valeur={serie.notes.texte} multiligne rows={3} label="Notes du concept"
             placeholder="Notes : horaires, caractéristiques, règles du concept."
             className="text-[13.5px]" enregistrer={v => ecrire(source.texte(serie.id, 'notes', v))} />
+          {serie.capturesNotes.length > 0 && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Images des notes du concept">
+              {serie.capturesNotes.map((x, i) => (
+                <figure key={x.id} className="grid gap-1">
+                  <a href={x.url} target="_blank" rel="noreferrer" className={FOCUS}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={x.url} alt={x.legende || `Image des notes ${i + 1}`} loading="lazy"
+                      className="w-full rounded-lg object-cover" style={{ border: '1px solid var(--node-border)' }} />
+                  </a>
+                  {x.legende && <figcaption className="text-[12px] whitespace-pre-line" style={{ color: 'var(--node-meta)' }}>{x.legende}</figcaption>}
+                </figure>
+              ))}
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px]" style={{ color: 'var(--node-meta)' }}>
             <label className="flex items-center gap-2">

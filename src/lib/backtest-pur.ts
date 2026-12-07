@@ -21,6 +21,10 @@
 // sinon dans sa place (order) : 1 notes, 2 épisode, 3 vidéo, 9000 comparaison ;
 // journée n, unité u : n × 100 + u × 50 + 1 à 39 captures, + 40 verdict,
 // + 45 lien. La page de la note se lit donc dans l'ordre.
+// Les images des « Notes : » (import Notion, 07/12/2026) : places 4 à 99, une
+// capture à 4 + 2k et sa légende (texte) à 5 + 2k, identifiant « notion:<id
+// du bloc> » (« :legende » pour la légende) ; hors de ce préfixe, ces places
+// restent hors modèle.
 // Chaque capture porte le tag du concept (MessageTag) : la galerie du concept
 // (/concepts/<tagId>, « Ce que tu as vu ») la montre sans rien de plus.
 //
@@ -71,9 +75,17 @@ export function ordreBlocJour(jour: number, u: 0 | 1, role: RoleJour, n = 0): nu
   return base + 1 + Math.min(Math.max(n, 0), 38)
 }
 
+/** Les images des notes du concept : places 4 à 99 (capture paire, légende juste après). */
+export const NOTES_PLACE_MIN = 4
+export const NOTES_PLACE_MAX = 99
+export const CAPTURES_NOTES_MAX = Math.floor((NOTES_PLACE_MAX - NOTES_PLACE_MIN + 1) / 2)
+export const ordreCaptureNotes = (rang: number) => NOTES_PLACE_MIN + 2 * rang
+export const ordreLegendeNotes = (rang: number) => NOTES_PLACE_MIN + 2 * rang + 1
+
 export type PlaceBloc =
   | { type: 'texte'; cle: BlocTexte }
   | { type: 'jour'; jour: number; u: 0 | 1; role: RoleJour }
+  | { type: 'notes'; rang: number; role: 'capture' | 'legende' }
 
 /** Le bloc d'un message : par son identifiant, sinon par sa place et son type. null si hors modèle. */
 export function blocDuMessage(m: { extensionMessageId?: string | null; order: number; type: string }): PlaceBloc | null {
@@ -94,6 +106,12 @@ export function blocDuMessage(m: { extensionMessageId?: string | null; order: nu
   if (!Number.isInteger(m.order) || m.order < 0) return null
   for (const [cle, o] of Object.entries(BLOCS_TEXTE) as [BlocTexte, number][]) {
     if (m.order === o) return m.type === 'text' ? { type: 'texte', cle } : null
+  }
+  if (ext.startsWith('notion:') && m.order >= NOTES_PLACE_MIN && m.order <= NOTES_PLACE_MAX) {
+    const r = m.order - NOTES_PLACE_MIN
+    const rang = Math.floor(r / 2)
+    if (r % 2 === 0) return m.type === 'image' ? { type: 'notes', rang, role: 'capture' } : null
+    return m.type === 'text' ? { type: 'notes', rang, role: 'legende' } : null
   }
   const jour = Math.floor(m.order / 100)
   if (!jourValide(jour)) return null
@@ -181,6 +199,8 @@ export interface Serie extends ReglagesSerie {
   episode: TexteSerie
   video: TexteSerie
   comparaison: TexteSerie
+  /** Les images des notes du concept (import Notion), dans l'ordre, avec leur légende. */
+  capturesNotes: { id: string; url: string; legende: string }[]
   /** Les journées qui ont quelque chose, dans l'ordre des numéros. */
   jours: JourSerie[]
 }
@@ -211,9 +231,16 @@ export function lireSerie(n: NoteSerie): Serie {
     if (!j) { j = { numero, cases: [caseVide(), caseVide()] }; parJour.set(numero, j) }
     return j
   }
+  const notesParRang = new Map<number, { id: string; url: string; legende: string }>()
+  const legendesNotes = new Map<number, string>()
   for (const m of [...n.messages].sort((a, b) => a.order - b.order)) {
     const place = blocDuMessage(m)
     if (!place || !m.content.trim()) continue
+    if (place.type === 'notes') {
+      if (place.role === 'capture') { if (!notesParRang.has(place.rang)) notesParRang.set(place.rang, { id: m.id, url: m.content.trim(), legende: '' }) }
+      else if (!legendesNotes.has(place.rang)) legendesNotes.set(place.rang, texteDeHtml(m.content))
+      continue
+    }
     if (place.type === 'texte') {
       const t = textes[place.cle]
       const lu = texteDeHtml(m.content)
@@ -241,6 +268,7 @@ export function lireSerie(n: NoteSerie): Serie {
     episode: textes.episode,
     video: textes.video,
     comparaison: textes.comparaison,
+    capturesNotes: [...notesParRang.entries()].sort((a, b) => a[0] - b[0]).map(([rang, c]) => ({ ...c, legende: legendesNotes.get(rang) ?? '' })),
     jours,
   }
 }
@@ -323,7 +351,7 @@ export function idDuChampJour(s: Serie, jour: number, u: 0 | 1, champ: ChampJour
 
 /** La capture fait-elle partie de la série ? (avant de la retirer) */
 export const captureDeLaSerie = (s: Serie, blocId: string) =>
-  s.jours.some(j => j.cases.some(c => c.captures.some(x => x.id === blocId)))
+  s.jours.some(j => j.cases.some(c => c.captures.some(x => x.id === blocId))) || s.capturesNotes.some(x => x.id === blocId)
 
 // ── Captures ───────────────────────────────────────────────────────────────
 
@@ -346,6 +374,7 @@ export const lienSerie = (tagId: string, id: string) =>
  */
 export function legendesDeLaSerie(s: Serie): Map<string, string> {
   const out = new Map<string, string>()
+  for (const x of s.capturesNotes) out.set(x.id, ['Notes', x.legende].filter(Boolean).join(' · '))
   for (const j of s.jours) {
     j.cases.forEach((c, u) => {
       const unite = s.unites[u] ?? (u === 0 ? UNITE_DEFAUT : UNITE_VARIANTE_DEFAUT)

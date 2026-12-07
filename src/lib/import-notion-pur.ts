@@ -27,8 +27,8 @@
 
 import { SOURCE_IMPORT_NOTION } from './journal-du-jour-pur'
 import {
-  BLOCS_TEXTE as TEXTES_BACKTEST, CAPTURES_MAX_JOUR, JOURS_MAX, TEXTE_MAX as TEXTE_MAX_BACKTEST, UNITE_DEFAUT, VERDICT_MAX,
-  coursDeLaSerie, idBlocJour, idBlocTexte, ordreBlocJour, titreSerie,
+  BLOCS_TEXTE as TEXTES_BACKTEST, CAPTURES_MAX_JOUR, CAPTURES_NOTES_MAX, JOURS_MAX, TEXTE_MAX as TEXTE_MAX_BACKTEST, UNITE_DEFAUT, VERDICT_MAX,
+  coursDeLaSerie, idBlocJour, idBlocTexte, ordreBlocJour, ordreCaptureNotes, ordreLegendeNotes, titreSerie,
 } from './backtest-pur'
 import {
   BLOCS_TEXTE as TEXTES_DEVOIR, CAPTURES_MAX_DEVOIR, TEMPS_DEVOIR, TEXTE_MAX as TEXTE_MAX_DEVOIR,
@@ -187,14 +187,14 @@ export function lienTexteEnHtml(url: string, texte = ''): string {
   return `<p><a href="${echapper(u)}" target="_blank" rel="noreferrer">${echapper(t).replace(/\n/g, '<br>')}</a></p>`
 }
 
-/** Le texte brut d'un bloc et de tous ses enfants, une ligne par bloc (images : leur légende). */
-export function texteProfond(blocs: BlocNotion[]): string[] {
+/** Le texte brut d'un bloc et de tous ses enfants, une ligne par bloc (images : leur légende, sauf avecLegendes = false). */
+export function texteProfond(blocs: BlocNotion[], avecLegendes = true): string[] {
   const out: string[] = []
   for (const b of blocs) {
-    if (b.type === 'image') { if (b.legende?.trim()) out.push(b.legende.trim()) }
+    if (b.type === 'image') { if (avecLegendes && b.legende?.trim()) out.push(b.legende.trim()) }
     else if (b.type === 'lien' || b.type === 'video') { if (b.url) out.push(b.texte.trim() ? `${b.texte.trim()} ${b.url}` : b.url) }
     else if (b.type !== 'separateur' && b.texte.trim()) out.push(b.texte.trim())
-    out.push(...texteProfond(b.enfants))
+    out.push(...texteProfond(b.enfants, avecLegendes))
   }
   return out
 }
@@ -428,7 +428,7 @@ export const coursDuDevoirImporte = (coursLibreId: string) =>
 // ── 3. Les séries de backtest ─────────────────────────────────────────────
 
 export interface PlanSerie {
-  /** L'id du toggle de concept. */
+  /** L'id du toggle de concept (ou du sous-toggle quand le concept est découpé). */
   idToggle: string
   cleNote: string
   concept: string
@@ -438,6 +438,8 @@ export interface PlanSerie {
   unites: string[]
   /** Journées par unité (index 0 la première, 1 la variante). */
   jours: [number, number]
+  /** Images des « Notes : » reprises en captures du concept (places 4 à 99). */
+  imagesNotes: number
   blocs: BlocAEcrire[]
 }
 
@@ -467,14 +469,38 @@ export function numeroDeLegende(legende: string): { numero: number | null; verdi
 const estNotes = (t: string) => /^notes?\s*:/i.test(t.trim()) || /^notes?$/i.test(t.trim())
 const resteNotes = (t: string) => t.trim().replace(/^notes?\s*:?\s*/i, '')
 const estBacktest = (t: string) => /^backtests?\s*:?$/i.test(t.trim())
-const estToggleModele = (t: string) => /^toggle\s+mod[eè]le$/i.test(t.trim())
+const estToggleModele = (t: string) => /^toggle\s+mod[eè]le\s*\.?$/i.test(t.trim())
+/** Les toggles qui ne sont pas des concepts : le modèle vide (« Toggle Modèle. ») et « Vrai » (Episode 19). */
+export const estToggleParasite = (t: string) => estToggleModele(t) || /^vrai\s*\.?$/i.test(t.trim())
+const aDesImages = (b: BlocNotion) => !!premier(b.enfants, x => x.type === 'image')
+
+/** Toutes les images d'une liste de blocs, en profondeur, dans l'ordre de la page. */
+export function imagesDe(blocs: BlocNotion[], acc: BlocNotion[] = []): BlocNotion[] {
+  for (const b of blocs) {
+    if (b.type === 'image') acc.push(b)
+    imagesDe(b.enfants, acc)
+  }
+  return acc
+}
 
 interface Jour { captures: BlocNotion[]; verdict: string[]; lien: BlocNotion | null }
 
-export function planSerie(toggle: BlocNotion, episode: string | null, page: string, anomalies: Anomalie[]): PlanSerie {
-  const concept = toggle.texte.replace(/\s+/g, ' ').trim()
-  const signaler = (message: string, bloc?: string) => anomalies.push({ page: `${page} / ${concept}`, bloc, message, bloquante: false })
+/** Réglages d'une série tirée d'un sous-toggle (concept découpé, ex. Power Of 3 > Weekly). */
+export interface OptionsSerie {
+  /** Le concept (le tag) : celui du toggle parent. */
+  concept?: string
+  /** Le nom de la série (« Power Of 3 : Weekly »). */
+  titre?: string
+  /** L'unité tirée du titre du sous-toggle, si c'en est une. */
+  unite?: string | null
+}
+
+export function planSerie(toggle: BlocNotion, episode: string | null, page: string, anomalies: Anomalie[], opts: OptionsSerie = {}): PlanSerie {
+  const concept = (opts.concept ?? toggle.texte).replace(/\s+/g, ' ').trim()
+  const nom = (opts.titre ?? concept).replace(/\s+/g, ' ').trim()
+  const signaler = (message: string, bloc?: string) => anomalies.push({ page: `${page} / ${nom}`, bloc, message, bloquante: false })
   const notes: string[] = []
+  const imagesNotes: BlocNotion[] = []
   const comparaison: string[] = []
   const unites: string[] = []
   const jours: [Map<number, Jour>, Map<number, Jour>] = [new Map(), new Map()]
@@ -482,24 +508,65 @@ export function planSerie(toggle: BlocNotion, episode: string | null, page: stri
   const derniers: [number, number] = [0, 0]
   let direct = false
 
-  const parcourir = (blocs: BlocNotion[], u: 0 | 1, sousUnite: boolean) => {
+  /**
+   * decalage : un sous-toggle nommé (« Ny to Ny » puis « London to Ny ») qui
+   * renumérote ses images à partir de 1 continue après les journées déjà lues ;
+   * prefixe : son titre, en tête du verdict de chacune de ses journées.
+   */
+  const parcourir = (blocs: BlocNotion[], u: 0 | 1, sousUnite: boolean, decalage = 0, prefixe = '') => {
     let mode: 'corps' | 'notes' = 'corps'
     let courant: number | null = null
     const jourDe = (n: number) => {
       let j = jours[u].get(n)
-      if (!j) { j = { captures: [], verdict: [], lien: null }; jours[u].set(n, j) }
+      if (!j) { j = { captures: [], verdict: prefixe ? [prefixe] : [], lien: null }; jours[u].set(n, j) }
       return j
+    }
+    /** Une image = une journée ; avant : le texte de l'élément de liste qui la porte. */
+    const ajouterImage = (b: BlocNotion, avant: string): boolean => {
+      if (!b.url) { signaler('Image sans adresse (signature Notion manquante) : non reprise.', b.id); return false }
+      if (!sousUnite) direct = true
+      const lu = numeroDeLegende(b.legende ?? '')
+      const numero = lu.numero !== null && lu.numero >= 1 ? (lu.numero <= decalage ? lu.numero + decalage : lu.numero) : derniers[u] + 1
+      if (numero > JOURS_MAX) { signaler(`Journée ${numero} au-delà de ${JOURS_MAX}, capture ignorée.`, b.id); return false }
+      courant = numero
+      derniers[u] = Math.max(derniers[u], numero)
+      const j = jourDe(numero)
+      if (j.captures.length >= CAPTURES_MAX_JOUR) { signaler(`Plus de ${CAPTURES_MAX_JOUR} captures pour la journée ${numero}, capture ignorée.`, b.id); return false }
+      j.captures.push(b)
+      if (avant) j.verdict.push(avant)
+      const v = lu.numero !== null && lu.numero >= 1 ? lu.verdict : (b.legende ?? '').trim()
+      if (v) j.verdict.push(v)
+      return true
+    }
+    /** Un élément de liste (ou un autre bloc) qui porte des images : son texte va à la première, le reste suit. */
+    const porteur = (b: BlocNotion) => {
+      let avant = b.type === 'separateur' ? '' : b.texte.trim()
+      const visiter = (bs: BlocNotion[]) => {
+        for (const x of bs) {
+          if (x.type === 'image') { if (ajouterImage(x, avant)) avant = ''; continue }
+          if ((x.type === 'lien' || x.type === 'video') && x.url && courant !== null && !jourDe(courant).lien) jourDe(courant).lien = x
+          else {
+            const r = x.type === 'separateur' ? '' : (x.type === 'lien' || x.type === 'video') && x.url ? (x.texte.trim() ? `${x.texte.trim()} ${x.url}` : x.url) : x.texte.trim()
+            if (r) (courant !== null ? jourDe(courant).verdict : comparaison).push(r)
+          }
+          visiter(x.enfants)
+        }
+      }
+      visiter(b.enfants)
+      if (avant) (courant !== null ? jourDe(courant).verdict : comparaison).push(avant)
     }
     for (const b of blocs) {
       const t = b.texte.trim()
       if (b.type === 'toggle') {
         const unite = uniteDuTitre(t)
         if (estNotes(t)) {
-          if (premier(b.enfants, x => x.type === 'image')) signaler('Image dans les « Notes : » : seule sa légende est reprise dans le texte.', b.id)
-          const r = [resteNotes(t), ...texteProfond(b.enfants)].filter(Boolean)
+          // Ses images deviennent des captures du concept (places 4 à 99), leur
+          // légende juste après ; le texte des notes ne la répète pas.
+          imagesNotes.push(...imagesDe(b.enfants))
+          const r = [resteNotes(t), ...texteProfond(b.enfants, false)].filter(Boolean)
           if (r.length) notes.push(r.join('\n'))
         } else if (estBacktest(t)) {
-          parcourir(b.enfants, u, sousUnite)
+          parcourir(b.enfants, u, sousUnite, decalage, prefixe)
         } else if (unite && !sousUnite) {
           if (unites.length >= 2) { signaler(`Troisième unité « ${t} » : la série n'en garde que deux, toggle ignoré.`, b.id); continue }
           if (!uniteValide(unite)) signaler(`Unité « ${t} » hors de la liste des lots, la série affichera l'unité par défaut.`, b.id)
@@ -507,33 +574,31 @@ export function planSerie(toggle: BlocNotion, episode: string | null, page: stri
           parcourir(b.enfants, (unites.length - 1) as 0 | 1, true)
         } else if (/^empty toggle$/i.test(t) || (!b.enfants.length && !t)) {
           continue
+        } else if (aDesImages(b)) {
+          const titre = t.replace(/\s*:$/, '')
+          signaler(`Sous-toggle « ${t} » : ses journées suivent les ${derniers[u]} déjà lues, son titre en tête de chaque verdict.`, b.id)
+          parcourir(b.enfants, u, sousUnite, derniers[u], [prefixe, titre].filter(Boolean).join(' · '))
         } else {
           signaler(`Sous-toggle « ${t} » lu comme la suite de la série.`, b.id)
           if (t) (courant === null ? comparaison : jourDe(courant).verdict).push(t)
-          parcourir(b.enfants, u, sousUnite)
+          parcourir(b.enfants, u, sousUnite, decalage, prefixe)
         }
         continue
       }
-      if ((b.type === 'paragraphe' || estTitre(b)) && estNotes(t)) {
+      if ((b.type === 'paragraphe' || estTitre(b)) && estNotes(t) && !aDesImages(b)) {
         mode = 'notes'
         if (resteNotes(t)) notes.push(resteNotes(t))
         continue
       }
-      if ((b.type === 'paragraphe' || estTitre(b)) && estBacktest(t)) { mode = 'corps'; continue }
+      if ((b.type === 'paragraphe' || estTitre(b)) && estBacktest(t) && !aDesImages(b)) { mode = 'corps'; continue }
       if (b.type === 'image') {
         mode = 'corps'
-        if (!b.url) continue
-        if (!sousUnite) direct = true
-        const lu = numeroDeLegende(b.legende ?? '')
-        const numero = lu.numero !== null && lu.numero >= 1 ? lu.numero : derniers[u] + 1
-        if (numero > JOURS_MAX) { signaler(`Journée ${numero} au-delà de ${JOURS_MAX}, capture ignorée.`, b.id); continue }
-        courant = numero
-        derniers[u] = Math.max(derniers[u], numero)
-        const j = jourDe(numero)
-        if (j.captures.length >= CAPTURES_MAX_JOUR) { signaler(`Plus de ${CAPTURES_MAX_JOUR} captures pour la journée ${numero}, capture ignorée.`, b.id); continue }
-        j.captures.push(b)
-        const v = lu.numero !== null && lu.numero >= 1 ? lu.verdict : (b.legende ?? '').trim()
-        if (v) j.verdict.push(v)
+        ajouterImage(b, '')
+        continue
+      }
+      if (aDesImages(b)) {
+        mode = 'corps'
+        porteur(b)
         continue
       }
       if ((b.type === 'lien' || b.type === 'video') && b.url) {
@@ -554,7 +619,7 @@ export function planSerie(toggle: BlocNotion, episode: string | null, page: stri
 
   parcourir(toggle.enfants, 0, false)
   if (direct && unites.length) signaler('Captures directes ET sous-toggles d\'unité dans le même concept : les directes vont sur la première unité.')
-  if (!unites.length) unites.push(UNITE_DEFAUT)
+  if (!unites.length) unites.push(opts.unite ?? UNITE_DEFAUT)
 
   const blocs: BlocAEcrire[] = []
   const notesTexte = notes.join('\n')
@@ -563,6 +628,17 @@ export function planSerie(toggle: BlocNotion, episode: string | null, page: stri
     blocs.push(blocTexte(idBlocTexte('notes'), TEXTES_BACKTEST.notes, texteEnHtml(notesTexte)))
   }
   if (episode) blocs.push(blocTexte(idBlocTexte('episode'), TEXTES_BACKTEST.episode, texteEnHtml(episode)))
+  // Les images des notes : clé « notion:<id> » (comme une note d'épisode), place
+  // 4 + 2k, légende « notion:<id>:legende » juste après ; elles portent le tag.
+  let rang = 0
+  for (const img of imagesNotes) {
+    if (!img.url) { signaler('Image des notes sans adresse (signature Notion manquante) : non reprise.', img.id); continue }
+    if (rang >= CAPTURES_NOTES_MAX) { signaler(`Plus de ${CAPTURES_NOTES_MAX} images dans les notes, image ignorée.`, img.id); continue }
+    blocs.push(blocImage(PREFIXE + img.id, ordreCaptureNotes(rang), img, true))
+    const legende = (img.legende ?? '').trim()
+    if (legende) blocs.push(blocTexte(`${PREFIXE}${img.id}:legende`, ordreLegendeNotes(rang), texteEnHtml(legende)))
+    rang++
+  }
   const nbJours: [number, number] = [0, 0]
   for (const u of [0, 1] as const) {
     for (const [numero, j] of [...jours[u].entries()].sort((a, b) => a[0] - b[0])) {
@@ -580,23 +656,32 @@ export function planSerie(toggle: BlocNotion, episode: string | null, page: stri
     }
   }
   if (comparaison.length) blocs.push(blocTexte(idBlocTexte('comparaison'), TEXTES_BACKTEST.comparaison, texteEnHtml(comparaison.join('\n'))))
-  if (!nbJours[0] && !nbJours[1]) signaler('Concept sans capture : la série sera créée avec ses notes seulement.', toggle.id)
+  if (!nbJours[0] && !nbJours[1]) signaler(rang ? 'Concept sans journée : la série aura ses notes et leurs images.' : 'Concept sans capture : la série sera créée avec ses notes seulement.', toggle.id)
 
   return {
     idToggle: toggle.id,
     cleNote: PREFIXE + toggle.id,
     concept,
     episode,
-    titre: titreSerie(concept),
+    titre: titreSerie(nom),
     unites,
     jours: nbJours,
+    imagesNotes: rang,
     blocs: blocs.filter(b => b.type === 'image' || b.html),
   }
 }
 
 const estEpisode = (t: string) => /^[ée]pisode\s*\d+/i.test(t.trim())
 
-/** Les séries d'une page de backtest : un toggle de concept = une série, sous le dernier titre « Episode N) » vu. */
+/** Au moins 3 sous-toggles avec images (hors Notes / Backtest) : une série par sous-toggle (Power Of 3). */
+export const SOUS_TOGGLES_DECOUPE = 3
+
+/**
+ * Les séries d'une page de backtest : un toggle de concept = une série, sous le
+ * dernier titre « Episode N) » vu. Un concept dont au moins 3 sous-toggles
+ * portent des images (Power Of 3 : Générale, Monthly, Weekly, Daily...) donne
+ * une série par sous-toggle, toutes sur le tag du concept.
+ */
 export function plansBacktest(page: PageNotion, anomalies: Anomalie[]): PlanSerie[] {
   const series: PlanSerie[] = []
   const visiter = (blocs: BlocNotion[], episode: string | null) => {
@@ -609,9 +694,21 @@ export function plansBacktest(page: PageNotion, anomalies: Anomalie[]): PlanSeri
         continue
       }
       if (b.type === 'toggle') {
-        if (estToggleModele(t)) { anomalies.push({ page: page.titre, bloc: b.id, message: '« Toggle Modèle » ignoré.', bloquante: false }); continue }
+        if (estToggleParasite(t)) { anomalies.push({ page: page.titre, bloc: b.id, message: `« ${t} » ignoré (modèle ou toggle parasite, ${imagesDe(b.enfants).length} image(s)).`, bloquante: false }); continue }
         if (estEpisode(t)) { visiter(b.enfants, t); continue }
         if (!t) { anomalies.push({ page: page.titre, bloc: b.id, message: 'Toggle sans titre ignoré.', bloquante: false }); continue }
+        const contenus = b.enfants.filter(x => x.type === 'toggle' && !estNotes(x.texte) && !estBacktest(x.texte) && aDesImages(x))
+        if (contenus.length >= SOUS_TOGGLES_DECOUPE) {
+          anomalies.push({ page: page.titre, bloc: b.id, message: `« ${t} » : ${contenus.length} sous-toggles avec images, une série chacun sur le même concept.`, bloquante: false })
+          const reste = b.enfants.filter(x => !contenus.includes(x))
+          if (texteProfond(reste).length || imagesDe(reste).length) series.push(planSerie({ ...b, enfants: reste }, ep, page.titre, anomalies))
+          for (const c of contenus) {
+            const st = c.texte.replace(/\s+/g, ' ').trim().replace(/\s*:$/, '')
+            const unite = uniteDuTitre(c.texte)
+            series.push(planSerie(c, ep, page.titre, anomalies, { concept: t, titre: `${t} : ${st}`, unite: unite && uniteValide(unite) ? unite : null }))
+          }
+          continue
+        }
         series.push(planSerie(b, ep, page.titre, anomalies))
         continue
       }
@@ -687,6 +784,20 @@ export interface Plan {
   series: PlanSerie[]
   racines: PageNotion[]
   anomalies: Anomalie[]
+  /** Images des pages lues (hors racines) et combien le plan en reprend. */
+  imagesPage: number
+  imagesReprises: number
+}
+
+/** Les images d'une page avec leur chemin (titres des toggles et titres qui les contiennent). */
+export function imagesAvecChemin(blocs: BlocNotion[], chemin: string[] = [], acc: { id: string; chemin: string }[] = []) {
+  for (const b of blocs) {
+    if (b.type === 'image') acc.push({ id: b.id, chemin: [...chemin, b.legende?.trim() ? `image « ${b.legende.trim().slice(0, 60)} »` : 'image'].join(' > ') })
+    const t = b.texte.replace(/\s+/g, ' ').trim()
+    const suite = (b.type === 'toggle' || estTitre(b) || b.type === 'liste') && t ? [...chemin, t.slice(0, 60)] : chemin
+    imagesAvecChemin(b.enfants, suite, acc)
+  }
+  return acc
 }
 
 export function planifier(pages: PageNotion[], anomaliesLecture: Anomalie[] = []): Plan {
@@ -707,7 +818,21 @@ export function planifier(pages: PageNotion[], anomaliesLecture: Anomalie[] = []
     if (n > 1) anomalies.push({ page: t, message: `${n} épisodes portent le titre « ${t} » : l'épisode se retrouve par son titre, renommer avant l'import.`, bloquante: true })
   }
   for (const e of episodes) if (!e.video) anomalies.push({ page: e.titre, message: 'Épisode sans vidéo : la note pointe vers la page Notion.', bloquante: false })
-  return { episodes, devoirs, series, racines, anomalies }
+  // Chaque image de la page doit arriver quelque part : celle qui manque au plan
+  // est nommée et bloque l'écriture.
+  const reprises = new Set([...episodes.map(e => e.blocs), ...devoirs.map(d => d.blocs), ...series.map(s => s.blocs)].flat()
+    .filter(b => b.type === 'image' && b.image).map(b => (b.image as { idNotion: string }).idNotion))
+  let imagesPage = 0
+  let imagesReprises = 0
+  for (const p of pages) {
+    if (p.sorte === 'racine') continue
+    for (const img of imagesAvecChemin(p.blocs)) {
+      imagesPage++
+      if (reprises.has(img.id)) imagesReprises++
+      else anomalies.push({ page: p.titre, bloc: img.id, message: `Image non reprise : ${img.chemin}.`, bloquante: true })
+    }
+  }
+  return { episodes, devoirs, series, racines, anomalies, imagesPage, imagesReprises }
 }
 
 export interface Compte {
@@ -717,9 +842,15 @@ export interface Compte {
   devoirs: number
   series: number
   journees: number
+  /** Captures des journées des séries. */
   captures: number
+  /** Images des « Notes : » reprises en captures du concept. */
+  imagesNotes: number
   blocs: number
   images: number
+  /** Images des pages lues et combien le plan en reprend. */
+  imagesPage: number
+  imagesReprises: number
   concepts: number
   anomalies: number
   bloquantes: number
@@ -735,9 +866,12 @@ export function compter(plan: Plan): Compte {
     devoirs: plan.devoirs.length,
     series: plan.series.length,
     journees: plan.series.reduce((t, s) => t + s.jours[0] + s.jours[1], 0),
-    captures: plan.series.reduce((t, s) => t + s.blocs.filter(b => b.type === 'image').length, 0),
+    captures: plan.series.reduce((t, s) => t + s.blocs.filter(b => b.type === 'image').length - s.imagesNotes, 0),
+    imagesNotes: plan.series.reduce((t, s) => t + s.imagesNotes, 0),
     blocs: tous.length,
     images,
+    imagesPage: plan.imagesPage,
+    imagesReprises: plan.imagesReprises,
     concepts: new Set(plan.series.map(s => normaliser(s.concept))).size,
     anomalies: plan.anomalies.length,
     bloquantes: plan.anomalies.filter(a => a.bloquante).length,

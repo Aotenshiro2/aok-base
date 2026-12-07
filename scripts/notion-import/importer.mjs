@@ -45,6 +45,19 @@
 // série ; les images = une journée chacune, numérotée par le chiffre en tête de
 // la légende (sinon dans l'ordre) ; les sous-toggles « 5min » / « 1min » = les
 // unités (la seconde = la variante sur les mêmes journées).
+// Depuis la 0.1.13 :
+// - une image des « Notes : » (même dans un callout) = une capture du concept,
+//   taguée, dans la note de la série aux places 4 à 99, sa légende en texte
+//   juste après ; la page de la série la montre sous les notes ;
+// - une image dans un élément de liste = une journée, le texte de l'élément
+//   en tête du verdict ;
+// - un sous-toggle nommé avec images (« Ny to Ny », « London to Ny ») : ses
+//   journées suivent celles déjà lues, son titre en tête de chaque verdict ;
+// - un concept à 3 sous-toggles avec images ou plus (Power Of 3) = une série
+//   par sous-toggle, toutes sur le tag du concept ;
+// - « Toggle Modèle. » et « Vrai » sont ignorés ;
+// - chaque image de la page est comptée : une image que le plan ne reprend pas
+//   est nommée et BLOQUE l'écriture.
 //
 // ─── Ce qui est écrit ──────────────────────────────────────────────────────
 //
@@ -110,12 +123,13 @@ console.log(`  formation          : ${c.formations} (« ${P.FORMATION} », ${P.P
 console.log(`  épisodes           : ${c.episodes}`)
 console.log(`  notes              : ${c.notes} (${c.episodes} d'épisodes, ${c.devoirs} devoir(s), ${c.series} série(s))`)
 console.log(`  blocs (Message)    : ${c.blocs}`)
-console.log(`  séries de backtest : ${c.series} sur ${c.concepts} concept(s), ${c.journees} journée(s), ${c.captures} capture(s)`)
+console.log(`  séries de backtest : ${c.series} sur ${c.concepts} concept(s), ${c.journees} journée(s), ${c.captures} capture(s) de journées, ${c.imagesNotes} image(s) de notes`)
 console.log(`  images à télécharger : ${c.images}`)
+console.log(`  images des pages   : ${c.imagesPage}, reprises ${c.imagesReprises}, non reprises ${c.imagesPage - c.imagesReprises}`)
 console.log(`  pages racine lues  : ${plan.racines.length}`)
 for (const e of plan.episodes) console.log(`    épisode ${e.ordre}. ${e.titre}${e.titreAnglais ? ` | ${e.titreAnglais}` : ''} : ${e.blocs.length} bloc(s)${e.video ? '' : ', sans vidéo'}`)
 for (const d of plan.devoirs) console.log(`    devoir « ${d.titre} » : ${d.blocs.length} bloc(s)`)
-for (const s of plan.series) console.log(`    série « ${s.titre} »${s.episode ? ` (${s.episode})` : ''} : ${s.unites.join(' + ')}, ${s.jours[0]}${s.jours[1] ? ` + ${s.jours[1]}` : ''} journée(s), ${s.blocs.length} bloc(s)`)
+for (const s of plan.series) console.log(`    série « ${s.titre} »${s.episode ? ` (${s.episode})` : ''} : ${s.unites.join(' + ')}, ${s.jours[0]}${s.jours[1] ? ` + ${s.jours[1]}` : ''} journée(s), ${s.blocs.filter(b => b.type === 'image').length - s.imagesNotes} capture(s)${s.imagesNotes ? `, ${s.imagesNotes} image(s) de notes` : ''}, ${s.blocs.length} bloc(s)`)
 console.log(`  anomalies          : ${c.anomalies} (dont ${c.bloquantes} bloquante(s))`)
 for (const a of plan.anomalies) console.log(`    ${a.bloquante ? '[BLOQUANTE] ' : ''}${a.page}${a.bloc ? ` [${a.bloc}]` : ''} : ${a.message}`)
 
@@ -148,7 +162,7 @@ const { createClient } = await import('@supabase/supabase-js')
 const prisma = new PrismaClient()
 const stockage = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
 const userId = args.userId
-const bilan = { formation: 'déjà là', episodesCrees: 0, notesCreees: 0, blocsCrees: 0, imagesDeposees: 0, tagsCrees: 0, erreurs: [] }
+const bilan = { formation: 'déjà là', episodesCrees: 0, notesCreees: 0, blocsCrees: 0, imagesDeposees: 0, imagesDejaLa: 0, tagsCrees: 0, erreurs: [] }
 
 /** Télécharge l'image Notion et la dépose ; renvoie l'adresse durable, null en cas d'échec. */
 async function deposerImage(source, idNotion) {
@@ -182,7 +196,9 @@ async function noteDe(cle, creer) {
 /** Crée les blocs qui manquent dans la note. */
 async function poserBlocs(noteId, blocs, tagId = null) {
   const existants = await prisma.message.findMany({ where: { noteId }, select: { extensionMessageId: true, order: true, type: true } })
-  for (const b of P.blocsManquants(blocs, existants)) {
+  const manquants = P.blocsManquants(blocs, existants)
+  bilan.imagesDejaLa += blocs.filter(b => b.type === 'image').length - manquants.filter(b => b.type === 'image').length
+  for (const b of manquants) {
     let content = b.html
     if (b.type === 'image') {
       content = await deposerImage(b.image.source, b.image.idNotion)
@@ -290,7 +306,8 @@ try {
   await prisma.$disconnect()
 }
 
-console.log(`Bilan : formation ${bilan.formation}, ${bilan.episodesCrees} épisode(s) créé(s), ${bilan.notesCreees} note(s) créée(s), ${bilan.blocsCrees} bloc(s) créé(s), ${bilan.imagesDeposees} image(s) déposée(s), ${bilan.tagsCrees} tag(s) créé(s)`)
+console.log(`Bilan : formation ${bilan.formation}, ${bilan.episodesCrees} épisode(s) créé(s), ${bilan.notesCreees} note(s) créée(s), ${bilan.blocsCrees} bloc(s) créé(s), ${bilan.imagesDeposees} image(s) déposée(s) sur ${c.images} prévue(s) (page : ${c.imagesPage}), ${bilan.tagsCrees} tag(s) créé(s)`)
+console.log(`Images : ${bilan.imagesDeposees} déposée(s) ici, ${bilan.imagesDejaLa} déjà en base d'un passage précédent, ${c.images - bilan.imagesDeposees - bilan.imagesDejaLa} manquante(s)`)
 if (bilan.erreurs.length) {
   console.log(`Erreurs (${bilan.erreurs.length}) :`)
   for (const e of bilan.erreurs) console.log(`  ${e}`)

@@ -200,6 +200,93 @@ bloc('idempotence : seuls les blocs manquants sont crees, rien n\'est reecrit', 
   assert.equal(P.planifier(pages).series[0].cleNote, 'notion:b-bt-c-bms')
 })
 
+// ── 0.1.13 : aucune image perdue (ICT Backtest 2022, 205 images) ─────────────
+const relireSerie = s => B.lireSerie({ id: 'n', title: s.titre, cours: B.coursDeLaSerie('tag-1', s.concept, s.unites), messages: s.blocs.map((x, i) => ({ id: `m${i}`, type: x.type, content: x.type === 'image' ? IMG(x.image.idNotion) : x.html, order: x.ordre, extensionMessageId: x.idExt })) })
+const pageBT = blocs => ({ id: 'page-bt-0113', titre: 'ICT Backtest 2022', sorte: 'backtest', blocs })
+
+bloc('backtest : images des Notes = captures du concept, legende juste apres', () => {
+  const t = b('tog-mb', 'toggle', 'Mitigation Bloc', { enfants: [
+    b('tog-mb-notes', 'toggle', 'Notes :', { enfants: [
+      b('p-n1', 'paragraphe', 'Un order bloc qui a echoue.'),
+      b('n-img1', 'image', '', { url: IMG('n1'), legende: 'Schema du mitigation' }),
+      b('co-1', 'callout', 'Concepts de ce modules', { enfants: [b('n-img2', 'image', '', { url: IMG('n2') })] }),
+    ] }),
+    b('tog-mb-bt', 'toggle', 'Backtest :', { enfants: [
+      b('li-1', 'liste', ' PD Array', { enfants: [b('l-img1', 'image', '', { url: IMG('l1') })] }),
+      b('li-2', 'liste', ' ', { enfants: [b('l-img2', 'image', '', { url: IMG('l2'), legende: 'No trade' })] }),
+    ] }),
+  ] })
+  const s = P.planSerie(t, 'Episode 16)', 'ICT Backtest 2022', [])
+  assert.equal(s.imagesNotes, 2)
+  assert.deepEqual(s.jours, [2, 0], 'les images des listes sont des journees')
+  const notesImg = s.blocs.filter(x => x.type === 'image' && x.ordre < 100)
+  assert.deepEqual(notesImg.map(x => [x.idExt, x.ordre]), [['notion:n-img1', 4], ['notion:n-img2', 6]])
+  assert.ok(notesImg.every(x => x.tag), 'les images des notes portent le tag du concept')
+  assert.ok(s.blocs.some(x => x.idExt === 'notion:n-img1:legende' && x.ordre === 5))
+  const lu = relireSerie(s)
+  assert.equal(lu.notes.texte, 'Un order bloc qui a echoue.\nConcepts de ce modules', 'la legende n\'est pas repetee dans le texte')
+  assert.deepEqual(lu.capturesNotes.map(x => x.legende), ['Schema du mitigation', ''])
+  assert.equal(lu.jours[0].cases[0].verdict, 'PD Array')
+  assert.equal(lu.jours[1].cases[0].verdict, 'No trade')
+  const leg = B.legendesDeLaSerie(lu)
+  assert.equal(leg.get(lu.capturesNotes[0].id), 'Notes · Schema du mitigation')
+  assert.ok(B.captureDeLaSerie(lu, lu.capturesNotes[1].id))
+  // Une image des notes ne se lit jamais comme une journee, ni l'inverse.
+  assert.deepEqual(B.blocDuMessage({ extensionMessageId: 'notion:x', order: 4, type: 'image' }), { type: 'notes', rang: 0, role: 'capture' })
+  assert.deepEqual(B.blocDuMessage({ extensionMessageId: 'notion:x:legende', order: 7, type: 'text' }), { type: 'notes', rang: 1, role: 'legende' })
+  assert.equal(B.blocDuMessage({ extensionMessageId: null, order: 5, type: 'image' }), null)
+  assert.deepEqual(B.blocDuMessage({ extensionMessageId: null, order: 101, type: 'image' }), { type: 'jour', jour: 1, u: 0, role: 'capture' })
+})
+
+bloc('backtest : sous-toggles nommes renumerotes, concept a 6 sous-toggles decoupe', () => {
+  const ny = b('tog-ny', 'toggle', 'Forex New-York Kill Zone', { enfants: [
+    b('tog-ny-bt', 'toggle', 'Backtest :', { enfants: [
+      b('tog-nyny', 'toggle', 'Ny to Ny', { enfants: [1, 2, 3].map(k => b(`ny-${k}`, 'image', '', { url: IMG(`ny${k}`), legende: `${k} No trade` })) }),
+      b('tog-lny', 'toggle', 'London to Ny', { enfants: [1, 2, 3].map(k => b(`lny-${k}`, 'image', '', { url: IMG(`lny${k}`), legende: `${k}) Pas d'opportunité` })) }),
+    ] }),
+  ] })
+  const s = P.planSerie(ny, null, 'ICT Backtest 2022', [])
+  assert.deepEqual(s.jours, [6, 0])
+  const lu = relireSerie(s)
+  assert.deepEqual(lu.jours.map(j => j.numero), [1, 2, 3, 4, 5, 6])
+  assert.equal(lu.jours[0].cases[0].verdict, 'Ny to Ny\nNo trade')
+  assert.equal(lu.jours[3].cases[0].verdict, 'London to Ny\nPas d\'opportunité')
+  const po3 = b('tog-po3', 'toggle', 'Power Of 3', { enfants: ['Générale ', 'Monthly :', 'Weekly', 'Daily', 'Sessions', 'Open Range'].map((n, k) =>
+    b(`po3-${k}`, 'toggle', n, { enfants: k === 2
+      ? [b(`po3-li-${k}`, 'liste', ' ', { enfants: [b(`po3-img-${k}`, 'image', '', { url: IMG(`p${k}`) })] })]
+      : [b(`po3-img-${k}`, 'image', '', { url: IMG(`p${k}`) })] })) })
+  const anomalies = []
+  const series = P.plansBacktest(pageBT([b('p-ep9', 'paragraphe', 'Episode 9)'), po3]), anomalies)
+  assert.equal(series.length, 6)
+  assert.ok(series.every(x => x.concept === 'Power Of 3' && x.episode === 'Episode 9)'))
+  assert.deepEqual(series.map(x => x.titre), ['Générale', 'Monthly', 'Weekly', 'Daily', 'Sessions', 'Open Range'].map(n => `Backtest Power Of 3 : ${n}`))
+  assert.deepEqual(series.map(x => x.unites[0]), ['5 min', '5 min', 'Weekly', 'Daily', '5 min', '5 min'])
+  assert.deepEqual(new Set(series.map(x => x.cleNote)).size, 6, 'une cle de note par sous-toggle')
+  assert.ok(series.every(x => x.jours[0] === 1))
+})
+
+bloc('backtest : toggles parasites exclus, chaque image comptee et nommee', () => {
+  assert.ok(P.estToggleParasite('Toggle Modèle.'))
+  assert.ok(P.estToggleParasite('Toggle modele'))
+  assert.ok(P.estToggleParasite('Vrai'))
+  assert.ok(!P.estToggleParasite('Vrai breaker'))
+  const page = pageBT([
+    b('p-ep19', 'paragraphe', 'Episode 19)'),
+    b('tog-vrai', 'toggle', 'Vrai'),
+    b('tog-c', 'toggle', 'Concept', { enfants: [b('c-img', 'image', '', { url: IMG('c') }), b('c-img-ko', 'image', '', { legende: 'sans adresse' })] }),
+    b('p-ep29', 'paragraphe', 'Episode 29)'),
+    b('tog-mod', 'toggle', 'Toggle Modèle.', { enfants: [b('li-vide', 'liste', ' ')] }),
+  ])
+  const plan = P.planifier([page])
+  assert.deepEqual(plan.series.map(x => x.concept), ['Concept'])
+  const c = P.compter(plan)
+  assert.equal(c.imagesPage, 2)
+  assert.equal(c.imagesReprises, 1)
+  const manque = plan.anomalies.find(a => a.bloc === 'c-img-ko' && /^Image non reprise/.test(a.message))
+  assert.ok(manque && manque.bloquante, 'une image non reprise bloque l\'ecriture')
+  assert.match(manque.message, /Concept > image « sans adresse »/)
+})
+
 bloc('plan complet et comptes de l\'exemple', () => {
   const lu = P.lireEntree(exemple)
   const plan = P.planifier(lu.pages, lu.anomalies)
@@ -212,6 +299,7 @@ bloc('plan complet et comptes de l\'exemple', () => {
   assert.equal(c.journees, 7)
   assert.equal(c.captures, 7)
   assert.equal(c.images, 1 + 5 + 7)
+  assert.equal(c.imagesPage, c.imagesReprises, 'toutes les images de l\'exemple sont reprises')
   assert.equal(c.bloquantes, 0)
   assert.equal(plan.racines.length, 1)
   // Deux episodes de meme titre : bloquant (l'episode se retrouve par son titre).
