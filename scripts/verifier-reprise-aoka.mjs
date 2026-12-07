@@ -264,4 +264,41 @@ test('branchements lot 3 : fermeture site et Telegram, reponse de l equipe qui n
   assert.match(lire('src/lib/liveclub/pur.ts'), /'r:regle': 'Ma demande est réglée'/)
 })
 
+// --- Lot 5 : la synthese anonyme d'amelioration dans Signaux
+const syn = await import('../src/lib/reprise/synthese-pur.ts')
+const sigp = await import('../src/lib/besoins/signaux-pur.ts')
+
+test('lot 5 : synthese forcee, anonyme, normalisee par Signaux', () => {
+  const req = syn.requeteSynthese(syn.MODELE_SYNTHESE, [U('mon email est jean@x.fr, je veux mon remboursement'), A('je ne comprends pas')], 'humain')
+  assert.equal(req.model, 'claude-haiku-5-5')
+  assert.deepEqual(req.tool_choice, { type: 'tool', name: 'noter_synthese' })
+  assert.ok(req.max_tokens <= 300)
+  assert.match(req.system, /Anonyme/)
+  assert.equal(syn.lireSynthese(null), null)
+  assert.equal(syn.lireSynthese({ besoin: ' ', manque: '', piste: 3 }), null)
+  const s = syn.lireSynthese({ besoin: 'Rembourser  un abonnement', manque: 'jean@x.fr ne trouve pas la fiche', piste: 'Ajouter la fiche https://x.fr @jean 1234567' })
+  const ctx = sigp.contexteServeur('bot.reprise_aoka', syn.contexteSynthese(s, { declencheur: 'humain', canal: 'telegram' }))
+  assert.equal(ctx.declencheur, 'humain')
+  assert.equal(ctx.canal, 'telegram')
+  assert.equal(ctx.besoin, 'rembourser un abonnement')
+  for (const v of Object.values(ctx)) {
+    assert.ok(v.length <= 60)
+    assert.ok(!/@|https?:|\d{6,}/.test(v), `valeur anonyme : ${v}`)
+  }
+  assert.ok(Buffer.byteLength(JSON.stringify(ctx)) <= 600)
+  const d = sigp.SIGNAUX['bot.reprise_aoka']
+  assert.equal(d.apps, 'serveur')
+  assert.ok(sigp.RE_CLE_CARTE.test('bot.reprise_aoka'))
+  assert.ok(SANS_TIRET_LONG(d.titre) && d.titre.length <= 80)
+})
+
+test('branchements lot 5 : synthese apres chaque prise de main (Telegram, chat, escalade)', () => {
+  assert.match(lire('src/lib/liveclub/bot-membre.ts'), /await continuerReprise\(chat, u, r, texte, messages\)\n.*\n  await noterSyntheseReprise\(\{ qui: \{ telegramId: u\.id \}, declencheur: d, fil: messages \}\)/)
+  assert.match(lire('src/app/api/support/chat/route.ts'), /if \(priseDeMain\) await noterSyntheseReprise\(\{ qui: \{ userId \}, declencheur: priseDeMain, fil: updated \}\)/)
+  assert.match(lire('src/app/api/support/escalate/route.ts'), /await noterSyntheseReprise\(\{ qui: \{ userId \}, declencheur: 'humain'/)
+  const s = lire('src/lib/reprise/synthese.ts')
+  assert.match(s, /if \(!\(await choisirModeleReprise\(\)\)\) return false/)
+  assert.match(s, /usage: 'reprise'/)
+})
+
 console.log(`\n${n} blocs ok`)

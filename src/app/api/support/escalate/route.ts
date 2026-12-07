@@ -11,6 +11,7 @@ import { ligneReprise } from '@/lib/reprise/declencheur-pur'
 import { reprisePresentee, textePriseDeMain } from '@/lib/reprise/textes-pur'
 import { ligneGeste, repriseEnCours } from '@/lib/reprise/consigne-pur'
 import { repondreEnReprise } from '@/lib/reprise/reprise'
+import { noterSyntheseReprise } from '@/lib/reprise/synthese'
 
 /**
  * POST /api/support/escalate — « je veux parler à un humain ».
@@ -230,6 +231,8 @@ export async function POST(req: NextRequest) {
         update public."SupportThread"
         set messages = coalesce(messages, '[]'::jsonb) || ${JSON.stringify(lignes)}::jsonb
         where id = ${thread.id}`
+      // (lot 5) La synthese anonyme d'amelioration dans Signaux.
+      await noterSyntheseReprise({ qui: { userId }, declencheur: 'humain', fil: [...filAvant, ...lignes] })
     } catch (err) {
       reprise = null
       console.error('[support/escalate] reprise non ecrite:', err instanceof Error ? err.name : 'erreur')

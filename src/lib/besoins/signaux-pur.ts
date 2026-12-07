@@ -88,6 +88,8 @@ const DEFINITIONS = {
   'bot.agent_echec': { apps: 'serveur', genre: 'refus', titre: "Bot : l'agent n'a pas abouti", contexte: { erreur: 'jeton', etape: 'jeton' } },
   'bot.transmis_sans_reponse': { apps: 'serveur', genre: 'impasse', titre: "Bot : transmis à l'équipe faute de réponse", contexte: { sujet: 'texte' } },
   'site.info_absente': { apps: 'serveur', genre: 'impasse', titre: "Chat du support : l'info manque", contexte: { app: 'app_fil', sujet: 'texte' } },
+  // (07/12, reprise lot 5) La synthese anonyme apres chaque prise de main d'Aoka (src/lib/reprise/synthese.ts).
+  'bot.reprise_aoka': { apps: 'serveur', genre: 'impasse', titre: "Reprise par Aoka : ce que le bot n'a pas su faire", contexte: { declencheur: 'jeton', canal: 'jeton', besoin: 'texte', manque: 'texte', piste: 'texte' } },
 } satisfies Record<string, DefinitionSignal>
 
 export type CleSignal = keyof typeof DEFINITIONS

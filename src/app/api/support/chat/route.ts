@@ -26,6 +26,7 @@ import { NOTE_EQUIPE_DEJA_PREVENUE, PREFIXE_SYSTEME } from '@/lib/liveclub/suppo
 import { ligneGeste, repriseEnCours } from '@/lib/reprise/consigne-pur'
 import { repondreEnReprise } from '@/lib/reprise/reprise'
 import { demandeOuverte, etatDemande } from '@/lib/reprise/demande-pur'
+import { noterSyntheseReprise } from '@/lib/reprise/synthese'
 
 // L'appel Claude peut dépasser les 10 s par défaut des fonctions Vercel
 export const maxDuration = 60
@@ -183,6 +184,8 @@ export async function POST(req: NextRequest) {
     // serveur (donnee sensible d'un non-admin = rien), puis la carte (sans
     // phrase au membre) et le signal site.info_absente. Ne jette pas.
     await appliquerLimitesChat({ userId, app, filId: saved.id, texte: message, reponse: reply, suivi })
+    // (07/12, reprise lot 5) Prise de main : la synthese anonyme d'amelioration dans Signaux.
+    if (priseDeMain) await noterSyntheseReprise({ qui: { userId }, declencheur: priseDeMain, fil: updated })
 
     // (06/11) Les besoins notes : enregistres maintenant que le fil existe (le
     // texte garde est le message du membre tel qu'au fil). Enregistre et non

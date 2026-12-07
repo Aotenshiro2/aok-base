@@ -156,6 +156,7 @@ import { ligneGeste, repriseEnCours } from '@/lib/reprise/consigne-pur'
 import { repondreEnReprise } from '@/lib/reprise/reprise'
 import { BOUTON_DEMANDE_REGLEE, TEXTE_DEMANDE_DEJA_FERMEE, TEXTE_DEMANDE_REGLEE, TEXTE_FERMETURE_ECHEC } from '@/lib/reprise/demande-pur'
 import { fermerDemandeTelegram } from '@/lib/reprise/fermeture'
+import { noterSyntheseReprise } from '@/lib/reprise/synthese'
 import { enregistrerAcceptation, reglesAcceptees } from '@/lib/agent-eleve/regles'
 import { BOUTON_ACCEPTER, DATA_ACCEPTER, TEXTE_REGLES, TEXTE_REGLES_ACCEPTEES, TEXTE_REGLES_ECHEC } from '@/lib/agent-eleve/regles-pur'
 import {
@@ -1709,6 +1710,8 @@ async function prendreLaMain(
   await repondre(textePriseDeMain(d, reprisePresentee(messages)), undefined, true, undefined, { auteur: 'reprise' })
   // (lot 2) Aoka relit l'echange prive et repond tout de suite.
   await continuerReprise(chat, u, r, texte, messages)
+  // (lot 5) La synthese anonyme d'amelioration dans Signaux, apres la reponse.
+  await noterSyntheseReprise({ qui: { telegramId: u.id }, declencheur: d, fil: messages })
 }
 
 /**
