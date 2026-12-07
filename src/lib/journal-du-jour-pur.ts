@@ -276,8 +276,10 @@ export const SOURCE_DEVOIR = 'devoir'
 export const SOURCE_BACKTEST = 'backtest'
 /** Le rejeu d'une position (lot 5, 07/12/2026) : rattaché à un trade, hors du calendrier aussi. */
 export const SOURCE_REJEU = 'rejeu'
+/** Les notes d'épisodes importées de Notion (lot 7, 07/12/2026) : des notes de cours, hors du calendrier aussi. */
+export const SOURCE_IMPORT_NOTION = 'import-notion'
 /** Les notes du Journal qui ne sont pas des séances de marché. */
-const HORS_CALENDRIER: ReadonlySet<string> = new Set([SOURCE_ETUDE, SOURCE_DEVOIR, SOURCE_BACKTEST, SOURCE_REJEU])
+const HORS_CALENDRIER: ReadonlySet<string> = new Set([SOURCE_ETUDE, SOURCE_DEVOIR, SOURCE_BACKTEST, SOURCE_REJEU, SOURCE_IMPORT_NOTION])
 const horsCalendrier = (source: string | null | undefined) => !!source && HORS_CALENDRIER.has(source)
 
 export interface NoteSource {

@@ -31,6 +31,7 @@ export async function GET(req: NextRequest) {
 
   // Les études de prix (source 'etude-prix') et les devoirs (source 'devoir',
   // lot 4 du 07/12/2026) et les séries de backtest (source 'backtest', lot 2), les rejeux de position (source 'rejeu', lot 5)
+  // et les notes d'épisodes importées de Notion (source 'import-notion', lot 7)
   // vivent dans le Journal seulement :
   // le Carnet ne les récupère pas, sinon il pourrait les renvoyer et réécrire
   // l'ordre ou les identifiants des blocs qui rangent l'étude.
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
     where: {
       userId,
       deletedAt: null,
-      ...(pourCarnet ? { OR: [{ source: null }, { source: { notIn: ['etude-prix', 'devoir', 'backtest', 'rejeu'] } }] } : {}),
+      ...(pourCarnet ? { OR: [{ source: null }, { source: { notIn: ['etude-prix', 'devoir', 'backtest', 'rejeu', 'import-notion'] } }] } : {}),
     },
     orderBy: { lastModifiedAt: 'desc' },
     select: {

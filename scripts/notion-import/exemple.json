@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "id": "racine-ict-study-2022",
+      "titre": "ICT Study 2022",
+      "sorte": "racine",
+      "blocs": []
+    },
+    {
+      "id": "page-episode-01",
+      "titre": "Episode 01",
+      "sorte": "episode",
+      "url": "https://www.notion.so/Episode-01-pageepisode01",
+      "blocs": [
+        { "id": "b-ep01-titre-en", "type": "h2", "texte": "ICT Mentorship 2022 Introduction" },
+        { "id": "b-ep01-titre-fr", "type": "paragraphe", "texte": "Introduction au mentorship ICT 2022" },
+        { "id": "b-ep01-video", "type": "video", "texte": "", "url": "https://www.youtube.com/watch?v=exemple01" },
+        { "id": "b-ep01-p1", "type": "paragraphe", "texte": "Premier paragraphe de notes.\nSur deux lignes." },
+        { "id": "b-ep01-img1", "type": "image", "texte": "", "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/exemple/capture1.png?X-Amz-Signature=abc", "legende": "Capture de la vidéo" },
+        { "id": "b-ep01-callout", "type": "callout", "texte": "Remarque à retenir." },
+        { "id": "b-ep01-toggle", "type": "toggle", "texte": "[5 Min Charts]", "enfants": [
+          { "id": "b-ep01-t-p", "type": "paragraphe", "texte": "Notes dans le toggle." }
+        ] }
+      ]
+    },
+    {
+      "id": "page-episode-02",
+      "titre": "Episode 02",
+      "sorte": "episode",
+      "blocs": [
+        { "id": "b-ep02-titre-en", "type": "h2", "texte": "Elements To A Trade Setup" },
+        { "id": "b-ep02-p1", "type": "paragraphe", "texte": "Notes de l'épisode 2." }
+      ]
+    },
+    {
+      "id": "page-episode-15-devoir",
+      "titre": "Episode 15 Devoir",
+      "sorte": "devoir",
+      "blocs": [
+        { "id": "b-dv-titre-en", "type": "h2", "texte": "Institutional Order Flow Homework" },
+        { "id": "b-dv-titre-fr", "type": "h3", "texte": "Devoir sur l'Institutional Order Flow" },
+        { "id": "b-dv-consigne", "type": "paragraphe", "texte": "Commencer par regarder la vidéo ! Elle donne le contexte du devoir" },
+        { "id": "b-dv-video", "type": "video", "texte": "", "url": "https://www.youtube.com/watch?v=exemple15" },
+        { "id": "b-dv-h-video", "type": "h3", "texte": "Graphique de la vidéo" },
+        { "id": "b-dv-img-video", "type": "image", "texte": "", "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/exemple/devoir0.png" },
+        { "id": "b-dv-h-corriges", "type": "h3", "texte": "Graphique & corrigés" },
+        { "id": "b-dv-t1", "type": "toggle", "texte": "S&P 500 Nu 15min", "enfants": [
+          { "id": "b-dv-t1-lien", "type": "lien", "texte": "", "url": "https://www.tradingview.com/x/exemple1/" },
+          { "id": "b-dv-t1-img", "type": "image", "texte": "", "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/exemple/devoir1.png" }
+        ] },
+        { "id": "b-dv-t2", "type": "toggle", "texte": "Cadre de travail & Annotations 15 min", "enfants": [
+          { "id": "b-dv-t2-img", "type": "image", "texte": "", "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/exemple/devoir2.png" }
+        ] },
+        { "id": "b-dv-t3", "type": "toggle", "texte": "Graphique nu en 1 min", "enfants": [
+          { "id": "b-dv-t3-img", "type": "image", "texte": "", "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/exemple/devoir3.png" }
+        ] },
+        { "id": "b-dv-t4", "type": "toggle", "texte": "Cadre de travail & Annotations 15 min transposé sur le graphique 1 min", "enfants": [
+          { "id": "b-dv-t4-img", "type": "image", "texte": "", "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/exemple/devoir4.png" }
+        ] },
+        { "id": "b-dv-recit", "type": "callout", "texte": "Setup de session du matin", "enfants": [
+          { "id": "b-dv-recit-p", "type": "paragraphe", "texte": "Récit du corrigé en quelques phrases." }
+        ] }
+      ]
+    },
+    {
+      "id": "page-ict-backtest-2022",
+      "titre": "ICT Backtest 2022",
+      "sorte": "backtest",
+      "blocs": [
+        { "id": "b-bt-bandeau", "type": "callout", "texte": "Backtest personnel de différentes thématiques de l'ICT." },
+        { "id": "b-bt-ep2", "type": "h2", "texte": "Episode 2)" },
+        { "id": "b-bt-c-bms", "type": "toggle", "texte": "Break in Market Shift + FVG", "enfants": [
+          { "id": "b-bt-c-bms-notes", "type": "toggle", "texte": "Notes :", "enfants": [
+            { "id": "b-bt-c-bms-notes-p", "type": "paragraphe", "texte": "Résumé du cours : règles du concept." }
+          ] },
+          { "id": "b-bt-c-bms-i1", "type": "image", "texte": "", "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/exemple/bt1.png", "legende": "1 Pas d'opportunité" },
+          { "id": "b-bt-c-bms-i2", "type": "image", "texte": "", "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/exemple/bt2.png", "legende": "2 No trade" },
+          { "id": "b-bt-c-bms-l2", "type": "lien", "texte": "", "url": "https://www.tradingview.com/x/exemple2/" },
+          { "id": "b-bt-c-bms-i3", "type": "image", "texte": "", "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/exemple/bt3.png", "legende": "3 Facilement repérable, grosse chasse du swing après avoir pris la sell side" }
+        ] },
+        { "id": "b-bt-ep5", "type": "h2", "texte": "Episode 5)" },
+        { "id": "b-bt-c-1330", "type": "toggle", "texte": "13:30 Swing", "enfants": [
+          { "id": "b-bt-c-1330-p", "type": "paragraphe", "texte": "Les mêmes journées sont loggées entre 5min et 1min" },
+          { "id": "b-bt-c-1330-5", "type": "toggle", "texte": "5min", "enfants": [
+            { "id": "b-bt-c-1330-5-i1", "type": "image", "texte": "", "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/exemple/s5-1.png", "legende": "1 No displacement, No trade" },
+            { "id": "b-bt-c-1330-5-i2", "type": "image", "texte": "", "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/exemple/s5-2.png", "legende": "2" }
+          ] },
+          { "id": "b-bt-c-1330-1", "type": "toggle", "texte": "1min", "enfants": [
+            { "id": "b-bt-c-1330-1-i1", "type": "image", "texte": "", "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/exemple/s1-1.png", "legende": "1 Deviens intéressant en 1min comparé au 5min" },
+            { "id": "b-bt-c-1330-1-i2", "type": "image", "texte": "", "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/exemple/s1-2.png", "legende": "2 Pas d'opportunité" }
+          ] }
+        ] },
+        { "id": "b-bt-modele", "type": "toggle", "texte": "Toggle Modèle", "enfants": [] }
+      ]
+    }
+  ]
+}
