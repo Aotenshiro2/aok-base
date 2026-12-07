@@ -1,5 +1,15 @@
 # ETAT du journal d etudes
 
+## MENTOR ET ETUDE PAR PALIER : OPUS 5.5 POUR LE MAX, SONNET 5.5 POUR LE PREMIUM (07/12/2026, version 0.1.10, decision de Brice relayee par l'Orchestre Dev SaaS ; AUCUNE migration)
+
+- Le mentor du Carnet (/api/mentorat/chat et /plan) suit le palier comme l'etude, avec le meme choix : resoudreModeleMentor
+  (ia-modeles.ts) = resoudreModeleEtude. Max (niveau 'club') : Opus 5.5 ; Premium : Sonnet 5.5 au plus (Opus reste au Max).
+  Le Carnet 1.14.2 envoie sa preference (body.modele) ; un Carnet plus ancien recoit le defaut du palier. La reponse porte modeleNom.
+- Catalogue de l'etude : claude-opus-5-5 (27 000 micro-euros par etude, 34 000 x 0,8 au tarif) et claude-sonnet-5-5 (12 000) ;
+  les preferences claude-opus-5 et claude-sonnet-5 se lisent comme leur successeur. Budgets en euros inchanges (4 / 1,40 / 0,25).
+- ia-prix.ts : claude-sonnet-5-5 ajoute (sans lui, facture au tarif le plus cher). AI_MODEL.mentorat et .etude passent a Opus 5.5
+  (repli seulement). Support, cockpit et pilotage restent sur claude-opus-5 : hors de cette decision.
+
 ## LOT 5 : REJEU D'UNE POSITION (07/12/2026, version 0.1.6, branche rejeu, commite NON pousse ; AUCUNE migration)
 
 - Fait : la facon de Brice d'analyser une position dans Notion (« Exemple analyse position »), en table d'etude. Une suite de
