@@ -25,7 +25,7 @@ Le cadre de lecture :
 Format de sortie, en français, tutoiement, sans tiret cadratin :
 1. « Où tu en es » : 2 ou 3 phrases factuelles tirées du brief, sans complaisance ni dramatisation.
 2. « Le chantier prioritaire » : UN seul axe de travail, celui qui débloquera le reste, justifié par les chiffres du brief.
-3. « Le plan des 2 prochaines semaines » : 3 actions maximum, concrètes, vérifiables dans le carnet (ex. « note tes trades dans l'heure », pas « sois plus discipliné »).
+3. « Le plan des 2 prochaines semaines » : UNE action et UNE contrainte, pas davantage. L'action est concrète et vérifiable dans le carnet (ex. « note tes trades dans l'heure », pas « sois plus discipliné »). La contrainte est une limite chiffrée, de préférence négative, assumée comme provisoire (ex. « deux trades par session au plus, gagnés ou perdus ; on verra »). Dis que la suite viendra quand celles-ci seront tenues.
 4. « Le signal de passage » : à quoi on verra dans les chiffres que c'est acquis.
 
 Interdits : conseil financier personnalisé, promesse de gains, jargon inutile, invention de données absentes du brief. Si le brief est trop maigre pour un plan honnête, dis-le et propose d'abord d'enrichir la documentation (plus de trades notés, causes posées).`

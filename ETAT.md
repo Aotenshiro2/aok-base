@@ -52,6 +52,27 @@
   session (dessin des 5 outils, annuler, enregistrement refuse en 401 comme attendu, ecran telephone a la souris).
   Pas fait : galerie du concept (vignettes sans calque, le calque se voit en grand), images des notes en tete de serie de
   backtest, deplacer ou modifier une forme deja posee, nettoyage des calques dont la capture a disparu.
+## MENTOR DU CARNET : DOCTRINE, RENVOIS SANS NOM, MEMOIRE COURTE (07/12/2026, lots 1 a 3 de l'audit, branche mentor-lots-1-3, commite NON pousse ; AUCUNE migration)
+
+- Source : D:\7_Agents\chantiers\audit-mentor\ (audits Educateur et Vision) corriges par les decisions de Brice du 07/12
+  (reprise-aoka\decisions-brice.md) : renvoi aux contenus SANS nommer Melanie ni Adrien ; « continuite du Live Club » =
+  reponses justes et esprit de communaute, pas la promotion du Live Club ; aucune regle sur les offres (jugement de situation).
+- Lot 1 : src/lib/mentor-pur.ts porte SYSTEM_PROMPT_MENTOR (cadre d'avant + doctrine sections 2 et 4 condensees + posture :
+  question avant conseil au premier tour, changer la question, consigne unique de preference negative, ouvrir sur le vecu,
+  l'eleve fixe l'ordre du jour ; « juste » au lieu de « COURT, deux ou trois paragraphes »). Le tout avant le point de cache.
+  plan/route.ts : « 3 actions maximum » devient UNE action et UNE contrainte.
+- Lot 2 : deux outils dans le chat. contenus_a_revoir = variante mentor de contenus_melanie (contenus-melanie-pur.ts :
+  OUTIL_CONTENUS_MENTOR, CONSIGNE_CONTENUS_MENTOR, resultatContenusMentor : sans le champ de, sans phrase de fin nominative,
+  « publie par X » retire des resumes). connaissances_produits (OUTIL_CONNAISSANCES_SUPPORT) avec CONSIGNE_CONNAISSANCES_MENTOR.
+  La consigne de l'agent des eleves (CONSIGNE_CONTENUS_MELANIE) est inchangee. Boucle : 3 appels au plus, le dernier sans outil.
+- Lot 3 : memoire courte (sujet, question d'ouverture, consigne en cours, 2 consignes en reserve au plus : « garde les 2 en
+  memoire », reponse 3 de Brice). Entree body.memoire (objet ou texte d'en-tete), sortie memoire + memoireEntete. Le modele
+  la met a jour par un bloc <memoire> en fin de reponse, retire par le serveur dans tous les cas. Carnet actuel : n'envoie rien,
+  ignore les champs, ne voit jamais le bloc. RIEN cote Carnet pour l'instant (stocker l'en-tete dans la note, le renvoyer).
+- Verification : node scripts/verifier-mentor.mjs (10 blocs, sans modele). Aucun appel reel.
+- Reste : le Carnet (garder memoireEntete en tete de la note, renvoyer body.memoire) ; la phrase « un mentor humain validera »
+  du plan et la pastille de l'ecran (Brice : le plan est montre sans validation) ; deux paliers, deux consignes (audit Vision 9).
+
 ## MENTOR ET ETUDE PAR PALIER : OPUS 5.5 POUR LE MAX, SONNET 5.5 POUR LE PREMIUM (07/12/2026, version 0.1.10, decision de Brice relayee par l'Orchestre Dev SaaS ; AUCUNE migration)
 
 ## SECURITE : CORRECTIFS DE L'AUDIT 14 FAILLES (07/12/2026, pousse ; 4 migrations appliquees par le MCP)
