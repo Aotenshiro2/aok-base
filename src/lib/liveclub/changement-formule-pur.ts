@@ -13,14 +13,13 @@
 //    (iterations 1, proration none), end_behavior release. Meme abonnement,
 //    meme id : le bot reconnait toujours le membre. Ni remboursement, ni
 //    prorata, ni double prelevement, aucun jour perdu.
-// 2. Mensuel vers forfait de 3 mois : prevu mais COUPE tant que
-//    PRIX_FORFAIT_3_MOIS_CIBLE est null (le seul prix de 3 mois actif est celui
-//    d'Adil, on ne s'en sert jamais). (05/12, Brice) Depuis le 07/12 le prix vient
-//    de la cle Stripe (cockpit-gestes-membre-pur.ts) : le 267 EUR hors promo des
-//    qu'il la porte.
-//    Ni lien de paiement ni page : le bot dit que la formule arrive et
-//    transmet la demande a l'equipe (NOTE_EQUIPE_SENS_COUPE au fil Support,
-//    preparerAction). Le jour ou le prix est pose, le geste reprend son cours.
+// 2. Mensuel vers forfait de 3 mois : le prix vient de Stripe, lu par
+//    l'appelant (cockpit-gestes-membre-pur.ts) : le prix qui porte la cle
+//    liveclub_forfait_3_mois, sinon (07/12, Brice) le 267 EUR hors promo par
+//    son id. Jamais le 239 EUR d'Adil ni un 249 EUR. Sans prix (267 EUR
+//    archive ou illisible) : ni lien de paiement ni page, le bot dit qu'il ne
+//    peut pas le faire d'ici et transmet la demande a l'equipe
+//    (NOTE_EQUIPE_SENS_COUPE au fil Support, preparerAction).
 // 3. Annuler un changement prevu tant que la date d'effet n'est pas atteinte :
 //    le calendrier est relache (release), la formule reste la meme.
 // 5. Refus : plusieurs lignes, calendrier qui n'est pas le notre, pause posee
@@ -45,11 +44,11 @@ export const PRIX_MENSUEL_LIVECLUB = 'price_1TdA3RCbHiN0O0XixdHcppnE'
 export const TEXTE_PRIX_MENSUEL = '99 € par mois'
 
 /**
- * Le prix du forfait de 3 mois CIBLE du sens montant (mensuel vers forfait).
- * null aujourd'hui : l'outil refuse ce sens. Jamais le prix d'Adil
- * (price_1UeGf4CbHiN0O0Xi0vQFXXQy), jamais le 267 EUR archive
- * (price_1UdsPkCbHiN0O0XiPgpXJIIt). Le jour ou un prix est pose ici, la meme
- * mecanique s'applique dans l'autre sens.
+ * Le prix du forfait de 3 mois CIBLE du sens montant (mensuel vers forfait),
+ * pour les appelants qui ne passent pas de prixForfait. null : depuis le
+ * 05/12 le prix vient de Stripe (cle liveclub_forfait_3_mois, sinon le 267 EUR
+ * par defaut, cockpit-gestes-membre-pur.ts). Jamais le prix d'Adil
+ * (price_1UeGf4CbHiN0O0Xi0vQFXXQy).
  */
 export const PRIX_FORFAIT_3_MOIS_CIBLE: string | null = null
 /** Le montant a dire sur le bouton du sens montant, avec le prix ci-dessus (ex. « 267 € les 3 mois »). */
@@ -100,14 +99,14 @@ function dateFr(sec: number): string {
 export const NOTE_EQUIPE_SENS_COUPE = 'changement vers 3 mois demandé, aucun prix 3 mois actif'
 
 /**
- * Le sens montant coupe (05/12, Brice) : aucun prix de 3 mois valable hors
- * promo. Ni lien de paiement, ni page du Live Club, ni prix archive ou
- * d'Adil : la formule arrive, et la demande part a l'equipe (preparerAction
- * escalade avec NOTE_EQUIPE_SENS_COUPE). Le parametre est garde pour les
- * appelants d'avant, la phrase ne depend plus de la date.
+ * Le sens montant coupe : aucun prix de 3 mois valable (depuis le 07/12, le
+ * 267 EUR par defaut archive ou illisible). Ni lien de paiement, ni page du
+ * Live Club, ni prix d'Adil : rien n'est fait, et la demande part a l'equipe
+ * (preparerAction escalade avec NOTE_EQUIPE_SENS_COUPE). Le parametre est
+ * garde pour les appelants d'avant, la phrase ne depend plus de la date.
  */
 export function texteSensMontantCoupe(_maintenantMs?: number): string {
-  return "La formule de 3 mois arrive bientôt, je ne peux pas encore te la mettre en place d'ici. Je transmets ta demande à l'équipe : elle te répond ici, dans cette conversation."
+  return "Je ne peux pas mettre en place le forfait de 3 mois d'ici pour le moment, et rien n'a été modifié. Je transmets ta demande à l'équipe : elle te répond ici, dans cette conversation."
 }
 
 /**

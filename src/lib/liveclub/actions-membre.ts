@@ -157,11 +157,11 @@ async function signalerAuCockpitDepuisBot(
   type: ActionMembre['type'],
   motif: MotifRefusCockpit,
   abonnements: readonly AbonnementResume[],
-  o: { vers?: unknown; nbMois?: number; nbDoublons?: number; abonnementId?: string } = {},
+  o: { vers?: unknown; nbMois?: number; nbDoublons?: number; abonnementId?: string; precision?: string | null } = {},
 ): Promise<boolean> {
   const { signalerAuCockpit } = await import('@/lib/cockpit-gestes-membre')
   return signalerAuCockpit({
-    telegramId, auteurTelegramId: telegramId, source: 'demande_membre', motif, nbDoublons: o.nbDoublons,
+    telegramId, auteurTelegramId: telegramId, source: 'demande_membre', motif, nbDoublons: o.nbDoublons, precision: o.precision ?? null,
     action: { type, abonnementId: o.abonnementId ?? '', ...(versFormuleValide(o.vers) ? { vers: o.vers } : {}), ...(o.nbMois ? { nbMois: o.nbMois } : {}) },
   }, { abonnements, email: r.email, membreId: r.membre_id })
 }
@@ -613,21 +613,26 @@ export async function preparerAction(
   if (type === 'changement_formule') {
     if (!a.formule) return { ok: false, raison: PANNE, panne: true }
     // (05/12, Brice) Du mois vers le forfait de 3 mois : le prix de REFERENCE
-    // lu en direct chez Stripe (lookup key, cockpit-gestes-membre-pur.ts).
-    // Jamais le prix d'Adil ni un prix Black Friday ; aucun prix n'est cree.
+    // lu en direct chez Stripe (lookup key, cockpit-gestes-membre-pur.ts),
+    // sinon (07/12) le 267 EUR par defaut. Jamais le prix d'Adil ni un prix
+    // Black Friday ; aucun prix n'est cree.
     let prixRef: PrixReference | null = null
+    let absencePrix: string | null = null
     if (vers === 'forfait_3_mois' && a.formule.formule === 'mensuel') {
       try {
-        prixRef = await (await import('@/lib/cockpit-gestes-membre')).prixReferenceForfait3Mois()
+        const lu = await (await import('@/lib/cockpit-gestes-membre')).lirePrixReferenceForfait3Mois()
+        prixRef = lu.prix
+        absencePrix = lu.absence
       } catch {
         return { ok: false, raison: PANNE, panne: true }
       }
     }
     const d = decisionChangement(a.formule, vers, { maintenantMs: maintenant, prixForfait: prixRef?.id ?? null })
-    // Sans prix de reference : la formule arrive, la demande remonte a l'agent
-    // du cockpit (journal, alerte, fil Support), aucun lien ni prix de contournement.
+    // Sans prix de reference (267 EUR archive ou illisible) : rien, la demande
+    // remonte a l'agent du cockpit (journal, alerte avec le motif, fil
+    // Support), aucun lien ni prix de contournement.
     if (!d.ok && d.motif === 'sens_coupe') {
-      const transmise = await signalerAuCockpitDepuisBot(telegramId, r, type, 'prix_reference_absent', abonnements, { vers, abonnementId: a.id })
+      const transmise = await signalerAuCockpitDepuisBot(telegramId, r, type, 'prix_reference_absent', abonnements, { vers, abonnementId: a.id, precision: absencePrix })
       return { ok: false, equipe: true, raison: texteRefusAuMembre('prix_reference_absent', { transmise }), ...(transmise ? { transmise: true as const } : {}) }
     }
     if (!d.ok) return d.motif === 'fin_inconnue' ? { ok: false, raison: PANNE, panne: true } : { ok: false, raison: d.raison }

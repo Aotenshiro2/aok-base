@@ -105,6 +105,57 @@ await bloc('prix de reference : la cle seule ne suffit pas (actif, 3 mois, euros
   assert.deepEqual(G.choisirPrixReference([BON, prix({ id: 'price_DEUXIEME0002' })], PRODUITS), { prix: null, raison: 'plusieurs' }, 'dans le doute, rien')
 })
 
+await bloc('prix par defaut (07/12) : le 267 EUR lu par son id quand aucun prix valable ne porte la cle', async () => {
+  const ID267 = 'price_1UdsPkCbHiN0O0XiPgpXJIIt'
+  assert.equal(G.PRIX_REFERENCE_PAR_DEFAUT, ID267)
+  const DEF = { ...ANCIEN, active: true }
+  const R267 = { id: ID267, centimes: 26700, texte: '267 € les 3 mois' }
+  // Actif, sans cle : LA reference.
+  assert.deepEqual(G.verdictPrixReference(DEF, PRODUITS, { exigerCle: false }), { ok: true })
+  assert.deepEqual(G.choisirPrixReferenceAvecDefaut([], DEF, PRODUITS), { prix: R267, source: 'defaut', absence: null })
+  // Archive ou illisible : rien, avec le motif pour l'alerte.
+  assert.deepEqual(G.choisirPrixReferenceAvecDefaut([], ANCIEN, PRODUITS), { prix: null, source: null, absence: 'prix 267 € archivé' })
+  assert.deepEqual(G.choisirPrixReferenceAvecDefaut([], null, PRODUITS), { prix: null, source: null, absence: 'prix 267 € illisible chez Stripe' })
+  assert.equal(G.choisirPrixReferenceAvecDefaut([], { ...BON, lookup_key: null }, PRODUITS).prix, null, 'un autre prix lu a la place du 267 : rien')
+  // Les autres controles valent pour le defaut.
+  assert.equal(G.choisirPrixReferenceAvecDefaut([], { ...DEF, recurring: { interval: 'month', interval_count: 1 } }, PRODUITS).absence, 'prix 267 € pas sur 3 mois')
+  assert.equal(G.choisirPrixReferenceAvecDefaut([], { ...DEF, product: 'prod_AUTRECHOSE01' }, PRODUITS).absence, 'prix 267 € produit hors Live Club')
+  // La cle posee sur un autre prix valable : cet autre prix gagne.
+  assert.deepEqual(G.choisirPrixReferenceAvecDefaut([BON], DEF, PRODUITS), { prix: { id: 'price_REFERENCE0001', centimes: 29700, texte: '297 € les 3 mois' }, source: 'cle', absence: null })
+  // 239 et 249 EUR jamais proposes, meme avec la cle, meme sans cle exigee : le 267 prend le relais.
+  assert.deepEqual([...G.MONTANTS_JAMAIS_REFERENCE], [23900, 24900])
+  for (const p of [ADIL, BF1, BF2]) {
+    assert.equal(G.verdictPrixReference({ ...p, lookup_key: CLE }, PRODUITS).motif, 'prix_exclu', p.id)
+    assert.equal(G.verdictPrixReference(p, PRODUITS, { exigerCle: false }).motif, 'prix_exclu', p.id)
+    assert.equal(G.choisirPrixReferenceAvecDefaut([{ ...p, lookup_key: CLE }], DEF, PRODUITS).prix.id, ID267, p.id)
+  }
+  assert.equal(G.verdictPrixReference(prix({ id: 'price_AUTRE249', montant: 24900 }), PRODUITS).motif, 'prix_exclu', 'un 249 de plus, quel que soit son id')
+  // L'executeur : la carte annonce le 267, le clic le pose.
+  const carte = demande({ type: 'changement_formule', abonnementId: MENSUEL.id, vers: 'forfait_3_mois', prixCible: ID267 })
+  assert.deepEqual(G.decisionExecution(carte, etat({ prixReference: R267 })), { agir: true, cible: MENSUEL, prixForfait: ID267 })
+  // 267 archive au moment du clic : rien, l'alerte porte le motif, la demande est transmise.
+  const alertes = []
+  const issue = await G.traiterDemande(carte, {
+    dejaFait: async () => false,
+    lireEtat: async () => ({ ...etat(), absencePrixReference: 'prix 267 € archivé' }),
+    agir: async () => { throw new Error('jamais de geste') },
+    journaliserRefus: async () => {},
+    alerter: async t => { alertes.push(t); return 1 },
+    transmettre: async () => true,
+  })
+  assert.equal(issue.fait, false)
+  assert.equal(issue.motif, 'prix_reference_absent')
+  assert.match(alertes[0], /Raison : aucun prix 3 mois de référence \(prix 267 € archivé\)\. Rien n'a été modifié chez Stripe\./)
+  assert.match(alertes[0], /\[mois · 99 €\]/, 'abonnement situe dans l alerte')
+  assert.equal(issue.texte, C.texteSensMontantCoupe())
+  // La preparation (bot) transmet le meme motif.
+  const am = lire('src/lib/liveclub/actions-membre.ts')
+  assert.match(am, /'prix_reference_absent', abonnements, \{ vers, abonnementId: a\.id, precision: absencePrix \}\)/)
+  const ex = lire('src/lib/cockpit-gestes-membre.ts')
+  assert.match(ex, /stripeGet\(cle, `\/v1\/prices\/\$\{PRIX_REFERENCE_PAR_DEFAUT\}`\)/, 'lecture du 267 par son id')
+  assert.ok(!/stripePost|method: 'POST'/.test(ex), 'aucune ecriture chez Stripe')
+})
+
 await bloc('le sens montant marche sans nouveau code des qu un prix de reference existe', () => {
   const e = abo({ id: 'sub_x1234567890', formule: 'mensuel' }).formule
   const maintenant = Date.parse('2026-12-05T12:00:00Z')
@@ -122,7 +173,7 @@ await bloc('le sens montant marche sans nouveau code des qu un prix de reference
   const st = lire('src/lib/liveclub/stripe.ts')
   assert.match(st, /decisionChangement\(lireEtatFormule\(sub, maintenantMs\), vers, \{ maintenantMs, prixForfait \}\)/, 'stripe.ts rejoue la regle avec le prix relu')
   const am = lire('src/lib/liveclub/actions-membre.ts')
-  assert.match(am, /prixReferenceForfait3Mois\(\)/)
+  assert.match(am, /lirePrixReferenceForfait3Mois\(\)/)
   assert.match(am, /decisionChangement\(a\.formule, vers, \{ maintenantMs: maintenant, prixForfait: prixRef\?\.id \?\? null \}\)/)
   assert.ok(!am.includes('price_1UeGf4CbHiN0O0Xi0vQFXXQy') && !am.includes('price_1UdsPkCbHiN0O0XiPgpXJIIt'))
 })

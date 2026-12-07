@@ -148,7 +148,7 @@ await bloc('sens montant (mensuel vers forfait) COUPE tant que la constante est 
   const d = decide(o, 'forfait_3_mois')
   assert.equal(d.ok, false)
   assert.equal(d.motif, 'sens_coupe')
-  assert.equal(d.raison, "La formule de 3 mois arrive bientôt, je ne peux pas encore te la mettre en place d'ici. Je transmets ta demande à l'équipe : elle te répond ici, dans cette conversation.")
+  assert.equal(d.raison, "Je ne peux pas mettre en place le forfait de 3 mois d'ici pour le moment, et rien n'a été modifié. Je transmets ta demande à l'équipe : elle te répond ici, dans cette conversation.")
   assert.ok(!d.raison.includes('99'), 'pas le prix du mensuel')
   // Ni le lien a 239 EUR (expire le 30/11), ni la page live-club, ni aucun lien, avant comme apres le 30/11.
   for (const quand of ['2026-11-30T22:59:00Z', '2026-11-30T23:00:00Z', '2026-12-05T20:00:00Z']) {
@@ -160,7 +160,7 @@ await bloc('sens montant (mensuel vers forfait) COUPE tant que la constante est 
   // L'escalade : preparerAction transmet la demande a l'equipe (fil Support en attente d'un humain) avec la mention.
   const am = lire('../src/lib/liveclub/actions-membre.ts')
   // (05/12) La demande remonte a l'agent du cockpit (journal, alerte, fil Support en attente) : verifier-chemin-geste-cockpit.mjs.
-  assert.match(am, /if \(!d\.ok && d\.motif === 'sens_coupe'\) \{\s*const transmise = await signalerAuCockpitDepuisBot\(telegramId, r, type, 'prix_reference_absent', abonnements, \{ vers, abonnementId: a\.id \}\)\s*return \{ ok: false, equipe: true, raison: texteRefusAuMembre\('prix_reference_absent', \{ transmise \}\)/)
+  assert.match(am, /if \(!d\.ok && d\.motif === 'sens_coupe'\) \{\s*const transmise = await signalerAuCockpitDepuisBot\(telegramId, r, type, 'prix_reference_absent', abonnements, \{ vers, abonnementId: a\.id, precision: absencePrix \}\)\s*return \{ ok: false, equipe: true, raison: texteRefusAuMembre\('prix_reference_absent', \{ transmise \}\)/)
   assert.match(am, /async function transmettreAEquipe[\s\S]*?role: 'systeme', texte: note, veutHumain: true/)
   const agent = lire('../src/lib/liveclub/agent-membre.ts')
   assert.match(agent, /if \(prep\.equipe\) humain = true/, 'l agent passe la main (veutHumain)')
@@ -283,7 +283,9 @@ await bloc('cablage : outils de l agent, consignes, ligne des remises ajustee, f
   // (01/12) La reprise d'une pause par le membre suit dans la meme liste (verifier-reprise-pause.mjs).
   assert.match(conv, /'changement_formule', 'annuler_changement'(?:, 'reprise')?\]\.includes\(x\.type\)/)
   for (const x of [lire('../docs/connaissances/live-club.md'), lire('../src/lib/connaissances.generated.ts')]) {
-    assert.ok(x.includes(C.LIEN_DIRECT_FORFAIT), 'meme lien direct que la fiche')
+    // (07/12, Brice) Le bot ne donne lui-meme aucun lien de paiement du forfait : plus de lien dans la fiche.
+    assert.ok(!x.includes(C.LIEN_DIRECT_FORFAIT), 'plus aucun lien direct du forfait dans la fiche')
+    assert.ok(x.includes("l'agent du Live Club le fait lui-même (proposer_changement_formule)"), 'le mensuel passe au 3 mois par le bot')
     assert.ok(x.includes('ne paie pas deux fois : son mensuel s\'arrête tout seul à la fin du mois déjà payé, et les jours restants s\'ajoutent à son forfait'))
     assert.ok(x.includes('qui passe la main à l\'équipe'))
     assert.ok(x.includes('peut demander à l\'agent du Live Club de repasser au mois'))
