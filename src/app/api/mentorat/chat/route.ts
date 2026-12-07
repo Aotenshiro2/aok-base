@@ -17,10 +17,11 @@
 // demande) : rien de nouveau à apprendre.
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserId } from '@/lib/api-auth'
-import { aiClient, AI_MODEL, logAiUsage, textOf, aiErrorMessage } from '@/lib/ai'
+import { aiClient, logAiUsage, textOf, aiErrorMessage } from '@/lib/ai'
 import { buildMentoratBrief, lireCadrage } from '@/lib/mentorat-brief'
 import { resoudreNiveauIA } from '@/lib/ia-niveau'
 import { verifierBudget } from '@/lib/ia-budget'
+import { resoudreModeleMentor, nomModele } from '@/lib/ia-modeles'
 import { consigneLangue } from '@/lib/capture-prompts'
 
 // Le mentor raisonne sur 90 jours de trades : au-delà des 10 s de Vercel.
@@ -131,7 +132,10 @@ export async function POST(req: NextRequest) {
 
   try {
     const brief = await buildMentoratBrief(userId, days, lireCadrage(body.dossiers))
-    const model = AI_MODEL.mentorat
+    // (07/12/2026) Le modèle suit le palier, comme l'étude : Opus 5.5 pour le
+    // Max, Sonnet 5.5 au plus pour le Premium. Le Carnet propose le choix de
+    // son sélecteur (body.modele), le serveur dispose.
+    const model = resoudreModeleMentor(typeof body.modele === 'string' ? body.modele : null, acces.niveau)
     const reponse = await client.messages.create({
       model,
       max_tokens: 2000,
@@ -160,6 +164,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       reply,
       model,
+      modeleNom: nomModele(model),
       budget: { part: budget.part, sansPlafond: budget.sansPlafond, niveau: acces.niveau },
     })
   } catch (err) {

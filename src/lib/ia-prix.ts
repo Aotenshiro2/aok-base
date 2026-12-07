@@ -27,6 +27,8 @@ const USD_PAR_MTOK: Record<string, PrixModele> = {
   // Opus 5.5 (generateur de posts du cockpit, 19/10/2026) : 4 / 20, lecture de cache 0,20.
   'claude-opus-5-5': { in: 4, out: 20, cacheWrite: 5, cacheRead: 0.2 },
   'claude-sonnet-5': { in: 2, out: 10, cacheWrite: 2.5, cacheRead: 0.2 },
+  // Sonnet 5.5 (étude et mentor du Premium, 07/12/2026) : 2 / 10, lecture de cache 0,10.
+  'claude-sonnet-5-5': { in: 2, out: 10, cacheWrite: 2.5, cacheRead: 0.1 },
   'claude-haiku-4-5': { in: 1, out: 5, cacheWrite: 1.25, cacheRead: 0.1 },
   // Haiku 5.5 (brouillons des questions des lecons, 01/12/2026) : 0,10 / 0,50 jusqu'a 100k jetons d'entree.
   'claude-haiku-5-5': { in: 0.1, out: 0.5, cacheWrite: 0.125, cacheRead: 0.01 },
