@@ -30,6 +30,137 @@ export type SujetContenus = {
 
 export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   {
+    "id": "19254",
+    "auteur": "melanie",
+    "titre": "Trade recap : analyse top-down et trade macro breaker en continuation",
+    "type": "video",
+    "sujet": "Explication charts.",
+    "date": "2026-08-17",
+    "duree": "7 min",
+    "lien": "https://t.me/c/1930901866/16372/19254",
+    "mots": [
+      "trade recap",
+      "top-down",
+      "daily",
+      "H12",
+      "fair value gap",
+      "FVG",
+      "IFVG",
+      "inversion fair value gap",
+      "accumulation manipulation distribution",
+      "AMD",
+      "minor buy side liquidity",
+      "macro breaker",
+      "breaker",
+      "displacement",
+      "RTH gap",
+      "stop loss"
+    ],
+    "resume": "Mélanie fait le récapitulatif d'un trade en commençant par l'analyse top-down, toujours depuis le daily : des hauts presque équivalents, une fair value gap daily où un retracement est possible, puis en H12 une continuation haussière attendue depuis une fair value gap, avec ce qui invaliderait cette idée. Elle explique ensuite la séance : accumulation, manipulation, distribution, retour en premium, et la règle de la New York en continuation de Londres. Elle rappelle que, selon ICT, sans fair value gap ni displacement en M5 on est très certainement en accumulation. Elle montre la mise en place d'une nouvelle séquence (IFVG en M5), son passage en M1 et sa stratégie macro breaker : une nouvelle séquence qui vient délivrer le setup. Elle détaille l'entrée sur la fair value gap qui casse au-dessus du breaker, ce que couvrait son stop loss, la cible sur des hauts équivalents, et compare avec un stop placé sous le breaker.",
+    "points": [
+      "[00:09] Elle commence toujours ses analyses sur le daily.",
+      "[00:51] En H12, l'idée d'achat serait invalidée par des clôtures très agressives sous l'ouverture, ou même sous la mèche, de la bougie qu'elle désigne.",
+      "[01:15] Sur le trade : accumulation, manipulation, distribution, puis retour en premium.",
+      "[01:31] New York en continuation de Londres : on observe le haut de Londres (formé vers 6 heures) et le bas de New York (vers 10 heures) ; elle dit que c'est mieux si cela se forme entre 5 heures et 7 heures.",
+      "[02:08] Elle avait repéré une minor buy side liquidity, de la liquidité acheteuse mineure interne, et attendait un retracement vers elle avant une continuation baissière.",
+      "[03:04] ICT dit que s'il n'y a pas de fair value gap ou de displacement en M5, on est très certainement dans une accumulation ; ici, profil de consolidation sans aucune fair value gap en M5.",
+      "[03:28] Elle montre la première fair value gap créée en M5 et parle d'une IFVG : c'est la mise en place d'une nouvelle séquence, et c'est là qu'elle passe en M1.",
+      "[03:51] La stratégie macro breaker, c'est la mise en place d'une nouvelle séquence qui vient ensuite délivrer le setup.",
+      "[05:13] Quand un breaker s'active avec une fair value gap très agressive, on prend en règle générale la fair value gap qui casse au-dessus du breaker, car il y a de grandes chances que le prix ne revienne pas toucher le breaker.",
+      "[05:50] Son stop couvrait les 50 % du breaker et plusieurs fair value gaps ; elle visait des hauts parfaitement équivalents.",
+      "[06:35] Le trade donne un RR de 2 à 3 ; même avec un stop placé sous le breaker, de manière safe, le RR restait de 2,43."
+    ]
+  },
+  {
+    "id": "22269",
+    "auteur": "melanie",
+    "titre": "Récap de séance : alignement des time frames daily, H1, M5, opening range et macros",
+    "type": "video",
+    "sujet": "Explication charts.",
+    "date": "2026-09-01",
+    "duree": "6 min",
+    "lien": "https://t.me/c/1930901866/16372/22269",
+    "mots": [
+      "récap de séance",
+      "alignement des time frames",
+      "daily",
+      "H1",
+      "M5",
+      "market shift",
+      "fair value gap",
+      "FVG",
+      "inversion fair value gap",
+      "IFVG",
+      "market maker sell model",
+      "order block",
+      "OB",
+      "opening range pre-market",
+      "ORH",
+      "macro",
+      "low resistance liquidity run"
+    ],
+    "resume": "Mélanie résume la séance du live pour ceux qui n'ont pas pu y être. Son biais haussier a été invalidé : un market shift en H12 et un retour sous la fair value gap daily l'ont fait passer à la recherche de positions vendeuses. Elle explique l'alignement des time frames : le H1 confirme le daily, puis le M5 confirme le H1, avec le market maker sell model complété. Elle montre une position possible depuis un order block en M5, qu'elle n'a pas prise parce qu'on était hors macro, et explique qu'il faut alors attendre la mise en place d'une nouvelle séquence. Elle s'appuie sur l'opening range pre-market (7h à 7h30) et le first pre-market, puis entre sur l'inversion de la fair value gap qui avait cassé l'opening range high pre-market. Un second trade est montré dans la macro de 7h50, 8h10. Elle conclut que tout cela s'est fait seulement avec l'alignement des time frames, les opening ranges et les macros.",
+    "points": [
+      "[00:07] Elle était haussière ; un market shift en H12 et un passage sous la fair value gap daily l'ont amenée à chercher plutôt des positions vendeuses.",
+      "[00:47] Alignement des time frames : le daily est confirmé par le H1, quand la zone daily est invalidée et que le H1 vient la rejeter.",
+      "[01:07] Elle décrit le market maker sell model : consolidation d'origine, première et deuxième expansion, smart money reversal, low risk sell.",
+      "[02:01] Le time frame qui confirme le H1, c'est le M5.",
+      "[02:07] Une position était possible en M5 sur l'order block, avec SL au-dessus du swing et cible sur la sell side liquidity déterminée avant.",
+      "[02:42] Elle ne l'a pas prise parce qu'on était hors macro ; dans ce cas il ne faut jamais s'affoler et attendre qu'une nouvelle séquence se mette en place.",
+      "[02:58] On observe l'opening range pre-market, qui se forme entre 7h et 7h30, et le first pre-market, pour chercher un setup de continuation.",
+      "[03:26] L'entrée se fait sur l'inversion d'une fair value gap précise : celle qui avait cassé l'opening range high pre-market ; tant qu'elle tenait on était plutôt acheteur, son invalidation a donné la position vendeuse.",
+      "[04:03] Son stop couvrait plusieurs zones : un bloc de propulsion, une IFVG et un breaker ; la cible était des bas équivalents.",
+      "[04:26] La première position était plus agréable grâce à un low resistance liquidity run.",
+      "[04:33] Le second trade se situait dans la macro de 7h50, 8h10, sur une fair value gap qui casse la structure et l'opening range low.",
+      "[05:02] Tout cela en utilisant seulement l'alignement des time frames daily, H1, M5, les opening ranges et les macros."
+    ]
+  },
+  {
+    "id": "22652",
+    "auteur": "melanie",
+    "titre": "Trade commenté en direct : bloc de rejet, turtle soup short et bloc de propulsion",
+    "type": "video",
+    "sujet": "Explication charts.",
+    "date": "2026-09-03",
+    "duree": "12 min",
+    "lien": "https://t.me/c/1930901866/16372/22652",
+    "mots": [
+      "trade en direct",
+      "bloc de rejet",
+      "rejection block",
+      "turtle soup",
+      "bloc de propulsion",
+      "propulsion block",
+      "order block",
+      "OB",
+      "fair value gap",
+      "FVG",
+      "market shift",
+      "breaker",
+      "TP partiel",
+      "trailing stop",
+      "pre-market opening range",
+      "patience",
+      "NFP"
+    ],
+    "resume": "Mélanie commente un trade short en temps réel, pendant la macro de 9h50. Elle confirme un bloc de rejet, l'espace entre un ancien haut et le nouveau haut, et prend un turtle soup short avec un SL au-dessus et une cible sur des bas équivalents. Elle reconnaît avoir déjà tenté un short en pre-market par impatience alors que les indications (pre-market opening range qui tenait, cycles accumulation, expansion, retracement) disaient que ce n'était pas le moment, et rappelle qu'avant le NFP les marchés sont plus manipulés et qu'il faut plus de patience. Elle explique la lecture d'un order block avec mèche (rester sous les 50 % de la mèche est un signe de faiblesse), la prise d'un TP1 partiel, puis le bloc de propulsion, l'order block le plus puissant, qui permet de déplacer le stop (trail) au-dessus du petit haut. Elle montre la réaction du prix dans le bloc de rejet et clôture sur le prix d'ouverture de 9h30.",
+    "points": [
+      "[00:00] Elle attend la macro de 50, confirme le bloc de rejet et prend un turtle soup short, SL au-dessus, cible sur les bas équivalents.",
+      "[00:42] Le bloc de rejet, c'est tout l'espace entre l'ancien haut et le nouveau haut qui s'est formé.",
+      "[00:50] Elle avait déjà tenté un short en pre-market par impatience, alors que le pre-market opening range tenait et que le prix enchaînait accumulation, expansion, retracement.",
+      "[02:07] Le jour avant le NFP, les marchés sont un peu plus manipulés que d'habitude : il faut être plus patient.",
+      "[02:42] Il vaut mieux attendre que le retournement soit formé plutôt que l'anticiper (impatience de sa part).",
+      "[03:25] Elle cherche à laisser le stop sur le point d'invalidation, sans passer à break even trop vite, pour laisser respirer le trade et le marché.",
+      "[04:06] Sur un order block avec une mèche, elle prend la bougie entière ; rester sous les 50 % de la mèche indique une faiblesse du prix.",
+      "[04:56] Elle sort une partie des contrats sur le TP1 et garde le reste en position.",
+      "[05:31] Le bloc de propulsion fait partie de la famille des order blocks et, selon elle, c'est le plus puissant ; ses 50 % devraient être respectés, ce qui permet de déplacer le stop (trail) au-dessus du petit haut.",
+      "[07:19] Une fair value gap qui repasse sous la fair value gap H1, un market shift, le breaker et le bloc de propulsion rendent le stop très safe.",
+      "[08:10] Le bloc de rejet est une forme d'order block très puissante : les réactions sont en règle générale immédiates et rapides ; elle n'aimerait pas que le prix croque 50 % du bloc.",
+      "[10:36] Elle note une fair value gap qui casse la structure, à haute probabilité pour anticiper la continuation baissière.",
+      "[11:16] Elle clôture sur le prix d'ouverture de 9h30, parce qu'il y a là un bullish order block qui peut faire réagir le prix à la hausse."
+    ]
+  },
+  {
     "id": "22811",
     "auteur": "melanie",
     "titre": "Core content : les éléments d'un trade, les quatre conditions de marché et leurs outils",
@@ -527,6 +658,43 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
     ]
   },
   {
+    "id": "28844",
+    "auteur": "melanie",
+    "titre": "Macro breaker en cours sur le Nasdaq pendant la dernière macro de Londres",
+    "type": "video",
+    "sujet": "Explication charts.",
+    "date": "2026-10-07",
+    "duree": "1 min",
+    "lien": "https://t.me/c/1930901866/16372/28844",
+    "mots": [
+      "macro breaker",
+      "Nasdaq",
+      "NQ",
+      "macro de Londres",
+      "fair value gap",
+      "FVG",
+      "H8",
+      "breaker",
+      "IFVG",
+      "equal highs",
+      "hauts équivalents",
+      "trendline liquidity",
+      "2R",
+      "partiel",
+      "break even",
+      "BE"
+    ],
+    "resume": "Courte vidéo où Mélanie montre une macro breaker en cours sur le Nasdaq, dans la macro de 3h50, 4h10, la dernière macro de Londres. Le prix est dans une fair value gap H8, avec la mise en place d'une nouvelle séquence (petite prise de liquidité et fort rejet) et un breaker en S30. Elle dit qu'une entrée sur un breaker mieux formé, avec IFVG et SL sous le breaker, aurait été meilleure et moins risquée. Elle vise des hauts équivalents et de la trendline liquidity, avec un objectif de 2R, et rappelle qu'avec la macro breaker elle cherche en règle générale des full TP à 2R.",
+    "points": [
+      "[00:05] Macro breaker en cours sur le Nasdaq, dans la macro de 3h50, 4h10, la dernière macro de Londres.",
+      "[00:12] Le prix est dans une fair value gap H8 ; mise en place d'une nouvelle séquence avec petite prise de liquidité et fort rejet.",
+      "[00:28] Un breaker en S30 ; une entrée sur un breaker plus propre avec IFVG, SL sous le breaker, aurait été meilleure et beaucoup moins risquée.",
+      "[00:46] Cible : des hauts équivalents et de la trendline liquidity, pour un objectif de 2R.",
+      "[01:03] Une accélération serait l'occasion de prendre un partiel et de passer à break even.",
+      "[01:12] Dans la macro breaker, en règle générale, elle cherche des full TP à 2R."
+    ]
+  },
+  {
     "id": "28938",
     "auteur": "melanie",
     "titre": "La liquidité : buy side et sell side, High Resistance et Low Resistance Liquidity Run (HRLR, LRLR)",
@@ -684,6 +852,143 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
     ]
   },
   {
+    "id": "30572",
+    "auteur": "melanie",
+    "titre": "Macro breaker commentée : contexte H1, range en M1 et entrée sur le breaker",
+    "type": "video",
+    "sujet": "Explication charts.",
+    "date": "2026-10-16",
+    "duree": "5 min",
+    "lien": "https://t.me/c/1930901866/16372/30572",
+    "mots": [
+      "macro breaker",
+      "H1",
+      "M1",
+      "déviation standard",
+      "standard deviation",
+      "fair value gap",
+      "FVG",
+      "IFVG",
+      "order block",
+      "OB",
+      "equal highs",
+      "equal lows",
+      "SMT",
+      "ES",
+      "turtle soup",
+      "breaker",
+      "volume imbalance",
+      "partiel",
+      "2R"
+    ],
+    "resume": "Mélanie commente une position macro breaker. Elle repart du H1 : pour elle, le bas de la semaine est formé et une séquence haussière se met en place ; on mesure la dernière jambe d'impulsion baissière en H1 pour viser entre 1,27 et 1,68 de déviation standard. Elle relève une fair value gap H1, des hauts équivalents et un order block H1, une bonne zone pour une continuation acheteuse. En M1, elle voit un range avec equal high et equal low, de la fair value gap non comblée en dessous, et une SMT avec l'ES à surveiller. Elle explique que si le prix met en place un breaker et une fair value gap, on n'aura pas l'entrée turtle soup mais une autre entrée. Elle entre, un peu en anticipation du breaker mais avec une IFVG, vise 2R, prend un partiel et lit un volume imbalance comme une force du prix.",
+    "points": [
+      "[00:13] Pour elle, le bas de la semaine a été formé et une séquence haussière se met en place.",
+      "[00:20] On mesure la dernière jambe d'impulsion baissière en H1 ; la cible se situe entre 1,27 et 1,68 de déviation standard.",
+      "[00:28] Fair value gap H1, hauts équivalents et order block H1 : une bonne zone de continuation acheteuse.",
+      "[00:45] En M1 : un range avec equal high et equal low, de la fair value gap non comblée juste en dessous.",
+      "[01:00] Point de vigilance : une SMT avec l'ES sur les bas.",
+      "[01:08] Si le prix met en place un breaker et une fair value gap, on n'aura pas l'entrée turtle soup, mais on prendra une autre entrée ; ce n'est pas grave.",
+      "[02:03] La stratégie vise du RR 2.",
+      "[02:12] Elle a un peu anticipé l'entrée sur le breaker, mais il y avait l'IFVG, donc l'entrée restait justifiée.",
+      "[02:52] Elle prend un partiel.",
+      "[04:15] Un petit volume imbalance est une indication de force de la part du prix."
+    ]
+  },
+  {
+    "id": "30611",
+    "auteur": "melanie",
+    "titre": "Macro breaker à l'ouverture de New York : IFVG, bloc de rejet et bloc de propulsion",
+    "type": "video",
+    "sujet": "Explication charts.",
+    "date": "2026-10-16",
+    "duree": "6 min",
+    "lien": "https://t.me/c/1930901866/16372/30611",
+    "mots": [
+      "macro breaker",
+      "New York open",
+      "ouverture de New York",
+      "IFVG",
+      "H4",
+      "trendline liquidity",
+      "equal highs",
+      "volume imbalance",
+      "breaker",
+      "turtle soup",
+      "bloc de rejet",
+      "rejection block",
+      "bloc de propulsion",
+      "propulsion block",
+      "New York opening price",
+      "stop loss",
+      "break even"
+    ],
+    "resume": "Mélanie commente en direct une position macro breaker à l'ouverture de New York. Elle part d'une IFVG en H4, d'une prise de liquidité et de beaucoup de trendline liquidity, puis d'une manipulation sous la bougie d'ouverture et d'un échec sur la prise des bas. Elle attend la nouvelle séquence (IFVG, peut-être breaker), en macro, avec des targets à la hausse sur des equal highs. Elle cherche plutôt des full TP à 2R, et dit qu'un trade précédent a fini à break even, que cela fait partie du jeu. Une fois l'IFVG validée, elle raccourcit son stop. Elle explique pourquoi une entrée sur un breaker oblige à couvrir la fair value gap en dessous, puis décrit le bloc de propulsion : une bougie qui retrace dans l'order block d'origine et dont les 50 % devraient être respectés. Le TP est atteint.",
+    "points": [
+      "[00:00] Contexte : une IFVG en H4, une prise de liquidité et beaucoup de trendline liquidity.",
+      "[00:18] À l'ouverture de New York, le prix manipule sous la bougie d'ouverture puis échoue à prendre les bas.",
+      "[00:42] On attend la nouvelle séquence avec IFVG, peut-être le breaker ; les equal highs donnent des targets à la hausse ; on est en macro.",
+      "[01:03] En macro breaker, elle cherche plutôt des full TP à 2R.",
+      "[01:18] Un trade précédent avait fait plus de 50 % de sa position puis a fini à break even : on ne peut pas avoir raison à tous les coups.",
+      "[01:52] L'IFVG validée, elle raccourcit son stop loss sous le bas qui vient de se marquer.",
+      "[02:45] Des hauts équivalents juste sous un petit volume imbalance lui donnent confiance pour rester dans le trade.",
+      "[03:10] Entrée turtle soup dans le bloc de rejet ; rester au-dessus de ses 50 % est une bonne réaction.",
+      "[03:58] Une fair value gap qui casse le New York opening price à la hausse devrait être une fair value gap à haute probabilité pour envoyer le prix en haut.",
+      "[04:17] Si on entre sur un breaker avec une fair value gap en dessous, on est obligé de couvrir cette fair value gap pour avoir un stop loss assez safe.",
+      "[04:53] Le bloc de propulsion : une bougie qui a retracé dans l'order block d'origine, très sensible, qui devrait offrir une accélération imminente ; ses 50 % devraient être respectés.",
+      "[05:12] Avec de grosses mèches en haut et en bas, elle prend la bougie dans son intégralité ; sinon on peut ne prendre que le corps.",
+      "[05:36] L'idéal : le prix touche les 50 %, mèche dessus sans clôturer dedans, puis ressort et accélère."
+    ]
+  },
+  {
+    "id": "30828",
+    "auteur": "melanie",
+    "titre": "Biais weekly sur le Nasdaq : lecture du weekly au H4 et points d'invalidation",
+    "type": "video",
+    "sujet": "Explication charts.",
+    "date": "2026-10-18",
+    "duree": "9 min",
+    "lien": "https://t.me/c/1930901866/16372/30828",
+    "mots": [
+      "biais weekly",
+      "weekly bias",
+      "Nasdaq",
+      "NQ",
+      "IFVG",
+      "inversion fair value gap",
+      "weekly open",
+      "monthly open",
+      "AMD",
+      "previous weekly high",
+      "previous weekly low",
+      "consequent encroachment",
+      "CE",
+      "H12",
+      "institutional order flow entry drill",
+      "order block",
+      "OB",
+      "market maker sell model",
+      "invalidation"
+    ],
+    "resume": "Mélanie présente son biais weekly sur le Nasdaq pour la semaine du 18 octobre 2026 (analyse datée). Le biais long de la semaine précédente est invalidé : une inversion de fair value gap en weekly devrait servir de résistance. Elle explique pourquoi rester sous le weekly open, et sous le monthly open après un AMD monthly (ouverture, manipulation, prise de l'ATH, distribution), confirme plutôt des targets baissières. Les previous weekly high et low sont des niveaux de support et résistance, parce que les institutions tradent sur ces high time frames. Elle utilise les cadrans d'une mèche, explique l'intérêt du H12 (il coupe la bougie daily en deux), une structure H12 (market shift, fair value gap, institutional order flow entry drill, order block à haute probabilité) et un grand market maker model en H4. Elle donne ce qui invaliderait le biais et conclut : c'est bien d'avoir un biais, mieux de ne pas se marier avec.",
+    "points": [
+      "[00:19] Le biais long de la semaine précédente est invalidé ; une inversion de fair value gap en weekly devrait faire office de résistance.",
+      "[01:18] Ne jamais réussir à passer au-dessus du weekly open en début de semaine est une bonne indication de faiblesse et de continuation baissière.",
+      "[01:43] AMD monthly : ouverture, manipulation, prise de l'ATH, distribution ; tant qu'on est sous le monthly open, cela confirme plutôt des targets baissières.",
+      "[02:29] Les previous weekly high et low sont des niveaux de support et résistance, parce que les institutions tradent sur ces high time frames : ce sont de gros niveaux de liquidité.",
+      "[03:12] En daily : manipulation au-dessus du monthly open, distribution, fair value gap qui casse la structure, donc fair value gap à haute probabilité pour la continuation baissière.",
+      "[03:51] Quand ça baisse, la vélocité du mouvement est beaucoup plus rapide que quand ça monte.",
+      "[04:12] Elle utilise les cadrans d'une mèche comme niveaux de support et résistance ; pour confirmer les shorts, le prix resterait sous les 50 % de la mèche.",
+      "[05:20] Le H12 est intéressant parce qu'il divise la bougie daily en deux.",
+      "[05:37] En H12 : market shift, fair value gap qui casse la structure, institutional order flow entry drill, puis un order block à haute probabilité parce qu'une fair value gap a déjà été rééquilibrée avant.",
+      "[06:36] Avec un biais baissier, lundi et mardi peuvent accumuler ou monter un peu et créer de la liquidité, avant une baisse agressive mercredi, jeudi, vendredi.",
+      "[06:54] Invalidation du biais short : une clôture agressive au-dessus des 50 % de la mèche ; invalidation totale avec un market shift et une ouverture de déséquilibre qui relancent une séquence haussière.",
+      "[07:25] Une fair value gap avec un swing laisse deux choses à faire au prix : combler le déséquilibre et prendre la liquidité.",
+      "[07:54] En H4, un grand market maker model : consolidation d'origine, expansions et consolidations successives, smart money reversal.",
+      "[08:46] C'est bien d'avoir un biais, c'est mieux de ne pas se marier avec, de ne pas être têtu et de s'adapter aux conditions de marché."
+    ]
+  },
+  {
     "id": "31204",
     "auteur": "melanie",
     "titre": "Macro breaker : un trade commenté en direct, entrée sur IFVG pendant la macro de 4h20, 4h40",
@@ -716,6 +1021,56 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
       "[00:57] Objectif : 2R.",
       "[01:01] Le SL couvre le haut de l'IFVG, le breaker et toutes les fair value gaps de la zone ; elle le juge assez safe. Elle relève aussi des equal lows et une tendance baissière.",
       "[01:39] Le trade est clôturé après une livraison du prix qu'elle qualifie de très belle."
+    ]
+  },
+  {
+    "id": "31809",
+    "auteur": "melanie",
+    "titre": "Biais de la semaine : Nasdaq et S&P 500, TGIF, consequent encroachment et invalidation",
+    "type": "video",
+    "sujet": "Explication charts.",
+    "date": "2026-10-26",
+    "duree": "8 min",
+    "lien": "https://t.me/c/1930901866/16372/31809",
+    "mots": [
+      "biais de la semaine",
+      "weekly bias",
+      "Nasdaq",
+      "NQ",
+      "S&P 500",
+      "ES",
+      "SMT",
+      "TGIF",
+      "weekly range",
+      "volume imbalance",
+      "IFVG",
+      "previous weekly low",
+      "consequent encroachment",
+      "CE",
+      "mean threshold",
+      "bearish order block",
+      "OB",
+      "market maker sell model",
+      "sell side liquidity",
+      "tendance saisonnière",
+      "invalidation"
+    ],
+    "resume": "Mélanie présente son biais de la semaine du 26 octobre 2026 (analyse datée) en comparant le Nasdaq et le S&P 500 : pas de SMT ici, les deux actifs ayant pris le même bas. Elle explique le TGIF : le vendredi, on s'attend en règle générale à un retracement dans les 20 à 30 % du weekly range de la semaine. Elle lit un volume imbalance comme une faiblesse du prix et attend que l'IFVG weekly fasse résistance, en direction du previous weekly low. Elle précise le vocabulaire ICT : les 50 % d'une mèche s'appellent le consequent encroachment (CE), les 50 % d'un order block le mean threshold. En daily elle relève un bearish order block et un petit market maker sell model complété, en H12 une structure order block, market shift, tout en notant qu'on est à contresens de la tendance saisonnière. Elle explique pourquoi le marché vient souvent rejouer l'atténuation des ordres sous un ancien bas, et donne ce qui invaliderait le biais.",
+    "points": [
+      "[00:09] Elle compare le Nasdaq et le S&P 500 ; pas forcément de SMT ici, parce que les deux ont pris le même bas.",
+      "[00:51] Le vendredi, on s'attend en règle générale à un retracement dans les 20 à 30 % du weekly range : c'est ce qu'on appelle le TGIF.",
+      "[01:14] Un volume imbalance est plutôt une indication de faiblesse du prix.",
+      "[01:41] Elle s'attend à ce que l'IFVG weekly fasse résistance, puis à une baisse en direction du previous weekly low.",
+      "[03:02] Les 50 % d'une mèche s'appellent le CE, consequent encroachment ; les 50 % d'un order block, le mean threshold.",
+      "[03:38] En daily, un bearish order block s'est formé dans la continuation d'un market shift.",
+      "[03:59] Elle rappelle qu'on est à contresens de la tendance saisonnière, mais que graphiquement on est baissier.",
+      "[04:16] Un petit market maker sell model vient d'être complété.",
+      "[04:32] Tant que le déséquilibre daily tient, on va en direction du previous daily low et des objectifs déterminés.",
+      "[04:45] Une clôture au-dessus du niveau qu'elle indique invaliderait le biais baissier.",
+      "[05:11] En H12 : order block, prise de liquidité, nouvelle séquence, market shift, order block : plutôt de la baisse.",
+      "[05:46] Quand le prix accélère sous un ancien bas, il déclenche les stop loss des acheteurs et les ordres des breakout traders ; le marché revient souvent les obliger à sortir ou à passer à break even avant de continuer vers les targets.",
+      "[06:29] Le prix n'est pas forcément obligé de revenir dans la zone qu'elle montre ; on peut regarder comment le prix réagit dans la fair value gap qui casse la structure.",
+      "[07:22] Pour savoir ce qui invaliderait l'idée de trade, elle repasse sur le daily et regarde comment le marché se comporte."
     ]
   },
   {
@@ -2758,7 +3113,9 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "45",
       "25273",
       "33432",
-      "47-3"
+      "47-3",
+      "22652",
+      "30611"
     ]
   },
   {
@@ -2804,7 +3161,8 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "47-1",
       "47-2",
       "46",
-      "21953"
+      "21953",
+      "19254"
     ],
     "academie": [
       {
@@ -2833,7 +3191,8 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "45",
       "29620",
       "26345",
-      "39167"
+      "39167",
+      "30611"
     ],
     "academie": [
       {
@@ -2864,7 +3223,8 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "24691",
       "29620",
       "31204",
-      "47-4"
+      "47-4",
+      "22269"
     ],
     "academie": [
       {
@@ -2895,7 +3255,11 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "25817",
       "31816",
       "29620",
-      "36816"
+      "36816",
+      "19254",
+      "28844",
+      "30572",
+      "30611"
     ],
     "academie": [
       {
@@ -2959,7 +3323,8 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "24929",
       "33432",
       "45",
-      "26716"
+      "26716",
+      "22652"
     ],
     "note": "Les fiches 25273 (vidéo) et 25274 (PDF) ne décrivent pas le turtle soup de la même façon : la vidéo place les meilleurs turtle soup haussiers entre les niveaux 1, 0,75 et 0,5 et les baissiers entre 0, 0,25 et 0,5, et met le SL au-dessus de la zone si elle est très grande, sinon 20 à 25 points au-dessus de la zone HTF (sans ajouter ces points si la zone est déjà grande) ; le PDF (page 7) dit d'attendre pour une grande PD Array un rejet aux niveaux 0,5 et 0,75 en baissier ou 0,25 en haussier, avec le SL au-dessus du plus haut (baissier) ou sous le plus bas (haussier). Le bot donne les deux sources sans trancher."
   },
@@ -3014,7 +3379,8 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "25817",
       "41069",
       "30365",
-      "47-1"
+      "47-1",
+      "30572"
     ]
   },
   {
@@ -3053,7 +3419,8 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "52-6",
       "52-2",
       "39804",
-      "24245"
+      "24245",
+      "31809"
     ],
     "academie": [
       {
@@ -3146,7 +3513,9 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "46",
       "41",
       "47-6",
-      "40"
+      "40",
+      "30828",
+      "31809"
     ],
     "academie": [
       {
@@ -3205,7 +3574,9 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "42",
       "25572",
       "19785",
-      "18457"
+      "18457",
+      "19254",
+      "22269"
     ]
   },
   {
@@ -3224,7 +3595,9 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "42",
       "52-3",
       "38773",
-      "30311"
+      "30311",
+      "30828",
+      "31809"
     ],
     "academie": [
       {
@@ -3338,7 +3711,9 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "52-6",
       "42",
       "47-2",
-      "39167"
+      "39167",
+      "30828",
+      "31809"
     ],
     "academie": [
       {
@@ -3363,7 +3738,8 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "52-4",
       "39",
       "24928",
-      "27415"
+      "27415",
+      "31809"
     ],
     "academie": [
       {
@@ -3448,7 +3824,8 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "47-3",
       "47-5",
       "50",
-      "24276"
+      "24276",
+      "22269"
     ],
     "academie": [
       {
@@ -3582,7 +3959,8 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "25273",
       "24689",
       "37397",
-      "38773"
+      "38773",
+      "22652"
     ]
   },
   {
@@ -3604,7 +3982,8 @@ export const SUJETS_CONTENUS: readonly SujetContenus[] = [
       "47-3",
       "47-5",
       "52-1",
-      "36816"
+      "36816",
+      "22652"
     ],
     "academie": [
       {

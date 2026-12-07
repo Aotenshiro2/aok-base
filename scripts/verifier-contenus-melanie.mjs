@@ -96,12 +96,12 @@ await bloc('fiches generees : champs, liens du groupe, au moins une par sujet', 
   const C = G.CONTENUS_MELANIE
   assert.ok(C.length >= 20, `${C.length} fiches`)
   for (const c of C) {
-    assert.match(c.lien, c.auteur === 'adrien' ? /^https:\/\/t\.me\/c\/1930901866\/12\/\d+$/ : /^https:\/\/t\.me\/c\/1930901866\/(22809|24392|34|12)\/\d+$/, c.id)
+    assert.match(c.lien, c.auteur === 'adrien' ? /^https:\/\/t\.me\/c\/1930901866\/12\/\d+$/ : /^https:\/\/t\.me\/c\/1930901866\/(22809|24392|34|12|16372)\/\d+$/, c.id)
     assert.ok(['melanie', 'adrien', 'brice'].includes(c.auteur), c.id)
     assert.ok(c.resume.length > 40 && c.points.length >= 1, c.id)
     assert.ok(!/[—*]/.test(c.resume + c.points.join(' ')), c.id)
   }
-  for (const s of ['Core content by MELMOM', 'Macro Breaker strat', 'PDF']) assert.ok(C.some(c => c.sujet === s), s)
+  for (const s of ['Core content by MELMOM', 'Macro Breaker strat', 'PDF', 'Explication charts.']) assert.ok(C.some(c => c.sujet === s), s)
   assert.ok(C.some(c => c.auteur === 'brice'), 'cours de Brice')
 })
 

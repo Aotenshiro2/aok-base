@@ -14,7 +14,7 @@ academie: la-formation-complete/episode-20-3-ict-mitigation-block | Episode 20.3
 
 ## Bloc de rejet
 mots: bloc de rejet, rejection block, block de rejet
-sources: 45, 25273, 33432, 47-3
+sources: 45, 25273, 33432, 47-3, 22652, 30611
 
 ## Fair value gap
 mots: fair value gap, FVG, déséquilibre, imbalance, liquidity void, volume imbalance, écart de valeur
@@ -23,24 +23,24 @@ academie: la-formation-complete/episode-27-2-fair-value-gap | Episode 27.2 - Fai
 
 ## IFVG
 mots: IFVG, inverse fair value gap, FVG inversée, inversion de FVG, reclaimed FVG
-sources: 24928, 24689, 31204, 47-1, 47-2, 46, 21953
+sources: 24928, 24689, 31204, 47-1, 47-2, 46, 21953, 19254
 academie: la-formation-complete/episode-27-2-fair-value-gap | Episode 27.2 - Fair Value Gap | Smart Money Technique
 
 ## Breaker
 mots: breaker, breaker block, bullish breaker, bearish breaker, BRK, reclaimed breaker, breaker inversé, unicorn
-sources: 49, 24689, 24691, 45, 29620, 26345, 39167
+sources: 49, 24689, 24691, 45, 29620, 26345, 39167, 30611
 academie: la-formation-complete/episode-20-2-ict-breaker-block | Episode 20.2 - ICT Breaker Block | Smart Money Technique
 academie: macros-les-archives-privees/18-macro-breaker-tout-savoir | 18 - Macro + breaker tout savoir | Macros : Les Archives Privées
 
 ## Macro
 mots: macro, macros horaires, macros haute probabilité, macro de manipulation, macro d'expansion, settlement macro
-sources: 24689, 49, 24691, 29620, 31204, 47-4
+sources: 24689, 49, 24691, 29620, 31204, 47-4, 22269
 academie: macros-les-archives-privees/1-qu-est-ce-qu-une-macro | 1 - Qu'est-ce qu'une macro ? | Macros : Les Archives Privées
 academie: plan-de-trading-21-jours/macro-breaker-niveau-1-la-macro | Macro Breaker - Niveau 1 : la macro | Plan de Trading en 21 jours
 
 ## Macro breaker
 mots: macro breaker, stratégie macro breaker, breaker HTF pour exécution LTF, macro et breaker, MELMOM macro breaker
-sources: 24689, 24928, 25273, 25817, 31816, 29620, 36816
+sources: 24689, 24928, 25273, 25817, 31816, 29620, 36816, 19254, 28844, 30572, 30611
 academie: plan-de-trading-21-jours/macro-breaker-introduction | Macro Breaker : introduction | Plan de Trading en 21 jours
 academie: plan-de-trading-21-jours/macro-breaker-niveau-0-la-regle-mere | Macro Breaker - Niveau 0 : la règle mère | Plan de Trading en 21 jours
 academie: macros-les-archives-privees/18-macro-breaker-tout-savoir | 18 - Macro + breaker tout savoir | Macros : Les Archives Privées
@@ -53,7 +53,7 @@ academie: plan-de-trading-21-jours/support-3-silver-bullets | Support 3 - Silver
 
 ## Turtle soup
 mots: turtle soup, turtle soup long, turtle soup short, TS, stop run, prise de liquidité puis réintégration
-sources: 25273, 25274, 24929, 33432, 45, 26716
+sources: 25273, 25274, 24929, 33432, 45, 26716, 22652
 note: Les fiches 25273 (vidéo) et 25274 (PDF) ne décrivent pas le turtle soup de la même façon : la vidéo place les meilleurs turtle soup haussiers entre les niveaux 1, 0,75 et 0,5 et les baissiers entre 0, 0,25 et 0,5, et met le SL au-dessus de la zone si elle est très grande, sinon 20 à 25 points au-dessus de la zone HTF (sans ajouter ces points si la zone est déjà grande) ; le PDF (page 7) dit d'attendre pour une grande PD Array un rejet aux niveaux 0,5 et 0,75 en baissier ou 0,25 en haussier, avec le SL au-dessus du plus haut (baissier) ou sous le plus bas (haussier). Le bot donne les deux sources sans trancher.
 
 ## Liquidité
@@ -64,7 +64,7 @@ academie: plan-de-trading-21-jours/6-0-side-of-liquidity | 6.0 - Side of liquidi
 
 ## Equal highs, equal lows et trendline liquidity
 mots: equal highs, equal lows, EQH, EQL, trendline liquidity, hauts et bas équivalents, clean highs
-sources: 25273, 24928, 25817, 41069, 30365, 47-1
+sources: 25273, 24928, 25817, 41069, 30365, 47-1, 30572
 
 ## HRLR et LRLR
 mots: HRLR, LRLR, high resistance liquidity run, low resistance liquidity run, high resistance, low resistance, chemin de moindre résistance
@@ -72,7 +72,7 @@ sources: 28938, 46, 47-3, 47-5, 44, 30387
 
 ## Chasse aux stops et faux breakout
 mots: chasse aux stops, stop hunt, faux breakout, fausse cassure, faux mouvement, buy stops, sell stops
-sources: 41069, 52-6, 52-2, 39804, 24245
+sources: 41069, 52-6, 52-2, 39804, 24245, 31809
 academie: l-appat-du-grand-public/la-chasse-aux-stops | La chasse aux stops | L'Appât du Grand Public
 academie: la-formation-complete/wn-episode-12-ms-vs-chasse-aux-stops | WN - Episode 12 - MS vs Chasse aux stops | Smart Money Technique
 
@@ -89,7 +89,7 @@ note: Les fiches 26716 et 52-3 ne délimitent pas l'OTE de la même façon : la 
 
 ## Quadrants et niveaux de cadran
 mots: quadrants, niveaux de quadrant, niveaux de cadran, cadran supérieur, 0, 25 0, 5 0, 75, quadrant levels, dealing range
-sources: 25273, 42375, 46, 41, 47-6, 40
+sources: 25273, 42375, 46, 41, 47-6, 40, 30828, 31809
 academie: chroniques-de-l-accelerateur/quadrant-de-la-meche-superieure-23-09-2025 | Quadrant de la mèche supérieure - 23/09/2025 | Chroniques de l'Accélérateur
 
 ## Market structure shift
@@ -99,11 +99,11 @@ academie: la-formation-complete/episode-28-le-market-shift | Episode 28 - Le mar
 
 ## Timeframes et top down
 mots: top down, top-down, analyse top-down, timeframes, unités de temps, alignement des timeframes, HTF, LTF, multi-écrans
-sources: 36802, 42375, 33432, 52-3, 42, 25572, 19785, 18457
+sources: 36802, 42375, 33432, 52-3, 42, 25572, 19785, 18457, 19254, 22269
 
 ## Biais directionnel
 mots: biais, bias, daily bias, biais daily, biais directionnel
-sources: 42375, 36802, 52-4, 42, 52-3, 38773, 30311
+sources: 42375, 36802, 52-4, 42, 52-3, 38773, 30311, 30828, 31809
 academie: la-formation-complete/episode-22-2-ote-biais-spread | Episode 22.2 - OTE + Biais + Spread | Smart Money Technique
 academie: serenite-financiere/biais-l-art-de-ne-pas-se-perdre | Biais : l'art de ne pas se perdre | Sérénité Financière
 
@@ -127,12 +127,12 @@ sources: 24928, 41069, 24245, 43, 33736, 19785
 
 ## Weekly profiles et jours de la semaine
 mots: weekly profile, jours de la semaine, classic Tuesday low, TGIF, reversal du jeudi, seek and destroy, jours clés
-sources: 44, 43, 52-6, 42, 47-2, 39167
+sources: 44, 43, 52-6, 42, 47-2, 39167, 30828, 31809
 academie: serenite-financiere/introduction-aux-weekly-profiles | Introduction aux Weekly Profiles | Sérénité Financière
 
 ## SMT
 mots: SMT, divergence SMT, smart money tool, corrélation entre actifs
-sources: 36802, 40, 40162, 52-4, 39, 24928, 27415
+sources: 36802, 40, 40162, 52-4, 39, 24928, 27415, 31809
 academie: la-formation-complete/episode-33-la-smt-divergence | Episode 33 - la SMT Divergence | Smart Money Technique
 
 ## IPDA
@@ -148,7 +148,7 @@ academie: la-formation-complete/wn-lecon-8-v2-new-x-opening-gap | WN - Leçon 8 
 
 ## Opening range et RTH gap
 mots: opening range, OPR, RTH gap, opening range gap, ouverture de New York, 9h30, première FVG après l'open
-sources: 47-2, 46, 41, 47-3, 47-5, 50, 24276
+sources: 47-2, 46, 41, 47-3, 47-5, 50, 24276, 22269
 academie: chroniques-de-l-accelerateur/rth-gap-20-01-2026 | RTH Gap - 20/01/2026 | Chroniques de l'Accélérateur
 
 ## Midnight opening range
@@ -175,11 +175,11 @@ sources: 33432, 52-5, 25817, 31816, 52-1, 36816
 
 ## Stop loss, breakeven et partiels
 mots: stop loss, SL, breakeven, BE, partiels, clôture partielle, stop suiveur, trail stop, placement du stop
-sources: 52-5, 47-3, 47-2, 25273, 24689, 37397, 38773
+sources: 52-5, 47-3, 47-2, 25273, 24689, 37397, 38773, 22652
 
 ## Psychologie et discipline
 mots: psychologie, discipline, émotions, mindset, FOMO, tilt, sur-trading, patience
-sources: 36, 37, 52-7, 47-3, 47-5, 52-1, 36816
+sources: 36, 37, 52-7, 47-3, 47-5, 52-1, 36816, 22652
 academie: la-formation-complete/episode-1-5-la-psychologie-du-tradeur | Episode 1.5 - la psychologie du tradeur | Smart Money Technique
 
 ## Journal de trading

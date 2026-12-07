@@ -10,7 +10,7 @@
 //   ---
 //   titre: Le titre
 //   type: video | pdf
-//   sujet: Core content by MELMOM | Macro Breaker strat | PDF | Replay
+//   sujet: Core content by MELMOM | Macro Breaker strat | Explication charts. | PDF | Replay
 //   date: AAAA-MM-JJ
 //   duree: 25 min          (video, facultatif)
 //   pages: 36              (pdf, facultatif)
