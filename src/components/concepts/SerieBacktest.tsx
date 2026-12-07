@@ -92,16 +92,19 @@ function LigneEnvoi({ etat }: { etat: EtatEnvoi }) {
 /** Les images d'un collage (Ctrl+V), vide s'il n'y en a pas. */
 const imagesCollees = (ev: ClipboardEvent<HTMLElement>) => [...ev.clipboardData.files].filter(f => f.type.startsWith('image/'))
 
-type Vue = 0 | 1 | 'cote'
+/** L'unité affichée : la première, la variante, ou les deux côte à côte. */
+export type VueSerie = 0 | 1 | 'cote'
+type Vue = VueSerie
 
-export default function SerieBacktest({ initial, source = SOURCE_SERIE_API, retour }: {
+export default function SerieBacktest({ initial, source = SOURCE_SERIE_API, retour, vueInitiale = 0 }: {
   initial: Serie
   source?: SourceSerie
   /** La page du concept. */
   retour: string
+  vueInitiale?: VueSerie
 }) {
   const [serie, setSerie] = useState(initial)
-  const [vue, setVue] = useState<Vue>(0)
+  const [vue, setVue] = useState<Vue>(vueInitiale)
   const [etatNouvelle, setEtatNouvelle] = useState<EtatEnvoi>('')
   const [etatUnites, setEtatUnites] = useState<'' | 'erreur'>('')
   const champNouvelle = useRef<HTMLInputElement>(null)
@@ -289,10 +292,6 @@ export default function SerieBacktest({ initial, source = SOURCE_SERIE_API, reto
             <ExternalLink size={13} /> La note de la série
           </Link>
         </footer>
-
-        <datalist id="verdicts-backtest">
-          {VERDICTS_PROPOSES.map(v => <option key={v} value={v} />)}
-        </datalist>
       </article>
     </div>
   )
@@ -386,8 +385,20 @@ function CarteJour({ serie, jour, u, c, unite, avecUnite, source, appliquer }: {
         onChange={ev => { const f = [...(ev.target.files ?? [])]; ev.target.value = ''; if (f.length) void envoyer(f) }} />
       <LigneEnvoi etat={etat} />
 
-      <ChampEnregistre valeur={c.verdict} label={`Verdict de la journée ${jour}`} placeholder="Verdict : No trade, Pas d'opportunité…"
-        className="text-[13.5px] font-medium" listeId="verdicts-backtest" enregistrer={v => ecrireChamp('verdict', v)} />
+      {/* Le verdict sur une ligne logique (Entrée valide), qui passe à la ligne s'il est long. */}
+      <ChampEnregistre valeur={c.verdict} multiligne titre rows={1} label={`Verdict de la journée ${jour}`} placeholder="Verdict : No trade, Pas d'opportunité…"
+        className="text-[13.5px] font-medium" enregistrer={v => ecrireChamp('verdict', v)} />
+      {!c.verdict && c.captures.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" aria-label="Verdicts fréquents">
+          {VERDICTS_PROPOSES.slice(0, 3).map(v => (
+            <button key={v} type="button" onClick={() => { void ecrireChamp('verdict', v).catch(() => setEtat('erreur')) }}
+              className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[11.5px] hover:underline ${FOCUS}`}
+              style={{ background: 'var(--case-bg)', color: 'var(--node-meta)' }}>
+              {v}
+            </button>
+          ))}
+        </div>
+      )}
       <ChampEnregistre valeur={c.lien} lien label={`Lien TradingView de la journée ${jour}, facultatif`} placeholder="Lien TradingView, facultatif"
         className="text-[12px]" enregistrer={v => ecrireChamp('lien', v)} />
     </div>

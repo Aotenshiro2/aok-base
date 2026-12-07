@@ -1,5 +1,37 @@
 # ETAT du journal d etudes
 
+## LOT 2 : SERIE DE BACKTEST (07/12/2026, version 0.1.5, branche backtest, commite NON pousse ; AUCUNE migration)
+
+- Fait : la facon de Brice de backtester dans Notion (« ICT Backtest 2022 »), rangee par CONCEPT. Une serie = des images numerotees
+  1, 2, 3..., UNE IMAGE = UNE JOURNEE, un verdict court sous chacune (« No trade », « Pas d'opportunite », une question a soi-meme),
+  un lien TradingView facultatif ; en tete l'episode de formation (titre et lien facultatifs) et les « Notes : » du cours. Variante :
+  les MEMES journees sur une seconde unite (5 min puis 1 min par defaut), vue 5 min, 1 min ou cote a cote, et un commentaire qui
+  compare. Pas de score, pas de R, pas de stats : on ne compte que les journees.
+- Ou l'eleve le trouve : la page du concept (/concepts/<tagId>), section « Backtest » juste au-dessus de la galerie « Ce que tu as
+  vu » : ses series (vignette, journees, unites) et « Backtester ce concept » / « Nouvelle serie ». La serie s'ouvre en page
+  /concepts/<tagId>/backtest/<id>. Geste principal : coller une capture (Ctrl+V) n'importe ou sur la page = journee suivante ;
+  coller dans une journee = une capture de plus pour elle (3 au plus par journee et par unite, 60 journees au plus). Sans verdict,
+  trois verdicts frequents se posent d'un clic. Tout s'enregistre a la sortie du champ.
+- Galerie : chaque capture de la serie recoit un MessageTag vers le tag du concept (ecrit a l'ajout, si le tag est au membre) ; la
+  galerie existante la montre donc sans autre lecture. La page du concept lit en plus, pour ces captures, la legende
+  « 3 · 5 min · No trade », le titre de la serie, et le clic ouvre la serie (champ `lien` facultatif des captures de ConceptStudy).
+  Retirer la capture supprime le Message, son MessageTag part en cascade. Les compteurs du concept (captures, graphe) les incluent.
+- Stockage SANS migration : une Note (source « backtest », titre « Backtest <concept> ») ; Note.cours = { backtest: { tagId, concept,
+  unites } }, SANS adresse (lireCours le refuse). Blocs = Message ordinaires, bloc lu dans extensionMessageId
+  (« backtest:<notes|episode|video|comparaison>:texte|lien », « backtest:j<jour>u<0|1>:capture|verdict|lien »), sinon dans order :
+  1 notes, 2 episode, 3 video, journee n unite u = n x 100 + u x 50 + 1..39 captures, + 40 verdict, + 45 lien, 9000 comparaison.
+  Une journee n'existe que si elle a un bloc. Garder une seule unite laisse les blocs de la seconde en base : la remettre les rend.
+- Exclusions : GET /api/notes ne rend pas les series au Carnet (notIn etude-prix, devoir, backtest) ; le calendrier des marches du
+  journal du jour les ignore (HORS_CALENDRIER dans journal-du-jour-pur.ts).
+- Code : src/lib/backtest-pur.ts, src/lib/backtest-serveur.ts, /api/concepts/backtest (GET ?id ou ?tagId, POST, PATCH, DELETE),
+  src/app/concepts/[tagId]/backtest/[id]/page.tsx, src/components/concepts/SerieBacktest.tsx et BacktestsDuConcept.tsx ;
+  ConceptStudy.tsx et la page du concept branches ; ChampEnregistre et OuvrirLien exportes de cours/Devoir.tsx.
+  Verif : node scripts/verifier-backtest.mjs (12 blocs) ; verifier-devoir assoupli (liste notIn ouverte, version 0.1.x : il
+  exigeait 0.1.3 et echouait deja sur master en 0.1.4).
+- Pas verifie : ecriture reelle sur la base (creation, envoi d'une capture, MessageTag), apercu sur donnees fictives seulement.
+  Pas fait : retirer une serie, reordonner ou supprimer une journee entiere (on vide ses blocs), rattacher la serie a un episode
+  de « Mes cours » (le champ episode est un texte libre), import des series Notion de Brice.
+
 ## LOT 4 : DEVOIR (07/12/2026, version 0.1.3, branche devoir, commite NON pousse ; AUCUNE migration)
 
 - Fait : la facon de Brice de faire un devoir de trading dans Notion (« Episode 15 Devoir »), en table d'etude. Titre anglais de
