@@ -37,6 +37,7 @@ import { createHash } from 'crypto'
 import { formaterDateFr, formaterMontant, statutDonneDroit, type AbonnementResume } from './liveclub/pur'
 import { vivantSansArret, texteGesteDoublon, ligneAbonnementDoublon } from './liveclub/doublons-abonnements-pur'
 import { PRODUIT_ETM, texteSensMontantCoupe } from './liveclub/changement-formule-pur'
+import { PRIX_FORFAIT_3_MOIS_267, situerAbonnement } from './liveclub/forfaits-pur'
 
 /** Signature de l'agent du cockpit dans cockpit_liveclub_gestes.acteur. */
 export const ACTEUR_AGENT_COCKPIT = 'agent-cockpit:geste-membre'
@@ -67,6 +68,23 @@ export const PRIX_JAMAIS_REFERENCE: readonly string[] = [
   'price_1UeGf4CbHiN0O0Xi0vQFXXQy',
 ]
 
+/**
+ * (07/12, Brice) Jamais proposes par le bot, quel que soit leur id : un forfait
+ * de 3 mois a 239 EUR (Adil, Black Friday) ou a 249 EUR (Black Friday). Les
+ * membres qui les ont achetes les gardent (forfaits-pur.ts les situe) ; le bot
+ * ne les propose jamais a un autre.
+ */
+export const MONTANTS_JAMAIS_REFERENCE: readonly number[] = [23900, 24900]
+
+/**
+ * (07/12, Brice : « Notre bot peut deja etre a jour : 267. ») LE prix du
+ * forfait de 3 mois propose par le bot quand aucun prix valable ne porte la
+ * cle : le 267 EUR hors promo, lu en direct chez Stripe (GET /v1/prices/<id>)
+ * et passe par les memes controles que verdictPrixReference, sauf la cle.
+ * Archive ou illisible : rien, alerte avec le motif, demande transmise.
+ */
+export const PRIX_REFERENCE_PAR_DEFAUT = PRIX_FORFAIT_3_MOIS_267
+
 export type MotifPrixRefuse =
   | 'sans_cle_de_reference' | 'prix_exclu' | 'inactif' | 'pas_recurrent' | 'pas_3_mois'
   | 'pas_en_euros' | 'montant_illisible' | 'produit_hors_live_club'
@@ -79,10 +97,14 @@ function idDe(x: unknown): string | null {
   return typeof id === 'string' && id ? id : null
 }
 
-/** Un prix Stripe brut (GET /v1/prices) est-il LE prix de reference du forfait de 3 mois ? */
-export function verdictPrixReference(prix: Record<string, unknown>, produitsLiveClub: readonly string[]): VerdictPrix {
+/**
+ * Un prix Stripe brut (GET /v1/prices) est-il LE prix de reference du forfait
+ * de 3 mois ? `exigerCle: false` : le prix par defaut (PRIX_REFERENCE_PAR_DEFAUT),
+ * memes controles sans la cle.
+ */
+export function verdictPrixReference(prix: Record<string, unknown>, produitsLiveClub: readonly string[], o: { exigerCle?: boolean } = {}): VerdictPrix {
   const non = (motif: MotifPrixRefuse): VerdictPrix => ({ ok: false, motif })
-  if (prix.lookup_key !== LOOKUP_KEY_FORFAIT_3_MOIS) return non('sans_cle_de_reference')
+  if (o.exigerCle !== false && prix.lookup_key !== LOOKUP_KEY_FORFAIT_3_MOIS) return non('sans_cle_de_reference')
   if (PRIX_JAMAIS_REFERENCE.includes(String(prix.id ?? ''))) return non('prix_exclu')
   if (prix.active !== true) return non('inactif')
   const rec = prix.recurring as { interval?: unknown; interval_count?: unknown; usage_type?: unknown } | null | undefined
@@ -92,6 +114,7 @@ export function verdictPrixReference(prix: Record<string, unknown>, produitsLive
   if (String(prix.currency ?? '').toLowerCase() !== 'eur') return non('pas_en_euros')
   if ((prix.billing_scheme ?? 'per_unit') !== 'per_unit' || typeof prix.unit_amount !== 'number'
     || !Number.isInteger(prix.unit_amount) || prix.unit_amount <= 0) return non('montant_illisible')
+  if (MONTANTS_JAMAIS_REFERENCE.includes(prix.unit_amount as number)) return non('prix_exclu')
   const produit = idDe(prix.product)
   if (!produit || produit === PRODUIT_ETM || !produitsLiveClub.includes(produit)) return non('produit_hors_live_club')
   return { ok: true }
@@ -111,9 +134,50 @@ export function choisirPrixReference(
   const bons = prix.filter(p => verdictPrixReference(p, produitsLiveClub).ok)
   if (bons.length === 0) return { prix: null, raison: 'aucun' }
   if (bons.length > 1) return { prix: null, raison: 'plusieurs' }
-  const p = bons[0]
+  return { prix: versReference(bons[0]) }
+}
+
+function versReference(p: Record<string, unknown>): PrixReference {
   const centimes = p.unit_amount as number
-  return { prix: { id: String(p.id), centimes, texte: `${formaterMontant(centimes, 'eur')} les 3 mois` } }
+  return { id: String(p.id), centimes, texte: `${formaterMontant(centimes, 'eur')} les 3 mois` }
+}
+
+/** Pourquoi un prix par defaut est refuse, pour l'alerte a l'equipe. */
+const LIBELLES_PRIX_REFUSE: Readonly<Record<MotifPrixRefuse, string>> = {
+  sans_cle_de_reference: 'sans clé de référence',
+  prix_exclu: 'prix exclu',
+  inactif: 'archivé',
+  pas_recurrent: 'pas récurrent',
+  pas_3_mois: 'pas sur 3 mois',
+  pas_en_euros: 'pas en euros',
+  montant_illisible: 'montant illisible',
+  produit_hors_live_club: 'produit hors Live Club',
+}
+
+export type LecturePrixReference =
+  | { prix: PrixReference; source: 'cle' | 'defaut'; absence: null }
+  | { prix: null; source: null; absence: string }
+
+/**
+ * (07/12, Brice) Le prix de reference sans dependre de la cle : le prix qui
+ * porte la cle s'il est valable (prioritaire, rien ne change), sinon le prix
+ * par defaut (PRIX_REFERENCE_PAR_DEFAUT, 267 EUR) lu en direct, sinon rien,
+ * avec le motif dit a l'equipe (« prix 267 € archivé »). `defaut` : le prix
+ * par defaut lu chez Stripe, null s'il est illisible.
+ */
+export function choisirPrixReferenceAvecDefaut(
+  parCle: readonly Record<string, unknown>[],
+  defaut: Record<string, unknown> | null,
+  produitsLiveClub: readonly string[],
+): LecturePrixReference {
+  const c = choisirPrixReference(parCle, produitsLiveClub)
+  if (c.prix) return { prix: c.prix, source: 'cle', absence: null }
+  if (!defaut || String(defaut.id ?? '') !== PRIX_REFERENCE_PAR_DEFAUT) {
+    return { prix: null, source: null, absence: 'prix 267 € illisible chez Stripe' }
+  }
+  const v = verdictPrixReference(defaut, produitsLiveClub, { exigerCle: false })
+  if (!v.ok) return { prix: null, source: null, absence: `prix 267 € ${LIBELLES_PRIX_REFUSE[v.motif]}` }
+  return { prix: versReference(defaut), source: 'defaut', absence: null }
 }
 
 // ---------------------------------------------------------------------------
@@ -237,6 +301,8 @@ export type EtatExecution = {
   abonnements: readonly AbonnementResume[]
   /** Le prix de reference lu en direct (sens montant seulement), ou null. */
   prixReference: PrixReference | null
+  /** (07/12) Sans prix de reference : pourquoi (« prix 267 € archivé »), pour l'alerte. */
+  absencePrixReference?: string | null
 }
 
 export type DecisionExecution =
@@ -311,7 +377,7 @@ export function texteRefusAuMembre(motif: MotifRefusCockpit, o: { nbDoublons?: n
   const suite = o.transmise ? TRANSMIS : "Appuie sur « Contacter l'équipe » : elle te répond ici."
   switch (motif) {
     case 'doublon': return o.transmise ? texteGesteDoublon(o.nbDoublons ?? 2) : `Tu as plusieurs abonnements actifs, donc je n'ai rien changé. ${suite}`
-    case 'prix_reference_absent': return o.transmise ? texteSensMontantCoupe() : `La formule de 3 mois arrive bientôt, je ne peux pas encore te la mettre en place d'ici. ${suite}`
+    case 'prix_reference_absent': return o.transmise ? texteSensMontantCoupe() : `Je ne peux pas mettre en place le forfait de 3 mois d'ici pour le moment, et rien n'a été modifié. ${suite}`
     case 'demande_tiers': return `Je ne change un abonnement qu'à la demande de son titulaire, depuis son propre compte Telegram. Rien n'a été modifié.`
     case 'non_rattache': return `Je ne sais pas encore à quel abonnement ton compte Telegram est lié, donc je n'ai rien changé. ${suite}`
     case 'panne': return `Je n'arrive pas à lire ton abonnement en ce moment, donc je n'ai rien changé. ${suite}`
@@ -339,11 +405,14 @@ export function texteAlerteEquipe(o: {
   telegramId: number
   email?: string | null
   abonnements: readonly AbonnementResume[]
+  /** (07/12) La precision du motif, ex. « prix 267 € archivé ». */
+  precision?: string | null
 }): string {
   const vivants = o.abonnements.filter(a => statutDonneDroit(a.statut))
-  const lignes = vivants.length ? vivants.map(a => `${ligneAbonnementDoublon(a)}${a.arretPrevu ? ' (arrêt programmé)' : ''}${a.pauseActive ? ' (pause posée)' : ''}`).join('\n') : '- aucun abonnement vivant lu'
+  // (07/12) Chaque abonnement situe par sa formule et son prix (forfaits-pur.ts).
+  const lignes = vivants.length ? vivants.map(a => `${ligneAbonnementDoublon(a)} [${situerAbonnement(a).libelle}]${a.arretPrevu ? ' (arrêt programmé)' : ''}${a.pauseActive ? ' (pause posée)' : ''}`).join('\n') : '- aucun abonnement vivant lu'
   return `Agent du Cockpit, geste d'abonnement NON fait : un membre du Live Club a demandé ${nomGeste(o.action)}.\n`
-    + `Raison : ${LIBELLES_MOTIF[o.motif]}. Rien n'a été modifié chez Stripe.\n`
+    + `Raison : ${LIBELLES_MOTIF[o.motif]}${o.precision ? ` (${o.precision})` : ''}. Rien n'a été modifié chez Stripe.\n`
     + `Membre : Telegram ${masque(String(o.telegramId))}${o.email ? `, ${o.email}` : ''}.\n`
     + `Abonnements lus :\n${lignes}\n`
     + `Son fil Support est en attente : https://cockpit.aoknowledge.com/?vue=support`
@@ -425,7 +494,10 @@ export async function traiterDemande(d: DemandeGeste, deps: DependancesExecuteur
       regle: regleRefus(dec.motif), resultat: 'refuse',
       details: detailsJournal({ ...base, motif: dec.motif, abonnements: etat.abonnements }), membreId: etat.membreId,
     })
-    await deps.alerter(texteAlerteEquipe({ action: d.action, motif: dec.motif, telegramId: d.telegramId, email: etat.email, abonnements: etat.abonnements }))
+    await deps.alerter(texteAlerteEquipe({
+      action: d.action, motif: dec.motif, telegramId: d.telegramId, email: etat.email, abonnements: etat.abonnements,
+      precision: dec.motif === 'prix_reference_absent' ? etat.absencePrixReference ?? null : null,
+    }))
     const transmise = await deps.transmettre(`Agent du Cockpit : ${nomGeste(d.action)} demandé, rien n'a été fait (${LIBELLES_MOTIF[dec.motif]}). À régler par l'équipe.`)
     return { texte: texteRefusAuMembre(dec.motif, { nbDoublons: dec.nbDoublons, transmise }), equipe: !transmise, fait: false, motif: dec.motif }
   }
@@ -448,7 +520,7 @@ export async function traiterDemande(d: DemandeGeste, deps: DependancesExecuteur
  * Renvoie vrai si la demande est (ou etait deja) transmise.
  */
 export async function signalerDemandeImpossible(
-  d: DemandeGeste & { motif: MotifRefusCockpit; nbDoublons?: number },
+  d: DemandeGeste & { motif: MotifRefusCockpit; nbDoublons?: number; precision?: string | null },
   o: { jour: string; abonnements: readonly AbonnementResume[]; email: string | null; membreId: string | null },
   deps: Pick<DependancesExecuteur, 'journaliserRefus' | 'alerter' | 'transmettre'> & { dejaSignale: (demandeId: string) => Promise<boolean> },
 ): Promise<boolean> {
@@ -458,7 +530,7 @@ export async function signalerDemandeImpossible(
     regle: regleRefus(d.motif), resultat: 'refuse', membreId: o.membreId,
     details: detailsJournal({ demandeId, source: d.source, etape: 'preparation', motif: d.motif, abonnements: o.abonnements }),
   })
-  await deps.alerter(texteAlerteEquipe({ action: d.action, motif: d.motif, telegramId: d.telegramId, email: o.email, abonnements: o.abonnements }))
+  await deps.alerter(texteAlerteEquipe({ action: d.action, motif: d.motif, telegramId: d.telegramId, email: o.email, abonnements: o.abonnements, precision: d.precision ?? null }))
   return deps.transmettre(`Agent du Cockpit : ${nomGeste(d.action)} demandé, rien n'a été fait (${LIBELLES_MOTIF[d.motif]}). À régler par l'équipe.`)
 }
 

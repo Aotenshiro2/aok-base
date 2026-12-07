@@ -16,9 +16,10 @@ import { cleStripeLecture } from '@/lib/liveclub/config'
 import { produitsLiveClub } from '@/lib/liveclub/produits'
 import { messageErreur, type AbonnementResume } from '@/lib/liveclub/pur'
 import {
-  ACTEUR_AGENT_COCKPIT, LOOKUP_KEY_FORFAIT_3_MOIS, choisirPrixReference, decisionExecution, jourParisDe,
-  signalerDemandeImpossible, traiterDemande, validerDemande,
-  type DemandeGeste, type DependancesExecuteur, type EtatExecution, type IssueGeste, type MotifRefusCockpit, type PrixReference,
+  ACTEUR_AGENT_COCKPIT, LOOKUP_KEY_FORFAIT_3_MOIS, PRIX_REFERENCE_PAR_DEFAUT, choisirPrixReference, choisirPrixReferenceAvecDefaut,
+  decisionExecution, jourParisDe, signalerDemandeImpossible, traiterDemande, validerDemande,
+  type DemandeGeste, type DependancesExecuteur, type EtatExecution, type IssueGeste, type LecturePrixReference,
+  type MotifRefusCockpit, type PrixReference,
 } from './cockpit-gestes-membre-pur'
 
 export { ACTEUR_AGENT_COCKPIT }
@@ -32,11 +33,14 @@ const GESTE_JOURNAL: Record<string, GesteJournal> = {
 }
 
 /**
- * Le prix de reference du forfait de 3 mois, lu EN DIRECT chez Stripe par sa
- * cle de recherche (LOOKUP_KEY_FORFAIT_3_MOIS), ou null. Cle de LECTURE.
- * Jette sur une panne.
+ * Le prix de reference du forfait de 3 mois, lu EN DIRECT chez Stripe : le
+ * prix qui porte la cle de recherche (LOOKUP_KEY_FORFAIT_3_MOIS) s'il est
+ * valable, sinon (07/12, Brice) le 267 EUR par son id
+ * (PRIX_REFERENCE_PAR_DEFAUT), sinon null avec le motif. Cle de LECTURE.
+ * Jette sur une panne de la lecture par cle ; le prix par defaut illisible
+ * (404, panne) = null avec le motif, comme un prix archive.
  */
-export async function prixReferenceForfait3Mois(): Promise<PrixReference | null> {
+export async function lirePrixReferenceForfait3Mois(): Promise<LecturePrixReference> {
   const cle = cleStripeLecture()
   if (!cle) throw new Error('Cle Stripe de lecture du compte melanie absente.')
   const q = new URLSearchParams()
@@ -44,7 +48,20 @@ export async function prixReferenceForfait3Mois(): Promise<PrixReference | null>
   q.set('limit', '10')
   const liste = await stripeGet(cle, `/v1/prices?${q}`)
   const prix = Array.isArray(liste.data) ? liste.data as Record<string, unknown>[] : []
-  return choisirPrixReference(prix, await produitsLiveClub()).prix
+  const produits = await produitsLiveClub()
+  if (choisirPrixReference(prix, produits).prix) return choisirPrixReferenceAvecDefaut(prix, null, produits)
+  let defaut: Record<string, unknown> | null = null
+  try {
+    defaut = await stripeGet(cle, `/v1/prices/${PRIX_REFERENCE_PAR_DEFAUT}`)
+  } catch (err) {
+    console.warn(`[cockpit/gestes-membre] prix 3 mois par defaut illisible : ${messageErreur(err).slice(0, 120)}`)
+  }
+  return choisirPrixReferenceAvecDefaut(prix, defaut, produits)
+}
+
+/** Le prix de reference seul (null sans lui). Jette sur une panne. */
+export async function prixReferenceForfait3Mois(): Promise<PrixReference | null> {
+  return (await lirePrixReferenceForfait3Mois()).prix
 }
 
 /** Une ligne 'fait' de l'agent du cockpit existe deja pour cette demande (rejeu). Base illisible = non. */
@@ -69,11 +86,13 @@ async function lireEtatPour(d: DemandeGeste): Promise<EtatExecution & { email: s
   if (!r) return { rattache: false, clients: [], abonnements: [], prixReference: null, email: null, membreId: null }
   const lu = await abonnementsDuPayeurDetailles(r)
   const sensMontant = d.action.type === 'changement_formule' && d.action.vers === 'forfait_3_mois'
+  const ref = sensMontant ? await lirePrixReferenceForfait3Mois() : null
   return {
     rattache: true,
     clients: lu.clients,
     abonnements: lu.abonnements,
-    prixReference: sensMontant ? await prixReferenceForfait3Mois() : null,
+    prixReference: ref?.prix ?? null,
+    absencePrixReference: ref?.absence ?? null,
     email: r.email,
     membreId: r.membre_id,
   }
@@ -136,7 +155,7 @@ export async function executerDemandeGesteCockpit(d: DemandeGeste & { updateId: 
  * demande est transmise. Ne jette pas.
  */
 export async function signalerAuCockpit(
-  d: DemandeGeste & { motif: MotifRefusCockpit; nbDoublons?: number },
+  d: DemandeGeste & { motif: MotifRefusCockpit; nbDoublons?: number; precision?: string | null },
   o: { abonnements: readonly AbonnementResume[]; email: string | null; membreId: string | null },
 ): Promise<boolean> {
   try {

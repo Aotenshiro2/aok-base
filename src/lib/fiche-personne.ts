@@ -16,6 +16,7 @@
 
 import { prisma } from '@/lib/db'
 import type { Prisma } from '@prisma/client'
+import { libelleLigneCockpit } from '@/lib/liveclub/forfaits-pur'
 import {
   ACCENTS, SANS_ACCENTS, BUDGET_FICHE, REPONSE_HORS_FONDS,
   lireQui, grouper, horsFonds, idsDuGroupe, phrasesTrouvePar, phraseLien,
@@ -486,7 +487,9 @@ async function lireFiche(tx: Tx, g: Groupe): Promise<DonneesFiche> {
     liensProbables: g.probables.slice(0, 5).map(phraseLien),
     identite: { noms, registre: l('registre'), membres: l('membres'), emails: l('emails'), archive: l('archive') },
     liveClub: {
-      abonnements: l('abonnements'), exemptions: l('exemptions'), acces_broker: l('acces_broker'),
+      // (07/12, Brice) Chaque abonnement situe par sa periode ET son prix (forfaits-pur.ts).
+      abonnements: l('abonnements').map((a) => ({ ...a, forfait: libelleLigneCockpit(a as { montant: unknown; periodicite: unknown }) })),
+      exemptions: l('exemptions'), acces_broker: l('acces_broker'),
       tarifs_reserves: l('tarifs_reserves'), acces_manuel: l('acces_manuel'), etm: l('etm'),
       rattachements: l('rattachements'), gestes_total: Number(f.gestes_total) || 0, gestes: l('gestes'),
     },
