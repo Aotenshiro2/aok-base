@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getUserId } from '@/lib/api-auth'
 import { buildMentoratBrief, lireCadrage } from '@/lib/mentorat-brief'
-import { aiClient, AI_MODEL, logAiUsage, textOf, aiErrorMessage } from '@/lib/ai'
+import { aiClient, logAiUsage, textOf, aiErrorMessage } from '@/lib/ai'
+import { resoudreNiveauIA } from '@/lib/ia-niveau'
+import { resoudreModeleMentor } from '@/lib/ia-modeles'
 import { checkMentoratAccess } from '@/lib/entitlements'
 
 // La génération réfléchit : bien au-delà des 10 s par défaut de Vercel
@@ -51,7 +53,9 @@ export async function POST(req: NextRequest) {
 
   try {
     const brief = await buildMentoratBrief(userId, days, lireCadrage(body.dossiers))
-    const model = AI_MODEL.mentorat
+    // (07/12/2026) Même modèle que le chat du mentor : celui du palier.
+    const { niveau } = await resoudreNiveauIA(userId)
+    const model = resoudreModeleMentor(typeof body.modele === 'string' ? body.modele : null, niveau)
     const response = await client.messages.create({
       model,
       max_tokens: 4096,
@@ -61,7 +65,7 @@ export async function POST(req: NextRequest) {
     })
     const plan = textOf(response)
     if (!plan) return NextResponse.json({ error: 'Génération vide, réessaie.' }, { status: 502 })
-    await logAiUsage(userId, 'mentorat', model, response.usage, null, { usage: 'mentorat_plan' })
+    await logAiUsage(userId, 'mentorat', model, response.usage, niveau === 'aucun' ? null : niveau, { usage: 'mentorat_plan' })
 
     const saved = await prisma.mentoratPlan.create({
       data: {

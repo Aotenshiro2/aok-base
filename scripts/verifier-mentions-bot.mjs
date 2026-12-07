@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-  ligneIdentiteAccueil, ligneIdentiteAccueilIA, PHRASE_ACCUEIL_DONNEES, TEXTE_AVERTISSEMENT_RISQUE, JOURS_ENTRE_AVERTISSEMENTS,
+  ligneIdentiteAccueil, ligneIdentiteAccueilIA, ANNONCE_IA, ligneAnnonceIA, premiereLigneAccueil, PHRASE_ACCUEIL_DONNEES, TEXTE_AVERTISSEMENT_RISQUE, JOURS_ENTRE_AVERTISSEMENTS,
   toucheAuTradingReel, avertissementRecent, avecAvertissementRisque,
 } from '../src/lib/liveclub/mentions-pur.ts'
 
@@ -126,7 +126,7 @@ test('avecAvertissementRisque : ajoute une fois, en fin de reponse', () => {
 test('bot-membre.ts : accueil et avertissement poses par le serveur', () => {
   const src = readFileSync(new URL('../src/lib/liveclub/bot-membre.ts', import.meta.url), 'utf8')
   const accueil = src.slice(src.indexOf('function texteAccueil('), src.indexOf('function texteAccueil(') + 1200)
-  assert.ok(accueil.includes('`${ligneIdentiteAccueil(prenom)}\\n\\n`'), 'premiere ligne')
+  assert.ok(accueil.includes('`${premiereLigneAccueil(prenom, agentElevesActif())}\\n\\n`'), 'premiere ligne')
   assert.ok(accueil.includes('+ PHRASE_ACCUEIL_DONNEES'), 'phrase de conservation')
   assert.ok(!src.includes('Je suis le bot du Live Club'), 'ancienne premiere ligne')
   const agent = src.slice(src.indexOf('async function converserAvecAgent('))
@@ -163,6 +163,28 @@ test('t9 (05/12) : le texte des lots porte deja la phrase sur le risque, pas de 
   const reponse = `Le plus important : ne perds pas ton dépôt de départ. ${TEXTE_AVERTISSEMENT_RISQUE} Pour une question sur cette condition, je préviens l'équipe.`
   const q = 'combien de lots je dois faire chez le broker ?'
   assert.equal(avecAvertissementRisque(reponse, { question: q, dejaVus: [], maintenant: MAINTENANT }), reponse)
+})
+
+test('annonce de l IA (B5, 07/12) : texte exact de Brice, prenom, sans tiret long', () => {
+  assert.equal(ANNONCE_IA, "Hey, salut ! Si tu ne le savais pas déjà, je suis une IA conversationnelle : tu peux me parler normalement, je ne suis pas un menu de réponses toutes faites.")
+  assert.equal(ligneAnnonceIA(), ANNONCE_IA)
+  assert.equal(ligneAnnonceIA('  Nelly  '), ANNONCE_IA.replace('Hey, salut !', 'Hey, salut Nelly !'))
+  assert.ok(!ligneAnnonceIA('Nelly').includes('\n'))
+  assert.ok(SANS_TIRET_LONG(ANNONCE_IA))
+  assert.ok(!/haiku|sonnet|claude|opus/i.test(ANNONCE_IA), 'jamais le modele exact')
+})
+
+test('annonce derriere l interrupteur : eteint = accueil d avant, allume = annonce', () => {
+  assert.equal(premiereLigneAccueil('Nelly', false), ligneIdentiteAccueil('Nelly'))
+  assert.equal(premiereLigneAccueil(undefined, false), 'Salut ! Je suis le Bot Live Club.')
+  assert.equal(premiereLigneAccueil('Nelly', true), ligneAnnonceIA('Nelly'))
+  const src = readFileSync(new URL('../src/lib/liveclub/bot-membre.ts', import.meta.url), 'utf8')
+  assert.ok(src.includes('premiereLigneAccueil(prenom, agentElevesActif())'), 'texteAccueil suit l interrupteur')
+  // L'annonce avant les regles : seulement dans la branche reglesAMontrer (qui exige l'interrupteur allume).
+  const i = src.indexOf('if (await reglesAMontrer(u.id, r)) {')
+  assert.ok(i > 0 && src.slice(i, i + 300).includes('`${ANNONCE_IA}\\n\\n${TEXTE_REGLES}`'))
+  const regles = src.slice(src.indexOf('async function reglesAMontrer'), src.indexOf('const CLAVIER_REGLES'))
+  assert.ok(regles.includes('if (!agentElevesActif() || !r) return false'))
 })
 
 console.log(`\n${n} tests OK`)

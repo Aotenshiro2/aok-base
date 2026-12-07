@@ -29,17 +29,22 @@ export interface ModeleEtude {
   coutEtudeMicros: number
 }
 
+// (07/12/2026, décision Brice) Le Max passe à Opus 5.5 pour l'étude ET le
+// mentor, le Premium à Sonnet 5.5 au plus. Les coûts sont recalculés au
+// tarif : Opus 5.5 coûte 4/20 $ contre 5/25 pour Opus 5, soit 34 000 x 0,8 ;
+// Sonnet 5.5 garde le tarif de Sonnet 5 (2/10), seule la lecture de cache
+// baisse. Estimations, pas un nouveau relevé de banc.
 export const MODELES_ETUDE: ModeleEtude[] = [
   {
-    id: 'claude-opus-5',
-    nom: 'Opus 5',
+    id: 'claude-opus-5-5',
+    nom: 'Opus 5.5',
     detail: 'Le plus fin sur un graphique : il lit tes niveaux et tes outils, et repère ce qui manque au raisonnement.',
     requis: 'club',
-    coutEtudeMicros: 34_000,
+    coutEtudeMicros: 27_000,
   },
   {
-    id: 'claude-sonnet-5',
-    nom: 'Sonnet 5',
+    id: 'claude-sonnet-5-5',
+    nom: 'Sonnet 5.5',
     detail: 'Presque aussi juste sur du texte, trois fois moins cher : trois fois plus d’études dans le même budget.',
     requis: 'premium',
     coutEtudeMicros: 12_000,
@@ -57,6 +62,13 @@ export const MODELES_ETUDE: ModeleEtude[] = [
 ]
 
 const RANG: Record<Exclude<NiveauIA, 'aucun'>, number> = { libre: 0, premium: 1, club: 2 }
+
+/** Les anciens identifiants encore enregistrés comme préférence dans les
+ *  Carnets : lus comme leur successeur, sans réécrire le stockage du membre. */
+const REMPLACES: Record<string, string> = {
+  'claude-opus-5': 'claude-opus-5-5',
+  'claude-sonnet-5': 'claude-sonnet-5-5',
+}
 
 export function modeleAutorise(id: string, niveau: NiveauIA): boolean {
   if (niveau === 'aucun') return false
@@ -80,6 +92,8 @@ export function resoudreModeleEtude(prefere: string | null | undefined, niveau: 
   // (04/12/2026) Un membre qui avait choisi Haiku 4.5 passe sur Haiku 5.5 à la
   // lecture, sans réécrire sa préférence en base.
   if (prefere && /^claude-haiku-4-5/.test(prefere)) prefere = 'claude-haiku-5-5'
+  // (07/12/2026) Même chose pour Opus 5 et Sonnet 5, remplacés par les 5.5.
+  if (prefere) prefere = REMPLACES[prefere] ?? prefere
   if (prefere && modeleAutorise(prefere, niveau)) return prefere
   return modeleParDefaut(niveau)
 }
@@ -104,4 +118,20 @@ export function catalogueAffiche(
       ? null
       : Math.max(0, Math.floor(restantMicros / coutEtudeMicros)),
   }))
+}
+
+/**
+ * Le modèle du MENTOR (07/12/2026, décision Brice) : il suit les paliers comme
+ * l'étude, avec le même choix. Max : Opus 5.5 ; Premium : Sonnet 5.5 au plus,
+ * Opus restant réservé au Max. Le membre qui descend en gamme pour l'étude
+ * descend aussi pour le mentor : c'est le même budget et le même sélecteur.
+ * Un Carnet qui n'envoie pas sa préférence reçoit le défaut de son palier.
+ */
+export function resoudreModeleMentor(prefere: string | null | undefined, niveau: NiveauIA): string {
+  return resoudreModeleEtude(prefere, niveau)
+}
+
+/** Le nom affichable d'un modèle du catalogue (« Opus 5.5 »), ou l'id brut. */
+export function nomModele(id: string): string {
+  return MODELES_ETUDE.find(m => m.id === id)?.nom ?? id
 }

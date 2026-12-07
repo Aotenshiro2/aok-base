@@ -44,7 +44,9 @@ export function aiClient(product: AiProduct): Anthropic {
 // claude-opus-5 par défaut (qualité d'abord) ; passer AI_MODEL_SUPPORT à
 // claude-haiku-5-5 divise le coût du support par ~10 si Brice le décide.
 export const AI_MODEL: Record<AiProduct, string> & { pilotageAccueil: string } = {
-  mentorat: process.env.AI_MODEL_MENTORAT ?? 'claude-opus-5',
+  // (07/12/2026) Le mentor et l'étude choisissent leur modèle par palier
+  // (ia-modeles.ts) ; ces deux valeurs ne servent plus que de repli.
+  mentorat: process.env.AI_MODEL_MENTORAT ?? 'claude-opus-5-5',
   support: process.env.AI_MODEL_SUPPORT ?? 'claude-opus-5',
   // Capture = travail de SECRÉTAIRE (extraire, trier, ne rien juger). Haiku
   // s'en sort très bien et coûte 0,4 centime ; mesuré au banc du 30/08, il
@@ -56,7 +58,7 @@ export const AI_MODEL: Record<AiProduct, string> & { pilotageAccueil: string } =
   // Étude = lecture de la note dans le cadre de l'académie. Là, la profondeur
   // se voit : au banc, Opus a lu un outil de position sur un JPEG et repéré
   // deux erreurs classiques que Haiku n'a pas vues.
-  etude: process.env.AI_MODEL_ETUDE ?? 'claude-opus-5',
+  etude: process.env.AI_MODEL_ETUDE ?? 'claude-opus-5-5',
   cockpit: process.env.AI_MODEL_COCKPIT ?? 'claude-opus-5',
   // Lecture de relevés : opus par défaut comme partout, mais c'est la tâche la
   // plus mécanique du lot. Ne PAS le passer sur Haiku 5.5 : les relevés et les

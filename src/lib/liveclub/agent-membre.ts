@@ -60,7 +60,7 @@ import { nomTelegram } from '@/lib/alerte-equipe-telegram'
 import {
   CONSIGNE_ACCES_OFFERT, CONSIGNE_EQUIPE_TRANSMISE, CONSIGNE_MONTANTS, MODELE_LIVECLUB, NOM_OUTIL_LOTS, NOM_OUTIL_MEMBRE_A_CONTACTER,
   NOM_OUTIL_PROPOSER_CORRECTION_PSEUDO, RESULTAT_DEMANDER_UN_HUMAIN, requeteAgentMembre,
-  resultatConnaissances,
+  resultatConnaissances, joindreImage, modeleAgentMembre, CONSIGNE_IMAGE_MEMBRE, type ImageMembre,
 } from './prompt-membre'
 import { declarerLots, etatLotsDuMembre } from './lots'
 // (01/11) La pause de l'abonnement + acces par depot broker (pause-depot.ts).
@@ -188,18 +188,20 @@ function modeleGrille(modele: string): string {
  * est 'liveclub:u<telegram_id>' : un membre du groupe n'a pas forcement de
  * compte AOK.
  */
-async function tracerUsage(telegramId: number, usage: Anthropic.Usage, echange: string): Promise<void> {
+async function tracerUsage(telegramId: number, usage: Anthropic.Usage, echange: string, modele: string): Promise<void> {
+  // (07/12) Le modele REELLEMENT appele (Sonnet 5.5 pour une image) : son cout
+  // compte dans le plafond du mois de l'agent eleves (droits.ts somme costMicros).
   try {
     await prisma.aiUsage.create({
       data: {
         userId: `liveclub:u${telegramId}`,
         product: 'liveclub',
-        model: MODELE_LIVECLUB,
+        model: modele,
         inputTokens: usage.input_tokens ?? 0,
         outputTokens: usage.output_tokens ?? 0,
         cacheCreationTokens: usage.cache_creation_input_tokens ?? 0,
         cacheReadTokens: usage.cache_read_input_tokens ?? 0,
-        costMicros: coutMicroEuros(modeleGrille(MODELE_LIVECLUB), usage),
+        costMicros: coutMicroEuros(modeleGrille(modele), usage),
         usage: 'liveclub_membre',
         echange,
       },
@@ -231,8 +233,9 @@ export async function repondreAuMembre(
   telegramId: number,
   historique: MessageConserve[],
   question: string,
-  /** (06/10) Acces offert sans rattachement : contexteAccesOffert (prompt-membre.ts). */
-  o: { contexte?: string } = {},
+  /** (06/10) Acces offert sans rattachement : contexteAccesOffert (prompt-membre.ts).
+   *  (07/12) image : l'image du membre, jointe a ce message seulement (modele des images). */
+  o: { contexte?: string; image?: ImageMembre | null } = {},
 ): Promise<ReponseAgentMembre> {
   // (28/11) Une exception porte l'etape ou elle est partie (ErreurAgentMembre) :
   // le signal bot.agent_echec dit le type de panne et l'etape, sans donnee.
@@ -270,7 +273,7 @@ async function boucleAgentMembre(
   telegramId: number,
   historique: MessageConserve[],
   question: string,
-  o: { contexte?: string },
+  o: { contexte?: string; image?: ImageMembre | null },
   besoins: BesoinPropose[],
   suivi: SuiviLimites,
   nePlus: { note: boolean },
@@ -293,9 +296,12 @@ async function boucleAgentMembre(
       suite: "Le bot lui a répondu sans proposition (pause, arrêt) ni outil de relais ; son message est dans son fil Support.",
     })
   }
-  const contexte = [o.contexte, prudence ? contextePrudenceMembre(analyse) : null].filter(Boolean).join('\n\n') || undefined
+  const contexte = [o.contexte, prudence ? contextePrudenceMembre(analyse) : null, o.image ? CONSIGNE_IMAGE_MEMBRE : null]
+    .filter(Boolean).join('\n\n') || undefined
   pas.etape = 'messages'
-  const messages = versMessages(historique, prudence ? rendreVisible(question) : question)
+  const messages = joindreImage(versMessages(historique, prudence ? rendreVisible(question) : question), o.image)
+  // (07/12, B3) Un message avec image : Sonnet 5.5 pour toute la boucle (memes outils, meme consigne).
+  const modele = modeleAgentMembre(!!o.image)
   // demander_un_humain appele pendant la boucle : le drapeau suit la reponse.
   let humain = false
   const drapeau = (): { veutHumain?: true } => (humain ? { veutHumain: true } : {})
@@ -320,11 +326,11 @@ async function boucleAgentMembre(
   const pauseDepot = await pauseDepotPourAgentMembre(telegramId)
   for (let tour = 0; tour < MAX_TOURS; tour++) {
     pas.etape = 'requete'
-    const requete = requeteAgentMembre(messages, contexte, { relais, lots, pauseDepot })
+    const requete = requeteAgentMembre(messages, contexte, { relais, lots, pauseDepot, modele })
     pas.etape = tour === 0 ? 'appel_modele' : 'appel_modele_suite'
     const response = await client.messages.create(requete)
     pas.etape = 'usage'
-    await tracerUsage(telegramId, response.usage, echange)
+    await tracerUsage(telegramId, response.usage, echange, modele)
 
     pas.etape = 'reponse'
     if (response.stop_reason !== 'tool_use') {

@@ -147,6 +147,43 @@ export const OUTIL_REPRENDRE_MESSAGES: Anthropic.Tool = {
 export const MODELE_LIVECLUB = process.env.AI_MODEL_LIVECLUB?.trim() || 'claude-haiku-5-5'
 
 /**
+ * (07/12/2026, decision B3 de Brice) Un message qui porte une IMAGE (le
+ * graphique d'un eleve) passe sur Sonnet 5.5 ; tout le reste reste sur
+ * MODELE_LIVECLUB. Surchargeable par env sans redeployer de code.
+ */
+export const MODELE_LIVECLUB_IMAGE = process.env.AI_MODEL_LIVECLUB_IMAGE?.trim() || 'claude-sonnet-5-5'
+
+/** Le modele d'un message du membre : celui des images s'il porte une image. */
+export function modeleAgentMembre(avecImage: boolean, base: string = MODELE_LIVECLUB, image: string = MODELE_LIVECLUB_IMAGE): string {
+  return avecImage ? image : base
+}
+
+/** (07/12) Ajoutee au contexte quand le message porte une image : le modele la voit, les regles d'avis restent les memes. */
+export const CONSIGNE_IMAGE_MEMBRE = "Le membre a joint une image à ce message (souvent la capture d'un graphique ou d'un trade) : tu la vois. "
+  + "Décris ce que tu y lis seulement si ça l'aide, et applique les mêmes règles que pour un trade décrit en texte : "
+  + "jamais d'avis sur le trade ni de conseil en investissement, tu l'aides à se poser les bonnes questions. "
+  + "Si l'image est illisible ou sans rapport, dis-le simplement."
+
+export type ImageMembre = { base64: string; mediaType: 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp' }
+
+/**
+ * L'image du membre jointe a SON dernier message (le dernier message 'user'
+ * des messages de l'API), avant son texte. Les messages d'avant restent en
+ * texte : l'image n'est envoyee qu'au tour ou elle arrive. Pur, ne modifie
+ * pas le tableau recu.
+ */
+export function joindreImage(messages: Anthropic.MessageParam[], image: ImageMembre | null | undefined): Anthropic.MessageParam[] {
+  if (!image || !messages.length) return messages
+  const dernier = messages[messages.length - 1]
+  if (dernier.role !== 'user') return messages
+  const blocImage: Anthropic.ImageBlockParam = { type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.base64 } }
+  const texte: Anthropic.ContentBlockParam[] = typeof dernier.content === 'string'
+    ? (dernier.content.trim() ? [{ type: 'text', text: dernier.content }] : [])
+    : dernier.content
+  return [...messages.slice(0, -1), { role: 'user', content: [blocImage, ...texte] }]
+}
+
+/**
  * Une demande d'effacement de ses donnees (Brice, 15/10) : le bot ne propose
  * JAMAIS l'effacement, ne decrit ni options ni niveaux, ne supprime rien. Il
  * transmet a l'equipe (demander_un_humain, fil Support en attente d'un humain)
@@ -472,13 +509,15 @@ export function consigneLots(e: EtatLots): string {
  */
 export function requeteAgentMembre(
   messages: Anthropic.MessageParam[], contexte?: string,
-  o: { relais?: boolean; lots?: EtatLots | null; pauseDepot?: { partenaire: string | null; repriseLe: string } | null } = {},
+  o: { relais?: boolean; lots?: EtatLots | null; pauseDepot?: { partenaire: string | null; repriseLe: string } | null; modele?: string } = {},
 ): Anthropic.MessageCreateParamsNonStreaming {
+  // (07/12) Le modele du message (modeleAgentMembre) : Sonnet 5.5 pour une image, sinon MODELE_LIVECLUB.
+  const modele = o.modele ?? MODELE_LIVECLUB
   const requete: Anthropic.MessageCreateParamsNonStreaming = {
-    model: MODELE_LIVECLUB,
+    model: modele,
     // 2048 et non 1024 : la reflexion de Haiku 5.5 compte dans le plafond.
     max_tokens: 2048,
-    ...effortBas(MODELE_LIVECLUB),
+    ...effortBas(modele),
     system: [
       { type: 'text', text: SYSTEM_PROMPT_MEMBRE, cache_control: { type: 'ephemeral' } },
       ...(contexte ? [{ type: 'text' as const, text: contexte }] : []),
