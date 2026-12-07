@@ -89,11 +89,13 @@ function LigneEtat({ etat }: { etat: Etat }) {
  * Un champ enregistré à la sortie : la valeur relue du serveur ne remplace ce
  * qu'on tape que si elle a changé ailleurs.
  */
-function ChampEnregistre({ valeur, enregistrer, lien = false, multiligne = false, rows = 2, className = '', style, placeholder, label, vide = true }: {
+function ChampEnregistre({ valeur, enregistrer, lien = false, multiligne = false, titre = false, rows = 2, className = '', style, placeholder, label, vide = true }: {
   valeur: string
   enregistrer: (v: string) => Promise<void>
   lien?: boolean
   multiligne?: boolean
+  /** Un titre : sur une ligne logique, mais qui passe à la ligne sur un écran étroit. */
+  titre?: boolean
   rows?: number
   className?: string
   style?: CSSProperties
@@ -134,7 +136,10 @@ function ChampEnregistre({ valeur, enregistrer, lien = false, multiligne = false
   return (
     <div className="grid gap-1">
       {multiligne
-        ? <textarea {...commun} rows={rows} onChange={ev => setTexte(ev.target.value)} className={`${commun.className} resize-y leading-relaxed`} />
+        ? <textarea {...commun} rows={rows} onChange={ev => setTexte(ev.target.value)}
+            // Un titre s'écrit sur une ligne logique : Entrée valide, le texte passe à la ligne à l'affichage.
+            onKeyDown={titre ? ev => { if (ev.key === 'Enter') { ev.preventDefault(); (ev.target as HTMLTextAreaElement).blur() } } : undefined}
+            className={`${commun.className} [field-sizing:content] ${titre ? 'resize-none' : 'resize-y leading-relaxed'}`} />
         : <input {...commun} onChange={ev => setTexte(ev.target.value)} inputMode={lien ? 'url' : undefined}
             onKeyDown={ev => { if (ev.key === 'Enter') (ev.target as HTMLInputElement).blur() }} />}
       <LigneEtat etat={etat} />
@@ -179,10 +184,10 @@ export default function DevoirPage({ initial, source = SOURCE_DEVOIR_API, retour
           </Link>
           <p className="text-[11.5px] font-semibold uppercase tracking-wide" style={{ color: VIOLET }}>Devoir</p>
           <div className="grid gap-1.5">
-            <ChampEnregistre valeur={devoir.titre} vide={false} label="Titre de l'exercice, en anglais" placeholder="Titre de l'exercice, en anglais"
+            <ChampEnregistre valeur={devoir.titre} vide={false} multiligne titre rows={1} label="Titre de l'exercice, en anglais" placeholder="Titre de l'exercice, en anglais"
               className="text-[22px] font-semibold leading-tight" style={{ background: 'transparent', padding: '2px 0' }}
               enregistrer={v => ecrire(source.titre(devoir.id, v))} />
-            <ChampEnregistre valeur={devoir.titreFr.texte} label="Sa traduction en français" placeholder="Sa traduction en français"
+            <ChampEnregistre valeur={devoir.titreFr.texte} multiligne titre rows={1} label="Sa traduction en français" placeholder="Sa traduction en français"
               className="text-[15px]" style={{ background: 'transparent', padding: '0', color: 'var(--node-meta)' }}
               enregistrer={v => ecrire(source.bloc(devoir.id, 'titre-fr', v))} />
           </div>
