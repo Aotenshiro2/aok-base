@@ -1,8 +1,12 @@
-// GENERE par scripts/generer-contenus-melanie.mjs depuis docs/contenus-melanie/*.md : ne pas modifier a la main.
+// GENERE par scripts/generer-contenus-melanie.mjs depuis docs/contenus-melanie/*.md,
+// docs/contenus-adrien/*.md et docs/sujets/sujets.md : ne pas modifier a la main.
 // Module pur, lu par src/lib/contenus-melanie-pur.ts (outil contenus_melanie du bot du Live Club).
+
+export type AuteurContenu = 'melanie' | 'adrien' | 'brice'
 
 export type ContenuMelanie = {
   id: string
+  auteur: AuteurContenu
   titre: string
   type: 'video' | 'pdf'
   sujet: string
@@ -15,9 +19,64 @@ export type ContenuMelanie = {
   points: string[]
 }
 
+/** Un sujet traite a plusieurs endroits (docs/sujets/sujets.md) : ses fiches, ses lecons de l'academie, une note si deux sources different. */
+export type SujetContenus = {
+  nom: string
+  mots: string[]
+  sources: string[]
+  academie?: { titre: string; module: string; lien: string }[]
+  note?: string
+}
+
 export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   {
+    "id": "22811",
+    "auteur": "melanie",
+    "titre": "Core content : les éléments d'un trade, les quatre conditions de marché et leurs outils",
+    "type": "video",
+    "sujet": "Core content by MELMOM",
+    "date": "2026-09-03",
+    "duree": "25 min",
+    "lien": "https://t.me/c/1930901866/22809/22811",
+    "mots": [
+      "core content",
+      "setup",
+      "expansion",
+      "retracement",
+      "reversal",
+      "consolidation",
+      "holding pattern",
+      "PD array",
+      "order block",
+      "OB",
+      "fair value gap",
+      "FVG",
+      "liquidity pool",
+      "stop run",
+      "IPDA"
+    ],
+    "resume": "Première vidéo de la mini-formation Core Content : Mélanie présente les éléments constitutifs d'un setup de trading, dans une logique de régularité. Un setup repose sur deux conditions : le contexte (la narration, la raison de prendre le trade) et les références de l'institutional order flow (order blocks, fair value gap, pools de liquidité et stop run, niveau d'équilibre). Elle décrit les quatre conditions de marché, expansion, retracement, reversal et consolidation, et associe à chacune un outil : order blocks en expansion, fair value gap en retracement, pools de liquidité en reversal, impulse swing après une consolidation. Elle explique que le marché est toujours dans l'une de ces quatre phases, que tout commence par une consolidation, et qu'il faut attendre la première expansion pour avoir un indice. Elle évoque l'algo (IPDA), des exemples sur graphique en H1 et renvoie aux séries d'ICT.",
+    "points": [
+      "[00:07] Première vidéo de la mini-formation Core Content : les éléments constitutifs d'un setup de trading, avec l'objectif de la régularité, à condition d'avoir fait le travail d'observation des marchés et d'avoir suivi la formation de Brice et les supports présentés dans le live.",
+      "[00:37] Un setup a deux conditions principales. La première est le contexte, la narration : ce qui rend l'idée favorable, et pas simplement ce que dit un indicateur ; il doit y avoir une vraie raison de prendre le trade.",
+      "[01:39] Les quatre contextes de marché sont l'expansion, le retracement, le reversal et la consolidation ; le marché est dans l'une de ces quatre conditions. Même pendant une consolidation, il n'y a pas d'absence d'activité : il accumule des ordres.",
+      "[02:53] La deuxième condition est la référence de l'institutional order flow : les order blocks, les fair value gap, les pools de liquidité et les stop run, puis le niveau d'équilibre.",
+      "[04:41] Avec ces deux caractéristiques, on peut lire le marché en une ou deux secondes pour déterminer dans quelle condition il est. Parfois la conclusion est « hands off » en consolidation, et elle dit que c'est parfaitement valable ; les trois autres conditions donnent des opportunités d'action.",
+      "[05:54] Logique à retenir : identifier le contexte de marché, identifier le PD array approprié (order block, fair value gap, liquidity void, liquidity pool, stop run), puis combiner les deux : contexte plus outil ICT donne un potentiel setup.",
+      "[06:39] Elle parle de l'algo, l'Interbank Price Delivery Algorithm : environ 90 % des prix sont générés électroniquement par des algorithmes programmés par des humains, donc le marché ne bouge pas complètement au hasard et le prix laisse des indices.",
+      "[08:36] Elle conseille, pour mieux comprendre, de regarder les séries précédentes d'ICT, gratuites sur YouTube : Market Maker Series, trading concepts et Sniper Series ; en cas de terme compliqué, on peut lui écrire sur Telegram.",
+      "[09:41] Elle appelle consolidation ce qu'ICT nomme holding pattern : le prix évolue dans un range prédéfini, et selon cette approche des ordres s'accumulent des deux côtés. Le marché consolide généralement avant de faire une expansion.",
+      "[12:07] Trois questions suffisent : où est le marché maintenant, où va-t-il probablement, d'où vient-il (quelle consolidation juste avant).",
+      "[13:38] Tout commence par une consolidation ; des ordres se construisent au-dessus et en dessous du range, et le marché finit par partir. Elle présente la théorie selon laquelle il va chercher la zone avec le plus gros volume d'ordres de liquidité. On ne sait pas toujours le côté à l'avance, donc on attend l'expansion, qui donne le premier indice de direction.",
+      "[15:48] Si l'expansion est trop grande pour entrer, ce n'est pas grave : on attend un retracement ou une nouvelle consolidation, sans courir derrière le prix ni vouloir attraper tous les mouvements.",
+      "[18:14] Expansion : le prix quitte rapidement un niveau d'équilibre (les 50 %), ce qui montre que les market makers révèlent leur intention ; on y cherche des order blocks près du niveau d'équilibre, par exemple à 50 % de la consolidation.",
+      "[19:31] Retracement : le prix revient dans une zone récente, pour établir de la fair value ; on y cherche des fair value gap. Reversal : le prix inverse sa direction après avoir collecté un niveau de stop ; on y cherche des pools de liquidité au-dessus d'un ancien plus haut ou sous un ancien plus bas.",
+      "[22:34] Consolidation : on attend une nouvelle expansion, avec un impulse swing qui s'éloigne des 50 % du range, illustré en H1."
+    ]
+  },
+  {
     "id": "24245",
+    "auteur": "melanie",
     "titre": "Le market efficiency paradigm : voir la liquidité derrière le prix, phases et temps",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -58,6 +117,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "24689",
+    "auteur": "melanie",
     "titre": "Macro breaker : les macros et les types de breakers, placement du SL, entrées anticipées (vidéo)",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -101,6 +161,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "24691",
+    "auteur": "melanie",
     "titre": "Full stratégie Macro Breaker : macros et breakers (PDF)",
     "type": "pdf",
     "sujet": "Macro Breaker strat",
@@ -137,6 +198,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "24928",
+    "auteur": "melanie",
     "titre": "Macro breaker : emboîter le HTF et le LTF, profils à haute probabilité (vidéo)",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -182,6 +244,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "24929",
+    "auteur": "melanie",
     "titre": "Macro breaker : breaker HTF pour exécution LTF (PDF)",
     "type": "pdf",
     "sujet": "Macro Breaker strat",
@@ -220,6 +283,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "25273",
+    "auteur": "melanie",
     "titre": "Macro breaker : maîtriser le turtle soup (vidéo)",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -263,6 +327,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "25274",
+    "auteur": "melanie",
     "titre": "Macro breaker : maîtriser le turtle soup (PDF)",
     "type": "pdf",
     "sujet": "Macro Breaker strat",
@@ -299,6 +364,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "25572",
+    "auteur": "melanie",
     "titre": "Core content, vidéo 3 : le market efficiency paradigm et le journal de price action",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -344,6 +410,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "25817",
+    "auteur": "melanie",
     "titre": "Macro breaker : revue des trades récents, setups et objectif de RR de 2",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -385,6 +452,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "26345",
+    "auteur": "melanie",
     "titre": "Macro breaker : suivi d'un long en cours depuis une FVG H1 (vidéo)",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -413,7 +481,54 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
     ]
   },
   {
+    "id": "26716",
+    "auteur": "melanie",
+    "titre": "Equilibrium, discount et Optimal Trade Entry (OTE) : situer le prix dans son range",
+    "type": "video",
+    "sujet": "Core content by MELMOM",
+    "date": "2026-09-26",
+    "duree": "19 min",
+    "lien": "https://t.me/c/1930901866/22809/26716",
+    "mots": [
+      "equilibrium (niveau d'équilibre)",
+      "discount",
+      "premium",
+      "optimal trade entry (OTE)",
+      "price range (plage de prix)",
+      "swing high",
+      "swing low",
+      "impulsion (mouvement impulsif)",
+      "retracement",
+      "Fibonacci (fibo)",
+      "50%",
+      "0",
+      "705",
+      "equal highs",
+      "turtle soup",
+      "stop run"
+    ],
+    "resume": "Quatrième vidéo d'une série de Mélanie (nouveau module), consacrée à l'équilibre (equilibrium), au discount et à l'Optimal Trade Entry (OTE). Elle insiste sur le fait que le fibo n'a rien de magique et qu'avant une entrée il faut un contexte : pourquoi le prix devrait monter ou descendre. Sur le daily, elle part du dernier point bas et du dernier point haut pour définir un price range, puis déroule la logique : impulsion, swing high, retracement vers les 50% (équilibre), discount en dessous, premium au-dessus. Elle présente ensuite l'OTE entre 0,62 et 0,79, avec un intérêt particulier pour 0,705, en répétant que ces niveaux sont des zones où chercher une confirmation sur les unités de temps inférieures, pas des signaux d'entrée. Elle applique la même logique à la baisse (premium), évoque un stop run avec turtle soup possible, l'alignement daily et H1, et annonce un QCM sur Telegram.",
+    "points": [
+      "[00:00] Module Equilibrium vs Discount : le niveau d'équilibre (equilibrium) et la manière d'identifier une zone optimale, l'Optimal Trade Entry, pour entrer ou anticiper des entrées. Elle prévient que cela peut sembler simpliste mais que des éléments seront ajoutés progressivement.",
+      "[00:52] L'objectif n'est pas d'apprendre à passer un fibo : le fibo n'a rien de magique, et que le prix arrive sur un niveau comme les 50% ne veut pas dire qu'il faut automatiquement acheter ou vendre. Avant de mesurer un mouvement, on doit comprendre ce que le marché est susceptible de chercher et dans quelle direction trader.",
+      "[01:22] Si elle pense que le marché va monter, la première question n'est pas ce qu'elle achète mais pourquoi le prix devrait monter. Avant l'entrée, il y a le contexte, et le premier outil du contexte n'est pas un indicateur, c'est le prix (ouverture, clôture, hauts, bas).",
+      "[01:40] On commence principalement sur le graphique daily, en comprenant dans quel range on évolue. Termes annoncés pour plus tard : institutional order flow, liquidity, premium discount, displacement, optimal trade entry.",
+      "[02:57] Le price range se définit entre le dernier point bas et le dernier point haut marqués ; [03:33] elle cherche d'abord un mouvement impulsif clair : le prix part fortement à la hausse depuis un point bas pour former un point haut (swing impulsif). Une fois le swing formé, elle s'intéresse au retracement, et le mouvement impulsif est pour elle l'indication d'un retour vers le niveau d'équilibre.",
+      "[04:36] Le niveau d'équilibre est le 50% du range. Au-dessus des 50% le prix est en premium, en dessous en discount. Avec un contexte haussier, elle ne veut pas courir après le prix tout en haut : elle préfère attendre un retour vers l'équilibre, voire le discount, pour chercher des opportunités d'achat.",
+      "[07:06] À 50% du mouvement, on est à la fair value, le juste prix du range ; sous les 50% on entre en discount. Les 50% ne sont pas un signal d'entrée : c'est une zone où chercher une confirmation sur des unités de temps inférieures.",
+      "[08:14] Sur les graphiques montrés, après la réaction en discount et l'expansion haussière, le prix va chercher la liquidité des equal highs (sommets quasiment au même niveau). Quand le marché crée un nouveau point bas et un nouveau point haut, elle adapte son price range.",
+      "[09:39] Logique à retenir : impulsion haussière, formation du swing high, retracement, équilibrium, discount, réaction potentielle ; ce qu'on cherche à l'intérieur de ces zones pour construire une entrée sera vu plus tard.",
+      "[10:06] Optimal Trade Entry (OTE) : après l'impulsion haussière et la formation du swing high, elle attend le retracement, trace son Fibonacci du point bas au point haut de l'impulsion. Dans le discount, elle surveille la zone 0,62 à 0,79, avec un intérêt particulier pour 0,705 (70,5%), niveau central. L'OTE est une zone potentielle d'entrée et non un signal d'entrée : une vraie confirmation se cherche ensuite dans des unités de temps inférieures, avec l'analyse top-down.",
+      "[12:00] Exemple sur le gold : le prix accumule un peu sur le niveau d'équilibre, ce qu'elle juge normal, puis vient taper dans les 0,79 (qu'elle appelle un deep discount), et elle montre une réaction sur les 0,705 de l'OTE.",
+      "[13:13] Une fois le range daily déterminé, on peut descendre en H1 : le range daily aide, en low time frame, à savoir ce qu'on cherche.",
+      "[13:49] Mini-tuto : trouver une impulsion, attendre la formation du swing, tracer le fibo sur le dernier haut et le dernier bas, attendre le retour sur l'équilibre, surveiller la zone OTE (notamment 70,5%), puis chercher la confirmation d'entrée sur l'unité de temps inférieure. Le fibo ne prédit rien, il mesure le range et situe le prix à l'intérieur.",
+      "[14:35] Contexte baissier : elle ne veut pas vendre quand le prix est déjà pas cher, mais qu'il revienne en premium (surcoté) pour vendre ; premium ou OTE ne veut pas dire vendre les yeux fermés, ce sont des zones où chercher des confirmations. Si le prix dépasse l'ancien high puis rejette vite vers le bas, cela peut être un stop run, une prise de liquidité et un potentiel setup turtle soup. Ensuite on recommence : nouvelle impulsion, nouveau range, nouveau fibo.",
+      "[17:00] Elle indique qu'on pourra ensuite ajouter order blocks, prises de liquidité, breakers, macro, pour construire peu à peu un setup ; [17:09] en résumé : haussier, on cherche à acheter en discount ; baissier, à vendre en premium. Avec l'alignement des timeframes, une zone premium daily peut se chercher de la même façon en H1 pour l'intra-day ; elle conclut en rappelant l'équilibre, le premium discount et les niveaux 0,62, 0,705 et 0,79, et annonce un QCM dans Telegram."
+    ]
+  },
+  {
     "id": "28938",
+    "auteur": "melanie",
     "titre": "La liquidité : buy side et sell side, High Resistance et Low Resistance Liquidity Run (HRLR, LRLR)",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -450,6 +565,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "29620",
+    "auteur": "melanie",
     "titre": "Macro breaker : éviter un stop loss grâce à la macro (exemple H1)",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -479,7 +595,53 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
     ]
   },
   {
+    "id": "30365",
+    "auteur": "melanie",
+    "titre": "Core content : impulse swings et market protraction, la dimension du temps",
+    "type": "video",
+    "sujet": "Core content by MELMOM",
+    "date": "2026-10-15",
+    "duree": "26 min",
+    "lien": "https://t.me/c/1930901866/22809/30365",
+    "mots": [
+      "core content",
+      "impulse swing",
+      "market protraction",
+      "Judas Swing",
+      "midnight open",
+      "prix d'ouverture de minuit",
+      "New York Open",
+      "liquidité",
+      "liquidity",
+      "premium",
+      "discount",
+      "OTE",
+      "fibo",
+      "confluences",
+      "confirmation"
+    ],
+    "resume": "Vidéo du Core Content où Mélanie explique deux concepts de la méthodologie ICT qui se ressemblent mais diffèrent : les impulse swings (mouvements directionnels du prix entre un haut et un bas, à n'importe quel moment) et la market protraction (une impulsion liée à un horaire précis, interprétée comme une possible fausse impulsion avant un mouvement opposé). Elle présente les trois repères horaires surveillés (20 heures pour l'Asie, minuit pour Londres, 7 heures pour New York), le Judas Swing, le rôle de la liquidité (sans liquidité, pas de trade ni de setup), puis la combinaison avec le fibo : premium et discount, zone OTE entre 0,62 et 0,79, 0,705. Elle termine par les confluences, les confirmations, l'invalidation et le risque maîtrisé, avec des exemples sur graphique. Elle dit que l'explication reprend la logique et les interprétations des cours d'ICT, aussi dans son mentorat 2017.",
+    "points": [
+      "[00:09] Les deux concepts présentés sont les impulse price swings et la market protraction, deux notions hyper importantes dans la méthodologie ICT, qui se ressemblent mais ont une différence fondamentale.",
+      "[01:21] Le marché ne se déplace jamais en ligne droite : il monte, descend, remonte. Chaque déplacement directionnel entre un haut et un bas constitue un swing de prix, ou impulse swing.",
+      "[03:01] La market protraction est un mouvement impulsif qui apparaît à un moment précis de la journée. ICT l'interprète comme une potentielle fausse impulsion, destinée à attirer les traders dans une direction erronée avant que le marché parte dans l'autre sens.",
+      "[03:26] Exemple : si le contexte est baissier et que le marché pourrait chercher la liquidité sous d'anciens bas, le prix peut d'abord monter et inciter à acheter, avant de reprendre sa baisse. Si le contexte est haussier, c'est l'inverse.",
+      "[04:49] Un mouvement à cet horaire ne garantit ni une manipulation ni un retournement : il donne un scénario à surveiller, à confirmer avec le contexte de marché.",
+      "[05:03] Repères à noter sur le graphique : le prix d'ouverture de minuit et le New York Open à 7 heures. Dans l'approche ICT, on surveille trois périodes sur les 24 heures, car on associe le prix avec le temps.",
+      "[06:27] Première période : l'ouverture asiatique, avec minuit GMT, qui correspond à 20 heures à New York. On y accorde un peu moins d'importance. Deuxième période : la session de Londres, avec l'open de minuit comme repère et une attention particulière après 4 heures GMT.",
+      "[08:43] Le Judas Swing est un mouvement trompeur observé autour de certaines ouvertures de session, qui précède un déplacement dans la direction opposée : on ne suit pas automatiquement la première impulsion.",
+      "[09:14] Troisième période : la session de New York, avec le repère de 7 heures du matin, car on traite les indices américains. On surveille les mouvements impulsifs après 7 heures, à l'approche de l'ouverture américaine ; en contexte baissier, une manipulation au-dessus de l'ouverture de 7 heures peut précéder la reprise de la baisse.",
+      "[10:43] Différence : un impulse swing est un déplacement directionnel entre deux points, à n'importe quelle heure, qui sert à lire la structure. La market protraction est une impulsion interprétée selon son horaire et son rôle. Toutes les market protractions sont des mouvements impulsifs, mais tous les mouvements impulsifs ne sont pas des market protractions.",
+      "[12:48] Sans liquidité à aller chercher, une fausse impulsion n'a aucun sens : dans l'approche ICT, on regarde les zones de concentration des ordres stop (trendline liquidity, equal high, equal low). Les swings utilisés sont basés sur le temps, par exemple entre minuit et minuit.",
+      "[17:16] Il faut combiner ces mouvements impulsifs avec le fibo : on regarde l'heure, le dernier mouvement impulsif, les zones de retracement et le premium discount, dans un marché haussier comme baissier.",
+      "[19:56] Rappel : sans liquidité, pas de trade ; sans liquidité opposée (anciens hauts ou bas, equal high, equal low, trendline liquidity, fair value gap non comblés), pas de setup. Les confluences associent biais directionnel, structure, horaire, liquidité et phase de retracement ; le concept est fractal et fonctionne sur toutes les timeframes.",
+      "[20:25] Avec le fibo : au-dessus des 50 % on est en premium, en dessous en discount, avec des niveaux OTE entre 0,62 et 0,79 et une importance particulière pour 0,705. Elle dit avoir vu une belle réaction sur le 0,705 du fibo dans le live trading du matin.",
+      "[21:20] Une fois les confluences réunies, on attend les confirmations (une réaction du prix et un signal structurel cohérent) avant d'envisager une entrée, puis on définit une invalidation et un risque maîtrisé. Elle précise qu'aucun scénario ne garantit le mouvement attendu, et rattache l'explication au mentorat 2017 d'ICT."
+    ]
+  },
+  {
     "id": "30387",
+    "auteur": "melanie",
     "titre": "Core content mois 1 : lectures ICT 2017, éléments d'un trade et routine d'analyse",
     "type": "pdf",
     "sujet": "Core content by MELMOM",
@@ -523,6 +685,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "31204",
+    "auteur": "melanie",
     "titre": "Macro breaker : un trade commenté en direct, entrée sur IFVG pendant la macro de 4h20, 4h40",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -556,7 +719,53 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
     ]
   },
   {
+    "id": "31816",
+    "auteur": "melanie",
+    "titre": "Macro breaker : revue des top positions de la semaine, du lundi au vendredi",
+    "type": "video",
+    "sujet": "Macro Breaker strat",
+    "date": "2026-10-26",
+    "duree": "19 min",
+    "lien": "https://t.me/c/1930901866/24392/31816",
+    "mots": [
+      "macro breaker",
+      "macro",
+      "breaker",
+      "bearish breaker",
+      "IFVG",
+      "fair value gap",
+      "FVG",
+      "turtle soup",
+      "equal lows",
+      "equal highs",
+      "market shift",
+      "new week opening gap",
+      "NWOG",
+      "trendline liquidity",
+      "range"
+    ],
+    "resume": "Mélanie passe en revue, jour par jour, les top positions de la semaine précédente avec la macro breaker, du lundi au vendredi, en les montrant sur le graphique (H1 et M15). Elle répète le même schéma : une structure en H1 (fair value gap, new week opening gap, market shift), puis en M15 des equal lows, des equal highs ou de la trendline liquidity, et une entrée pendant une macro, par exemple sur IFVG, sur breaker ou en turtle soup. Le SL couvre le breaker ou la fair value gap, et la cible est 2R, vers les targets HTF. Elle insiste sur le fait que le but n'est pas de chercher du 9R mais du 2R régulièrement. Elle montre aussi des entrées hors macro qu'on ne prend pas, des trades qu'elle n'a pas pu prendre, et un vendredi où il y avait peu de positions. Elle conclut sur ce qu'il faut observer : la structure H1, puis en M15 où se trouvent les equal lows, equal highs et la trendline liquidity.",
+    "points": [
+      "[00:00] Revue des top positions de la semaine précédente avec la macro breaker.",
+      "[01:10] Lundi, en M15 : activation d'un bearish breaker, qu'elle appelle zone d'intérêt, avec plusieurs possibilités d'entrée.",
+      "[01:54] Lundi : entrée possible avec IFVG pendant la macro ; sortie en couvrant un petit déséquilibre, objectif 2R. Une autre entrée était possible sur un nouveau 1, 2, 3.",
+      "[02:43] Le but n'est pas d'aller chercher du 9R, c'est de chercher du 2R régulièrement.",
+      "[05:35] Mardi, ouverture de New York : après une grosse trendline liquidity, trade pendant la macro de 8h20, 8h40, qu'elle décrit comme à forte probabilité pour un retournement : entrée longue sur l'IFVG, 2R vers les targets HTF.",
+      "[06:44] Mardi, second trade : on attend la structure en H1, avec un market shift et une ouverture de déséquilibre ; en M15, des equal highs créent un range à l'intérieur de la structure H1.",
+      "[08:02] Mardi : la macro de 15h50, 16h10 avait fait un modèle d'achat, pour ceux qui tradent la PM, avec 2R touchés assez rapidement.",
+      "[08:31] Toujours observer ses zones en H1 et où se trouve sa liquidité en low time frame.",
+      "[09:00] Mercredi : nouvelle structure en H1 (market shift, ouverture de déséquilibre, prise de liquidité), puis equal lows en M15, dans la macro de retournement de Londres de 3h20, 3h40.",
+      "[09:43] Mercredi : un turtle soup à 3h48 avec le SL au-dessus, qu'elle trouve peu agréable à placer ; elle propose plutôt la macro de 4h20, 4h40, avec entrée turtle soup et cible 2R vers les targets.",
+      "[10:47] Pour prendre 2R, pas besoin d'avoir raison sur toute la direction du marché.",
+      "[12:20] Jeudi : equal highs et equal lows forment un range ; macro de 9h50, 10h10 vers les equal lows ; entrée sur le breaker, avec le SL qui couvre le breaker et la fair value gap, et 2R atteints avant la première target HTF. Elle dit qu'on n'a pas besoin de trader jusque-là.",
+      "[14:46] Vendredi : peu de positions. Elle évoque un order block en H1 et un retour dans le retracement de 20 à 30 % du weekly range, en macro, en précisant que ce sont des positions plus compliquées.",
+      "[16:17] Vendredi : un petit breaker en macro avec fair value gap ; l'entrée hors macro n'est pas à prendre ; turtle soup sur les equal lows en couvrant le breaker pour viser 2R, ou entrée de continuation sur un breaker, toujours en macro.",
+      "[18:05] Ce qu'on cherche en général : une structure H1 (IOF, fair value gap, new week opening gap), puis en M15 les equal lows, equal highs ou la trendline liquidity qui serviront de target."
+    ]
+  },
+  {
     "id": "33432",
+    "auteur": "melanie",
     "titre": "Core content mois 2 : RR vs win rate et alignement des timeframes (daily, H1, M5)",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -599,6 +808,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "36",
+    "auteur": "melanie",
     "titre": "Résoudre tes problèmes de discipline en trading",
     "type": "pdf",
     "sujet": "PDF",
@@ -638,6 +848,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "36802",
+    "auteur": "melanie",
     "titre": "Top-down analyse : construire un scénario à partir de trois niveaux d'analyse",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -680,6 +891,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "37",
+    "auteur": "melanie",
     "titre": "Résoudre tes problèmes en trading (gestion mentale et émotionnelle)",
     "type": "pdf",
     "sujet": "PDF",
@@ -718,6 +930,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "39",
+    "auteur": "melanie",
     "titre": "Core Content ICT 2017 mois 10 : commodities, obligations, indices et actions",
     "type": "pdf",
     "sujet": "PDF",
@@ -762,6 +975,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "39804",
+    "auteur": "melanie",
     "titre": "Anticiper les pièges : faux bull flags et bear flags, le contexte HTF et le premium discount",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -806,6 +1020,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "40",
+    "auteur": "melanie",
     "titre": "Core content ICT mois 3 : sélection de timeframe, flux d'ordres institutionnel, SMT et trendlines (notes de Mélanie)",
     "type": "pdf",
     "sujet": "PDF",
@@ -847,6 +1062,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "40162",
+    "auteur": "melanie",
     "titre": "Macro breaker : trade d'un matin, mitigation block avec SMT (vidéo)",
     "type": "video",
     "sujet": "Macro Breaker strat",
@@ -881,6 +1097,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "41",
+    "auteur": "melanie",
     "titre": "Advanced ICT Liquidity Concepts : RTH GAP, niveaux de quadrants et staging shorts (mentorat ICT du 11 octobre 2025)",
     "type": "pdf",
     "sujet": "PDF",
@@ -923,6 +1140,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "41069",
+    "auteur": "melanie",
     "titre": "Faux breakouts : les fausses cassures de consolidation et la liquidité",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -964,6 +1182,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "41740",
+    "auteur": "melanie",
     "titre": "Le boom de l'intelligence artificielle, un risque sous-estimé pour les marchés : une révolution qui coûte cher",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -1008,6 +1227,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "42",
+    "auteur": "melanie",
     "titre": "Core Content ICT 2017 mois 12 : analyse top down du mensuel à l'intraday",
     "type": "pdf",
     "sujet": "PDF",
@@ -1053,6 +1273,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "42375",
+    "auteur": "melanie",
     "titre": "Core content, mois 3 : sélection des timeframes, familles de setup et construction d'un modèle de trading",
     "type": "video",
     "sujet": "Core content by MELMOM",
@@ -1100,6 +1321,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "43",
+    "auteur": "melanie",
     "titre": "Core content mois 8 : modèle de day trading ICT (daily range, CBDR, profils intraday, quand éviter Londres, 0 GMT)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1142,6 +1364,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "44",
+    "auteur": "melanie",
     "titre": "Core content ICT mois 7 : trading à court terme (ranges Monthly et Weekly, weekly profiles, IPDA 20/40/60 jours, OSOK)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1185,6 +1408,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "45",
+    "auteur": "melanie",
     "titre": "La théorie des order blocks (mentorat ICT, core content mois 4)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1225,6 +1449,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "46",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 2 (tape reading, high et low resistance, du 7 au 28 octobre)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1270,6 +1495,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "47-1",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 1, 1 : débuts du mentorat (épisodes 1 à 7, NWOG et NDOG, IFVG, EQH et EQL, mindset)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1314,6 +1540,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "47-2",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 1, 2 : IOFED, RTH gap, opening range, TGIF et lunch (épisodes 8 à 13)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1356,6 +1583,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "47-3",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 1, 3 : block de rejet, IPDA 60 jours, PDH et PDL, Jackson Hole (épisodes 14 à 21)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1399,6 +1627,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "47-4",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 1, 4 : top down du 1er septembre, le modèle, NFP du 6 septembre et semaine du 9 au 13 septembre",
     "type": "pdf",
     "sujet": "PDF",
@@ -1443,6 +1672,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "47-5",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 1, 5 : choisir la bonne FVG, CFD, seek and destroy, high resistance, premarket (16 au 30 septembre)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1486,6 +1716,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "47-6",
+    "auteur": "melanie",
     "titre": "Notes du mentorat ICT 2024, partie 1, 6 : pinball drills, trade asian, tape reading et semaine de NFP (1er au 7 octobre)",
     "type": "pdf",
     "sujet": "PDF",
@@ -1527,6 +1758,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "49",
+    "auteur": "melanie",
     "titre": "Modèle de trading complet : breaker, unicorn et macros horaires",
     "type": "pdf",
     "sujet": "PDF",
@@ -1569,6 +1801,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "50",
+    "auteur": "melanie",
     "titre": "London OPR Strategy : Midnight Opening Range sur le Nasdaq",
     "type": "pdf",
     "sujet": "PDF",
@@ -1609,6 +1842,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-1",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 1 : fondations, Smart Money, règles du trading, psychologie et règles de la formation",
     "type": "pdf",
     "sujet": "PDF",
@@ -1653,6 +1887,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-2",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 2 : TradingView, lecture du graphique, aperçu du modèle ICT 2022, horaires clés, points de pression et création de richesse",
     "type": "pdf",
     "sujet": "PDF",
@@ -1697,6 +1932,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-3",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 3 : Premium et Discount, Fibonacci, liquidité, IOF, swings, FVG, market shift et stratégie multi-écrans",
     "type": "pdf",
     "sujet": "PDF",
@@ -1740,6 +1976,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-4",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 4 : modèle ICT 2022 en 10 étapes, divergence, déviation standard, order block et compte démo",
     "type": "pdf",
     "sujet": "PDF",
@@ -1784,6 +2021,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-5",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 5 : money management, types de trading, ratios, levier et commissions, gestion des risques, stop loss et breakeven",
     "type": "pdf",
     "sujet": "PDF",
@@ -1828,6 +2066,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-6",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 6 : manipulation des marchés, horaires des bourses, analyse fondamentale, devises et corrélations",
     "type": "pdf",
     "sujet": "PDF",
@@ -1872,6 +2111,7 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
   },
   {
     "id": "52-7",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 7 : mentalité du trader, plan de trading, carnet, 10 commandements, 7 péchés, éducation, empirisme et bilan",
     "type": "pdf",
     "sujet": "PDF",
@@ -1906,13 +2146,14 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
       "(p. 747) Pour l'anti boy scout, l'acronyme PREPARE : Pattern et Price, Ratio, Entrée et sortie faciles, Past performance, A quelle heure, Raison, Environnement du marché.",
       "(p. 748) Pour le parieur, la solution est de ne jamais miser plus de 3 % sur 1 trade.",
       "(p. 755) Quatre étapes de traitement d'une information : incompétence inconsciente, incompétence consciente, compétence consciente, compétence inconsciente.",
-      "(p. 762) Mentalité d'évolution : avant de faire 100 € par jour il faut maintenir 50 € par jour, et avant cela 20 € ; p. 766, le meilleur moyen de franchir un palier est de trader sa limite de gain tous les jours.",
+      "(p. 762) Mentalité d'évolution : on avance dans le trading par paliers de réussite, en maîtrisant un niveau avant de passer au suivant (l'exemple chiffré est à lire dans son contexte dans le PDF, page 762) ; p. 766, le meilleur moyen de franchir un palier est de trader sa limite de gain tous les jours.",
       "(p. 771) Empirisme négatif : chercher les cas où malgré le respect des règles le trade ou la méthode a échoué ; p. 772, le texte cite Nassim Taleb et son empirisme naïf.",
       "(p. 779) Bilan : règles d'or de Brice, dont utiliser un carnet de trading, bannir l'empressement, anticiper les semaines NFP, retirer ou séparer fréquemment ses gains pour se faire un parachute, et si la méthode est bonne le résultat à court terme a peu d'importance."
     ]
   },
   {
     "id": "52-8",
+    "auteur": "brice",
     "titre": "Maîtrise des marchés financiers (formation de Brice), partie 8 : figures chartistes et dojis",
     "type": "pdf",
     "sujet": "PDF",
@@ -1942,6 +2183,1512 @@ export const CONTENUS_MELANIE: readonly ContenuMelanie[] = [
       "(p. 816) XABCD : TP 1 retracement complet du range, TP 2 retracement complet plus la taille du range, TP 3 sortie manuelle quand le marché sort du canal à contre tendance.",
       "(p. 839) Les figures s'interchangent : un maquillage qui sert soit de tuteur visuel, soit à habituer l'œil à voir les recherches de liquidité pour trader à terme avec un graphique nu ; p. 842, inutile de connaître toutes les figures.",
       "(p. 847) Pour distinguer un doji : le corps, la mèche et la proximité d'un niveau clé, pas les niveaux OHBC ; une mèche en bas signifie un rejet des acheteurs, une mèche en haut un rejet des vendeurs."
+    ]
+  },
+  {
+    "id": "18457",
+    "auteur": "adrien",
+    "titre": "Plan, stratégie et la stratégie des trois écrans pour analyser un graphique",
+    "type": "video",
+    "sujet": "Replay",
+    "date": "2026-08-12",
+    "duree": "60 min",
+    "lien": "https://t.me/c/1930901866/12/18457",
+    "mots": [
+      "plan vs stratégie",
+      "stratégie des trois écrans",
+      "higher time frame (HTF)",
+      "middle time frame",
+      "lower time frame (LTF)",
+      "structure de marché",
+      "dealing range (range de négociation)",
+      "premium et discount",
+      "déséquilibre (imbalance",
+      "FVG)",
+      "AMD (accumulation",
+      "manipulation",
+      "distribution)",
+      "sessions et macros (temps)",
+      "edge",
+      "rating des setups",
+      "étude du passé"
+    ],
+    "resume": "Adrien répond d'abord à la question d'un membre sur sa stratégie préférée et celle qui donne le meilleur edge, en distinguant le plan (la structure de marché, haussier ou baissier, et surtout le pourquoi) de la stratégie (la façon d'entrer, choisie selon l'heure et le contexte). Il déroule ensuite sur un graphique la stratégie des trois écrans, qu'il dit tenir de la formation de Brice : higher time frame pour le sens, middle time frame pour la structure et le temps, lower time frame pour la confirmation. Il l'applique en direct puis sur la journée de la veille, en passant par le dealing range, premium et discount, les déséquilibres, les sessions et les macros. Il termine sur les trois questions pourquoi, où, quand, sur l'étude régulière du passé et sur l'ajout progressif des outils.",
+    "points": [
+      "[00:45] Adrien demande de bien distinguer un plan d'une stratégie, et demande aux participants ce qui compte le plus des deux.",
+      "[03:23] Le plan, c'est comprendre où est la structure de marché, savoir si on est bullish ou bearish et surtout pourquoi ; on cherche ensuite des indices qui confirment ce plan, et la stratégie vient s'ajouter dedans.",
+      "[03:52] Dans le sens du plan, la stratégie peut être pleine (risque global) ; à contre-tendance, il évoque une autre stratégie : risque réduit, RR réduit, target moins lointaine, ou trade à l'intérieur du range.",
+      "[07:30] Il présente la stratégie des trois écrans, qu'il dit tenir de la formation de Brice et qu'on voit aussi chez ICT : un écran higher time frame, un middle time frame, un lower time frame ; peu importe les unités de temps choisies, il faut toujours un time frame supérieur pour l'analyse et le sens.",
+      "[08:31] Higher time frame : la structure de marché. Middle time frame : structure et temps (jours de la semaine, session). Lower time frame : la confirmation. Il précise qu'il n'est pas nécessaire d'avoir trois écrans physiques, ce sont des vues différentes.",
+      "[09:02] En daily, il regarde la bougie du jour, ce qu'il y a au-dessus et en dessous, les déséquilibres proches, le dealing range dans lequel on se trouve, et chaque jour la position par rapport à l'ouverture du mois, au previous month high/low et au previous week high/low.",
+      "[11:53] Le dealing range est borné par le dernier high et le dernier low visibles marqués ; il ajoute 0, 1 et les quadrants (25, 50, 75). Il dit de ne pas aller trop loin chercher des swings, et qu'un déséquilibre doit être noté dans son time frame d'origine et n'être visible que là.",
+      "[30:49] À la question d'un membre sur le choix des bornes, il répond que c'est libre selon l'analyse ; il garde le range dominant tant qu'aucun de ses extrêmes n'est cassé, le reste étant des sous-dealing range, des sous-structures.",
+      "[34:21] Le dealing range sert à établir si l'on est en premium ou en discount ; en discount on veut en général acheter, en premium vendre, mais il dit qu'on peut trouver un setup d'achat en premium quand le marché a décidé de monter.",
+      "[39:45] Il enchaîne les trois questions : pourquoi le prix doit faire ça, où (premium, discount, où on est et où on peut aller), quand (jours de la semaine, sessions, macros) ; il dit qu'en général le haut ou le bas de la semaine se fait en début de semaine.",
+      "[41:36] Pour lui, la stratégie qui donne le meilleur edge est celle où tous les éléments sont alignés ; comme ils ne le sont pas toujours, on classe ses setups (A plus, B plus, C) selon qu'on a tous les ingrédients de la recette ou une partie.",
+      "[42:16] Un setup n'est pas bon parce qu'il a bien fini : ce qui compte est le processus qui a permis de le prendre ou de l'identifier, et répondre aux trois questions pourquoi, où, quand en respectant la stratégie des trois écrans structure déjà beaucoup le trading.",
+      "[48:23] Sur un setup passé, il pose les questions du respect des règles, du discount de la jambe de prix, de l'heure et de la macro ; il dit que l'autorisation de l'heure dépend de chacun et rappelle la formule d'ICT « le temps définit le prix ».",
+      "[52:53] Il conseille une étude du passé une fois par jour (par exemple en fin de journée à 23h pour l'intraday ou le scalping) et le week-end sur les grands moments de la semaine, avec captures d'écran, pour éduquer son oeil, en remontant de la confirmation lower time frame jusqu'au niveau daily.",
+      "[54:15] Les classifications de swing points (short term, intermediate, long term), Fibonacci, OTE, standard deviation viennent après : inutile de les ajouter si la bougie, l'AMD, le fair value gap et la liquidité ne sont pas maîtrisés ; il faut d'abord trois visions structurées."
+    ]
+  },
+  {
+    "id": "19785",
+    "auteur": "adrien",
+    "titre": "Pourquoi, comment, où, quand : poser son analyse et découper les time frames",
+    "type": "video",
+    "sujet": "Replay",
+    "date": "2026-08-20",
+    "duree": "68 min",
+    "lien": "https://t.me/c/1930901866/12/19785",
+    "mots": [
+      "pourquoi comment où quand",
+      "découpage des time frames (poupées russes)",
+      "4H daily zoomé",
+      "sessions (London",
+      "pre-market",
+      "AM",
+      "PM)",
+      "AMD (accumulation",
+      "manipulation",
+      "distribution)",
+      "déséquilibre (imbalance",
+      "FVG",
+      "volume imbalance)",
+      "liquidité interne et externe",
+      "displacement",
+      "MSS (market structure shift)",
+      "confluence",
+      "new week opening gap (NWOG)",
+      "macros 50-10 et 20-40",
+      "modèle 2022"
+    ],
+    "resume": "Adrien ouvre en demandant aux participants quels sont leurs réflexes en arrivant sur un graphique, puis explique que le 4 heures est un daily zoomé et que chaque bougie se découpe en bougies de time frame inférieur, avec les sessions qui s'y logent. Il pose ensuite les quatre questions qui structurent son analyse : pourquoi le prix doit bouger, comment, où, quand, avant de passer au processus de position (risque, stratégie, targets). Il montre qu'on peut aussi partir de la 1 minute et remonter, puis déroule une séquence de lecture (prise de liquidité, MSS, displacement, déséquilibre, retour) sur la journée de la veille, avant de parler de confluences, de ce qu'il garde sur son graphique pour ne pas le surcharger, et de ses macros 50-10 et 20-40.",
+    "points": [
+      "[01:10] Adrien demande aux participants leurs premiers réflexes sur un graphique ; il dit qu'il ne faut pas confondre se déplacer et être en mouvement : on peut backtester ou regarder beaucoup de vidéos sans progresser si on ne se pose pas les bonnes questions.",
+      "[04:17] Pour lui, dès qu'il voit le 4 heures, c'est un daily zoomé, et il contient forcément les sessions ; il rappelle que la London est la plus longue, de 2 heures à 5 heures, et que la bougie 4 heures de 2 heures contient la session de Londres.",
+      "[07:04] Il montre le découpage fractal : l'année en 4 trimestres (Q1 à Q4), la journée de 24 heures en 12 puis en 6 heures ; les bougies 4 heures commencent à 2 heures, 6 heures, 10 heures, et il leur rattache les sessions (London, pre-market, AM session, PM session), la lunch se juxtaposant entre deux.",
+      "[09:34] Chaque bougie, de l'annuelle à celle de 4 heures, se lit en quatre phases (Q1 à Q4) et suit accumulation, manipulation, distribution ; il présente cela comme de la pure structure de marché, sans les actualités.",
+      "[13:51] Les questions à se poser pour trouver son setup sont les mêmes que pour faire son biais : pourquoi le prix doit bouger (ou ne pas bouger) et comment, puis où, puis quand ; il dit qu'ICT le dit au fil de ses épisodes sans le formuler ainsi.",
+      "[14:55] Le comment : high ou low resistance liquidity run, consolidation ou non, phase de marché. Le pourquoi : en premium on doit revenir à l'équilibre ou en discount, prendre une liquidité interne ou externe, ou réintégrer un déséquilibre tout juste créé (volume imbalance compris).",
+      "[17:24] Le où : des limites comme le previous week low, le début d'un déséquilibre weekly, un volume imbalance daily ; il dit que le marché laisse parfois des volume imbalance ouverts mais les comble tôt ou tard.",
+      "[18:07] Le quand : weekly profile (il cite l'attente d'un low of the week le mardi et d'un high of the week le mercredi), daily profile (il cite le retracement du vendredi), nouvelle session, timing clé, annonce économique ; il dit que les questions se complètent.",
+      "[19:41] Si les réponses ne sont pas claires, il conseille de s'abstenir. Une fois le plan posé vient un second comment, le processus de position : combien je risque, quelle stratégie (il cite l'opening range, le FVG M15 de l'Asian, le macro-breaker, le modèle 2022), et il réduit son risque à contre-tendance.",
+      "[21:16] On peut aussi procéder à l'inverse : partir de la 1 minute, marquer l'ouverture de 6 heures, le London low et le London high (un dealing range en termes d'horaire et non de structure), puis monter en 5, 15 minutes et 1 heure ; il rappelle de ne pas descendre sans savoir ce qui se passe au-dessus.",
+      "[29:39] En 5 et 1 minute on veut du respect de la structure 15 minutes puis du respect du déséquilibre 5 minutes, et c'est alors qu'on cherche du displacement ; capturer une partie du mouvement suffit, le reste est le processus de position (stratégie, money management, targets, stop).",
+      "[40:54] Séquence appliquée à la journée de la veille : prise de liquidité, market structure shift, displacement avec ouverture d'un déséquilibre, puis repricing du déséquilibre ; il y ajoute le test du quadrant, du premium vers le discount, et un modèle 2022.",
+      "[51:37] Il insiste sur les confluences (M1, M5, H1 ou weekly sur la même zone, avec displacement sur une zone clé) ; il dit que réduire ses targets sur des zones clés à confluence fait souvent aboutir au TP, qu'on peut sortir avant sa target, et que son travail est de trouver pourquoi plutôt que d'avoir raison.",
+      "[56:30] Ce qu'il garde sur son graphique : ouverture du mois, previous week high et low, déséquilibre le plus proche du prix, en daily previous day high et low ou au moins un déséquilibre, en 4 heures les déséquilibres high probability sur niveaux clés et les 5 derniers new week opening gap, hauts et bas des sessions précédentes seulement ; il ne trace pas les first FVG, et il retire les repères chaque jour.",
+      "[65:17] Sur les macros, il dit que les 20-40 sont souvent des mouvements internes de retracement au milieu d'une bougie d'une heure, et que les grosses macros de distribution sont plutôt les 50-10, à cheval entre deux bougies ; les macros ne peuvent pas être toute la base du trading, la structure valide ou invalide reste l'essentiel."
+    ]
+  },
+  {
+    "id": "21953",
+    "auteur": "adrien",
+    "titre": "Live pre-market sur le Nasdaq : structure H4 et H1, dealing range, annonces et confirmation avant d'agir",
+    "type": "video",
+    "sujet": "Replay",
+    "date": "2026-08-31",
+    "duree": "112 min",
+    "lien": "https://t.me/c/1930901866/12/21953",
+    "mots": [
+      "pre-market",
+      "Nasdaq",
+      "SP500",
+      "market structure shift (MSS)",
+      "dealing range",
+      "premium et discount",
+      "swing",
+      "déséquilibre (FVG)",
+      "inversion de déséquilibre (IFVG)",
+      "standard deviation",
+      "MMXM (market maker model)",
+      "new week opening gap (NWOG)",
+      "annonces",
+      "manipulation et rééquilibrage",
+      "niveaux clés"
+    ],
+    "resume": "Adrien commente en direct le Nasdaq (micro, en 1 minute) en pre-market, avec une autre voix qui l'interrompt pour poser des questions. Il part du daily et du weekly pour situer le contexte, puis descend en H4, H1, M15 et M5. Il parle de la confirmation d'un market structure shift, du choix du dealing range (bougie précédente en daily, swing imprimé plutôt que bougie H4 non terminée), des standard deviations qui tombent sur des niveaux clés et du MMXM, qui doit normalement se résoudre en prenant la liquidité, sans y être obligé. Il explique aussi comment il voit les annonces (des excuses pour que le prix bouge), la différence entre manipulation et rééquilibrage, et il suit le SP500 en parallèle. Sur un déséquilibre M15, il dit vouloir une confirmation.",
+    "points": [
+      "[01:07] Avant d'aller en 15 minutes, il revient en daily : previous day high, quadrants, contexte weekly. Il regarde d'abord la structure et ce qu'il y a autour, avant la liquidité [03:38].",
+      "[04:50] Dans ce live, une discussion porte sur le market structure shift en H4 : la réponse donnée est qu'il est confirmé à partir de la clôture. Un même mouvement peut se lire en market shift sur une unité de temps et en market structure shift sur une autre [05:53]. Pour que le price action se déploie en daily et en weekly, il faut qu'il le fasse en H4, en H1, etc. [06:01].",
+      "[08:55] Le dernier dealing range en daily, c'est la bougie précédente (son haut et son bas). En H4, il le voit comme un daily zoomé, avec son premium et son discount. Le dealing range dépend de ce qu'on décide de regarder [09:14].",
+      "[09:49] Une bougie H4 non terminée n'a pas d'amplitude connue : on ne sait pas jusqu'où le mouvement ira. Il faut observer en 1 heure le dernier swing imprimé (une bougie centrale avec une bougie de chaque côté) [10:03]. Regarder son dernier range comme ça en H4, c'est une erreur [10:16].",
+      "[10:26] Il pose d'abord ses points daily, leurs confluences, les déséquilibres daily et weekly, puis regarde dans quels dealing ranges le prix se trouve.",
+      "[11:08] Il projette une jambe de prix en cherchant une standard deviation qui correspond à un niveau clé (ici le previous day high), et juge cela parfait.",
+      "[11:49] Accumulation, manipulation : la mèche se fait dans les 15 premières minutes, et la bougie de 1 heure a une heure pour s'imprimer.",
+      "[13:54] À la question de savoir si un MMXM doit se résoudre en prenant la liquidité : normalement oui, mais ce n'est pas obligé. Le SP500 peut avoir fini son market maker model alors que l'autre indice est en retard, car les marchés bougent ensemble [14:00].",
+      "[14:36] Les niveaux affichés en M15 sont des niveaux clés de time frame supérieur : c'est à l'intérieur qu'il veut voir des réactions, des mouvements et des séquences se créer. À l'approche d'une nouvelle bougie M15, il essaie de comprendre ce qui se passe en M15 [16:44].",
+      "[22:47] Sur les annonces : il ne sait pas ce qui va être dit ni comment le marché va réagir ; tant qu'il y a de la volatilité et qu'il peut lire le price action, ce sont des excuses pour que le price action bouge. Il distingue moments de séquence et moments de pause [23:08], et manipulation (déséquilibrer) contre rééquilibrage (structure de marché) [23:51].",
+      "[24:52] En M15, c'est quand on commence à ajouter le temps et les sessions ; une séquence faite par une session peut être dupliquée.",
+      "[26:39] Quand le regular trading hours n'est pas encore ouvert sur les futures, il repasse en electronic trading hours, seul ce qu'on peut observer.",
+      "[48:09] Un déséquilibre M15 peut jouer le rôle de ballast : il tient ou il bascule, et on veut une confirmation [48:20]. Il regarde si le prix clôture en dessous ou si les déséquilibres commencent à s'inverser [49:53].",
+      "[77:38] Il suit le SP500 en M15 en parallèle du Nasdaq, par exemple l'inversion d'un déséquilibre sur le SP500, puis une divergence entre les deux [98:55]."
+    ]
+  },
+  {
+    "id": "24276",
+    "auteur": "adrien",
+    "titre": "Parcours des contenus d'ICT, lire un sweep and close par le time frame supérieur et garder un plan simple",
+    "type": "video",
+    "sujet": "Replay",
+    "date": "2026-09-12",
+    "duree": "66 min",
+    "lien": "https://t.me/c/1930901866/12/24276",
+    "mots": [
+      "ICT",
+      "mentorat 2017 (core content)",
+      "mentorat 2022",
+      "Candle Range Theory",
+      "AMD",
+      "sweep and close",
+      "new week opening gap (NWOG)",
+      "new day opening gap (NDOG)",
+      "RTH gap",
+      "first FVG",
+      "FVG high probability",
+      "breakout traders",
+      "plan de trading",
+      "stratégie des 3 écrans",
+      "structure de marché HTF"
+    ],
+    "resume": "Live à plusieurs voix : Adrien, des membres et Brice, qui intervient vers la fin. Adrien répond d'abord à une question d'un membre sur l'évolution des contenus d'ICT (le mentorat 2017, le mentorat 2022, puis 2023 et 2024) et sur les noms de concepts qui changent. Il enchaîne sur la question de reconnaître un vrai sweep de liquidité quand une grosse bougie fait une mèche sans clôturer. Sa réponse : un sweep and close ne vaut que par rapport aux niveaux de time frame supérieur (déséquilibres weekly, daily et 4h, liquidités, anciens new day et new week opening gap, RTH gap, first FVG) ; le reste est du bruit d'une minute. Il parle aussi de la décision de prendre un partiel, de la revue de marché et de la liquidité installée des deux côtés avant une grosse annonce. Il plaide ensuite, avec Brice, pour un plan de trading simple qui tient sur une carte de visite, puis explique la stratégie des trois écrans.",
+    "points": [
+      "[01:15] Adrien dit que le live trading et le live formation sont tous deux très bien et se complètent : en live trading, on ne prend pas forcément les bons réflexes, car celui qui trade ne dit pas forcément tout ce qu'il pense ; ce live est ouvert à tous, débutants compris, sert à travailler et approfondir les bases, et reste sur du price action et de l'ICT.",
+      "[05:56] Sur l'évolution des contenus d'ICT : Adrien dit que le mentorat 2017 (core content) était un cursus privé de 12 mois, très dense, qui explique tout ce qu'il y a derrière un modèle (structure de marché, corrélations, forex, matières premières, indices, taux d'intérêt, zones), ICT l'ayant ensuite mis gratuitement sur YouTube.",
+      "[09:59] Pour Adrien, le mentorat 2022 est un bon point de départ, car accessible : un modèle pour la direction, le biais, l'invalidation du biais et l'entrée, qui marche sur tous les marchés ; en revenant au 2017, il a retrouvé les mêmes choses expliquées de façon plus compliquée. Les mentorats 2023 et 2024 ajoutent de la précision (new week opening gap, zones temporelles, RTH gap, stop hunts en pré-market). Le core content donne la vision globale des classes d'actifs, alors que le 2022 et la suite sont très concentrés sur les indices.",
+      "[12:59] Un autre intervenant du live ajoute qu'ICT faisait un 13e mois, qu'il croit non remis sur YouTube, et que le modèle 2022 en vient ; il dit qu'ICT reprend chaque année un modèle avec des concepts déjà vus, sans emboîtement strict : inutile d'avoir fait le 2023 pour comprendre le 2025, mais sans le 2016 et le 2017 il manque des informations.",
+      "[17:00] Adrien dit que la Candle Range Theory est une revisite de l'AMD, qu'ICT n'a jamais appelée ainsi ; il tient à donner les termes comme ICT les a utilisés, avec Brice et Mélanie, pour ne pas semer la confusion chez un nouvel élève (c'est, dit-il, son éthique).",
+      "[21:06] Question sur le vrai sweep : Adrien commence par se demander quel jour on est et où on est, puis étudie la structure en daily et weekly, repère le niveau clé où le marché accumule, ce qu'il y a au-dessus et en dessous (previous day high et low, déséquilibres), et les confluences, comme les 50 % d'un déséquilibre.",
+      "[28:10] Il dit qu'un sweep and close sur une bougie d'une minute est du bruit s'il ne touche rien du time frame supérieur ; le premier réflexe est de demander ce que le sweep a touché en time frame supérieur, pour ne pas paniquer sur une mèche.",
+      "[29:41] Sans déséquilibre ni liquidité visible en time frame supérieur, il regarde les anciens new day opening gap (chez lui : gris pour les cinq derniers, jaune pour celui du jour), le new week opening gap (orange), puis le first FVG, puis le RTH gap. Il explique le RTH gap : en regular trading hours il n'y a que la clôture de 16h et l'ouverture de 9h30 du lendemain, ce qui est entre les deux n'existe pas ; lui regarde toujours le marché en electronic hours. Pour lui, la réponse est dans la structure HTF, les first FVG et RTH gap, ou les anciens new day et new week opening gap, car le marché ne réagit qu'à ça.",
+      "[32:33] Il renvoie aux éléments du marché (expansion, consolidation, retournement, continuation) que Mélanie travaille avec Brice dans la formation du Live Club, pour comprendre pourquoi le marché fait ce qu'il fait.",
+      "[35:03] Sur le partiel : Adrien dit que prendre un partiel est toujours frustrant, mais qu'il se rappelle « un tiens vaut mieux que deux tu l'auras ». Plus loin il dit que ce qui compte est la décision prise, pas la taille du mouvement pris, et que gagner de l'argent, c'est aussi savoir ne pas en perdre, donc protéger son capital.",
+      "[46:06] Il dit que la revue de marché est hyper importante : revenir sur sa journée et décortiquer le marché (qu'est-ce qui s'est passé, où on était, quand, comment). Il évoque aussi l'exercice d'écrire ses idées en direct pour vérifier en fin de session si on a respecté ce qu'on a écrit (selon lui, Mélanie le fait ainsi, lui préfère le dire à voix haute) ; l'important est d'être vrai avec soi-même.",
+      "[50:20] Avant une grosse annonce, Adrien décrit les mèches des deux côtés comme de la liquidité installée pour créer de la manipulation, qui déclenche des stops et des breakout traders ; il parle d'une tempête puis du vrai mouvement.",
+      "[55:19] Plan de trading : Adrien rapporte la consigne de Brice, un plan hyper simple qui tient sur une carte de visite (deux ou trois points). Brice ajoute ensuite, avec l'image de la checklist du pilote, que cela ne marche qu'avec de l'expérience et des connaissances, et qu'il faut apprendre à soustraire des informations pour avoir de la clarté.",
+      "[59:47] Adrien dit que AMD, modèle 2022, breaker, OPR ou Macro Breaker sont des manières d'expliquer une même séquence ; pour lui il n'y a pas de meilleure stratégie, on choisit ce qui convient, après avoir compris ce qu'est une bougie, un ensemble de bougies et une jambe de prix (le plus grand définit le plus petit).",
+      "[63:33] Stratégie des trois écrans : l'écran d'exécution, un écran pour le temps et la structure de marché, plus haut, et un pour la direction long terme, encore plus haut ; Adrien situe la structure de marché de 1h à weekly, et le temps (sessions, macros) à partir du 15 minutes et en dessous."
+    ]
+  },
+  {
+    "id": "27415",
+    "auteur": "adrien",
+    "titre": "Templates TradingView et divergences : ce qu'elles sont, ce qu'elles ne remplacent pas",
+    "type": "video",
+    "sujet": "Replay",
+    "date": "2026-09-30",
+    "duree": "56 min",
+    "lien": "https://t.me/c/1930901866/12/27415",
+    "mots": [
+      "divergence (SMT)",
+      "sœur malade (six sisters",
+      "retard)",
+      "forces relatives",
+      "corrélation (DXY",
+      "EURUSD)",
+      "draw on liquidity",
+      "narrative",
+      "biais",
+      "niveau clé",
+      "pre-market",
+      "modèle 2022",
+      "templates TradingView",
+      "projection",
+      "AMD"
+    ],
+    "resume": "Adrien commence par les templates TradingView : copier un template pour garder plusieurs jeux d'annotations indépendants sur le même graphique. Il traite ensuite le sujet des divergences, demandé par un membre. Il distingue la divergence qui sert à entrer de celle qu'on rencontre devant soi quand on est déjà en position, explique qu'elle se lit dans le contexte de la structure, du biais et de la narrative, et la différencie du retard de la sœur malade. Il illustre avec le DXY et l'EURUSD, avec le réglage du curseur synchronisé entre graphiques, et insiste sur trois idées : la divergence n'est qu'une confirmation, pas un signal d'entrée ; elle compte sur un niveau clé et un horaire clé ; elle ne remplace ni la structure ni le modèle. Il finit sur la projection avant la confirmation.",
+    "points": [
+      "[00:27] Adrien présente l'organisation des templates dans TradingView : on peut copier un template pour conserver ses annotations d'origine et en faire de nouvelles dans la copie ; les deux graphiques restent indépendants (une annotation ajoutée sur l'un n'apparaît pas sur l'autre). Il précise que copier prend du temps s'il y a beaucoup d'annotations.",
+      "[05:12] Il suggère plusieurs templates selon l'usage : projections et higher time frame, structure en middle time frame (1 heure, 4 heures), un template avec seulement les first FVG, new week opening gap et RTH gap, un pour le backtest ; un template avant et après (par exemple en début puis en fin de semaine) permet de voir l'évolution du marché. Il dit qu'il faut un abonnement pour en avoir plusieurs.",
+      "[12:44] Il distingue deux emplois de la divergence : celle qui permet d'entrer en position et celle qu'il appelle la divergence devant, rencontrée sur son chemin quand il est déjà en position, qui l'oblige à prendre une décision.",
+      "[14:36] Il demande de ne pas confondre une divergence dans le sens du biais ou du draw on liquidity avec une divergence qui annonce un retracement, à laquelle on fait le moins confiance ; dans une tendance haussière, l'actif corrélé qui n'a pas besoin de prendre la liquidité est le plus fort, et il rattache cela aux forces relatives.",
+      "[20:01] Il différencie la divergence de la sœur malade : un actif qui va dans le même sens mais en retard (il cite le Dow Jones face aux deux autres indices) ; la divergence parle de temps, la sœur malade de structure de fond. Il dit que ce qu'on entend parfois sous le nom de six sisters renvoie à cela.",
+      "[23:16] La divergence sert plutôt à déterminer un retournement et on la veut à un moment ou un niveau précis ; il conseille de commencer par les repérer en higher time frame dans le biais, puis d'appliquer au draw on liquidity intraday par rapport aux sessions.",
+      "[23:57] Il prend le DXY et l'EURUSD (corrélation négative) : un modèle 2022 sur le DXY se retrouve à l'inverse sur l'EURUSD ; il dit utiliser pour ces deux actifs les mêmes sources que celles qu'ICT utilise.",
+      "[26:22] Une divergence a de l'intérêt quand elle se passe sur un niveau clé et dans un timing clé (il décrit un exemple en weekly dans un volume imbalance), pas au milieu de nulle part ; il applique le même contrôle en 15 minutes sur un déséquilibre daily et un new week opening gap.",
+      "[27:05] Réglage TradingView : en configurant les templates en double écran, il synchronise le curseur entre les deux graphiques (case intervalle et heure cochées, symbole décoché) pour voir le même moment sur l'autre actif et repérer plus vite la divergence.",
+      "[31:50] Pour le couple EURUSD et DXY, il veut la prise de liquidité sur le DXY : si le modèle se crée sur l'EURUSD sans exister sur le DXY, il se méfie ; l'inverse est moins vrai. Il explique l'avoir compris en étudiant les divergences, le DXY drive l'EURUSD et pas l'inverse.",
+      "[36:00] La divergence ne remplace pas la structure de marché ni le modèle ; c'est une confirmation d'un signal déjà présent, pas un signal d'entrée. Il compare à vérifier avant de tourner le volant plutôt que regarder le rétroviseur après.",
+      "[39:40] Au pre-market, on peut avoir des divergences partout puis un mouvement unique à l'ouverture ; il explique que le pre-market sert à mettre la liquidité en place et que privilégier la divergence sur la structure, le temps et la narrative conduit à se tromper.",
+      "[41:05] Une divergence devant dans le sens du biais l'incite à maintenir un trade, mais jusqu'à un certain degré : quand une structure est cassée on en crée une nouvelle, et un marché doit respirer ; il met en garde contre le fait de tenir par envie d'avoir raison et dit que ce n'est pas binaire.",
+      "[45:40] Il veut les divergences sur des niveaux clés et des horaires clés (il cite le pre-market comme phase de manipulation) ; au milieu de la session de Londres, en no man's land, il dit de se poser des questions et de se demander si on rattrape un couteau qui tombe.",
+      "[48:36] À un membre qui voit des divergences un peu partout, il répond de se demander dans quelle phase de marché on est, quelle heure il est et pourquoi le marché consolide ; il dit qu'il faut projeter à l'avance (3 bougies M5 pour une M15, 4 M15 pour une 1 heure), puis attendre des confirmations dans le sens de la projection, la divergence n'étant qu'un petit plus."
+    ]
+  },
+  {
+    "id": "30311",
+    "auteur": "adrien",
+    "titre": "Aborder une grosse annonce (CPI, NFP, FOMC) et savoir quand invalider son biais",
+    "type": "video",
+    "sujet": "Replay",
+    "date": "2026-10-15",
+    "duree": "63 min",
+    "lien": "https://t.me/c/1930901866/12/30311",
+    "mots": [
+      "CPI",
+      "NFP",
+      "FOMC",
+      "annonce économique",
+      "biais (bias)",
+      "invalidation du biais",
+      "data high",
+      "data low",
+      "BPR",
+      "turtle soup",
+      "new week opening gap (NWOG)",
+      "new day opening gap (NDOG)",
+      "RTH gap",
+      "liquidité externe et interne",
+      "statuts du marché"
+    ],
+    "resume": "Adrien répond à deux questions de membres : comment aborder une grosse annonce économique (CPI, NFP, FOMC) et participer, puis quand invalider son biais. Il prend le CPI du jour (8h30, comme tous les CPI, dit-il) et relit le graphique : le contexte d'avant l'annonce (déséquilibre 1h, BPR, liquidités de Londres et du pré-market), le schéma habituel autour de l'annonce (data high, data low, tempête puis vrai mouvement), et pourquoi il ne s'est pas produit ce jour-là. Il explique ensuite l'invalidation du biais en descendant les time frames : daily, 4h, 1h, puis M15 et M5, en regardant ce qui est respecté ou violé, la clôture des corps et les corrélations (ES, DXY, taux). Il insiste sur le fait que la structure reste la base et que le reste s'y ajoute.",
+    "points": [
+      "[01:48] Avant une annonce, Adrien dit de préparer son biais et repérer une liquidité proche, et de préférer un marché où la manipulation (de session, de journée) a déjà eu lieu ; sans manipulation préalable, c'est probablement l'annonce qui la fera. Il se demande toujours ce qui s'est passé avant et quelle serait la bonne manipulation pour le CPI ; il prévient des slippages et dit d'entrer large.",
+      "[02:55] Il part d'un déséquilibre 1h formé en session asiatique juste sous un ancien new week opening gap (donc, pour lui, high probability) ; un BPR se repère facilement quand un déséquilibre est inversé par un autre ; il regarde en lower time frame (M15, M5) si des liquidités short term ont été prises, et note qu'un gap se crée aussi entre la clôture de 8h29 et l'ouverture de 8h30, comme pour un new day ou new week opening gap.",
+      "[07:44] Dans ce cas, une entrée sûre aurait demandé une cassure puis un retest avec inversion et respect du BPR ; sinon seule une entrée en turtle soup était possible, qu'Adrien juge très dangereuse et réservée à l'expérience. Il rappelle que le marché évolue : ce qui était un bon TP il y a des années peut être un stop aujourd'hui.",
+      "[11:15] Le schéma habituel autour d'une annonce : le bas créé en une minute au moment du CPI est le data low, le haut est le data high ; on va chercher un côté de liquidité puis l'autre, avec une phase de manipulation où l'on ne veut pas être dans l'annonce, puis la distribution. Ce jour-là, ce schéma classique ne s'est pas produit parce qu'il allait contre ce qu'on attendait en higher time frame (le déséquilibre weekly).",
+      "[15:30] Lecture intraday : depuis Londres et le pré-market de New York, le prix n'a travaillé que sur des quadrants et d'anciens BPR dans un dealing range ; Adrien dit qu'un new week opening gap est plus fort qu'un déséquilibre 1h (il y a tout dans le nom), et que le prix revient travailler dessus.",
+      "[17:17] Il replace la journée dans les phases et statuts du marché (éléments d'un trade vus avec Mélanie) : une journée de pause en consolidation peut servir à créer un previous day low ; après une prise de liquidité externe, le marché va chercher les liquidités internes (un déséquilibre à l'intérieur peut être vu comme liquidité interne) ; le low hanging fruit du daily est le previous day low, celui de l'intraday le low de Londres. Il dit qu'ils tradent des structures de marché conjuguées au temps, que le temps n'était pas avec eux dans ce setup, alors qu'il l'est souvent à l'open, sur la bougie de 10 heures et sur le silver bullet.",
+      "[22:55] La bougie d'annonce ne se fait pas forcément dans le sens du biais : souvent elle trompe, déclenche des stops dans le mauvais sens, puis les liquide dans l'autre ; une bougie à gros corps peut devenir une mèche une heure après. Si l'on ne sait pas comment aborder un NFP, il propose de le laisser passer à 8h30, de traiter au plus la première macro juste après (8h50 par exemple), sinon d'attendre la session suivante : pendant un NFP on n'est pas en consolidation mais en manipulation ou en distribution.",
+      "[26:04] Exemple d'invalidation tiré d'une vidéo de biais qu'il avait envoyée : avec le new week opening gap de la semaine, on n'est pas obligé de le combler, seulement d'en repricer les 50 % ; condition qu'il se fixait : si le prix n'arrive pas à clôturer en dehors du déséquilibre daily, il n'ira pas chercher le previous week high, donc le biais est invalidé. Il précise qu'on ne le sait qu'en fin de journée.",
+      "[28:46] Il dit que le 4h est un daily zoomé : on voit la même chose avec plus d'éléments, et on regarde ce qui est respecté ou non. Parmi les signes de rejet qu'il montre : une prise de liquidité qui ne suffit pas à conclure, une clôture au corps, une mèche qui revient aux 50 %, des equal highs du weekly, et le quadrant supérieur d'un déséquilibre (les 50 % des 50 %) en confluence.",
+      "[36:45] Il trace un fibo sur le dealing range 4h : retour dans le premium (les 75 %), au-dessus du new week opening gap et dans la zone OTE, avec une prise de liquidité ; il montre un déséquilibre 4h créé en cassant la structure après une prise de liquidité, resté ouvert puis respecté ensuite sans clôture à l'extérieur. Il dit qu'il montre exprès plusieurs lectures car il n'y a pas qu'une seule manière de lire le marché.",
+      "[43:40] Il regarde d'abord la structure, puis où le prix est inefficace ; il trace le dernier RTH gap, absent en electronic hours au moment du pré-market. Il explique que les meilleurs order blocks prennent la liquidité et se forment sur des niveaux clés, et qu'un breaker validé peut se raffiner en prenant l'ensemble de longues mèches.",
+      "[48:50] À l'ouverture de 9h30, sous un gros gap ancien, il dit qu'on s'attend plutôt à son respect qu'à sa cassure ; d'où l'intérêt de garder les anciens new week opening gap (les cinq derniers ou plus), à condition qu'ils restent cohérents, à proximité de zones qui intéressent. Il dit aussi que le prix est attiré par les zones où l'on a quatre ou cinq new week opening gap plutôt que par un seul.",
+      "[50:55] Pour invalider son biais : écouter le marché plutôt que ce qu'on veut. Il commence par le 4h (liquidités, equal highs weekly, 50 %, anciens déséquilibres), puis le 1h (structure : qu'est-ce qui est respecté ou violé, et le violé l'est-il par une consolidation ou par un mouvement franc ?) ; il dit que les mèches font les dégâts et que les corps font l'histoire.",
+      "[53:43] Quand on ne sait pas, attendre d'avoir un time frame supérieur avec soi : pour qui trade en une minute, au moins du M5 et du M15 ; une bougie 1h reste quatre bougies M15, on attend leurs clôtures puis on vérifie la 1h (mèche, niveau touché), même chemin pour valider ou invalider. Il ajoute que si l'on reste longtemps en position sans toucher le pd array attendu, l'heure qui tourne peut justifier de se payer ; le prix d'ouverture du jour aide aussi à deviner l'invalidation.",
+      "[59:46] Une fois la lecture en structure efficace, on peut regarder les corrélations (ES à côté du Nasdaq : divergence ou retard, DXY, rendements, taux) pour alimenter sa narrative ; Adrien dit que cela s'ajoute à la structure de marché et ne la remplace pas."
+    ]
+  },
+  {
+    "id": "33736",
+    "auteur": "adrien",
+    "titre": "L'AMD bougie par bougie et la classification des swings (swing protégé)",
+    "type": "video",
+    "sujet": "Replay",
+    "date": "2026-11-02",
+    "duree": "69 min",
+    "lien": "https://t.me/c/1930901866/12/33736",
+    "mots": [
+      "AMD (accumulation",
+      "manipulation",
+      "distribution)",
+      "phase X (retracement)",
+      "prix d'ouverture",
+      "timeframes parents et enfants",
+      "premium et discount",
+      "swing protégé (protected swing)",
+      "short term",
+      "intermédiaire",
+      "long terme",
+      "classification des swings",
+      "fair value gap (FVG) high probability",
+      "liquidité interne et externe",
+      "dealing range",
+      "statuts du marché",
+      "modèle 2022"
+    ],
+    "resume": "Adrien répond à deux demandes de membres : l'AMD, qu'il appelle la base, et comment savoir qu'un swing est protégé. Il montre l'AMD sur une bougie (ouverture, manipulation, distribution, phase X), puis sur les time frames qui s'emboîtent (année, trimestre, mois, heure), en insistant qu'une bougie en cours ne s'interprète qu'à sa clôture et qu'on la projette à l'avance en s'aidant du prix d'ouverture, du premium et du discount. Il enchaîne sur la classification des swings : swing high et low, short term, intermédiaire, long terme, et le swing protégé. Il précise que cela ne remplace ni la structure de marché ni le Fibonacci, que les swings à l'intérieur d'une jambe comptent peu, et conclut sur les bases à poser avant d'ajouter des outils, dont l'étude d'une année complète.",
+    "points": [
+      "[00:56] Adrien prévient qu'on ne doit pas se dire « j'ai un swing protégé, je mets mon SL et je ne bouge plus » : tous les concepts se travaillent d'abord en grande unité de temps, jamais isolés, car c'est le contexte de la structure de marché qui dit si un swing est protégé ; on le regarde en grand time frame puis on le suit en lower time frame.",
+      "[02:56] Conseil pour apprendre un concept : aller sur un graphique vide et même sur un marché qui n'est pas le sien (or, EURUSD), car apprendre un concept et connaître son marché sont deux choses différentes, et à force de regarder son marché on enregistre des captures dans sa tête.",
+      "[03:44] Il décrit l'AMD sur une bougie annuelle à quatre points (ouverture, point bas, point haut, clôture) : l'ouverture est un repère neutre, la manipulation est la mèche à contre-sens, puis la distribution commence quand le prix repasse le prix d'ouverture ; la phase X est le petit retracement final, présente seulement si la bougie clôture en mèche.",
+      "[07:42] Il dit ne pas vouloir trop travailler la phase X ; pour la manipulation, on peut attendre un PD array de time frame supérieur, un reversal (souvent un modèle 2022 avec breaker ou inversion) sur un niveau clé, puis surfer la distribution, soit depuis le point d'entrée de l'AMD, soit en prenant la vraie distribution.",
+      "[09:21] Une bougie d'un an contient douze bougies mensuelles, chacune avec son ouverture, son point bas, son point haut et sa clôture, donc son propre AMD ; il le montre aussi sur un trimestre baissier, à la hausse comme à la baisse, et dit qu'un AMD a toujours une bougie ou une jambe précédente qui donne une référence.",
+      "[13:37] Le but : savoir où le prix a ouvert, où il peut aller et dans quelle phase on est (ouverture et accumulation, manipulation après une prise de liquidité, distribution une fois le prix d'ouverture repassé) ; sur un mois il regarde ce qu'il y a au-dessus et en dessous du prix (previous month high et low, déséquilibre, ATH) et se représente deux grands scénarios à l'ouverture.",
+      "[17:30] Une bougie en cours ne s'interprète pas, seulement quand elle est clôturée : on l'imagine à l'avance, par exemple sur une bougie d'une heure dont il reste une trentaine de minutes, en se demandant si elle clôturera en bougie haussière, baissière ou d'indécision.",
+      "[20:31] Les timeframes parents et enfants : les enfants s'impriment pour former la bougie du parent et leurs AMD forment l'AMD du time frame supérieur ; une bougie daily demande environ 23 ou 24 bougies d'une heure, donc autant d'AMD qui se succèdent.",
+      "[22:50] Par rapport à la bougie d'une heure (et non à la structure), ce qui est au-dessus du prix d'ouverture est le premium et en dessous le discount ; il dit que vendre le plus haut possible dans le premium et près du prix d'ouverture donne plus de chances de vendre dans la manipulation et de surfer la distribution, et que l'inverse vaut pour acheter ; il note qu'une bougie qui clôture à son ouverture est rare.",
+      "[24:45] L'AMD sert à valider la structure de marché ; en une heure l'AMD se fait dans les 30 premières minutes, et on le contrôle en petites unités en regardant si ce sont les PD arrays baissiers ou haussiers qui sont respectés, avec du mouvement franc plutôt qu'un high resistance liquidity run.",
+      "[34:00] Les meilleures bougies pour un AMD sont celles qui distribuent, où l'on s'attend à créer un fair value gap ou à le repricer puis à s'en éloigner ; il distingue quatre statuts de marché : consolidation, retracement, retournement, distribution.",
+      "[40:31] Classification des swings : un swing high est une bougie centrale plus haute que celle de gauche et celle de droite ; un short term est un swing high ou low qui est vite récupéré, un intermédiaire est un swing avec un short term de chaque côté, un long terme est un swing avec un intermédiaire de chaque côté ; le long terme est ce qu'il appelle le swing protégé.",
+      "[47:00] Il dit que cette classification sert surtout en une heure, dans une structure brouillonne ou en consolidation, pour être plus patient et savoir à quel swing faire confiance ; elle ne remplace ni le Fibonacci ni la structure de marché, et les swings à l'intérieur d'une jambe ou d'un dealing range ne l'intéressent pas pour la structure, qui est la casse d'un haut ou d'un bas (il dit que Brice l'explique dans l'académie).",
+      "[53:00] Un fair value gap high probability est selon lui un fair value gap qui casse franchement la structure ; quand on revient dedans, le swing d'origine devient un intermédiaire. Il rappelle que le marché va de liquidité en fair value gap, alternant liquidité externe et liquidité interne, et que, dans une direction donnée, on ne veut pas qu'on revienne chercher son long terme.",
+      "[65:00] L'essentiel est de savoir où la structure est valide ou invalide, ce que dit le parent, si l'enfant le suit, quel est le timing et le statut du marché ; il demande au moins un marquage en time frame supérieur et un repère daily (new week opening gap, midnight open, previous day high et low), et recommande d'étudier une année complète de 12 mois avant d'ajouter des outils comme le first FVG ; il dit que la valeur d'un trade tient à ce que la visualisation se réalise, pas à l'argent."
+    ]
+  },
+  {
+    "id": "36816",
+    "auteur": "adrien",
+    "titre": "Après une mauvaise journée, routine d'analyse du haut vers le bas, macro breaker et modèle 2022",
+    "type": "video",
+    "sujet": "Replay",
+    "date": "2026-11-11",
+    "duree": "110 min",
+    "lien": "https://t.me/c/1930901866/12/36816",
+    "mots": [
+      "mauvaise journée (psychologie)",
+      "journal émotionnel",
+      "niveaux clés",
+      "HTF",
+      "dealing range",
+      "premium et discount",
+      "AMD",
+      "displacement",
+      "market structure shift (MSS)",
+      "macro breaker",
+      "breaker",
+      "IFVG",
+      "turtle soup",
+      "modèle 2022",
+      "RR de 2"
+    ],
+    "resume": "Live animé par Mélanie et Adrien. Mélanie ouvre sur les mauvaises journées de trading : une journée rouge n'est pas qu'une perte financière, et elle donne cinq habitudes (prendre du recul, vider son esprit par écrit, parler à quelqu'un qui comprend, marcher, couper les écrans). Adrien ajoute qu'une passion à côté du trading, où l'on peut s'exprimer et se challenger, aide aussi les résultats. Adrien partage ensuite son écran et montre sa routine d'analyse : niveaux clés en higher time frame, dealing range du mouvement actuel, premium et discount, quadrants, code couleur par unité de temps, imaginer la prochaine bougie H1 ou H4 avec son AMD, puis chercher en M5 et M1 un displacement et un market structure shift avant de décider. Mélanie présente la macro breaker : prise de liquidité, breaker en macro, RR de 2, appuyés sur un contexte HTF. Le live se termine sur le modèle 2022.",
+    "points": [
+      "[01:18] Mélanie explique qu'une journée rouge, ce n'est pas seulement une perte financière : c'est aussi de la frustration, de la colère, de la culpabilité, une confiance perdue. On continue à trader mentalement quand le marché est fermé, et le problème est aussi l'état émotionnel dans lequel on risque de revenir le lendemain. Elle résume cinq habitudes [14:40] : prendre du recul, vider son esprit, parler à quelqu'un, marcher, couper les écrans.",
+      "[03:44] Mélanie : prendre du recul, c'est distinguer un mauvais résultat d'une mauvaise décision et se demander si la perte comptera encore dans une semaine ou dans un an. Vider son esprit [03:54] : écrire dix minutes dans un carnet, sans filtre et sans jugement. Elle oppose le journal de trading, qui sert à analyser les performances, au journal émotionnel, qui sert à mieux se comprendre [06:23], et dit que cet exercice d'écriture vient de Brice.",
+      "[08:04] Mélanie : parler à quelqu'un qui comprend l'impact émotionnel du trading, pas à quelqu'un qui donne des conseils rationnels ; une conversation de 15 minutes peut suffire. Marcher 20 à 30 minutes sans regarder le marché ni le PNL [10:28]. Couper les écrans, s'accorder quelques heures sans graphique ni contenu de trading [12:06]. Elle dit que la vraie discipline, c'est aussi savoir quand s'arrêter [14:22], et qu'une émotion qui dure plus de 10-15 minutes est une émotion qu'on alimente [13:34].",
+      "[18:26] Adrien dit que, comme on prend des risques et qu'on veut toujours plus, faire plus dans sa vie perso permet de préserver son risque ; si l'on a une passion où l'on peut s'exprimer et se challenger, il faut la pratiquer, car elle fait aussi décoller les résultats [19:43]. Mélanie décrit la difficulté de quitter les graphiques sans que la tête les quitte : on a bien fait de partir, mais on alimente ses émotions en ressassant [22:13]. Adrien dit que le groupe Telegram sert de safe place, ou qu'il faut au moins un ou deux contacts à qui parler [24:31].",
+      "[25:41] Adrien explique sa routine : un weekly tous les jours, un code couleur par unité de temps (un niveau tracé est visible dans les unités inférieures), et savoir en permanence où est le prix, ce qu'il y a au-dessus et en dessous [27:00]. Sans ce contexte, on ne peut pas savoir si la séquence ou la prise de liquidité a démarré [27:20]. Dans ce live, on dit qu'ICT écrit des niveaux de prix sur un calepin [27:47].",
+      "[29:00] Adrien regarde en weekly où la semaine a ouvert, ce qu'il y a au-dessus et en dessous, comment les bougies se comportent l'une par rapport à l'autre et qui est le plus fort dans la semaine actuelle. Il dit que ce qui intéresse, c'est le graphique et la structure [29:38] ; dans ce live, les actualités sont décrites comme du carburant ou de l'accélération [30:00]. Plus tard, Adrien dit que les annonces alimentent par la suite son analyse [58:16].",
+      "[33:00] Adrien cherche pourquoi le prix pourrait aller d'un niveau à l'autre, même avec une direction en tête, et s'imagine en médecin qui écoute le coeur du marché avant de descendre en unité de temps pour « faire de la chirurgie ». Il visualise ou dessine la bougie en cours : où elle a ouvert, où elle essaie d'aller [33:40].",
+      "[35:20] Dealing range : Adrien prend le dernier swing high et le dernier swing low en daily du mouvement actuel, cohérent avec ce qu'il trade (intra week, intra day, scalping). Si la semaine est à l'intérieur de la semaine précédente, il prend previous week high et previous week low [36:41]. Il situe l'équilibre, le premium, le discount, puis les quadrants et les PD arrays à l'intérieur, qui tombent entre les niveaux clés HTF [37:21].",
+      "[40:01] Adrien : tout ce qui est tracé en higher time frame sert à décider plus tard : entrer, valider ou invalider une structure, sortir, se payer. Il imagine la bougie en cours et la suivante avec leur AMD [41:20]. Quand un niveau clé HTF tombe sur la zone visée, il parle de confluence et de setup à haute probabilité, même sans le bon timing [42:20]. Il rapporte qu'ICT dit de prendre le premier fair value gap [45:00].",
+      "[48:01] Adrien : une bougie H1 se compose de quatre bougies M15, une H4 de quatre H1 ; il imagine ces bougies, puis cherche à l'intérieur en M5 ou M15, un déséquilibre H4 ne retraçant qu'après la clôture. Il montre comment sauvegarder ses tracés par couleur, avec la visibilité « intervalle actuel et inférieur » [49:40], et une couleur par unité de temps [51:22].",
+      "[53:40] Adrien cherche du prix qui displace et fait un market structure shift, en regardant aussi la macro, la session ou le silver bullet [54:00]. Tant que le marché n'a pas donné l'information (clôture à l'extérieur, displacement, PD arrays respectés ou violés), il ne fait rien [56:40] ; il rappelle que l'important est d'avoir respecté son processus : une entrée sans confirmation peut donner un meilleur RR, mais attendre la confirmation est présenté comme préférable [55:44]. Il regarde aussi le statut du marché : distribution, retracement, accumulation, retournement [58:20]. Adrien (vers 60:00) : une fois la décision prise, on ne maîtrise pas son déroulement, seulement le moment de se payer, sur un objectif higher time frame ; il dit que si le prix ne traverse pas fort et n'ouvre pas de fair value gap, on devrait commencer à prendre des partiels et protéger le trade [59:55]. Dans ce live, on précise qu'une information est valable dans l'unité de temps où on l'observe, pas pour toute la journée [100:41].",
+      "[65:20] Mélanie présente la macro breaker : un fair value gap en H1 (ou M15, H4 ; au-dessus de H4 peu utilisé), des equal highs, de la trendline liquidity. En règle générale, la prise de liquidité se fait un peu avant ou au début de la macro, puis activation du breaker, entrée et TP en macro [67:00], la macro durant 20 minutes. La structure H1 donne l'idée de trade, le M15 la liquidité, puis elle descend en M1 [70:00]. Elle précise qu'Adrien utilise des mouvements plus longs, elle une réaction rapide avec un RR fixe de 2 ou 3 [65:00].",
+      "[71:00] Mélanie : entrée agressive en turtle soup sur equal highs, à condition de couvrir le PD array HTF, mais en prop firm, on préfère attendre une confirmation, comme une nouvelle séquence ou un IFVG [71:21]. Si on rate l'IFVG et le turtle soup, le breaker permet la continuation, avec un stop qui couvre le swing du breaker et un R2 [73:00]. Elle insiste sur la liquidité opposée comme target [76:02], sur l'erreur de timing d'une entrée précipitée dans une phase de time distortion, où le marché attend peut-être l'open pour absorber les news [77:34], et sur le RR de 2 qui évite de finir à BE faute de sortir au bon moment [98:40].",
+      "[82:41] Adrien dit que le plus important est de savoir pourquoi on a pris sa décision et d'y être aligné, plus que l'entrée elle-même. Il rapporte le conseil de Mélanie sur les partiels : prendre le même trade en deux lots, se payer l'un, payer son stop loss, laisser courir l'autre [83:30]. Il juge un R2 plus efficace que chercher un gros mouvement, parce qu'on peut le répéter plus souvent [85:50].",
+      "[101:21] Dans ce live, breaker et modèle 2022 sont décrits comme des cousins : qui sait lire l'un peut souvent lire l'autre [101:34]. Le modèle 2022 est décrit ainsi [105:00] : une jambe de prix prend la liquidité, la casser marque un market structure shift, un displacement ouvre un fair value gap, on reprend dedans, et le stop doit couvrir cette jambe de prix [108:17]. On préfère les modèles dans le discount ; un modèle dans le premium n'est pas le meilleur [108:00]."
+    ]
+  },
+  {
+    "id": "37397",
+    "auteur": "adrien",
+    "titre": "Quand ne pas trader, lire un stop loss comme une information, et choisir son entrée",
+    "type": "video",
+    "sujet": "Replay",
+    "date": "2026-11-12",
+    "duree": "84 min",
+    "lien": "https://t.me/c/1930901866/12/37397",
+    "mots": [
+      "ne pas trader (marché au ralenti)",
+      "session précédente",
+      "horaires clés",
+      "niveaux clés",
+      "dealing range",
+      "inside candle",
+      "décorrélation DXY et indices",
+      "stop loss (SL)",
+      "macro",
+      "AMD",
+      "order block (OB)",
+      "breaker",
+      "PD array",
+      "prise de liquidité",
+      "displacement"
+    ],
+    "resume": "Adrien commente en direct le marché et répond à des questions de membres. Il explique comment il décide de ne pas trader : session précédente déjà distribuée, marché au ralenti avant une annonce, position au milieu de nulle part. Il décrit ce qu'il fait les jours sans annonce : attendre ses horaires clés et ses niveaux clés, une structure en M5 ou M15, puis appliquer l'AMD à la bougie suivante. Il revient sur le biais (inside candle, déséquilibre daily inversé, décorrélation entre le DXY et les indices, dealing range de la bougie H4). Il prend ensuite un stop loss en direct et s'en sert pour montrer qu'un stop loss donne d'abord une information, avant de donner une leçon. La fin traite de l'entrée, moins importante que la raison d'entrer, des PD arrays qu'on laisse se faire violer, et de la patience quand la séquence ne démarre pas.",
+    "points": [
+      "[01:18] Adrien explique qu'il entre en petites quantités pour pouvoir faire des clôtures partielles, parce qu'un trade ne délivre pas toujours dans la séquence prévue (il peut délivrer à la macro suivante ou trois macros plus tard).",
+      "[02:30] Une journée où il n'a pas envie de trader : en arrivant sur le graphique, il voit que la session précédente a déjà distribué. Il regarde d'abord ce que fait la session précédente [06:57] : si elle ne casse ni un côté ni l'autre de son dealing range, il attend les annonces.",
+      "[04:32] Tant que le marché ne lui montre pas sa main, il ne trade pas ; une fois la liquidité laissée après l'annonce, il entre à l'intérieur du mouvement. Avant une grosse annonce avec un marché au ralenti, il attend simplement qu'elle passe.",
+      "[05:50] Il lit l'état du marché : en retracement, il réduit son risque ; en phase d'accumulation en vue de la manipulation, il ne bouge pas. Il juge les configurations les plus dures [06:42] celles où la liquidité est créée puis prise sans que le mouvement aille au bout de l'objectif.",
+      "[07:27] Les jours sans annonce : à force de backtester ses journées, il a vu de grosses journées sans annonce économique. Il attend ses horaires clés et niveaux clés (il cite un haut ou un bas de session, un first FVG M15, un new day ou new week opening gap, un déséquilibre daily), puis une structure M5 ou M15 avec un draw on liquidity opposé, puis la macro, et applique l'AMD pour savoir ce que fera la bougie 1h suivante.",
+      "[19:21] Inside candle : on n'a pris ni le haut ni le bas de la bougie précédente (par exemple le previous day high et le previous day low en daily), donc on peut être attiré aussi bien d'un côté que de l'autre.",
+      "[20:12] Un déséquilibre daily inversé dans le discount ne rend pas forcément haussier : son rôle est d'être inversé. Il met en garde contre le tunnel vision : une liquidité interne peut suffire avant d'aller chercher la liquidité externe.",
+      "[22:21] Si le DXY est haussier, les indices sont censés être baissiers ; quand les deux montent, c'est une décorrélation et le mouvement n'est pas fluide. Il suit aussi la clôture de la bougie mensuelle pour nourrir son biais.",
+      "[29:21] Tant que le haut ni le bas de la bougie H4 précédente n'est pris, on est dans le dealing range de cette bougie ; viser l'objectif intermédiaire évite d'être gourmand. Il rappelle qu'on trade soit une bougie H1 soit une bougie H4, donc leurs clôtures comptent beaucoup [58:53].",
+      "[37:15] Ne pas mettre tout son risque initial dès le premier trade laisse la possibilité de reprendre un second trade ou d'attendre la bougie suivante ; il précise que cela dépend des traders, certains supportant mal de prendre un stop loss.",
+      "[43:40] Un stop loss doit donner une information avant de donner une leçon : pourquoi cette entrée, pourquoi cette séquence n'était pas la bonne (dans son exemple : entrée en plein milieu d'une heure plutôt qu'à la macro qui ouvre le cycle, et dans le premium). Il note aussi que les meilleurs setups en macro commencent par une prise de liquidité dans la macro [46:06].",
+      "[48:48] Après un stop loss, il attend une confirmation (cassure du déséquilibre créé pour prendre la liquidité, puis clôture de corps et market structure shift) ; entrer sans confirmation se tolère en premier trade, pas en second. Il peut accepter un displacement qui recrée un déséquilibre à réinverser, mais pas un enchaînement de deux ou trois displacements [49:56].",
+      "[66:31] L'entrée n'est pas le plus important : ce qui compte, c'est pourquoi on entre (par exemple, le retour en discount dans le dernier dealing range). Il laisse un ou deux PD arrays pouvant être violés (breaker, order block, inversion) : l'invalidation se place sous leur clôture, pas sous les lots [69:30]. Sur le sujet [74:30] : il dit avoir arrêté d'entrer sur les rejection blocks, parce qu'il y a souvent juste une réaction sans respect derrière, et être maintenant plus sur le breaker.",
+      "[62:33] Il faut programmer son cerveau pour qu'il soit sincère avec soi : parler à voix haute, y compris en live, aide à entendre ses émotions. Il se donne un réflexe : ce qu'il voit en M1, il le vérifie en M5 et en M15 avant d'agir, sur deux ou trois unités de temps.",
+      "[77:44] La phase d'attente est la plus longue : on voit ce qui se passe mais cela ne se passe pas tout de suite. Il dit que le live a montré un marché slow qu'il ne faut pas trader [79:41], et envisage de regarder une vraie séquence ou la corrélation entre le DXY, le Nasdaq et le SP500 la prochaine fois [83:15]."
+    ]
+  },
+  {
+    "id": "38773",
+    "auteur": "melanie",
+    "titre": "Live Londres : lecture du biais de daily à M15, phases du marché et placement du stop",
+    "type": "video",
+    "sujet": "Replay",
+    "date": "2026-11-19",
+    "duree": "72 min",
+    "lien": "https://t.me/c/1930901866/12/38773",
+    "mots": [
+      "biais (bias)",
+      "BPR",
+      "FVG",
+      "IFVG",
+      "market shift",
+      "new day opening gap (NDOG)",
+      "new week opening gap (NWOG)",
+      "midnight opening range (OPR)",
+      "breaker",
+      "HTF breaker",
+      "high resistance liquidity run",
+      "expansion",
+      "consolidation",
+      "retracement",
+      "placement du stop (SL)"
+    ],
+    "resume": "Live de trading en session de Londres, animé par Mélanie (on l'appelle Mel), avec d'autres voix qui échangent pendant le live. Mélanie lit le biais de haut en bas : daily (ouverture en premium, BPR et FVG, pas de market shift tant qu'un ancien niveau n'est pas récupéré), puis H4 et H1 (points de cassage, IFVG, anciens new day et new week opening gap), avec le H1 comme boussole et le M15 pour affiner. Dans ce live il est question du modèle HTF breaker puis exécution en low time frame, des phases expansion, consolidation et retracement, de ce qui rend une FVG significative et du contexte de high resistance liquidity run. En fin de live, Mélanie explique comment évaluer un trade : placer le stop sur un vrai niveau d'invalidation et viser des objectifs de progression plutôt que de performance.",
+    "points": [
+      "[00:18] Lecture du daily : Mélanie dit que le prix reste sous le weekly open, à l'intérieur d'un BPR daily qui servira de support ou de résistance pour avoir de la direction sur le biais les jours suivants ; la journée ouvre en premium par rapport aux jours précédents, le previous daily high est pris, une FVG daily s'ajoute, mais il n'y a pas de market shift : le prix a clôturé sous un ancien bas, sans le récupérer.",
+      "[02:28] Elle dit que tant que le prix reste sous ces FVG daily, le changement de tendance à plus long terme n'est pas là ; un retour au-dessus pourrait donner un vrai market shift. Elle attend donc plus de confluences avant de conclure.",
+      "[03:01] En H4, elle note une superposition de gaps et un retour dans un ancien new week opening gap, avec beaucoup de new day et new week opening gap au-dessus ; elle rapporte que, dans le mentorat 2024 d'ICT, le prix est souvent attiré par une agglomération de ces gaps, et qu'on attend la clôture au-dessus de la zone avant d'aller les chercher.",
+      "[04:18] Pour un changement de tendance en H4, elle attend une clôture au-dessus du dernier haut : une prise de liquidité avec une mèche sans clôture ne suffit pas ; un bullish order block H4 déjà validé par la bougie du gap lui paraît étrange, elle attend la clôture de la H4 en cours.",
+      "[05:28] En H1 : premier signe avec un ancien haut récupéré et des bas qui ne sont plus pris, et une IFVG sur le point de cassage ; mais le vrai market structure shift demande une clôture au-dessus des hauts, donc la récupération de l'ensemble du mouvement, avec activation du bullish breaker. Tant que ce n'est pas le cas, elle parle d'une phase de retracement et non d'une tendance haussière de long terme.",
+      "[11:34] Mélanie dit que le H1 est souvent sa boussole, alors qu'on présente souvent le M15 comme la boussole intraday ; elle utilise le M15 pour affiner le H1.",
+      "[15:03] Il est dit que la superposition de deux zones daily, visible comme une zone plus foncée, est ce qu'ICT appelle un Shadow, et que le prix réagit bien quand il repasse en dessous ; le midnight opening range high et low sont utilisés comme repères.",
+      "[22:50] Modèle HTF breaker puis exécution en low time frame (renvoi à la vidéo sur le macro breaker) : un bas, un haut, un plus bas, un plus haut, retour dans la zone, puis entrée depuis un breaker ou une IFVG.",
+      "[23:33] Lecture des phases pour comprendre la suite : expansion, consolidation, retracement, expansion ; l'expansion qui suit une consolidation est-elle une manipulation de reversal ou une expansion pour une IFVG de continuation ? Après une impulsion suivie d'un retracement profond, il est dit qu'il est normal d'avoir de l'accumulation ou de la manipulation avant de repartir, par exemple à la baisse.",
+      "[40:03] Une FVG trop petite n'a pas d'importance : il faut un mouvement impulsif, qui a plus d'impact s'il suit une prise de liquidité ou sort d'une consolidation avec une petite manipulation ; en tendance, de petits retracements qui prennent un peu de liquidité suffisent parfois à continuer.",
+      "[47:35] Dans ce live, il est question d'un contexte de high resistance liquidity run depuis le début de la semaine : beaucoup d'allers-retours, puis un mouvement soudain, ce qui crée de l'incertitude et des doutes.",
+      "[50:09] Il est dit qu'à contre-tendance saisonnière les mouvements sont beaucoup plus agressifs que lorsqu'on est vraiment en tendance, et que cela arrive souvent.",
+      "[68:22] Il est dit que la vitesse est l'ennemie du trader et qu'il ne faut pas se laisser influencer par l'idée d'aller vite.",
+      "[69:27] Pour évaluer un trade, Mélanie regarde s'il est soutenu par une zone HTF et par le M15 ; elle dit qu'un stop placé sur un bas juste au-dessus d'une FVG n'est pas un bon placement, surtout en high resistance liquidity run, où il vaut mieux être plus généreux ; on améliore son RR par l'entrée ou le TP, pas par le stop, qui doit être sur un vrai niveau d'invalidation (par exemple l'inversion de la FVG).",
+      "[70:53] Mélanie dit qu'ils vivent des objectifs de progression plutôt que de performance : respecter son plan, ses setups, son money management et sa stratégie, puis découper et évaluer chaque trade (est-il dans le plan, la stratégie, le stop bien placé) pour générer de la data, que le trade finisse en TP ou non."
+    ]
+  },
+  {
+    "id": "39167",
+    "auteur": "adrien",
+    "titre": "Revue de la semaine : choisir ses breakers grâce aux niveaux clés higher time frame",
+    "type": "video",
+    "sujet": "Replay",
+    "date": "2026-11-21",
+    "duree": "72 min",
+    "lien": "https://t.me/c/1930901866/12/39167",
+    "mots": [
+      "revue de la semaine",
+      "niveaux clés higher time frame (HTF)",
+      "biais",
+      "inside candle",
+      "weekly profile",
+      "new week opening gap (NWOG)",
+      "déséquilibre (FVG)",
+      "liquidité interne et externe",
+      "breaker (macro breaker)",
+      "BPR",
+      "premium et discount",
+      "OTE",
+      "corrélations",
+      "fractalité"
+    ],
+    "resume": "Live de revue de la semaine animé par Adrien, sans sujet imposé, où les membres sont invités à proposer un thème et à participer. Il est d'abord expliqué pourquoi garder un oeil sur plusieurs classes d'actifs (indices, VIX, dollar, matières premières, Bitcoin) pour les corrélations. Une question d'un membre sur le choix du biais et du bon breaker sert de fil conducteur : la réponse passe par les niveaux clés weekly, daily et mensuels (inside candle, new week opening gap, déséquilibres, mèche daily et ses 50%), puis par la descente en H4, H1 et M5 à M2 pour voir comment un nouveau range d'observation se forme et ce qui y valide un modèle. Les weekly profiles sont présentés, et il est rappelé que le même raisonnement se refait à toutes les unités de temps. Le live se termine sur une méthode de travail (marquer, comparer, avant et après) et sur l'intérêt de participer aux lives.",
+    "points": [
+      "[03:01] Quand un marché ne suit plus ses corrélations, qu'il va trop lentement (accumulation) ou trop vite (retournement ou manipulation), cela donne des indices pour l'actif qu'on trade. Une watchlist un peu diversifiée aide à le voir [02:34].",
+      "[04:26] Rappel d'un enseignement récent du Live Club : les tendances saisonnières donnent un indice mais ne remplacent pas la structure de marché, la dynamique du prix, le statut du marché et les corrélations respectées ou pas.",
+      "[09:32] Un setup attendu qui ne se produit pas, comme une perte, doit devenir tout de suite une information.",
+      "[13:30] Rapporté d'ICT, mentorat 2022 : si le modèle se forme dans un temps clé et délivre dans un autre temps pas forcément clé, il est valide. Avec l'expérience et les données, chacun construit un plan qui lui ressemble [13:56].",
+      "[17:55] Pour le biais, la formule d'ICT dans ses mentorats est qu'il faut choisir un côté. Quand la bougie précédente est une inside candle (ni son haut ni son bas pris), c'est rare : en général on vient chercher le haut ou le bas de la précédente [18:14].",
+      "[18:33] Le weekly est subordonné au mensuel (image : les enfants écoutent les parents). Ce que le prix touche dans la semaine n'est qu'un obstacle au prix du mensuel ou du weekly.",
+      "[19:21] Si des obstacles au prix dans le premium sont respectés avant d'aller chercher la liquidité externe, on peut se dire que le prix ne veut pas y aller. Le lundi est difficile : c'est plus une journée d'observation, ou de petit scalping, que le moment de surfer la bougie weekly [20:31].",
+      "[26:14] Weekly profiles : des semaines où l'on s'attend à un lundi qui fait le plus haut ou le plus bas de la semaine, un Tuesday high of the week, un Wednesday high of the week, etc. Avec cinq jours, le nombre de combinaisons reste limité [28:03].",
+      "[32:41] Les déséquilibres qui cassent la structure sont appréciés dans ce live : les corps restent à l'intérieur, les mèches font les dommages pour repricer [33:20]. [36:33] Le prix alterne liquidité interne et liquidité externe, et oscille entre déséquilibre et liquidité [36:52].",
+      "[37:03] Pour chercher un breaker ou un macro breaker, il faut des conditions de marché déjà valides et des niveaux clés higher time frame où l'on attend des réactions. Les modèles se forment toujours sur des niveaux clés, et ce qui est montré en H4 vaut en H1, M15, M5 et M1 [37:42].",
+      "[41:11] Quand le marché laisse une liquidité non prise, il crée pour plus tard : il faut la noter dans sa tête, car plus tard on viendra la chercher.",
+      "[44:58] Quand les buy side et sell side du range sont prises, un nouveau range d'observation se crée. On y descend de M5 à M4, M3 et M2 pour regarder comment la structure se fait, en cherchant un déséquilibre ou une structure dans le premium qui tienne [46:16], puis un BPR dans le premium après une prise de liquidité [47:49].",
+      "[54:26] Réponse à la question du début : tant qu'on n'a pas de niveau clé higher time frame où regarder les réactions, repérer des breakers partout reste difficile. Affichage décrit : en H4, ouverture de la semaine et niveaux daily, weekly, mensuels ; à partir de H1, new day opening gap, session asiatique, séparation des jours [54:45].",
+      "[60:34] Méthode proposée : des markups en higher time frame, puis en middle time frame, puis le temps en lower time frame, avec un avant et un après (galerie photo, Notion). Comparer à un indice corrélé (force relative, divergences) est un complément du signal de structure, pas un signal [61:41].",
+      "[64:07] Ce qui marche pour l'un ne marche pas forcément pour l'autre : chacun teste ce qui marche pour lui, par exemple l'unité de temps (certains qui n'y arrivent pas en M1 passent en M5 ou M15)."
+    ]
+  }
+]
+
+export const SUJETS_CONTENUS: readonly SujetContenus[] = [
+  {
+    "nom": "Order block",
+    "mots": [
+      "order block",
+      "OB",
+      "bloc de contrat",
+      "bloc d'ordre",
+      "orderblock",
+      "bullish order block",
+      "bearish order block"
+    ],
+    "sources": [
+      "45",
+      "52-4",
+      "42375",
+      "22811",
+      "30387",
+      "33432"
+    ],
+    "academie": [
+      {
+        "titre": "14 - OrderBloc Original",
+        "module": "Macros : Les Archives Privées",
+        "lien": "https://aoknowledge.com/academie/macros-les-archives-privees/14-orderbloc-original"
+      },
+      {
+        "titre": "15 - Orderbloc Theory",
+        "module": "Macros : Les Archives Privées",
+        "lien": "https://aoknowledge.com/academie/macros-les-archives-privees/15-orderbloc-theory"
+      }
+    ]
+  },
+  {
+    "nom": "Mitigation block et autres blocs",
+    "mots": [
+      "mitigation block",
+      "propulsion block",
+      "bloc de propulsion",
+      "reclaimed order block",
+      "vacuum block",
+      "mean threshold",
+      "bloc de suspension"
+    ],
+    "sources": [
+      "45",
+      "47-3",
+      "40162",
+      "24928"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 20.3 - ICT Mitigation Block",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-20-3-ict-mitigation-block"
+      }
+    ]
+  },
+  {
+    "nom": "Bloc de rejet",
+    "mots": [
+      "bloc de rejet",
+      "rejection block",
+      "block de rejet"
+    ],
+    "sources": [
+      "45",
+      "25273",
+      "33432",
+      "47-3"
+    ]
+  },
+  {
+    "nom": "Fair value gap",
+    "mots": [
+      "fair value gap",
+      "FVG",
+      "déséquilibre",
+      "imbalance",
+      "liquidity void",
+      "volume imbalance",
+      "écart de valeur"
+    ],
+    "sources": [
+      "52-3",
+      "47-5",
+      "42375",
+      "22811",
+      "41069",
+      "39804"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 27.2 - Fair Value Gap",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-27-2-fair-value-gap"
+      }
+    ]
+  },
+  {
+    "nom": "IFVG",
+    "mots": [
+      "IFVG",
+      "inverse fair value gap",
+      "FVG inversée",
+      "inversion de FVG",
+      "reclaimed FVG"
+    ],
+    "sources": [
+      "24928",
+      "24689",
+      "31204",
+      "47-1",
+      "47-2",
+      "46",
+      "21953"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 27.2 - Fair Value Gap",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-27-2-fair-value-gap"
+      }
+    ]
+  },
+  {
+    "nom": "Breaker",
+    "mots": [
+      "breaker",
+      "breaker block",
+      "bullish breaker",
+      "bearish breaker",
+      "BRK",
+      "reclaimed breaker",
+      "breaker inversé",
+      "unicorn"
+    ],
+    "sources": [
+      "49",
+      "24689",
+      "24691",
+      "45",
+      "29620",
+      "26345",
+      "39167"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 20.2 - ICT Breaker Block",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-20-2-ict-breaker-block"
+      },
+      {
+        "titre": "18 - Macro + breaker tout savoir",
+        "module": "Macros : Les Archives Privées",
+        "lien": "https://aoknowledge.com/academie/macros-les-archives-privees/18-macro-breaker-tout-savoir"
+      }
+    ]
+  },
+  {
+    "nom": "Macro",
+    "mots": [
+      "macro",
+      "macros horaires",
+      "macros haute probabilité",
+      "macro de manipulation",
+      "macro d'expansion",
+      "settlement macro"
+    ],
+    "sources": [
+      "24689",
+      "49",
+      "24691",
+      "29620",
+      "31204",
+      "47-4"
+    ],
+    "academie": [
+      {
+        "titre": "1 - Qu'est-ce qu'une macro ?",
+        "module": "Macros : Les Archives Privées",
+        "lien": "https://aoknowledge.com/academie/macros-les-archives-privees/1-qu-est-ce-qu-une-macro"
+      },
+      {
+        "titre": "Macro Breaker - Niveau 1 : la macro",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/macro-breaker-niveau-1-la-macro"
+      }
+    ]
+  },
+  {
+    "nom": "Macro breaker",
+    "mots": [
+      "macro breaker",
+      "stratégie macro breaker",
+      "breaker HTF pour exécution LTF",
+      "macro et breaker",
+      "MELMOM macro breaker"
+    ],
+    "sources": [
+      "24689",
+      "24928",
+      "25273",
+      "25817",
+      "31816",
+      "29620",
+      "36816"
+    ],
+    "academie": [
+      {
+        "titre": "Macro Breaker : introduction",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/macro-breaker-introduction"
+      },
+      {
+        "titre": "Macro Breaker - Niveau 0 : la règle mère",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/macro-breaker-niveau-0-la-regle-mere"
+      },
+      {
+        "titre": "18 - Macro + breaker tout savoir",
+        "module": "Macros : Les Archives Privées",
+        "lien": "https://aoknowledge.com/academie/macros-les-archives-privees/18-macro-breaker-tout-savoir"
+      }
+    ]
+  },
+  {
+    "nom": "Silver bullet",
+    "mots": [
+      "silver bullet",
+      "SB",
+      "macro silver bullet",
+      "fenêtre silver bullet",
+      "premier FVG après l'open"
+    ],
+    "sources": [
+      "49",
+      "24689",
+      "47-5",
+      "24928"
+    ],
+    "academie": [
+      {
+        "titre": "10 - Silver Bullet",
+        "module": "Macros : Les Archives Privées",
+        "lien": "https://aoknowledge.com/academie/macros-les-archives-privees/10-silver-bullet"
+      },
+      {
+        "titre": "Support 3 - Silver Bullets",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/support-3-silver-bullets"
+      }
+    ]
+  },
+  {
+    "nom": "Turtle soup",
+    "mots": [
+      "turtle soup",
+      "turtle soup long",
+      "turtle soup short",
+      "TS",
+      "stop run",
+      "prise de liquidité puis réintégration"
+    ],
+    "sources": [
+      "25273",
+      "25274",
+      "24929",
+      "33432",
+      "45",
+      "26716"
+    ],
+    "note": "Les fiches 25273 (vidéo) et 25274 (PDF) ne décrivent pas le turtle soup de la même façon : la vidéo place les meilleurs turtle soup haussiers entre les niveaux 1, 0,75 et 0,5 et les baissiers entre 0, 0,25 et 0,5, et met le SL au-dessus de la zone si elle est très grande, sinon 20 à 25 points au-dessus de la zone HTF (sans ajouter ces points si la zone est déjà grande) ; le PDF (page 7) dit d'attendre pour une grande PD Array un rejet aux niveaux 0,5 et 0,75 en baissier ou 0,25 en haussier, avec le SL au-dessus du plus haut (baissier) ou sous le plus bas (haussier). Le bot donne les deux sources sans trancher."
+  },
+  {
+    "nom": "Liquidité",
+    "mots": [
+      "liquidité",
+      "liquidity",
+      "buy side liquidity",
+      "sell side liquidity",
+      "BSL",
+      "SSL",
+      "pool de liquidité",
+      "liquidité interne et externe"
+    ],
+    "sources": [
+      "28938",
+      "25572",
+      "24245",
+      "41069",
+      "52-3",
+      "30365",
+      "19785"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 8 - Liquidité et Market Shift, Horaire clés",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-8-liquidite-et-market-shift-horaire-cles"
+      },
+      {
+        "titre": "6.0 - Side of liquidity",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/6-0-side-of-liquidity"
+      }
+    ]
+  },
+  {
+    "nom": "Equal highs, equal lows et trendline liquidity",
+    "mots": [
+      "equal highs",
+      "equal lows",
+      "EQH",
+      "EQL",
+      "trendline liquidity",
+      "hauts et bas équivalents",
+      "clean highs"
+    ],
+    "sources": [
+      "25273",
+      "24928",
+      "25817",
+      "41069",
+      "30365",
+      "47-1"
+    ]
+  },
+  {
+    "nom": "HRLR et LRLR",
+    "mots": [
+      "HRLR",
+      "LRLR",
+      "high resistance liquidity run",
+      "low resistance liquidity run",
+      "high resistance",
+      "low resistance",
+      "chemin de moindre résistance"
+    ],
+    "sources": [
+      "28938",
+      "46",
+      "47-3",
+      "47-5",
+      "44",
+      "30387"
+    ]
+  },
+  {
+    "nom": "Chasse aux stops et faux breakout",
+    "mots": [
+      "chasse aux stops",
+      "stop hunt",
+      "faux breakout",
+      "fausse cassure",
+      "faux mouvement",
+      "buy stops",
+      "sell stops"
+    ],
+    "sources": [
+      "41069",
+      "52-6",
+      "52-2",
+      "39804",
+      "24245"
+    ],
+    "academie": [
+      {
+        "titre": "La chasse aux stops",
+        "module": "L'Appât du Grand Public",
+        "lien": "https://aoknowledge.com/academie/l-appat-du-grand-public/la-chasse-aux-stops"
+      },
+      {
+        "titre": "WN - Episode 12 - MS vs Chasse aux stops",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/wn-episode-12-ms-vs-chasse-aux-stops"
+      }
+    ]
+  },
+  {
+    "nom": "Premium et discount",
+    "mots": [
+      "premium et discount",
+      "premium",
+      "discount",
+      "PD array",
+      "zone premium",
+      "zone discount",
+      "equilibrium",
+      "niveau d'équilibre"
+    ],
+    "sources": [
+      "26716",
+      "52-3",
+      "42375",
+      "39804",
+      "47-6",
+      "30365",
+      "33736"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 14 - Grille de Premium & Discount",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-14-grille-de-premium-discount"
+      }
+    ]
+  },
+  {
+    "nom": "OTE",
+    "mots": [
+      "OTE",
+      "optimal trade entry",
+      "zone OTE",
+      "0",
+      "705",
+      "70",
+      "5",
+      "Fibonacci",
+      "fibo"
+    ],
+    "sources": [
+      "26716",
+      "52-3",
+      "52-4",
+      "30365",
+      "40"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 22.1 - Optimal Trade Entry",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-22-1-optimal-trade-entry"
+      }
+    ],
+    "note": "Les fiches 26716 et 52-3 ne délimitent pas l'OTE de la même façon : la vidéo 26716 (et la fiche 52-4) parle d'une zone entre 0,62 et 0,79 avec un intérêt particulier pour 0,705, alors que le PDF de la formation de Brice (fiche 52-3, page 281) dit qu'entre 62 et 70 % se trouve la zone optimale d'attaque ; le bot donne les sources sans trancher."
+  },
+  {
+    "nom": "Quadrants et niveaux de cadran",
+    "mots": [
+      "quadrants",
+      "niveaux de quadrant",
+      "niveaux de cadran",
+      "cadran supérieur",
+      "0",
+      "25 0",
+      "5 0",
+      "75",
+      "quadrant levels",
+      "dealing range"
+    ],
+    "sources": [
+      "25273",
+      "42375",
+      "46",
+      "41",
+      "47-6",
+      "40"
+    ],
+    "academie": [
+      {
+        "titre": "Quadrant de la mèche supérieure - 23/09/2025",
+        "module": "Chroniques de l'Accélérateur",
+        "lien": "https://aoknowledge.com/academie/chroniques-de-l-accelerateur/quadrant-de-la-meche-superieure-23-09-2025"
+      }
+    ]
+  },
+  {
+    "nom": "Market structure shift",
+    "mots": [
+      "market structure shift",
+      "MSS",
+      "market shift",
+      "break of structure",
+      "BOS",
+      "changement de structure",
+      "CISD"
+    ],
+    "sources": [
+      "52-4",
+      "52-3",
+      "39804",
+      "31816",
+      "36802",
+      "19785",
+      "21953"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 28 - Le market shift",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-28-le-market-shift"
+      }
+    ]
+  },
+  {
+    "nom": "Timeframes et top down",
+    "mots": [
+      "top down",
+      "top-down",
+      "analyse top-down",
+      "timeframes",
+      "unités de temps",
+      "alignement des timeframes",
+      "HTF",
+      "LTF",
+      "multi-écrans"
+    ],
+    "sources": [
+      "36802",
+      "42375",
+      "33432",
+      "52-3",
+      "42",
+      "25572",
+      "19785",
+      "18457"
+    ]
+  },
+  {
+    "nom": "Biais directionnel",
+    "mots": [
+      "biais",
+      "bias",
+      "daily bias",
+      "biais daily",
+      "biais directionnel"
+    ],
+    "sources": [
+      "42375",
+      "36802",
+      "52-4",
+      "42",
+      "52-3",
+      "38773",
+      "30311"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 22.2 - OTE + Biais + Spread",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-22-2-ote-biais-spread"
+      },
+      {
+        "titre": "Biais : l'art de ne pas se perdre",
+        "module": "Sérénité Financière",
+        "lien": "https://aoknowledge.com/academie/serenite-financiere/biais-l-art-de-ne-pas-se-perdre"
+      }
+    ]
+  },
+  {
+    "nom": "Les quatre conditions de marché",
+    "mots": [
+      "expansion",
+      "retracement",
+      "reversal",
+      "consolidation",
+      "quatre conditions de marché",
+      "contexte de marché",
+      "holding pattern"
+    ],
+    "sources": [
+      "22811",
+      "30387",
+      "25572",
+      "52-3",
+      "24245"
+    ],
+    "academie": [
+      {
+        "titre": "2.0 Statuts du marché",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/2-0-statuts-du-marche"
+      }
+    ]
+  },
+  {
+    "nom": "Sessions et killzones",
+    "mots": [
+      "killzone",
+      "kill zone",
+      "sessions",
+      "horaires clés",
+      "session de Londres",
+      "session de New York",
+      "session asiatique",
+      "heures clés"
+    ],
+    "sources": [
+      "52-2",
+      "43",
+      "52-4",
+      "52-6",
+      "42",
+      "30365"
+    ],
+    "note": "Les fiches ne donnent pas toutes les mêmes heures (fuseau de New York) : la fiche 52-2 (page 193) donne pour les indices Londres 2h à 5h, New York matin 9h30 à 11h, New York soir 13h30 à 15h30, Asiatique 20h à 0h, et pour le forex New York 7h à 10h ; la fiche 52-4 donne New York matin 8h30 à 12h et soir 13h à 16h30 ; la fiche 43 donne la killzone de Londres de 1h à 5h et celle de New York de 7h à 10h ; la fiche 42 situe l'essentiel du volume quotidien entre 3h et 10h. Le bot donne les sources sans trancher."
+  },
+  {
+    "nom": "Judas swing",
+    "mots": [
+      "judas swing",
+      "judas",
+      "market protraction",
+      "faux mouvement d'ouverture",
+      "manipulation de session"
+    ],
+    "sources": [
+      "24245",
+      "30365",
+      "52-2",
+      "43",
+      "47-1"
+    ]
+  },
+  {
+    "nom": "Power of three",
+    "mots": [
+      "power of three",
+      "PO3",
+      "AMD",
+      "accumulation manipulation distribution"
+    ],
+    "sources": [
+      "24928",
+      "41069",
+      "24245",
+      "43",
+      "33736",
+      "19785"
+    ]
+  },
+  {
+    "nom": "Weekly profiles et jours de la semaine",
+    "mots": [
+      "weekly profile",
+      "jours de la semaine",
+      "classic Tuesday low",
+      "TGIF",
+      "reversal du jeudi",
+      "seek and destroy",
+      "jours clés"
+    ],
+    "sources": [
+      "44",
+      "43",
+      "52-6",
+      "42",
+      "47-2",
+      "39167"
+    ],
+    "academie": [
+      {
+        "titre": "Introduction aux Weekly Profiles",
+        "module": "Sérénité Financière",
+        "lien": "https://aoknowledge.com/academie/serenite-financiere/introduction-aux-weekly-profiles"
+      }
+    ]
+  },
+  {
+    "nom": "SMT",
+    "mots": [
+      "SMT",
+      "divergence SMT",
+      "smart money tool",
+      "corrélation entre actifs"
+    ],
+    "sources": [
+      "36802",
+      "40",
+      "40162",
+      "52-4",
+      "39",
+      "24928",
+      "27415"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 33 - la SMT Divergence",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-33-la-smt-divergence"
+      }
+    ]
+  },
+  {
+    "nom": "IPDA",
+    "mots": [
+      "IPDA",
+      "interbank price delivery algorithm",
+      "algorithme",
+      "IPDA 20 40 60 jours",
+      "true day"
+    ],
+    "sources": [
+      "22811",
+      "36802",
+      "52-1",
+      "44",
+      "47-3",
+      "42"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 4 - L'IPDA et Théorie du Temps et du Prix",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-4-l-ipda-et-theorie-du-temps-et-du-prix"
+      },
+      {
+        "titre": "Cours.12 - Algorithme IPDA",
+        "module": "Les bases Smart Money",
+        "lien": "https://aoknowledge.com/academie/les-bases-smart-money/cours-12-algorithme-ipda"
+      }
+    ]
+  },
+  {
+    "nom": "NWOG et NDOG",
+    "mots": [
+      "NWOG",
+      "NDOG",
+      "new week opening gap",
+      "new day opening gap",
+      "event horizon",
+      "opening gap"
+    ],
+    "sources": [
+      "47-1",
+      "46",
+      "47-5",
+      "47-3",
+      "31816",
+      "24276",
+      "30311"
+    ],
+    "academie": [
+      {
+        "titre": "WN - Leçon 8 V2 - New X Opening Gap",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/wn-lecon-8-v2-new-x-opening-gap"
+      }
+    ]
+  },
+  {
+    "nom": "Opening range et RTH gap",
+    "mots": [
+      "opening range",
+      "OPR",
+      "RTH gap",
+      "opening range gap",
+      "ouverture de New York",
+      "9h30",
+      "première FVG après l'open"
+    ],
+    "sources": [
+      "47-2",
+      "46",
+      "41",
+      "47-3",
+      "47-5",
+      "50",
+      "24276"
+    ],
+    "academie": [
+      {
+        "titre": "RTH Gap - 20/01/2026",
+        "module": "Chroniques de l'Accélérateur",
+        "lien": "https://aoknowledge.com/academie/chroniques-de-l-accelerateur/rth-gap-20-01-2026"
+      }
+    ]
+  },
+  {
+    "nom": "Midnight opening range",
+    "mots": [
+      "midnight opening range",
+      "MOR",
+      "ouverture de minuit",
+      "midnight open",
+      "London OPR",
+      "FPFVG"
+    ],
+    "sources": [
+      "50",
+      "30365",
+      "43",
+      "40",
+      "38773"
+    ]
+  },
+  {
+    "nom": "Analyse fondamentale et macroéconomie",
+    "mots": [
+      "analyse fondamentale",
+      "macroéconomie",
+      "annonces économiques",
+      "calendrier économique",
+      "taux d'intérêt",
+      "inflation",
+      "corrélations intermarchés",
+      "NFP",
+      "CPI"
+    ],
+    "sources": [
+      "52-6",
+      "36802",
+      "41740",
+      "42",
+      "30311"
+    ],
+    "academie": [
+      {
+        "titre": "17.1 Support 1 - Géopolitique & Fondamentaux",
+        "module": "Plan de Trading en 21 jours",
+        "lien": "https://aoknowledge.com/academie/plan-de-trading-21-jours/17-1-support-1-geopolitique-fondamentaux"
+      }
+    ]
+  },
+  {
+    "nom": "COT et saisonnalité",
+    "mots": [
+      "COT",
+      "commitment of traders",
+      "saisonnalité",
+      "tendances saisonnières",
+      "seasonality",
+      "open interest"
+    ],
+    "sources": [
+      "39",
+      "42",
+      "36802"
+    ]
+  },
+  {
+    "nom": "Gestion du risque",
+    "mots": [
+      "gestion du risque",
+      "gérer son risque",
+      "gérer le risque",
+      "gérer risque",
+      "money management",
+      "gestion des risques",
+      "risque par trade",
+      "taille de position",
+      "levier"
+    ],
+    "sources": [
+      "52-5",
+      "52-1",
+      "52-7",
+      "52-4",
+      "43"
+    ],
+    "note": "Les fiches 52-5 et 52-7 ne fixent pas la même limite de risque par trade : la fiche 52-5 dit que le stop loss ne doit jamais dépasser 2 % du capital pour un trade unique (et que le cumul des pertes potentielles reste sous 3 %, réparti par exemple en parts égales), alors que la fiche 52-7 (le parieur) dit de ne jamais miser plus de 3 % sur un trade ; le bot donne les deux sources sans trancher."
+  },
+  {
+    "nom": "Ratio risque gain et win rate",
+    "mots": [
+      "ratio risque gain",
+      "RR",
+      "risk reward",
+      "win rate",
+      "taux de réussite",
+      "profit factor",
+      "2R"
+    ],
+    "sources": [
+      "33432",
+      "52-5",
+      "25817",
+      "31816",
+      "52-1",
+      "36816"
+    ]
+  },
+  {
+    "nom": "Stop loss, breakeven et partiels",
+    "mots": [
+      "stop loss",
+      "SL",
+      "breakeven",
+      "BE",
+      "partiels",
+      "clôture partielle",
+      "stop suiveur",
+      "trail stop",
+      "placement du stop"
+    ],
+    "sources": [
+      "52-5",
+      "47-3",
+      "47-2",
+      "25273",
+      "24689",
+      "37397",
+      "38773"
+    ]
+  },
+  {
+    "nom": "Psychologie et discipline",
+    "mots": [
+      "psychologie",
+      "discipline",
+      "émotions",
+      "mindset",
+      "FOMO",
+      "tilt",
+      "sur-trading",
+      "patience"
+    ],
+    "sources": [
+      "36",
+      "37",
+      "52-7",
+      "47-3",
+      "47-5",
+      "52-1",
+      "36816"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 1.5 - la psychologie du tradeur",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-1-5-la-psychologie-du-tradeur"
+      }
+    ]
+  },
+  {
+    "nom": "Journal de trading",
+    "mots": [
+      "journal",
+      "journal de trading",
+      "carnet de trading",
+      "journal de price action",
+      "journaling",
+      "journal de discipline"
+    ],
+    "sources": [
+      "25572",
+      "30387",
+      "52-7",
+      "52-2",
+      "47-6",
+      "47-3",
+      "36816"
+    ],
+    "academie": [
+      {
+        "titre": "Introduction : Le Pouvoir du Journaling",
+        "module": "Journaling : la clé de ta progression",
+        "lien": "https://aoknowledge.com/academie/journaling/introduction-le-pouvoir-du-journaling"
+      }
+    ]
+  },
+  {
+    "nom": "Backtest",
+    "mots": [
+      "backtest",
+      "backtesting",
+      "forward test",
+      "tester sa stratégie",
+      "échantillon de trades"
+    ],
+    "sources": [
+      "42375",
+      "52-2",
+      "52-7",
+      "33432"
+    ],
+    "academie": [
+      {
+        "titre": "Episode 5 - Comment travailler en backtest",
+        "module": "Smart Money Technique",
+        "lien": "https://aoknowledge.com/academie/la-formation-complete/episode-5-comment-travailler-en-backtest"
+      }
+    ]
+  },
+  {
+    "nom": "Figures chartistes",
+    "mots": [
+      "figures chartistes",
+      "chart patterns",
+      "bull flag",
+      "bear flag",
+      "double top",
+      "double bottom",
+      "triangle",
+      "canal",
+      "doji",
+      "trendline"
+    ],
+    "sources": [
+      "52-8",
+      "39804",
+      "40"
+    ],
+    "academie": [
+      {
+        "titre": "Les figures chartistes (Retail )",
+        "module": "L'Appât du Grand Public",
+        "lien": "https://aoknowledge.com/academie/l-appat-du-grand-public/les-figures-chartistes-retail"
+      }
     ]
   }
 ]

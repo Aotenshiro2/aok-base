@@ -1,6 +1,6 @@
 # ETAT du journal d etudes
 
-## COURS LIBRES, LOT 1 : LES FORMATIONS SUIVIES HORS DE L'ACADEMIE (06/12/2026, branche cours-libre depuis etude-prix, version 0.1.2 ; migration 20261206180000 ECRITE, NON appliquee)
+## COURS LIBRES, LOT 1 : LES FORMATIONS SUIVIES HORS DE L'ACADEMIE (06/12/2026, version 0.1.2, EN PRODUCTION le 07/12 sur go de Brice ; migration 20261206180000 APPLIQUEE le 07/12)
 
 - Ce que voit l'eleve, dans « Mes cours » (/cours) : sous les formations de l'Academie, « Tes formations hors Academie » (YouTube,
   Skool, autre). Meme panneau : titre, plateforme, nombre d'episodes et de notes ; ouvert, les sections, les episodes et ses notes.
@@ -22,11 +22,11 @@
   la section ; une note rattachee a la main (cours.coursLibreId) va sous son episode (cours.episodeId), sinon episode a elle seule.
 - Code : src/lib/cours-libre-pur.ts, src/lib/cours-libre-serveur.ts, /api/cours/libres (GET, POST), /api/cours/libres/[id]
   (DELETE = retirer), /api/cours/libres/[id]/episodes (POST), src/components/MesCours.tsx. Verif : node scripts/verifier-cours-libre.mjs.
-- Pas verifie : ecriture reelle sur la base (tables pas creees) ; un envoi reel du Carnet avec folderFormation et positionSec.
+- Pas verifie : ecriture reelle sur la base ; un envoi reel du Carnet avec folderFormation et positionSec.
   Pas fait : retirer ou reordonner un episode, rattacher une note a la main depuis le Journal, import Notion, positionSec rendu au
   pull du Carnet.
 
-## JOURNAL DU JOUR, LOT 3 : ETUDE DE PRIX (06/12/2026, branche etude-prix poussee, NON fusionnee dans master ; AUCUNE migration)
+## JOURNAL DU JOUR, LOT 3 : ETUDE DE PRIX (06/12/2026, EN PRODUCTION le 07/12 sur go de Brice ; AUCUNE migration)
 
 - Le modele Notion de Brice pour observer et preparer sa semaine, du plus haut au plus bas : 3M (3 Month chart), 1M (Monthly),
   1W (Weekly), 1D (Daily), Market Structure (H4 a H1), Snapshot News (calendrier eco), Intraday Session (M30 a M1).
@@ -42,10 +42,10 @@
   Ces notes sont exclues des marches du calendrier (regrouperParJour, analyseTopDown).
 - Code : src/lib/etude-prix-pur.ts, src/lib/etude-prix-serveur.ts, /api/journal/etude (GET, POST, PATCH, DELETE),
   src/components/journal-du-jour/EtudePrix.tsx ; GET /api/journal/jour rend aussi `etudes`. Verif : node scripts/verifier-etude-prix.mjs.
-- Pas verifie : envoi reel d'une capture sur la base (apercu sur donnees fictives seulement) ; la restauration Carnet
-  d'une note d'etude (GET /api/notes rend toutes les notes au pull du Carnet).
+- Le Carnet ne recupere pas ces notes : GET /api/notes les exclut quand l'en-tete x-extension-source est present.
+- Pas verifie : envoi reel d'une capture sur la base (apercu sur donnees fictives seulement).
 
-## BOT DES MEMBRES DU LIVE CLUB : LES CONTENUS DE MELANIE (06/12/2026, demande de Brice relayee par l'Orchestre Dev SaaS ; branche locale contenus-melanie depuis origin/master 378e736, commitee NON poussee ; aucune migration, aucun cout recurrent)
+## BOT DES MEMBRES DU LIVE CLUB : LES CONTENUS DE MELANIE (06/12/2026, demande de Brice relayee par l'Orchestre Dev SaaS ; EN PRODUCTION depuis le 06/12 au soir : 62 fiches, 21 videos et 30 fiches de PDF (dont 8 du cours de Brice) dans contenus-melanie, 11 replays de lives du sujet Replay dans contenus-adrien (dont 1 live anime par Melanie et 1 en duo Melanie et Adrien), plus une table de 39 sujets pour les renvois entre contenus ; aucune migration, aucun cout recurrent)
 
 - Le bot des membres a un outil de plus, `contenus_melanie` : il cherche dans des fiches relues (`docs/contenus-melanie/<id>.md`, une par video ou PDF que Melanie a publie dans les sujets Core content by MELMOM, Macro Breaker strat et PDF du groupe Live Club) et rend titre, sujet, date, lien t.me du message, resume et points cles avec page ou minutage. Le prompt (`prompt-membre.ts`) l'autorise a redire ce que Melanie enseigne, attribue a elle, sans rien y ajouter ; c'est la seule exception a « pas de concept de trading ». Module pur `src/lib/contenus-melanie-pur.ts`, fiches compilees dans `src/lib/contenus-melanie.generated.ts`.
 - Textes bruts (transcriptions whisper, texte des PDF) : `D:\6_Societe\Pilotage\Academie\contenus-melanie\{pdf,video}\<id>.txt` + `manifeste.json`. Ils ne vont pas dans le depot. Tout se fait en local : transcription faster-whisper large-v3-turbo sur le GPU, 0 EUR.
@@ -53,6 +53,14 @@
 - Preuve : `node scripts/eval-fuites.mjs --bot liveclub --cas CM01,CM02,CM03` (quelques centimes).
 - Bloc 2020 du PDF 52 (pages 852 a 940 : « Formation Trading 2020 », strategie izimoney, tableau a 6 % par jour) exclu le 06/12, a reintegrer seulement si Brice le demande (decision de l'Orchestre Dev SaaS : un rendement quotidien chiffre, que le support dit lui-meme perime, ressemble a une promesse de gain). La fiche 52-8 s'arrete a la page 851.
 - Chiffres de rendement de 52-2 (p. 203 et 212 : 25 pips par semaine, doubler son capital sur 1 an, 6 % par mois, ratio qui cree les millionnaires) et 52-5 (p. 459 : tableau a 2 % de gain par jour) retires le 06/12, a remettre seulement si Brice le demande (decision de l'Orchestre Dev SaaS : dans la bouche de l'agent, ca sonne comme une promesse de gain). Les fiches gardent le principe et renvoient a la page du PDF.
+- Montants de gain de 52-7 (p. 762 : paliers de 20, 50 puis 100 EUR par jour) retires le 06/12, a remettre seulement si Brice le demande (decision de l'Orchestre Dev SaaS, meme regle que 52-2 et 52-5). La fiche garde l'idee des paliers de reussite et renvoie a la page 762.
+- RENVOIS ENTRE CONTENUS (demande de Brice du 06/12 : « dire c'est disponible ici ou ici », mettre en avant les modules et les coachs) : `docs/sujets/sujets.md`, un bloc par sujet (`## Nom`, `mots:`, `sources:` ids de fiches la plus complete d'abord, 0 a 3 lignes `academie: module/lecon | Titre | Module`, `note:` facultative). Quand la notion du membre tombe sur un sujet, l'outil rend en plus `aussi_ailleurs` (autres fiches, de Melanie, du cours de Brice ou d'Adrien, et lecons de l'academie, cites par titre et lien) et `a_signaler` (la note : deux sources qui different, le bot donne les deux sans trancher). Le champ `auteur:` d'une fiche (melanie par defaut, adrien dans `docs/contenus-adrien/`, brice pour les fiches 52-x) donne le « de » de la reponse.
+- ENTRETENIR LA TABLE : une nouvelle fiche, l'ajouter aux `sources:` des sujets qu'elle traite vraiment (pas sur un mot en passant) ; un sujet neuf, un bloc de plus ; une lecon de l'academie, la chercher par `select * from public.academie_trouver_cours('<termes>', 6)` (projet Supabase ujdqrtjanmmwidnfhkxg, lecture seule), preferer un module nomme a « Rediffusion des Lives », et recopier `module_slug/lecon_slug`. Un mot de `mots:` trop general (rejet, stops, ratio, replay) fait sortir le sujet a tort : ne mettre que des expressions propres au sujet. Puis `node scripts/generer-contenus-melanie.mjs` et `node scripts/verifier-contenus-melanie.mjs` (il refuse une source qui n'est pas une fiche et un lien d'academie mal forme). Une lecon renommee ou depubliee dans l'academie n'est pas detectee : relire les lignes `academie:` quand un module change.
+- Preuve des renvois : cas CM04 de l'eval (order blocks : le PDF de Melanie et une lecon de l'academie).
+- REPLAYS DES LIVES (sujet Replay, id 12, demande de Brice du 06/12 : « pareil pour le contenu d'Adrien ») : `docs/contenus-adrien/<id>.md`, auteur adrien par defaut, `auteur: melanie` quand c'est elle qui anime (38773). Meme chaine que pour Melanie avec la liste d'ids en dernier argument : `dl_parallele.py inventaire.json <medias> D:\6_Societe\Pilotage\Academie\contenus-adrien "<id>,<id>"`, puis `traiter_local.py` avec les memes arguments ; textes bruts dans `D:\6_Societe\Pilotage\Academie\contenus-adrien\video\<id>.txt`. Fiche selon `scripts/contenus-melanie/BRIEF-ADRIEN.md` (regles 8 a 11 : aucun chiffre de gain, aucun prenom ni cas de membre, aucun coaching prive, aucun niveau ni appel de trade du jour ; verifier QUI parle, un live peut etre anime par Melanie ou avoir Brice en invite), relue par un autre agent, puis ajoutee aux `sources:` de la table. Les videos YouTube « Biais de la semaine » d'Adrien ne sont pas dans le groupe : hors champ.
+- Le filet de sortie (`politique-information.ts`) retire les prenoms d'equipe non publics (Adil, Adrien, Geoffrey) ; depuis le 06/12, `PRENOMS_PUBLICS_LIVE_CLUB` laisse passer Adrien dans le bot du Live Club SEULEMENT (il anime les lives, ses replays sont cites). Le chat support du site garde le filet entier. Depuis le 07/12 (Brice : « pour les membres, Brice, Melanie et Adrien sont les educateurs du Live Club »), les consignes du bot du Live Club le presentent ainsi (texteLiveClub de « L'equipe, cote public », prenomsEquipe de PHRASES_BOT) ; son statut (prestataire ou autre) et l'organisation interne ne se disent jamais. Preuve : cas CM06 de l'eval. Le texte du chat support ne change pas.
+- Les renvois varient les coachs : sur deux renvois, l'outil prefere un auteur pas encore cite dans la reponse (Melanie, cours de Brice, Adrien), dans l'ordre de la table.
+- Preuve replays : cas CM05 (CPI : le replay d'Adrien 30311).
 
 ## BOT DES MEMBRES DU LIVE CLUB : IA ANNONCEE, CONSERVATION, AVERTISSEMENT SUR LE RISQUE (05/12/2026, textes valides par Brice ; branche locale bot-textes-0512, NON poussee)
 - Textes fixes du serveur dans src/lib/liveclub/mentions-pur.ts (jamais laisses au modele) ; verif : node scripts/verifier-mentions-bot.mjs.
