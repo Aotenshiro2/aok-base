@@ -1,6 +1,6 @@
 {
   "name": "journal-d-etude",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -42,7 +42,7 @@
     "fabric": "^6.7.1",
     "fflate": "^0.8.3",
     "html2canvas": "^1.4.1",
-    "isomorphic-dompurify": "^3.19.0",
+    "isomorphic-dompurify": "2.26.0",
     "jspdf": "^3.0.3",
     "lucide-react": "^0.545.0",
     "next": "^15.5.12",

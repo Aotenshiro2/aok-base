@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
+import { ReactFlowProvider } from '@xyflow/react'
 import { FileText, X, ChevronDown, ChevronUp } from 'lucide-react'
 import { construireGraphe, peuDeMatiere, vueGraphe, type ConceptBrut } from '@/lib/graphe-concepts-pur'
 import { messageVide, notesQuiRelient, type NoteConnue } from '@/lib/graphe-canvas-pur'
@@ -133,7 +134,13 @@ export default function VueConcepts({ notes, isMobile, onOuvrirNote, onRetourCar
       {/* Sur ordinateur, le graphe se cadre à droite de la liste des notes
           (sinon les ronds de gauche passent dessous). */}
       <div style={{ position: 'absolute', top: 56, right: 0, bottom: 0, left: !isMobile && listeOuverte ? 348 : 0 }}>
-        <GrapheConceptsFlow vue={vue} onSurvol={surSurvol} positionControles="bottom-right" zoomMaxCadrage={1.5} />
+        {/* Son propre espace React Flow (07/12/2026, bug signalé en live) :
+            sans lui, ce graphe écrivait dans celui de la carte, montée en
+            dessous ; il en remplaçait les nœuds puis les effaçait en se
+            fermant (carte vide au retour). */}
+        <ReactFlowProvider>
+          <GrapheConceptsFlow vue={vue} onSurvol={surSurvol} positionControles="bottom-right" zoomMaxCadrage={1.5} />
+        </ReactFlowProvider>
       </div>
 
       {/* Les notes concernées, en bas à gauche comme les notes du Carnet sur la carte. */}
