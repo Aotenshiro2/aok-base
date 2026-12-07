@@ -205,4 +205,63 @@ test('branchements lot 2 : Aoka repond a la prise de main et tant qu elle a la m
   assert.match(rep, /filetReprise\(commun\.texte\)/)
 })
 
+// --- Lot 3 : la demande et sa fermeture par la personne (T6, D7)
+const dem = await import('../src/lib/reprise/demande-pur.ts')
+const S = (c, at) => ({ role: 'system', content: `[système] ${c}`, ...(at ? { at } : {}) })
+const H = (c, at = '2026-12-09T10:00:00.000Z') => ({ role: 'human', content: c, at })
+
+test('lot 3 : etat de la demande lu sur le fil', () => {
+  assert.equal(dem.etatDemande([U('a'), A('b')], null), 'aucune')
+  assert.equal(dem.etatDemande([U('a')], new Date()), 'attend_humain')
+  assert.equal(dem.etatDemande([U('a'), S('Reprise par Aoka : demande d\'un humain.')], null), 'ouverte')
+  assert.equal(dem.etatDemande([U('a'), S('Équipe prévenue (Agent AOK et email).'), H('reponse')], null), 'humain_passe')
+  assert.equal(dem.etatDemande([S('Équipe prévenue (Agent AOK et email).'), H('r'), S('Demande réglée par la personne.')], null), 'reglee')
+  assert.equal(dem.etatDemande([S('Équipe prévenue (Agent AOK et email).'), S('Demande annulée par le membre.')], null), 'reglee')
+  assert.equal(dem.etatDemande([S('Équipe prévenue (Agent AOK et email).'), S("Traité hors du bot par Mel : le membre a eu sa réponse.")], null), 'traitee')
+  // Regle d'avant : une reponse de l'equipe d'avant le changement fermait la demande.
+  assert.equal(dem.etatDemande([S('Équipe prévenue (Agent AOK et email).', '2026-11-01T10:00:00.000Z'), H('r', '2026-11-01T11:00:00.000Z')], null), 'traitee')
+  // Une reponse de l'equipe apres une fermeture : la demande est de nouveau suivie.
+  assert.equal(dem.etatDemande([S('Demande réglée par la personne.'), H('r')], null), 'humain_passe')
+  // La ligne de geste ne rouvre pas une demande.
+  assert.equal(dem.etatDemande([S('Reprise par Aoka, geste préparé (argent), à valider par un humain : x')], null), 'aucune')
+  for (const e of ['attend_humain', 'humain_passe', 'ouverte']) assert.equal(dem.demandeOuverte(e), true)
+  for (const e of ['aucune', 'reglee', 'traitee']) assert.equal(dem.demandeOuverte(e), false)
+  assert.equal(dem.ligneDemandeReglee('x').content, '[système] Demande réglée par la personne.')
+  // repriseEnCours s'arrete sur la ligne de fermeture.
+  assert.equal(cp.repriseEnCours([S('Reprise par Aoka : demande d\'un humain.'), A('x', { auteur: 'reprise' }), dem.ligneDemandeReglee('x')]), false)
+})
+
+test('lot 3 : bouton T6 et textes', () => {
+  assert.equal(dem.BOUTON_DEMANDE_REGLEE.texte, textes.T6_BOUTON_REGLE)
+  assert.ok(new TextEncoder().encode(dem.BOUTON_DEMANDE_REGLEE.data).length <= 64)
+  for (const t of [dem.TEXTE_DEMANDE_REGLEE, dem.TEXTE_DEMANDE_DEJA_FERMEE, dem.TEXTE_FERMETURE_ECHEC, dem.BOUTON_DEMANDE_REGLEE.texte]) {
+    assert.ok(SANS_TIRET_LONG(t))
+    assert.ok(!/\b(minutes?|heures?|jours?|bientôt|rapidement)\b/i.test(t), 'aucun delai')
+  }
+})
+
+test('branchements lot 3 : fermeture site et Telegram, reponse de l equipe qui ne ferme plus', () => {
+  const route = lire('src/app/api/support/regle/route.ts')
+  assert.match(route, /if \(!repriseActive\(\)\) return NextResponse\.json\(\{ error: 'Not found' \}, \{ status: 404/)
+  assert.match(route, /fermerDemandeSite\(threadId, userId\)/)
+  const ferm = lire('src/lib/reprise/fermeture.ts')
+  assert.match(ferm, /"userId" = \$\{userId\} and app <> 'telegram'/)
+  assert.match(ferm, /"escalatedAt" is not distinct from \$\{lu\}::timestamp\(3\)/)
+  const bot = lire('src/lib/liveclub/bot-membre.ts')
+  assert.match(bot, /if \(data === BOUTON_DEMANDE_REGLEE\.data\) \{\n    await repondreBouton\(bouton\.id\)\n    if \(!repriseActive\(\)\) return/)
+  assert.match(bot, /envoyer\(chat, rep\.texte, \[\[\{ \.\.\.BOUTON_DEMANDE_REGLEE \}\]\], r, 'reprise'\)/)
+  const rep = lire('src/lib/support-reponse.ts')
+  assert.match(rep, /repriseActive\(\) \? \[\[\{ \.\.\.BOUTON_DEMANDE_REGLEE \}\]\] : undefined/)
+  const bulle = lire('src/components/SupportBubble.tsx')
+  assert.match(bulle, /\{peutFermer && \(/)
+  assert.match(bulle, /fetch\('\/api\/support\/regle'/)
+  assert.match(bulle, /data\.reprise/)
+  const esc = lire('src/app/api/support/escalate/route.ts')
+  assert.match(esc, /repriseActive\(\) && !doublon && filAvant && filAvant\.length > 0 && !repriseEnCours\(filAvant\)/)
+  assert.match(esc, /peutFermer: repriseActive\(\) && notified/)
+  for (const f of ['src/app/api/support/thread/route.ts', 'src/app/api/support/chat/route.ts']) assert.match(lire(f), /peutFermer/)
+  // Le libelle du bouton au fil Support, pas « bouton inconnu ».
+  assert.match(lire('src/lib/liveclub/pur.ts'), /'r:regle': 'Ma demande est réglée'/)
+})
+
 console.log(`\n${n} blocs ok`)

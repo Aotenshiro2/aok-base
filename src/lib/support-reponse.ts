@@ -26,6 +26,8 @@
 // le file_id RENDU par le bot des membres : l'onglet Support le relit.
 
 import { prisma } from '@/lib/db'
+import { repriseActive } from '@/lib/reprise/config'
+import { BOUTON_DEMANDE_REGLEE } from '@/lib/reprise/demande-pur'
 import { envoyer, envoyerFichierTelegram } from '@/lib/liveclub/telegram'
 import { ajouterReponseEquipe, telegramDuFil, texteReponseEquipe } from '@/lib/liveclub/support-pont'
 import {
@@ -144,7 +146,9 @@ async function repondreAuFilSansPartage(
       ? await envoyerFichierTelegram(fichier.lu.methode, { chat_id: String(telegramId), caption: legende }, {
         octets: fichier.octets, fileId: fichier.fileIdMembres, nom: fichier.lu.nom, mime: fichier.lu.mime,
       })
-      : await envoyer(telegramId, texteReponseEquipe(message))
+      // (07/12, reprise lot 3, D7) Interrupteur allume : la reponse de l'equipe ne ferme plus la
+      // demande ; le bouton T6 la laisse fermer par la personne.
+      : await envoyer(telegramId, texteReponseEquipe(message), repriseActive() ? [[{ ...BOUTON_DEMANDE_REGLEE }]] : undefined)
     if (!envoi.ok) {
       const detail = envoi.code === 403
         ? 'le membre a bloqué le bot'

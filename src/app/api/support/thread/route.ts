@@ -3,6 +3,8 @@ import { prisma } from '@/lib/db'
 import { getUserId } from '@/lib/api-auth'
 import { corsHeaders, corsPreflight } from '@/lib/support-cors'
 import { messagesPourLeMembre } from '@/lib/liveclub/support-pont-pur'
+import { repriseActive } from '@/lib/reprise/config'
+import { demandeOuverte, etatDemande } from '@/lib/reprise/demande-pur'
 
 /**
  * GET /api/support/thread — le dernier fil de support de l'utilisateur.
@@ -40,5 +42,7 @@ export async function GET(req: NextRequest) {
     threadId: thread.id,
     messages: messagesPourLeMembre(thread.messages),
     escalatedAt: thread.escalatedAt,
+    // (07/12, reprise lot 3) Le bouton T6 « Ma demande est réglée » : demande ouverte, interrupteur allume.
+    peutFermer: repriseActive() && demandeOuverte(etatDemande(thread.messages, thread.escalatedAt)),
   }, { headers: cors })
 }

@@ -1942,6 +1942,8 @@ const LIBELLES_BOUTONS: Record<string, string> = {
   // (01/12) = BOUTON_REPRENDRE (reprise-pause-pur.ts ; verifier-reprise-pause.mjs compare).
   'm:reprise': 'Reprendre',
   'm:equipe': "Contacter l'équipe",
+  // (07/12, reprise lot 3) T6 (BOUTON_DEMANDE_REGLEE, reprise/demande-pur.ts).
+  'r:regle': 'Ma demande est réglée',
   'v:email': "J'ai payé : vérifier mon email",
   // (31/10) = BOUTON_LOTS (lots-pur.ts ; ce module n'importe rien, verifier-suivi-lots.mjs).
   'm:lots': "J'ai tradé mes lots",

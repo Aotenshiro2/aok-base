@@ -154,6 +154,8 @@ import { CONSIGNE_INCOMPRIS, declencheurApres, declencheurAvant, lireMarqueur, l
 import { reprisePresentee, textePriseDeMain } from '@/lib/reprise/textes-pur'
 import { ligneGeste, repriseEnCours } from '@/lib/reprise/consigne-pur'
 import { repondreEnReprise } from '@/lib/reprise/reprise'
+import { BOUTON_DEMANDE_REGLEE, TEXTE_DEMANDE_DEJA_FERMEE, TEXTE_DEMANDE_REGLEE, TEXTE_FERMETURE_ECHEC } from '@/lib/reprise/demande-pur'
+import { fermerDemandeTelegram } from '@/lib/reprise/fermeture'
 import { enregistrerAcceptation, reglesAcceptees } from '@/lib/agent-eleve/regles'
 import { BOUTON_ACCEPTER, DATA_ACCEPTER, TEXTE_REGLES, TEXTE_REGLES_ACCEPTEES, TEXTE_REGLES_ECHEC } from '@/lib/agent-eleve/regles-pur'
 import {
@@ -1722,7 +1724,8 @@ async function continuerReprise(
   const rep = await repondreEnReprise({ compte: `telegram:${u.id}`, fil: messages, texte })
   if (!rep) return false
   if (rep.geste) await tracerEtape(u.id, ligneGeste(rep.geste), { membreId: r?.membre_id ?? null })
-  await envoyer(chat, rep.texte, undefined, r, 'reprise')
+  // (lot 3, T6) Le bouton pour fermer : seule la personne ferme sa demande.
+  await envoyer(chat, rep.texte, [[{ ...BOUTON_DEMANDE_REGLEE }]], r, 'reprise')
   return true
 }
 
@@ -2325,6 +2328,16 @@ export async function traiterBouton(bouton: BoutonTg, updateId: number): Promise
   }
   // (06/11) Tout autre bouton ferme l'etape « Il me manque quelque chose ».
   await oublierEtapeBesoin(u.id)
+
+  // (07/12, reprise lot 3, T6) « Ma demande est réglée » : la personne ferme sa demande (D7).
+  if (data === BOUTON_DEMANDE_REGLEE.data) {
+    await repondreBouton(bouton.id)
+    if (!repriseActive()) return
+    const issue = await fermerDemandeTelegram(u.id)
+    if (issue.ok || issue.raison === 'deja_fermee') await retirerBoutons(chat, message.message_id)
+    await envoyer(chat, issue.ok ? TEXTE_DEMANDE_REGLEE : issue.raison === 'deja_fermee' ? TEXTE_DEMANDE_DEJA_FERMEE : TEXTE_FERMETURE_ECHEC, undefined, identite)
+    return
+  }
 
   // (06/12) « J'ai lu et j'accepte » sous les regles de l'agent eleves : le clic est garde.
   if (data === DATA_ACCEPTER) {

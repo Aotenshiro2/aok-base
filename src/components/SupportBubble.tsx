@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Send, User, X } from 'lucide-react'
 import { AVATAR_ASSISTANT, NOM_ASSISTANT } from '@/lib/assistant'
+// (07/12, reprise lot 3) T6 : seule la personne ferme sa demande.
+import { T6_BOUTON_REGLE } from '@/lib/reprise/textes-pur'
 
 // (07/12, Brice, B7) La photo du bot ciel remplace l'icone de la bouee.
 function Avatar({ taille }: { taille: number }) {
@@ -63,6 +65,9 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
   // (03/12) « Parler à un humain » en cours : un second clic ne relance pas l'appel.
   const [escalade, setEscalade] = useState(false)
   const escaladeRef = useRef(false)
+  // (07/12, reprise lot 3) La demande est ouverte (le serveur le dit, interrupteur allume) : bouton T6.
+  const [peutFermer, setPeutFermer] = useState(false)
+  const [fermeture, setFermeture] = useState(false)
   // (06/11) Besoins des membres, lot 2 : « Il me manque quelque chose » dans le meme panneau.
   const [vue, setVue] = useState<'chat' | 'besoin'>('chat')
   // (06/11) Le formulaire pre-rempli par une ligne de friction (piste C) ; `n` le remonte a chaque ouverture.
@@ -115,6 +120,7 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
         if (data?.threadId && Array.isArray(data.messages)) {
           threadIdRef.current = data.threadId
           setMessages(data.messages as Msg[])
+          setPeutFermer(data.peutFermer === true)
         }
       })
       .catch(() => {})
@@ -137,6 +143,7 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
       if (res.ok && data.reply) {
         threadIdRef.current = data.threadId ?? threadIdRef.current
         setMessages(prev => [...prev, { role: 'assistant', content: data.reply }])
+        setPeutFermer(data.peutFermer === true)
       } else {
         setNotice(data.error ?? `Support indisponible (HTTP ${res.status}). Réessaie dans un instant.`)
       }
@@ -162,6 +169,10 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
       const data = await res.json().catch(() => ({}))
       if (data.email) email = data.email
       notified = Boolean(data.notified)
+      if (typeof data.threadId === 'string') threadIdRef.current = data.threadId
+      // (07/12, reprise lot 3) Aoka a pris la main : sa reponse entre au chat.
+      if (typeof data.reprise === 'string' && data.reprise) setMessages(prev => [...prev, { role: 'assistant', content: data.reprise }])
+      setPeutFermer(data.peutFermer === true)
     } catch {
       /* mailto de secours ci-dessous */
     } finally {
@@ -180,6 +191,30 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
       `Bonjour,\n\n[Décris ton problème ici]\n\n--- Échange avec l'assistant ---\n${transcript}`
     )
     window.location.href = `mailto:${email}?subject=${encodeURIComponent("Support — Journal d'Études")}&body=${body}`
+  }
+
+  // (07/12, reprise lot 3, T6) La personne ferme sa demande (D7 : elle seule la ferme).
+  const fermerDemande = async () => {
+    if (fermeture || !threadIdRef.current) return
+    setFermeture(true)
+    try {
+      const res = await fetch('/api/support/regle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ threadId: threadIdRef.current }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (data.ok || data.raison === 'deja_fermee') {
+        setPeutFermer(false)
+        setNotice(data.ok ? "C'est noté, ta demande est fermée. Tu peux toujours écrire ici si besoin." : 'Ta demande est déjà fermée.')
+      } else {
+        setNotice("Je n'ai pas réussi à fermer ta demande. Réessaie dans un instant.")
+      }
+    } catch {
+      setNotice('Connexion impossible. Vérifie ton réseau et réessaie.')
+    } finally {
+      setFermeture(false)
+    }
   }
 
   // (06/11, piste A) Le bouton dit « Aide et idées » : en toutes lettres dans la
@@ -347,6 +382,21 @@ export default function SupportBubble({ variant = 'pill-item' }: { variant?: 'pi
 
             {/* (06/11) Besoins des membres : l'entree visible, au-dessus de « Parler à un humain ». */}
             <EntreeBesoin onOuvrir={() => setVue('besoin')} />
+
+            {/* (07/12, reprise lot 3, T6) Fermer sa demande : seulement quand elle est ouverte. */}
+            {peutFermer && (
+              <button
+                onClick={fermerDemande}
+                disabled={fermeture}
+                style={{
+                  width: '100%', padding: '8px 12px', border: 'none', background: 'none',
+                  borderTop: '1px solid var(--float-border)', cursor: fermeture ? 'default' : 'pointer',
+                  opacity: fermeture ? 0.5 : 1, fontSize: 12, color: '#3b82f6',
+                }}
+              >
+                {T6_BOUTON_REGLE}
+              </button>
+            )}
 
             {/* Parler à un humain — visible sans crier, comme dans l'extension. */}
             <button

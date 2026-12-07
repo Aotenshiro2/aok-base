@@ -317,7 +317,7 @@ const lire = (rel) => TOUS.find((f) => f.rel === rel).texte
 
 test('un seul envoi : la route de l\'onglet Support et l\'agent passent par repondreAuFil', () => {
   const envoi = lire('src/lib/support-reponse.ts')
-  assert.match(envoi, /await envoyer\(telegramId, texteReponseEquipe\(message\)\)/)
+  assert.match(envoi, /await envoyer\(telegramId, texteReponseEquipe\(message\)(\)|, repriseActive\(\))/)
   // Livre AVANT d'ecrire, ecriture par concatenation, role human cote site, fil sorti de l'attente.
   assert.ok(envoi.indexOf('await envoyer(') < envoi.indexOf('await ajouterReponseEquipe('))
   assert.match(envoi, /role: 'human'/)

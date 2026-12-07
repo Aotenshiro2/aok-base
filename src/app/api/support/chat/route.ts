@@ -25,6 +25,7 @@ import { reprisePresentee, textePriseDeMain } from '@/lib/reprise/textes-pur'
 import { NOTE_EQUIPE_DEJA_PREVENUE, PREFIXE_SYSTEME } from '@/lib/liveclub/support-pont-pur'
 import { ligneGeste, repriseEnCours } from '@/lib/reprise/consigne-pur'
 import { repondreEnReprise } from '@/lib/reprise/reprise'
+import { demandeOuverte, etatDemande } from '@/lib/reprise/demande-pur'
 
 // L'appel Claude peut dépasser les 10 s par défaut des fonctions Vercel
 export const maxDuration = 60
@@ -205,7 +206,7 @@ export async function POST(req: NextRequest) {
         try {
           await prisma.supportThread.update({
             where: { id: saved.id },
-            data: { messages: [...updated.slice(0, -1), { role: 'assistant', content: replyFinale, at: now }] as object[] },
+            data: { messages: [...updated.slice(0, -1), { ...updated[updated.length - 1], content: replyFinale }] as object[] },
           })
         } catch (err) {
           console.warn('[support/chat] phrase du besoin non ecrite au fil', err instanceof Error ? err.message.split('\n')[0].slice(0, 160) : '?')
@@ -213,7 +214,9 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ threadId: saved.id, reply: replyFinale }, { headers: cors })
+    // (07/12, reprise lot 3) Le bouton T6 : demande ouverte (prise de main, attente, humain passe).
+    const peutFermer = reprise && demandeOuverte(etatDemande(saved.messages, saved.escalatedAt))
+    return NextResponse.json({ threadId: saved.id, reply: replyFinale, peutFermer }, { headers: cors })
   } catch (err) {
     console.error('[support/chat]', err)
     return NextResponse.json({ error: aiErrorMessage(err, 'ANTHROPIC_API_KEY_SUPPORT') }, { status: 502, headers: cors })

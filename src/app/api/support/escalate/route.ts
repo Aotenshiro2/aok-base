@@ -4,7 +4,13 @@ import { prisma } from '@/lib/db'
 import { getUserId } from '@/lib/api-auth'
 import { alerterEquipeTelegram, dernierMessageMembre } from '@/lib/alerte-equipe-telegram'
 import { corsHeaders, corsPreflight } from '@/lib/support-cors'
-import { alerteAutorisee, ligneEquipePrevenue } from '@/lib/liveclub/support-pont-pur'
+import { PREFIXE_SYSTEME, alerteAutorisee, ligneEquipePrevenue } from '@/lib/liveclub/support-pont-pur'
+// (07/12) La reprise par Aoka, derriere REPRISE_ACTIVE (src/lib/reprise/).
+import { repriseActive } from '@/lib/reprise/config'
+import { ligneReprise } from '@/lib/reprise/declencheur-pur'
+import { reprisePresentee, textePriseDeMain } from '@/lib/reprise/textes-pur'
+import { ligneGeste, repriseEnCours } from '@/lib/reprise/consigne-pur'
+import { repondreEnReprise } from '@/lib/reprise/reprise'
 
 /**
  * POST /api/support/escalate — « je veux parler à un humain ».
@@ -77,6 +83,9 @@ export async function POST(req: NextRequest) {
       if (!doublon) verrou = { pose, avant: thread.escalatedAt }
     }
   }
+
+  // (07/12, reprise lot 3) Le fil tel qu'avant l'escalade : Aoka ne prend la main que sur un echange deja commence.
+  const filAvant = thread ? (Array.isArray(thread.messages) ? thread.messages as unknown[] : []) : null
 
   // ESCALADE IMMÉDIATE (« parler à un humain » sans avoir parlé à l'IA) : il
   // n'y a pas encore de fil. Il faut le CRÉER, sinon l'email part mais le
@@ -201,11 +210,38 @@ export async function POST(req: NextRequest) {
     }).catch(err => console.error('[support/escalate] verrou non rendu:', err))
   }
 
+  // (07/12, reprise lot 3) Interrupteur allume : Aoka prend la main (T7 une fois, T1,
+  // puis sa reponse) sur un echange deja commence, sans doublon. Ecrit au fil en
+  // une requete (concatenation jsonb), rendu au widget dans `reprise`. Une panne
+  // du modele : T1 seul. L'escalade elle-meme ne depend jamais de cette etape.
+  let reprise: string | null = null
+  if (repriseActive() && !doublon && filAvant && filAvant.length > 0 && !repriseEnCours(filAvant)) {
+    try {
+      const at = new Date().toISOString()
+      const rep = await repondreEnReprise({ compte: userId, fil: filAvant, texte: '' })
+      const priseDeMain = textePriseDeMain('humain', reprisePresentee(filAvant))
+      reprise = rep ? `${priseDeMain}\n\n${rep.texte}` : priseDeMain
+      const lignes = [
+        { role: 'system', content: `${PREFIXE_SYSTEME}${ligneReprise('humain')}`, at },
+        ...(rep?.geste ? [{ role: 'system', content: `${PREFIXE_SYSTEME}${ligneGeste(rep.geste)}`, at }] : []),
+        { role: 'assistant', content: reprise, at, auteur: 'reprise' },
+      ]
+      await prisma.$executeRaw`
+        update public."SupportThread"
+        set messages = coalesce(messages, '[]'::jsonb) || ${JSON.stringify(lignes)}::jsonb
+        where id = ${thread.id}`
+    } catch (err) {
+      reprise = null
+      console.error('[support/escalate] reprise non ecrite:', err instanceof Error ? err.name : 'erreur')
+    }
+  }
+
   // `email` reste pour les clients v1 (mailto de secours quand notified=false).
   // `threadId` : le fil (peut-être créé à l'instant), pour que le widget
   // continue la conversation dessus au lieu d'en ouvrir un deuxième.
   return NextResponse.json(
-    { email: CONTACT_EMAIL, notified, threadId: thread.id },
+    // (07/12, reprise lot 3) `reprise` : le texte d'Aoka (null eteint) ; `peutFermer` : le bouton T6.
+    { email: CONTACT_EMAIL, notified, threadId: thread.id, reprise, peutFermer: repriseActive() && notified },
     { headers: cors },
   )
 }
