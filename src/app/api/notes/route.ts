@@ -90,6 +90,7 @@ export async function GET(req: NextRequest) {
       : Promise.resolve([]),
     lireRangements(ids),
   ])
+  const positions = await lirePositions(ids)
   const parNote = new Map<string, Record<string, unknown>[]>()
   for (const m of blocs) {
     const liste = parNote.get(m.noteId) ?? []
@@ -98,10 +99,31 @@ export async function GET(req: NextRequest) {
       extensionMessageId: m.extensionMessageId, tradeRef: m.tradeRef,
       tags: m.tags.map(t => t.tag.name),
       ...rangementVersCarnet(parMessage.get(m.id) ?? null),
+      ...(positions.has(m.id) ? { positionSec: positions.get(m.id) } : {}),
     })
     parNote.set(m.noteId, liste)
   }
   return NextResponse.json(aplaties.map(n => ({ ...n, messages: parNote.get(n.id) ?? [] })))
+}
+
+// Instant de la video par bloc (Message."positionSec", lot 1 du 06/12/2026),
+// rendu au pull du Carnet pour qu'une note restauree retrouve ses instants.
+// SQL brut : la colonne n'est pas au modele Prisma. Colonne absente = rien.
+async function lirePositions(noteIds: string[]): Promise<Map<string, number>> {
+  const parMessage = new Map<string, number>()
+  if (noteIds.length === 0) return parMessage
+  try {
+    const rows = await prisma.$queryRaw<{ id: string; positionSec: number }[]>`
+      select id, "positionSec" from public."Message"
+      where "noteId" = any(${noteIds}::text[]) and "positionSec" is not null`
+    for (const r of rows) {
+      const n = Number(r.positionSec)
+      if (Number.isInteger(n) && n >= 0) parMessage.set(r.id, n)
+    }
+  } catch (err) {
+    if (!String(err).includes('positionSec')) console.error('[notes] lecture des positionSec', err)
+  }
+  return parMessage
 }
 
 function detectType(content: string): string {
