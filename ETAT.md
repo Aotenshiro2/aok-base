@@ -1,5 +1,34 @@
 # ETAT du journal d etudes
 
+## LOT 5 : REJEU D'UNE POSITION (07/12/2026, version 0.1.6, branche rejeu, commite NON pousse ; AUCUNE migration)
+
+- Fait : la facon de Brice d'analyser une position dans Notion (« Exemple analyse position »), en table d'etude. Une suite de
+  captures TradingView de la MEME position dans l'ordre du temps (memes zones, memes niveaux, une bougie de plus a chaque image),
+  et tres peu de texte : l'etat d'esprit (mots d'un clic Calme, Patient, Confiant, Hesitant, Impatient, FOMO, Fatigue, Revanchard,
+  plus une phrase) et la qualite du setup (A, B ou C d'un clic, l'echelle des jugements ; une phrase « rapidement »). Une phrase
+  courte facultative sous chaque capture (contexte, niveau, attente, breakeven, TP). Pas de score chiffre.
+- Ou l'eleve l'ouvre : la fiche du trade dans « Mes trades » (/journal?trade=<segmentId>), « Voir le detail », bloc Capture :
+  bouton « Rejouer la position ». Pourquoi la : une position = un trade du Carnet, et ce bloc montre deja ses captures ; aucun
+  bouton neuf ailleurs. Le clic ouvre le rejeu du trade (POST, le meme s'il existe, sinon un neuf titre « Rejeu NQ1! du
+  04/12/2026 ») en page /journal/rejeu/<id>. Rejeu vide et captures du trade dans la seance : « Partir des N captures du Carnet »
+  (une etape par capture, d'un clic). Geste principal : coller une capture (Ctrl+V) n'importe ou = etape suivante ; coller dans une
+  etape sans capture la remplit. Vue « Toutes » (la liste) ou « Rejouer » (une etape a la fois, fleches du clavier, barre
+  d'avancement). Tout s'enregistre a la sortie du champ ou au clic.
+- Stockage SANS migration : une Note (source « rejeu », titre « Rejeu <instrument> du <jour> ») ; Note.cours = { rejeu: { tradeRef,
+  seanceId, instrument, ordre, jour } }, SANS adresse (lireCours le refuse). Un seul rejeu par trade (lu par tradeRef). Blocs =
+  Message ordinaires, lus dans extensionMessageId (« rejeu:<etat|mots|qualite|setup>:texte », « rejeu:e<n>:capture|phrase »),
+  sinon dans order : 1 etat, 2 mots (« Calme · Patient »), 3 qualite (« B », nuances A+ a C- acceptees), 4 setup ; etape n =
+  n x 100 + 1 capture (une seule), + 50 phrase. 40 etapes au plus. Les captures du rejeu n'ont PAS de tradeRef (elles ne se melent
+  pas aux captures de la seance) ; celles reprises du Carnet sont des copies d'adresse, pas de fichier copie.
+- Exclusions : GET /api/notes ne rend pas les rejeux au Carnet (notIn ... 'rejeu') ; HORS_CALENDRIER (journal-du-jour-pur.ts).
+- Code : src/lib/rejeu-pur.ts, src/lib/rejeu-serveur.ts, /api/journal/rejeu (GET ?id, POST { seanceId, tradeRef }, PATCH, DELETE),
+  src/app/journal/rejeu/[id]/page.tsx, src/components/rejeu/RejeuPosition.tsx et BoutonRejeu.tsx ; FicheDetail.tsx branche.
+  Verif : node scripts/verifier-rejeu.mjs (11 blocs) ; verifier-backtest assoupli (liste notIn ouverte, comme verifier-devoir).
+- Pas verifie : ecriture reelle sur la base (ouverture, envoi d'une capture, reprise des captures du Carnet), apercu sur donnees
+  fictives seulement. Pas fait : rejeu sans trade du Carnet (position seulement sur TradingView), entree depuis la seance du journal
+  du jour, reordonner les etapes, retirer un rejeu, rejeu visible sur la fiche (compteur d'etapes), la qualite du setup ne remonte
+  pas dans les jugements (Annotation) du trade.
+
 ## LOT 2 : SERIE DE BACKTEST (07/12/2026, version 0.1.5, branche backtest, commite NON pousse ; AUCUNE migration)
 
 - Fait : la facon de Brice de backtester dans Notion (« ICT Backtest 2022 »), rangee par CONCEPT. Une serie = des images numerotees
