@@ -7,11 +7,16 @@
 // suivies ailleurs (YouTube, Skool, autre), même panneau, épisodes au lieu de
 // leçons. Un geste pour en créer une (titre, plateforme, adresse facultative),
 // puis les épisodes un par un. Retirer = deletedAt, rien n'est effacé.
+// Devoirs (lot 4, 07/12/2026) : dans chaque formation ouverte, ses devoirs et
+// « Ajouter un devoir » (src/components/cours/DevoirsFormation.tsx).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ChevronDown, GraduationCap, ExternalLink, Search, Check, Plus, X } from 'lucide-react'
 import type { FormationCatalogue } from '@/lib/cours-catalogue'
 import { LIBELLE_PLATEFORME, PLATEFORMES_LIBRES, type FormationLibre, type PlateformeLibre, type EpisodeLigne } from '@/lib/cours-libre-pur'
+import type { DevoirResume } from '@/lib/devoir-pur'
+import DevoirsFormation from '@/components/cours/DevoirsFormation'
+import type { SourceDevoir } from '@/components/cours/Devoir'
 
 const VIOLET = '#8B5CF6'
 
@@ -25,7 +30,9 @@ function duree(s: number | null): string | null {
   return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`
 }
 
-function Formation({ f, ouvertDefaut, filtre }: { f: FormationCatalogue; ouvertDefaut: boolean; filtre: string }) {
+function Formation({ f, ouvertDefaut, filtre, devoirs, sourceDevoir }: {
+  f: FormationCatalogue; ouvertDefaut: boolean; filtre: string; devoirs: DevoirResume[]; sourceDevoir?: SourceDevoir
+}) {
   const [ouvert, setOuvert] = useState(ouvertDefaut)
   useEffect(() => { if (ouvertDefaut) setOuvert(true) }, [ouvertDefaut])
 
@@ -45,6 +52,7 @@ function Formation({ f, ouvertDefaut, filtre }: { f: FormationCatalogue; ouvertD
           <span className="block text-xs mt-0.5" style={{ color: 'var(--node-meta)' }}>
             {f.nbLecons} leçon{f.nbLecons > 1 ? 's' : ''}
             {f.nbNotes > 0 && <span style={{ color: VIOLET, fontWeight: 600 }}> · {f.nbNotes} note{f.nbNotes > 1 ? 's' : ''} de toi</span>}
+            {devoirs.length > 0 && <span style={{ color: VIOLET, fontWeight: 600 }}> · {devoirs.length} devoir{devoirs.length > 1 ? 's' : ''}</span>}
           </span>
         </span>
         {f.acces && (
@@ -83,6 +91,7 @@ function Formation({ f, ouvertDefaut, filtre }: { f: FormationCatalogue; ouvertD
               </ol>
             </div>
           ))}
+          <DevoirsFormation devoirs={devoirs} rattachement={{ type: 'academie', moduleSlug: f.slug, formation: f.titre }} source={sourceDevoir} />
         </div>
       )}
     </section>
@@ -163,8 +172,9 @@ function AjouterEpisode({ onAjouter, ouvertDefaut = false }: { onAjouter: (e: { 
   )
 }
 
-function FormationLibrePanneau({ f, ouvertDefaut, nouvelle = false, filtre, source, onMaj, onRetiree }: {
+function FormationLibrePanneau({ f, ouvertDefaut, nouvelle = false, filtre, source, onMaj, onRetiree, devoirs, sourceDevoir }: {
   f: FormationLibre; ouvertDefaut: boolean; nouvelle?: boolean; filtre: string; source: SourceLibres
+  devoirs: DevoirResume[]; sourceDevoir?: SourceDevoir
   onMaj: (f: FormationLibre) => void; onRetiree: (id: string) => void
 }) {
   const [ouvert, setOuvert] = useState(ouvertDefaut)
@@ -205,6 +215,7 @@ function FormationLibrePanneau({ f, ouvertDefaut, nouvelle = false, filtre, sour
           <span className="block text-xs mt-0.5" style={{ color: 'var(--node-meta)' }}>
             {f.nbEpisodes} épisode{f.nbEpisodes > 1 ? 's' : ''}
             {f.nbNotes > 0 && <span style={{ color: VIOLET, fontWeight: 600 }}> · {f.nbNotes} note{f.nbNotes > 1 ? 's' : ''} de toi</span>}
+            {devoirs.length > 0 && <span style={{ color: VIOLET, fontWeight: 600 }}> · {devoirs.length} devoir{devoirs.length > 1 ? 's' : ''}</span>}
           </span>
         </span>
         <span className="text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0" style={{ background: 'var(--float-border)', color: 'var(--node-meta)' }}>
@@ -265,6 +276,7 @@ function FormationLibrePanneau({ f, ouvertDefaut, nouvelle = false, filtre, sour
               </ol>
             </div>
           ))}
+          <DevoirsFormation devoirs={devoirs} rattachement={{ type: 'libre', coursLibreId: f.id, formation: f.titre }} source={sourceDevoir} />
           <div className="px-4 pb-3 pt-1 flex flex-wrap items-center justify-between gap-x-4">
             <AjouterEpisode onAjouter={ajouter} ouvertDefaut={nouvelle} />
             <button onClick={retirer} className="text-xs py-1.5 hover:underline" style={{ color: 'var(--node-meta)' }}>
@@ -336,9 +348,11 @@ function AjouterFormation({ source, onCreee }: { source: SourceLibres; onCreee: 
   )
 }
 
-export default function MesCours({ formations, formationsLibres = [], equipe = false, source = SOURCE_API }: {
+export default function MesCours({ formations, formationsLibres = [], equipe = false, source = SOURCE_API, devoirs = [], sourceDevoir }: {
   formations: FormationCatalogue[]; formationsLibres?: FormationLibre[]; equipe?: boolean; source?: SourceLibres
+  devoirs?: DevoirResume[]; sourceDevoir?: SourceDevoir
 }) {
+  const devoirsDe = (cle: string) => devoirs.filter(d => d.cle === cle)
   const [recherche, setRecherche] = useState('')
   const [hash, setHash] = useState('')
   const [libres, setLibres] = useState(formationsLibres)
@@ -391,7 +405,7 @@ export default function MesCours({ formations, formationsLibres = [], equipe = f
         {visibles(avecNotes).length > 0 && (
           <>
             <h2 className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: VIOLET }}>Là où tu as pris des notes</h2>
-            {visibles(avecNotes).map(f => <Formation key={f.id} f={f} ouvertDefaut={ouvrir(f)} filtre={filtre} />)}
+            {visibles(avecNotes).map(f => <Formation key={f.id} f={f} ouvertDefaut={ouvrir(f)} filtre={filtre} devoirs={devoirsDe(`academie:${f.slug}`)} sourceDevoir={sourceDevoir} />)}
           </>
         )}
 
@@ -400,7 +414,7 @@ export default function MesCours({ formations, formationsLibres = [], equipe = f
             <h2 className="text-xs font-semibold uppercase tracking-wide mt-6 mb-2" style={{ color: 'var(--node-meta)' }}>
               {avecNotes.length > 0 ? 'Les autres formations' : 'Les formations'}
             </h2>
-            {visibles(autres).map(f => <Formation key={f.id} f={f} ouvertDefaut={ouvrir(f)} filtre={filtre} />)}
+            {visibles(autres).map(f => <Formation key={f.id} f={f} ouvertDefaut={ouvrir(f)} filtre={filtre} devoirs={devoirsDe(`academie:${f.slug}`)} sourceDevoir={sourceDevoir} />)}
           </>
         )}
 
@@ -410,6 +424,7 @@ export default function MesCours({ formations, formationsLibres = [], equipe = f
             <p className="text-xs mb-2" style={{ color: 'var(--node-meta)' }}>YouTube, Skool ou ailleurs : tes notes rangées par épisode.</p>
             {libresVisibles.map(f => (
               <FormationLibrePanneau key={f.id} f={f} ouvertDefaut={!!filtre || f.id === creee || hash === `libre-${f.id}`} nouvelle={f.id === creee} filtre={filtre} source={source}
+                devoirs={devoirsDe(`libre:${f.id}`)} sourceDevoir={sourceDevoir}
                 onMaj={maj => setLibres(l => l.map(x => x.id === maj.id ? maj : x))}
                 onRetiree={id => setLibres(l => l.filter(x => x.id !== id))} />
             ))}

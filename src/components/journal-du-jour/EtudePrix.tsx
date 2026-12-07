@@ -38,7 +38,7 @@ function enDataUrl(f: Blob): Promise<string> {
 }
 
 /** L'image prête à l'envoi : telle quelle si elle est légère, sinon en JPEG de 2560 px au plus. */
-async function preparerImage(f: Blob): Promise<{ dataUrl: string; mime: string }> {
+export async function preparerImage(f: Blob): Promise<{ dataUrl: string; mime: string }> {
   const brut = await enDataUrl(f)
   if (brut.length <= 3_000_000) return { dataUrl: brut, mime: f.type || 'image/png' }
   const img = await createImageBitmap(f)

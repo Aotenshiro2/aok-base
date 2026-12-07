@@ -270,6 +270,8 @@ export function normaliserMarche(brut: string | null | undefined): string | null
 
 /** La source d'une note d'étude de prix (src/lib/etude-prix-pur.ts) : elle a sa propre entrée au calendrier. */
 export const SOURCE_ETUDE = 'etude-prix'
+/** Les devoirs (lot 4, 07/12/2026) : hors du calendrier des marchés, comme les études. */
+export const SOURCE_DEVOIR = 'devoir'
 
 export interface NoteSource {
   id: string
@@ -350,7 +352,7 @@ export interface MarcheDuJour {
 export function regrouperParJour(notes: NoteSource[]): Map<string, MarcheDuJour[]> {
   const parJour = new Map<string, Map<string, MarcheDuJour & { _notes: Set<string> }>>()
   for (const n of notes) {
-    if (n.source === SOURCE_ETUDE) continue
+    if (n.source === SOURCE_ETUDE || n.source === SOURCE_DEVOIR) continue
     const jour = jourDeNote(n)
     if (!jour) continue
     const marcheNote = marcheDeNote(n)
@@ -422,7 +424,7 @@ export function analyseTopDown(notes: NoteSource[], jour: string, marche: string
   const groupes = new Map<string, GroupeAnalyse>()
   const notesVues: { id: string; title: string }[] = []
   const triees = notes
-    .filter(n => n.source !== SOURCE_ETUDE && jourDeNote(n) === jour)
+    .filter(n => n.source !== SOURCE_ETUDE && n.source !== SOURCE_DEVOIR && jourDeNote(n) === jour)
     .sort((a, b) => (a.createdAt ?? a.firstSyncAt).localeCompare(b.createdAt ?? b.firstSyncAt))
   for (const n of triees) {
     const marcheNote = marcheDeNote(n)
