@@ -14,7 +14,10 @@
  *   3. le replay : le lendemain d'un live (9 h et 15 h), la lecon de Rediffusion des Lives (Mel, Adrien) ou
  *      le lien YouTube poste par Brice ;
  *   4. un doute : rien n'est ecrit sur ce point, une alerte part a l'equipe (Agent AOK, comptes
- *      cockpit_telegram_comptes en diffusion 'equipe'), une seule fois par point ;
+ *      cockpit_telegram_comptes en diffusion 'equipe'), une seule fois par point et par destinataire ;
+ *      (07/12/2026) un flyer lu : le PROGRAMME ENTIER de la semaine part a l'equipe (P.texteProgramme),
+ *      jour par jour, personnalise (« toi »), apres l'agenda ; chaque destinataire est journalise
+ *      (« Mel : NON envoye, raison »), un echec est retente une fois puis au passage suivant ;
  *   5. la tache se rearme au prochain passage (armer_passage_lives.ps1) : rien ne tourne entre deux
  *      fenetres, hors les reveils de 7 h 30, du dimanche 23 h et du lundi 12 h 45 et 15 h.
  *   6. (03/12/2026, brief 2026-12-03-lives-a-venir-alimentation) le dimanche soir et le lundi, le flyer est
@@ -41,6 +44,11 @@
  *   node --env-file=.env.local scripts/lives-programme.mjs passage --simulation [--maintenant ISO] [--lives-de f.json]
  *   node --env-file=.env.local scripts/lives-programme.mjs rejouer --lives-de f.json   (simulation d'une semaine)
  *   node --env-file=.env.local scripts/lives-programme.mjs controle [--simulation] [--sans-agenda]   (validation et agenda seuls)
+ *   node --env-file=.env.local scripts/lives-programme.mjs renvoyer-programme --semaine 2026-12-07 --a brice [--simulation]
+ *     (07/12/2026) renvoie le message du programme a UN destinataire, depuis la reponse deja lue et la base :
+ *     aucun appel au modele, aucune ecriture en base.
+ * Rattrapage (07/12/2026) : tant que le flyer de la semaine n'est pas lu, la tache se rearme a l'heure pleine
+ * suivante, de 8 h a 20 h (P.prochainRattrapage). Sans image nouvelle, aucun appel au modele.
  * --simulation : rien n'est ecrit en base, aucune alerte envoyee, aucune tache armee (fichiers dans
  * lives-programme\simulation\).
  */
@@ -128,30 +136,68 @@ function secret(env, fichier, champ) {
 }
 
 // ---------------------------------------------------------------------------------------------- alertes
-async function alerter(cle, titre, lignes) {
-  if (!lignes.length) return
-  if (etat.alertes[cle]) { log(`alerte deja envoyee (${cle}) : pas de doublon`); return }
-  const texte = P.texteAlerte(titre, lignes)
-  if (SIM) {
-    log(`ALERTE (simulation, NON envoyee) :\n${texte}`)
-    etat.alertes[cle] = new Date(MAINTENANT).toISOString()
-    return
-  }
-  const jeton = secret('TELEGRAM_BOT_TOKEN_COCKPIT', 'telegram-cockpit.local.json', 'bot_token')
-  if (!jeton) { log('alerte impossible : jeton du bot du cockpit absent'); return }
-  const equipe = await lire(P.SQL_EQUIPE)
-  let livres = 0
-  for (const { telegram_id } of equipe) {
+/** L'equipe a prevenir : chaque compte avec son nom (Brice, Mel, Adrien, ou son libelle). Jamais l'identifiant dans le journal. */
+async function equipe() {
+  const lignes = await lire(P.SQL_EQUIPE)
+  return lignes.map(x => ({ telegram_id: x.telegram_id, nom: P.intervenantDuLibelle(x.libelle) ?? (String(x.libelle ?? '').trim() || 'compte sans libelle') }))
+}
+
+const attendre = (ms) => new Promise(r => setTimeout(r, ms))
+
+/** Un envoi Telegram, retente une fois (erreur reseau, 429, 5xx). Rend { ok } ou { ok: false, raison } (sans identifiant). */
+async function envoyerTelegram(jeton, chatId, texte) {
+  for (let essai = 1; ; essai++) {
+    let raison
+    let reessayer = true
+    let pause = 3000
     try {
       const r = await fetch(`https://api.telegram.org/bot${jeton}/sendMessage`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: Number(telegram_id), text: texte, link_preview_options: { is_disabled: true } }),
+        body: JSON.stringify({ chat_id: Number(chatId), text: texte, link_preview_options: { is_disabled: true } }),
       })
-      if ((await r.json()).ok) livres++
-    } catch { /* un destinataire rate n'arrete pas les autres */ }
+      const j = await r.json().catch(() => ({}))
+      if (j.ok) return { ok: true }
+      const code = j.error_code ?? r.status
+      raison = `Telegram ${code}${j.description ? ` ${j.description}` : ''}`
+      reessayer = code === 429 || code >= 500
+      if (j.parameters?.retry_after) pause = Math.min(30, j.parameters.retry_after) * 1000
+    } catch (e) {
+      raison = `reseau : ${e instanceof Error ? e.message : String(e)}`
+    }
+    if (!reessayer || essai >= 2) return { ok: false, raison }
+    await attendre(pause)
   }
-  log(`alerte « ${titre} » : ${livres}/${equipe.length} destinataire(s)`)
-  if (livres) etat.alertes[cle] = new Date().toISOString()
+}
+
+/**
+ * Une alerte a l'equipe, une fois par cle ET par destinataire (07/12/2026 : un destinataire rate repart
+ * au passage suivant ; une ancienne cle globale vaut pour tous). texte(nom) : un texte par destinataire.
+ * a : un seul destinataire (renvoyer-programme). forcer : sans regarder les envois passes.
+ */
+async function alerter(cle, titre, lignes, { texte = null, a = null, forcer = false } = {}) {
+  if (!texte && !lignes.length) return
+  const fabriquer = texte ?? (() => P.texteAlerte(titre, lignes))
+  let destinataires = await equipe()
+  if (a) destinataires = destinataires.filter(d => d.nom.toLowerCase() === a.toLowerCase())
+  if (!destinataires.length) { log(`alerte « ${titre} » : aucun destinataire${a ? ` « ${a} »` : ''} dans l'equipe (cockpit_telegram_comptes, diffusion 'equipe')`); return }
+  const aFaire = forcer ? destinataires : destinataires.filter(d => !etat.alertes[cle] && !etat.alertes[`${cle}|${d.nom}`])
+  if (!aFaire.length) { log(`alerte deja envoyee (${cle}) : pas de doublon`); return }
+  if (SIM) {
+    for (const d of aFaire) {
+      log(`ALERTE pour ${d.nom} (simulation, NON envoyee) :\n${fabriquer(d.nom)}`)
+      if (!forcer) etat.alertes[`${cle}|${d.nom}`] = new Date(MAINTENANT).toISOString()
+    }
+    return
+  }
+  const jeton = secret('TELEGRAM_BOT_TOKEN_COCKPIT', 'telegram-cockpit.local.json', 'bot_token')
+  if (!jeton) { log(`alerte « ${titre} » impossible : jeton du bot du cockpit absent`); return }
+  let livres = 0
+  for (const d of aFaire) {
+    const r = await envoyerTelegram(jeton, d.telegram_id, fabriquer(d.nom))
+    if (r.ok) { livres++; etat.alertes[`${cle}|${d.nom}`] = new Date().toISOString() }
+    log(`  ${d.nom} : ${r.ok ? 'envoye' : `NON envoye, ${r.raison}${forcer ? '' : ' (repart au prochain passage)'}`}`)
+  }
+  log(`alerte « ${titre} » : ${livres}/${aFaire.length} destinataire(s)`)
 }
 
 // ---------------------------------------------------------------------------------------------- Claude (vision)
@@ -206,9 +252,16 @@ async function programme({ alerteSiAbsent = false } = {}) {
   if (opt('reponse')) { brut = JSON.parse(readFileSync(versWsl(opt('reponse')), 'utf8')); log(`reponse lue dans ${opt('reponse')} (aucun appel)`) }
   else if (existsSync(cache)) { brut = JSON.parse(readFileSync(cache, 'utf8')); log('reponse deja obtenue pour cette image (cache) : aucun nouvel appel') }
   else {
+    // (07/12) Le rattrapage horaire repasse souvent : une image qui ne se lit pas n'est pas relue sans fin.
+    etat.lectures_echouees ??= {}
+    if ((etat.lectures_echouees[r.message.id] ?? 0) >= 3) {
+      log(`programme : l'image du message ${r.message.id} a deja echoue 3 fois a la lecture : aucun nouvel appel au modele`)
+      return null
+    }
     try {
       brut = await lireImage(r.image)
     } catch (e) {
+      etat.lectures_echouees[r.message.id] = (etat.lectures_echouees[r.message.id] ?? 0) + 1
       log(`programme : lecture impossible : ${e.message}`)
       await alerter(`programme|${semaine}|${r.message.id}|lecture`, 'programme illisible', [`L'image du programme (message ${r.message.id}) n'a pas pu être lue : ${e.message}. Les lives se posent à la main.`])
       return null
@@ -266,7 +319,7 @@ async function programme({ alerteSiAbsent = false } = {}) {
     log(`programme ecrit : ${crees} cree(s), ${majs} mis a jour, ${plan.identiques.length} deja en base, ${plan.proteges.length} protege(s)`)
   } else log(`simulation : ${plan.a_creer.length} a creer, ${plan.a_mettre_a_jour.length} a mettre a jour, rien n'est ecrit`)
 
-  if (doutes.length) await alerter(`programme|${semaine}|${r.message.id}|doutes`, `programme de la semaine du ${semaine.slice(8, 10)}/${semaine.slice(5, 7)}`, doutes.map(d => d.raison))
+  // (07/12) Le message du programme part apres l'agenda (tourner), pour dire ou sont les lives.
   // (03/12) Les cles du flyer : la validation de chaque passage compare la base a ce flyer-ci
   // (un live du flyer deja pose a la main au calendrier n'a pas de ligne du programme : hors controle).
   const dejaPoses = new Set(plan.deja_au_calendrier.map(x => x.cle))
@@ -278,12 +331,98 @@ async function programme({ alerteSiAbsent = false } = {}) {
     statut: 'prevu', lien: null, replay: null, horaire_a_definir: l.horaire_a_definir, a_confirmer: l.a_confirmer, type_live: l.type_live, cree_par: P.SOURCE, modifie_par: P.SOURCE,
   }))
   const fichier = `${DOSSIER}/programme-${semaine}.json`
-  writeFileSync(fichier, JSON.stringify({ semaine, message: r.message.id, image: r.image, lives: commeEnBase, doutes, plan }, null, 1))
+  const auteur = P.ADMINS[r.message.auteur] ?? null
+  writeFileSync(fichier, JSON.stringify({ semaine, message: r.message.id, poste_le: r.message.le, auteur, image: r.image, lives: commeEnBase, doutes, plan }, null, 1))
   log(`lives de la semaine ecrits dans ${versWindows(fichier)}`)
   // En simulation d'une semaine passee, les passages se montrent depuis la veille de la semaine.
   montrerFenetres(commeEnBase, SIM && !opt('maintenant') ? Math.min(MAINTENANT, debutSemaine - JOUR) : MAINTENANT)
-  return { semaine, lives: commeEnBase }
+  return { semaine, lives: commeEnBase, message: r.message.id, poste_le: r.message.le, auteur, lu: lu.programme, livesLus: lives, doutes, plan }
 }
+
+// ---------------------------------------------------------------------------------------------- (07/12) le message du programme
+/** L'etat reel de la tache (lecture seule en simulation) : l'agenda deja envoye. */
+function etatReel() {
+  if (!SIM) return etat
+  try { return JSON.parse(readFileSync(`${RACINE}/etat.json`, 'utf8')) } catch { return {} }
+}
+
+/** Combien des lives du flyer sont en base (lignes du programme non annulees, ou deja poses a la main) et dans l'agenda. */
+async function presence(res) {
+  let lignes = []
+  try { lignes = await lire(P.SQL_PROGRAMME_SEMAINE, res.semaine) } catch (e) { if (!colonneAbsente(e)) throw e }
+  const parCle = new Map(lignes.filter(x => x.statut !== 'annule').map(x => [x.programme_cle, x.id]))
+  const agenda = etatReel().agenda ?? {}
+  const dejaPoses = new Set((res.plan?.deja_au_calendrier ?? []).map(x => x.cle))
+  let enBase = 0
+  let enAgenda = 0
+  for (const l of res.livesLus) {
+    if (dejaPoses.has(l.cle)) { enBase++; enAgenda++; continue }
+    const id = parCle.get(l.cle)
+    if (!id) continue
+    enBase++
+    if (agenda[`p:${id}`]) enAgenda++
+  }
+  return { enBase, enAgenda }
+}
+
+const cleProgrammeEnvoye = (semaine, message) => `programme|${semaine}|${message}|doutes`
+
+/** Le programme entier de la semaine a l'equipe (un texte par destinataire). */
+async function alerterProgramme(res, { a = null, forcer = false } = {}) {
+  const { enBase, enAgenda } = await presence(res)
+  log(`message du programme : ${res.livesLus.length} live(s) lu(s), ${enBase} en base, ${enAgenda} dans l'agenda`)
+  const texte = (nom) => P.texteProgramme({
+    semaine: res.semaine, poste_le: new Date(res.poste_le).toISOString(), auteur: res.auteur, lu: res.lu, lives: res.livesLus,
+    doutes: res.doutes, en_base: enBase, en_agenda: enAgenda, maintenant: MAINTENANT,
+    destinataire: P.INTERVENANTS.includes(nom) ? nom : null,
+  })
+  await alerter(cleProgrammeEnvoye(res.semaine, res.message), `programme de la semaine du ${res.semaine.slice(8, 10)}/${res.semaine.slice(5, 7)}`, [], { texte, a, forcer })
+}
+
+/** Le programme d'une semaine deja lue, refait depuis son fichier et la reponse du modele en cache : aucun appel au modele. */
+async function programmeDepuisFichier(semaine) {
+  const f = JSON.parse(readFileSync(`${RACINE}/programme-${semaine}.json`, 'utf8'))
+  const brut = JSON.parse(readFileSync(`${RACINE}/reponses/programme-${f.message}.json`, 'utf8'))
+  const lu = P.lireReponseModele(brut, estSuspect)
+  if (!lu.ok) throw new Error(`reponse en cache hors format (${lu.raison})`)
+  const { lives, doutes } = P.livesDuProgramme(lu.programme, semaine, f.message)
+  doutes.unshift(...lu.doutes)
+  for (const d of f.plan?.disparus ?? []) doutes.push({ cle: d.cle, raison: `« ${d.titre} » (${d.cle.split('|').slice(1, 3).join(' ')}) n'est plus sur l'image : rien n'est retiré` })
+  let posteLe = f.poste_le
+  let auteur = f.auteur ?? null
+  if (!posteLe) {
+    // Fichier d'avant le 07/12 : la date du message relue dans Telegram (lecture seule).
+    const r = telegram('programme', '--depuis', '2020-01-01T00:00:00Z', '--auteurs', Object.keys(P.ADMINS).join(','),
+      '--sortie', versWindows(`${RACINE}/images`), '--message', String(f.message))
+    if (!r.message) throw new Error(`message ${f.message} introuvable dans Annonce`)
+    posteLe = r.message.le
+    auteur = P.ADMINS[r.message.auteur] ?? null
+  }
+  return { semaine, message: f.message, poste_le: posteLe, auteur, lu: lu.programme, livesLus: lives, doutes, plan: f.plan }
+}
+
+/** renvoyer-programme --semaine AAAA-MM-JJ --a brice [--simulation] : un seul destinataire, sans relire l'image. */
+async function renvoyerProgramme() {
+  const semaine = opt('semaine')
+  const a = opt('a')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(semaine ?? '') || !a) throw new Error('renvoyer-programme --semaine AAAA-MM-JJ --a <brice|mel|adrien> [--simulation]')
+  const res = await programmeDepuisFichier(semaine)
+  log(`renvoyer-programme : semaine du ${semaine}, flyer du message ${res.message}, a ${a} (aucun appel au modele, rien n'est ecrit en base)`)
+  await alerterProgramme(res, { a, forcer: true })
+}
+
+/** Un destinataire du message du programme rate a un passage : nouvel essai (une fois par passage). */
+async function rattraperEnvois(semaine) {
+  const message = etat.programme[semaine]?.message
+  if (!message) return
+  const cle = cleProgrammeEnvoye(semaine, message)
+  if (etat.alertes[cle]) return
+  const manquants = (await equipe()).filter(d => !etat.alertes[`${cle}|${d.nom}`])
+  if (!manquants.length) return
+  log(`message du programme : ${manquants.map(d => d.nom).join(', ')} sans le message, nouvel essai`)
+  await alerterProgramme(await programmeDepuisFichier(semaine))
+}
+
 
 // ---------------------------------------------------------------------------------------------- 2 et 3. les passages
 /** Un passage a l'instant t : liens des fenetres ouvertes, replays dus. Rend ce qui a ete pose (applique en memoire). */
@@ -371,9 +510,15 @@ function montrerFenetres(lives, depuis) {
   console.log(`  Prochain reveil : ${prochain ? `${P.quandCourt(prochain.quand)} (${prochain.genre}, ${prochain.titre})` : 'aucun'}\n`)
 }
 
-function armer(lives, t) {
+function armer(lives, t, rattrapage = false) {
   const p = P.prochainPassage(lives, t)
-  const quand = p ? `${P.jourParis(p.quand)} ${P.heureParis(p.quand)}` : ''
+  let instant = p ? p.quand : null
+  // (07/12) Flyer de la semaine pas encore lu : l'heure pleine suivante (8 h a 20 h), si elle vient avant.
+  if (rattrapage) {
+    const r = P.prochainRattrapage(t)
+    if (!instant || Date.parse(r) < Date.parse(instant)) { instant = r; log(`rattrapage : flyer de la semaine pas encore lu, prochain essai ${P.quandCourt(r)}`) }
+  }
+  const quand = instant ? `${P.jourParis(instant)} ${P.heureParis(instant)}` : ''
   if (!ARMER) { log(`prochain passage : ${quand || 'aucun'} (tache NON armee${SIM ? ', simulation' : ''})`); return }
   const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ARMER_PS1, '-Quand', quand], { encoding: 'utf8', timeout: 60_000 })
   log(`tache AOK-Lives armee pour ${quand || 'les seuls reveils fixes'} (code ${r.status})${r.status ? ` : ${(r.stderr ?? '').trim().slice(0, 200)}` : ''}`)
@@ -479,10 +624,11 @@ async function tourner() {
     const lundiMatin = new Date(`${jour}T12:00:00Z`).getUTCDay() === 1
     const relire = dejaLu && ((dimanche && P.heureParis(MAINTENANT) >= '18:00') || lundiMatin)
       && MAINTENANT - Date.parse(dejaLu.lu_le) >= 2 * 60 * MINUTE
+    let lu = null
     if ((!dejaLu || relire) && (!dimanche || P.heureParis(MAINTENANT) >= '18:00')) {
       // Le programme arrive parfois le lundi midi (Brice, 15/11) : pas d'alerte « absent » avant le passage du lundi 15 h.
       const lundi = new Date(`${jour}T12:00:00Z`).getUTCDay() === 1
-      await programme({ alerteSiAbsent: !dimanche && P.heureParis(MAINTENANT) >= (lundi ? '14:55' : '07:00') }).catch(e => log(`programme : ${e.message}`))
+      lu = await programme({ alerteSiAbsent: !dimanche && P.heureParis(MAINTENANT) >= (lundi ? '14:55' : '07:00') }).catch(e => { log(`programme : ${e.message}`); return null })
     }
     const lives = await lireLives(MAINTENANT - 3 * JOUR, MAINTENANT + 8 * JOUR)
     const b = await passage(lives, MAINTENANT)
@@ -491,7 +637,10 @@ async function tourner() {
     const apres = await lireLives(MAINTENANT - JOUR, MAINTENANT + 8 * JOUR)
     await controler(apres).catch(e => log(`controle : ${e.message}`))
     await synchroniserAgenda(apres).catch(e => log(`agenda : ${e.message}`))
-    armer(lives, MAINTENANT)
+    // (07/12) Le programme entier a l'equipe, une fois par flyer et par destinataire (un echec repart au passage suivant).
+    if (lu) await alerterProgramme(lu).catch(e => log(`message du programme : ${e.message}`))
+    else if (etat.programme[cible]) await rattraperEnvois(cible).catch(e => log(`message du programme : ${e.message}`))
+    armer(lives, MAINTENANT, !etat.programme[cible] && (!dimanche || P.heureParis(MAINTENANT) >= '18:00'))
   } finally {
     sauverEtat()
     try { unlinkSync(verrou) } catch { /* deja retire */ }
@@ -535,7 +684,13 @@ async function rejouer() {
 try {
   switch (COMMANDE) {
     case 'tourner': await tourner(); break
-    case 'programme': await programme({ alerteSiAbsent: false }); sauverEtat(); break
+    case 'programme': {
+      const res = await programme({ alerteSiAbsent: false })
+      if (res) await alerterProgramme(res)
+      sauverEtat()
+      break
+    }
+    case 'renvoyer-programme': await renvoyerProgramme(); break
     case 'passage': {
       const lives = await lireLives(MAINTENANT - 3 * JOUR, MAINTENANT + 8 * JOUR)
       const b = await passage(lives, MAINTENANT)
@@ -555,7 +710,7 @@ try {
     case 'fenetres': montrerFenetres(await lireLives(MAINTENANT - JOUR, MAINTENANT + 8 * JOUR), MAINTENANT); break
     case 'rejouer': await rejouer(); break
     default:
-      console.log('Commandes : tourner [--armer], programme, passage, controle, fenetres, rejouer (voir l en-tete du fichier).')
+      console.log('Commandes : tourner [--armer], programme, passage, controle, fenetres, rejouer, renvoyer-programme (voir l en-tete du fichier).')
       process.exitCode = 2
   }
 } catch (e) {
