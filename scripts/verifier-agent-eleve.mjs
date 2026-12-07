@@ -210,7 +210,7 @@ bloc('branchement : eteint par defaut, branche dans la conversation du bot', () 
   assert.ok(iPrep > 0, 'preparation dans converserAvecAgent')
   assert.ok(iPrep < conv.indexOf('reserverMessageIA(u.id)'), 'plafond lu avant de compter le message')
   assert.ok(iPrep < conv.indexOf('repondreAuMembre('), 'avant l appel au modele')
-  assert.match(conv, /\[contexte, agentEleve\.consigne\]\.filter\(Boolean\)/, 'consigne ajoutee au contexte')
+  assert.match(conv, /\[contexte, agentEleve\.consigne(, reprise \? CONSIGNE_INCOMPRIS : null)?\]\.filter\(Boolean\)/, 'consigne ajoutee au contexte')
 })
 
 bloc('fichiers du chantier : pas de tiret long ni de guillemets courbes, pas d email ni de nom loggue', () => {

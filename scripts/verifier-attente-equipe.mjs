@@ -299,10 +299,10 @@ test('statique : auteur des messages du bot (« Bot » ou « IA » au cockpit)',
   const tracer = entre(pont, 'export async function tracerMessageBot(', 'export async function tracerEtape(')
   assert.match(tracer, /auteur: o\.auteur \?\? 'bot'/)
   const enr = entre(pont, 'export async function enregistrerEchangeSupport(', 'export async function lireMessagesFil(')
-  assert.match(enr, /e\.role === 'ia' && \(e\.auteur === 'bot' \|\| e\.auteur === 'ia'\) \? \{ auteur: e\.auteur \}/)
+  assert.match(enr, /e\.role === 'ia' && \(e\.auteur === 'bot' \|\| e\.auteur === 'ia'( \|\| e\.auteur === 'reprise')?\) \? \{ auteur: e\.auteur \}/)
   const agent = entre(botTs, 'async function converserAvecAgent(', '/** Un message prive')
   assert.match(agent, /const auteur = reponse\.repli \? 'bot' : 'ia'/)
-  assert.equal((agent.match(/undefined, \{ auteur \}\)/g) ?? []).length, 2)
+  assert.equal((agent.match(/undefined, \{ auteur(, incompris)? \}\)/g) ?? []).length, 2)
 })
 
 console.log(`\n${n} blocs verifies, tout est bon.`)

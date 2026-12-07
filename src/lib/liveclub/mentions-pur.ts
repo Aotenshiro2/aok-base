@@ -15,9 +15,11 @@
 //   cockpit_liveclub_conversations).
 // Fonctions PURES, aucune base : scripts/verifier-mentions-bot.mjs.
 
+import { NOM_BOT_CIEL_DANS_UNE_PHRASE } from '../reprise/config'
+
 /** Premiere ligne de l'accueil prive (/start), seule sur sa ligne. */
 export function ligneIdentiteAccueil(prenom?: string): string {
-  return `Salut${prenom ? ` ${prenom.slice(0, 40)}` : ''} ! Je suis Bubble.`
+  return `Salut${prenom ? ` ${prenom.slice(0, 40)}` : ''} ! Je suis ${NOM_BOT_CIEL_DANS_UNE_PHRASE}.`
 }
 
 /**

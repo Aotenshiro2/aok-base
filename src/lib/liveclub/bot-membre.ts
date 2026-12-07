@@ -148,6 +148,10 @@ import {
 } from './comptes-telegram-pur'
 import { repondreAuMembre } from './agent-membre'
 import { agentElevesActif, preparerAgentEleve, type PreparationAgentEleve } from '@/lib/agent-eleve/branchement'
+// (07/12) La reprise par Aoka, derriere REPRISE_ACTIVE (src/lib/reprise/).
+import { repriseActive } from '@/lib/reprise/config'
+import { CONSIGNE_INCOMPRIS, declencheurApres, declencheurAvant, lireMarqueur, ligneReprise, type Declencheur } from '@/lib/reprise/declencheur-pur'
+import { reprisePresentee, textePriseDeMain } from '@/lib/reprise/textes-pur'
 import { enregistrerAcceptation, reglesAcceptees } from '@/lib/agent-eleve/regles'
 import { BOUTON_ACCEPTER, DATA_ACCEPTER, TEXTE_REGLES, TEXTE_REGLES_ACCEPTEES, TEXTE_REGLES_ECHEC } from '@/lib/agent-eleve/regles-pur'
 import {
@@ -317,18 +321,21 @@ async function envoyer(
   texte: string,
   boutons?: Bouton[][],
   identite?: IdentiteFil | null,
-  auteur: 'bot' | 'ia' = 'bot',
+  auteur: 'bot' | 'ia' | 'reprise' = 'bot',
+  incompris = false,
 ): Promise<Awaited<ReturnType<typeof envoyerTelegram>>> {
   const r = await envoyerTelegram(chat, texte, boutons)
   await tracerMessageBot(chat, texte, {
-    boutons, membreId: identite?.membre_id ?? null, email: identite?.email ?? null, livre: r.ok, auteur,
+    boutons, membreId: identite?.membre_id ?? null, email: identite?.email ?? null, livre: r.ok, auteur, incompris,
   })
   return r
 }
 
 type OptionsRepondeur = {
   /** (22/10) 'ia' : une reponse de l'agent (affichee « IA » au cockpit) ; defaut 'bot'. */
-  auteur?: 'bot' | 'ia'
+  auteur?: 'bot' | 'ia' | 'reprise'
+  /** (reprise, lot 1) La reponse du bot ciel portait le marqueur d'incomprehension. */
+  incompris?: boolean
   /**
    * (22/10) Avec veutHumain : le texte a envoyer a la place si le fil attend
    * DEJA un humain (relu juste avant) ; rien n'est alors re-signale a l'equipe.
@@ -354,7 +361,7 @@ function repondeur(chat: number, telegramId: number, r: IdentiteFil | null) {
   return async (texte: string, boutons?: Bouton[][], veutHumain = false, secours?: string, o: OptionsRepondeur = {}): Promise<void> => {
     const auteur = o.auteur ?? 'bot'
     if (!veutHumain) {
-      await envoyer(chat, texte, boutons, r, auteur)
+      await envoyer(chat, texte, boutons, r, auteur, o.incompris === true)
       return
     }
     if (o.siDejaPrevenue && (await lireEtatFil(telegramId))?.attend) {
@@ -1683,6 +1690,21 @@ async function reglesAMontrer(telegramId: number, r: Rattachement | null): Promi
 
 const CLAVIER_REGLES: Bouton[][] = [[{ texte: BOUTON_ACCEPTER, data: DATA_ACCEPTER }]]
 
+/**
+ * (07/12, reprise lot 1) La reprise prend la main : une ligne « [système] »
+ * au fil (le compteur s'y arrete, les mesures la lisent), la demande
+ * ouverte pour l'equipe (CHOIX REVERSIBLE : aussi apres deux
+ * incomprehensions, T4 dit « l'equipe a ton message »), puis T7 (une fois
+ * par fil) et T1 ou T2, signes Aoka (auteur 'reprise').
+ */
+async function prendreLaMain(
+  chat: number, u: Utilisateur, r: Rattachement | null, _texte: string, d: Declencheur, messages: readonly unknown[],
+): Promise<void> {
+  await tracerEtape(u.id, ligneReprise(d), { membreId: r?.membre_id ?? null })
+  const repondre = repondeur(chat, u.id, r)
+  await repondre(textePriseDeMain(d, reprisePresentee(messages)), undefined, true, undefined, { auteur: 'reprise' })
+}
+
 async function converserAvecAgent(
   chat: number,
   u: Utilisateur,
@@ -1735,6 +1757,17 @@ async function converserAvecAgent(
     }
   }
 
+  // (07/12) La reprise : la personne demande un humain dans ses mots, ou les
+  // incomprehensions d'avant (plainte de ce message comprise) atteignent deux.
+  const reprise = repriseActive()
+  if (reprise) {
+    const d = declencheurAvant({ messages: etat?.messages ?? [], texte })
+    if (d) {
+      await prendreLaMain(chat, u, r, texte, d, etat?.messages ?? [])
+      return
+    }
+  }
+
   let sousLePlafond: boolean
   let historique: Awaited<ReturnType<typeof lireHistorique>>
   try {
@@ -1754,7 +1787,7 @@ async function converserAvecAgent(
   let reponse: Awaited<ReturnType<typeof repondreAuMembre>>
   try {
     reponse = await repondreAuMembre(u.id, historique, texte, {
-      contexte: [contexte, agentEleve.consigne].filter(Boolean).join('\n\n') || undefined,
+      contexte: [contexte, agentEleve.consigne, reprise ? CONSIGNE_INCOMPRIS : null].filter(Boolean).join('\n\n') || undefined,
       image,
     })
   } catch (err) {
@@ -1789,6 +1822,23 @@ async function converserAvecAgent(
     return
   }
 
+  // (07/12) La reprise : le marqueur d'incomprehension retire ; deuxieme
+  // incomprehension de suite, ou demande d'humain par l'outil : la reponse
+  // du bot ciel ne part pas, la reprise prend la main.
+  let incompris = false
+  if (reprise && !reponse.repli) {
+    const lu = lireMarqueur(reponse.texte)
+    incompris = lu.incompris
+    reponse = { ...reponse, texte: lu.texte }
+    const d = reponse.action ? null : declencheurApres({
+      messages: etat?.messages ?? [], texte, reponseIncomprise: incompris, veutHumain: reponse.veutHumain === true,
+    })
+    if (d) {
+      await prendreLaMain(chat, u, r, texte, d, etat?.messages ?? [])
+      return
+    }
+  }
+
   // Le texte vient de l'agent (« IA » au cockpit), sauf son repli fixe (TEXTE_SANS_REPONSE, « Bot »).
   const auteur = reponse.repli ? 'bot' : 'ia'
   // (05/12, Brice) L'avertissement sur le risque, texte fixe du serveur et
@@ -1814,7 +1864,7 @@ async function converserAvecAgent(
     // message. Arret demande pour la premiere fois : la pause d'abord, avec
     // les memes boutons que le parcours « Arreter » du menu.
     const boutons = reponse.repli ? clavier : reponse.pauseAvantArret ? clavierPauseAvantArret() : undefined
-    await repondre(texteEnvoye, boutons, reponse.veutHumain === true, undefined, { auteur })
+    await repondre(texteEnvoye, boutons, reponse.veutHumain === true, undefined, { auteur, incompris })
   }
   try {
     await ajouterEchange(u.id, texte, texteEnvoye)

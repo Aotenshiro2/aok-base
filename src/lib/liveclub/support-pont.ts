@@ -72,7 +72,9 @@ export type EchangeSupport = {
    * reste 'assistant' : le cockpit affiche « Bot » ou « IA », un ecran qui ne
    * connait pas le champ affiche « IA » comme avant.
    */
-  auteur?: 'bot' | 'ia'
+  auteur?: 'bot' | 'ia' | 'reprise'
+  /** (reprise, lot 1) Reponse du bot ciel qui portait le marqueur d'incomprehension (declencheur-pur.ts). */
+  incompris?: boolean
 }
 
 /** Ce que l'enregistrement a fait : le fil, et s'il vient de passer en attente (atomique). */
@@ -131,7 +133,7 @@ function echapper(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-type MessageFil = { role: string; content: string; at?: string; piece?: PieceSupport; auteur?: 'bot' | 'ia' }
+type MessageFil = { role: string; content: string; at?: string; piece?: PieceSupport; auteur?: 'bot' | 'ia' | 'reprise'; incompris?: true }
 
 /**
  * Prevenir l'equipe qu'un membre du bot veut un humain, comme
@@ -213,7 +215,8 @@ export async function enregistrerEchangeSupport(e: EchangeSupport, db: ClientSup
     if (!role) return null
     const message: MessageFil = {
       role, content: texte, at: new Date().toISOString(), ...(e.piece ? { piece: e.piece } : {}),
-      ...(e.role === 'ia' && (e.auteur === 'bot' || e.auteur === 'ia') ? { auteur: e.auteur } : {}),
+      ...(e.role === 'ia' && (e.auteur === 'bot' || e.auteur === 'ia' || e.auteur === 'reprise') ? { auteur: e.auteur } : {}),
+      ...(e.role === 'ia' && e.incompris === true ? { incompris: true as const } : {}),
     }
     const veut = e.veutHumain === true && e.role !== 'humain'
     const prisEnMain = e.role === 'humain'
@@ -492,7 +495,9 @@ export type OptionsTrace = {
   /** false : Telegram a refuse l'envoi, le fil le dit (« [non délivré] »). */
   livre?: boolean
   /** (22/10) 'ia' : une reponse de l'agent. Par defaut 'bot' : un texte fixe du bot (affiche « Bot » au cockpit). */
-  auteur?: 'bot' | 'ia'
+  auteur?: 'bot' | 'ia' | 'reprise'
+  /** (reprise, lot 1) Reponse du bot ciel qui portait le marqueur d'incomprehension (declencheur-pur.ts). */
+  incompris?: boolean
 }
 
 /**
@@ -506,7 +511,7 @@ export async function tracerMessageBot(
   db: ClientSupport = prisma,
 ): Promise<void> {
   const corps = texteAvecBoutons(o.livre === false ? `[non délivré] ${texte}` : texte, o.boutons)
-  await enregistrerEchangeSupport({ telegramId, membreId: o.membreId, email: o.email, role: 'ia', texte: corps, auteur: o.auteur ?? 'bot' }, db)
+  await enregistrerEchangeSupport({ telegramId, membreId: o.membreId, email: o.email, role: 'ia', texte: corps, auteur: o.auteur ?? 'bot', incompris: o.incompris === true }, db)
 }
 
 /**

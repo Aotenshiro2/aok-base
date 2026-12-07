@@ -52,8 +52,9 @@ bloc('annonce IA : premiere reponse d un fil, une fois, hors interrupteur', () =
   assert.ok(A.avecAnnonceBouee('R.', [{ role: 'user', content: 'je suis une IA conversationnelle' }]).startsWith(A.ANNONCE_BOUEE))
   assert.equal(A.annonceBoueeFaite([null, 3, { role: 'assistant' }]), false)
   const route = lire('src/app/api/support/chat/route.ts')
-  assert.ok(route.includes('const reply = avecAnnonceBouee('))
-  assert.ok(!/AGENT_ELEVES_ACTIF|agentElevesActif/.test(route.slice(route.indexOf('const reply = avecAnnonceBouee('), route.indexOf('const reply = avecAnnonceBouee(') + 300)))
+  // (07/12, reprise) Prise de main d'Aoka : sa presentation (T7) remplace l'annonce, sinon l'annonce comme avant.
+  assert.ok(route.includes('const reply = priseDeMain ? textePriseDeMain(priseDeMain, reprisePresentee(history)) : avecAnnonceBouee('))
+  assert.ok(!/AGENT_ELEVES_ACTIF|agentElevesActif/.test(route.slice(route.indexOf('const reply = '), route.indexOf('const reply = ') + 400)))
 })
 
 bloc('renvoi vers l agent : lien personnel si allume, rien si eteint', () => {

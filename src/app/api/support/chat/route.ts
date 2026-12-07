@@ -18,14 +18,23 @@ import { alerterBriceSecurite } from '@/lib/securite/alerte'
 // (06/11, apres-midi) Les limites des agents : noter_limite, les recherches vides, le tri de Brice par le serveur.
 import { NOM_OUTIL_NOTER_LIMITE, REFUS_PRUDENCE_LIMITE, noterConsultation, noterLimite, suiviLimites } from '@/lib/besoins/signaux-pur'
 import { appliquerLimitesChat } from '@/lib/besoins/signaux'
+// (07/12) La reprise par Aoka, derriere REPRISE_ACTIVE (src/lib/reprise/).
+import { repriseActive } from '@/lib/reprise/config'
+import { CONSIGNE_INCOMPRIS, declencheurApres, declencheurAvant, lireMarqueur, ligneReprise, type Declencheur } from '@/lib/reprise/declencheur-pur'
+import { reprisePresentee, textePriseDeMain } from '@/lib/reprise/textes-pur'
+import { PREFIXE_SYSTEME } from '@/lib/liveclub/support-pont-pur'
 
 // L'appel Claude peut dépasser les 10 s par défaut des fonctions Vercel
 export const maxDuration = 60
 
 interface ThreadMessage {
-  role: 'user' | 'assistant' | 'human'
+  role: 'user' | 'assistant' | 'human' | 'system'
   content: string
   at: string
+  /** (07/12, reprise) 'reprise' : message d'Aoka. */
+  auteur?: 'reprise'
+  /** (07/12, reprise) La reponse du bot portait le marqueur d'incomprehension. */
+  incompris?: true
 }
 
 // Le prompt (produits, règles d'information, contexte par app) et la requête
@@ -81,7 +90,12 @@ export async function POST(req: NextRequest) {
     const messages = versMessagesSupport(recent, message)
     // (03/12) Les lignes « [système] » du fil ne vont pas au modele : il niait
     // une escalade faite. Le serveur lui dit seulement si l'equipe est prevenue.
-    const note = noteEquipeSupport(etatEquipePrevenue(thread?.messages))
+    const reprise = repriseActive()
+    // (07/12) La reprise : demande d'humain dans les mots, ou deux incomprehensions
+    // (plainte de ce message comprise) : le bot ciel ne repond pas, Aoka prend la main.
+    let priseDeMain: Declencheur | null = reprise ? declencheurAvant({ messages: history, texte: message }) : null
+    const note = [noteEquipeSupport(etatEquipePrevenue(thread?.messages)), reprise ? CONSIGNE_INCOMPRIS : null]
+      .filter(Boolean).join('\n\n') || null
     // (07/12) Agent allume : le lien personnel du compte vers le bot (null sinon).
     const lienAgent = await lienAgentDuCompte(userId)
     let texte = ''
@@ -95,7 +109,7 @@ export async function POST(req: NextRequest) {
     // message suspect (detecteur d'injection) : noter_limite refuse, rien garde.
     const suivi = suiviLimites()
     suivi.prudence = analyserTexte(message, { niveau: 'injection' }).suspect
-    for (let tour = 0; tour < MAX_TOURS_SUPPORT; tour++) {
+    for (let tour = 0; !priseDeMain && tour < MAX_TOURS_SUPPORT; tour++) {
       const response = await client.messages.create(requeteSupport(model, app, messages, note, process.env, lienAgent))
       await logAiUsage(userId, 'support', model, response.usage, null, { usage: 'support_chat', echange })
       if (response.stop_reason !== 'tool_use') {
@@ -123,8 +137,17 @@ export async function POST(req: NextRequest) {
     // l'équipe (réponses 'human' du fil, qu'il a déjà lues).
     const filtre = filtrerSortie(texte, [message, ...recent.filter(m => m.role === 'user' || m.role === 'human').map(m => m.content)])
     if (filtre.retraits) console.warn(`[support/chat] ${filtre.retraits} donnee(s) retiree(s) de la reponse`)
+    // (07/12) La reprise : le marqueur retire ; deuxieme incomprehension de suite = Aoka prend la main.
+    let incompris = false
+    if (reprise && !priseDeMain) {
+      const lu = lireMarqueur(filtre.texte)
+      incompris = lu.incompris
+      filtre.texte = lu.texte
+      priseDeMain = declencheurApres({ messages: history, texte: message, reponseIncomprise: incompris })
+    }
     // (07/12, Brice) La premiere reponse d'un fil dit que c'est une IA (hors interrupteur).
-    const reply = avecAnnonceBouee(
+    // Prise de main : T7 (Aoka se presente comme l'IA d'AOKnowledge) et T1 ou T2.
+    const reply = priseDeMain ? textePriseDeMain(priseDeMain, reprisePresentee(history)) : avecAnnonceBouee(
       filtre.texte || 'Je ne peux pas répondre à ça. Utilise « Parler à un humain » et on te répondra directement.',
       history,
     )
@@ -133,15 +156,18 @@ export async function POST(req: NextRequest) {
     const updated: ThreadMessage[] = [
       ...history,
       { role: 'user', content: message, at: now },
-      { role: 'assistant', content: reply, at: now },
+      ...(priseDeMain ? [{ role: 'system' as const, content: `${PREFIXE_SYSTEME}${ligneReprise(priseDeMain)}`, at: now }] : []),
+      { role: 'assistant', content: reply, at: now, ...(priseDeMain ? { auteur: 'reprise' as const } : incompris ? { incompris: true as const } : {}) },
     ]
+    // (07/12) Prise de main : la demande est ouverte pour l'equipe (ecran Support), comme une escalade.
+    const escalade = priseDeMain ? { escalatedAt: thread?.escalatedAt ?? new Date() } : {}
     const saved = thread
       ? await prisma.supportThread.update({
           where: { id: thread.id },
-          data: { messages: updated as object[] },
+          data: { messages: updated as object[], ...escalade },
         })
       : await prisma.supportThread.create({
-          data: { userId, app, messages: updated as object[] },
+          data: { userId, app, messages: updated as object[], ...escalade },
         })
 
     // (06/11, apres-midi) Les limites de l'agent : le tri de Brice par le

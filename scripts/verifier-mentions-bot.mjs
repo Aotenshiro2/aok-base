@@ -7,10 +7,30 @@
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import {
+import { register } from 'node:module'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import path from 'node:path'
+
+// (07/12, reprise) mentions-pur.ts importe le nom du bot ciel (src/lib/reprise/config.ts) :
+// meme crochet de resolution que les autres verifications (imports sans extension).
+const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const SRC = pathToFileURL(path.join(RACINE, 'src') + path.sep).href
+register('data:text/javascript,' + encodeURIComponent(`
+const SRC = ${JSON.stringify(SRC)};
+export async function resolve(spec, ctx, next) {
+  try { return await next(spec, ctx) } catch (err) {
+    let base = null
+    if (spec.startsWith('@/')) base = new URL(spec.slice(2), SRC).href
+    else if ((spec.startsWith('./') || spec.startsWith('../')) && ctx.parentURL) base = new URL(spec, ctx.parentURL).href
+    if (!base) throw err
+    for (const c of [base + '.ts', base + '/index.ts']) { try { return await next(c, ctx) } catch {} }
+    throw err
+  }
+}`))
+const {
   ligneIdentiteAccueil, ligneIdentiteAccueilIA, ANNONCE_IA, MARQUE_ANNONCE_IA, annonceDejaFaite, PHRASE_GRAPHIQUE, ligneAnnonceIA, premiereLigneAccueil, PHRASE_ACCUEIL_DONNEES, TEXTE_AVERTISSEMENT_RISQUE, JOURS_ENTRE_AVERTISSEMENTS,
   toucheAuTradingReel, avertissementRecent, avecAvertissementRisque,
-} from '../src/lib/liveclub/mentions-pur.ts'
+} = await import('../src/lib/liveclub/mentions-pur.ts')
 
 let n = 0
 function test(nom, f) {
