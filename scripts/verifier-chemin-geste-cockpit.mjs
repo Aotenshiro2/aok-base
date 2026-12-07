@@ -75,12 +75,17 @@ function etat(o = {}) {
 }
 
 // ---------------------------------------------------------------------------
-await bloc('prix de reference : 239 EUR (Adil), 249 EUR (Black Friday), 267 EUR refuses', () => {
+await bloc('prix de reference : 239 EUR (Adil), 249 EUR (Black Friday) refuses ; 267 EUR accepte avec la cle (07/12)', () => {
   assert.equal(G.LOOKUP_KEY_FORFAIT_3_MOIS, 'liveclub_forfait_3_mois')
   for (const p of [ADIL, BF1, BF2, ANCIEN]) assert.deepEqual(G.verdictPrixReference(p, PRODUITS), { ok: false, motif: 'sans_cle_de_reference' }, p.id)
-  // Meme si la cle y etait posee par erreur : le prix d'Adil et l'ancien 267 EUR restent exclus.
+  // Meme si la cle y etait posee par erreur : le prix d'Adil reste exclu.
   assert.deepEqual(G.verdictPrixReference({ ...ADIL, lookup_key: CLE }, PRODUITS), { ok: false, motif: 'prix_exclu' })
-  assert.deepEqual(G.verdictPrixReference({ ...ANCIEN, lookup_key: CLE }, PRODUITS), { ok: false, motif: 'prix_exclu' })
+  // (07/12) Le 267 EUR hors promo : refuse tant qu'il est archive, LA reference des qu'il est actif et porte la cle.
+  assert.ok(!G.PRIX_JAMAIS_REFERENCE.includes('price_1UdsPkCbHiN0O0XiPgpXJIIt'))
+  assert.deepEqual(G.verdictPrixReference({ ...ANCIEN, lookup_key: CLE }, PRODUITS), { ok: false, motif: 'inactif' })
+  const REF267 = { ...ANCIEN, active: true, lookup_key: CLE }
+  assert.deepEqual(G.verdictPrixReference(REF267, PRODUITS), { ok: true })
+  assert.deepEqual(G.choisirPrixReference([ADIL, BF1, BF2, REF267], PRODUITS), { prix: { id: 'price_1UdsPkCbHiN0O0XiPgpXJIIt', centimes: 26700, texte: '267 € les 3 mois' } })
   assert.deepEqual(G.choisirPrixReference([ADIL, BF1, BF2, ANCIEN], PRODUITS), { prix: null, raison: 'aucun' })
   assert.deepEqual(G.choisirPrixReference([], PRODUITS), { prix: null, raison: 'aucun' })
 })

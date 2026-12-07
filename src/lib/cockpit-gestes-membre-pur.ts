@@ -57,13 +57,14 @@ export const LOOKUP_KEY_FORFAIT_3_MOIS = 'liveclub_forfait_3_mois'
 
 /**
  * Jamais un prix de reference, meme si la cle y etait posee par erreur :
- * le prix negocie par Adil (239 EUR, lien encore actif) et l'ancien 267 EUR
- * archive. Les prix Black Friday (249 EUR) n'ont pas la cle : refuses par la
- * premiere regle.
+ * le prix negocie par Adil (239 EUR, lien encore actif). Les prix Black
+ * Friday (249 EUR) n'ont pas la cle : refuses par la premiere regle.
+ * (07/12, Brice) Le 267 EUR hors promo n'est plus exclu : c'est LE prix du
+ * forfait de 3 mois, il devient la reference des qu'il est actif et porte la
+ * cle (geste fait dans Stripe par Melanie ou Adil, jamais par le code).
  */
 export const PRIX_JAMAIS_REFERENCE: readonly string[] = [
   'price_1UeGf4CbHiN0O0Xi0vQFXXQy',
-  'price_1UdsPkCbHiN0O0XiPgpXJIIt',
 ]
 
 export type MotifPrixRefuse =

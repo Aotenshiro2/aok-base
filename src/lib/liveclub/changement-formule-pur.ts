@@ -15,7 +15,9 @@
 //    prorata, ni double prelevement, aucun jour perdu.
 // 2. Mensuel vers forfait de 3 mois : prevu mais COUPE tant que
 //    PRIX_FORFAIT_3_MOIS_CIBLE est null (le seul prix de 3 mois actif est celui
-//    d'Adil, on ne s'en sert jamais ; le 267 EUR est archive). (05/12, Brice)
+//    d'Adil, on ne s'en sert jamais). (05/12, Brice) Depuis le 07/12 le prix vient
+//    de la cle Stripe (cockpit-gestes-membre-pur.ts) : le 267 EUR hors promo des
+//    qu'il la porte.
 //    Ni lien de paiement ni page : le bot dit que la formule arrive et
 //    transmet la demande a l'equipe (NOTE_EQUIPE_SENS_COUPE au fil Support,
 //    preparerAction). Le jour ou le prix est pose, le geste reprend son cours.
