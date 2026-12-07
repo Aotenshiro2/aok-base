@@ -2,7 +2,7 @@
 """Traitement LOCAL (aucun acces a Telegram) : pour chaque media de Melanie deja telecharge en entier,
 extrait le texte du PDF (PyMuPDF) ou transcrit la video (faster-whisper large-v3-turbo, GPU).
 Attend les fichiers qui manquent encore (le telechargeur tourne a cote) ; s'arrete quand tout est traite.
-Usage : python.exe traiter_local.py <inventaire.json> <dossier_medias> <dossier_textes>
+Usage : python.exe traiter_local.py <inventaire.json> <dossier_medias> <dossier_textes> [ids,separes,par,virgules]
 """
 import json, os, re, sys, time
 from pathlib import Path
@@ -28,6 +28,10 @@ for x in sorted(d["medias"], key=lambda x: x["date"]):
         continue
     vus.add(cle)
     sel.append(x)
+# Option : une liste d'ids (contenus d'un autre auteur, Adrien par exemple) remplace la selection ci-dessus.
+if len(sys.argv) > 4:
+    IDS = {int(i) for i in sys.argv[4].split(',') if i.strip()}
+    sel = [x for x in sorted(d["medias"], key=lambda x: x["date"]) if x["id"] in IDS]
 
 
 def propre(n):

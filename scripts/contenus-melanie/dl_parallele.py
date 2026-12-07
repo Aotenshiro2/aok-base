@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """LECTURE SEULE sur Telegram. Telecharge en parallele (4 a la fois) les medias de Melanie retenus
 par extraire_melanie.py, dans <dossier_medias>, en .part puis renommes. Ne transcrit rien.
-Usage : python.exe dl_parallele.py <inventaire.json> <dossier_medias> <dossier_textes>
+Usage : python.exe dl_parallele.py <inventaire.json> <dossier_medias> <dossier_textes> [ids,separes,par,virgules]
 """
 import asyncio, json, re, sys
 from pathlib import Path
@@ -22,6 +22,10 @@ for x in sorted(d["medias"], key=lambda x: x["date"]):
         continue
     vus.add(cle)
     sel.append(x)
+# Option : une liste d'ids (contenus d'un autre auteur, Adrien par exemple) remplace la selection ci-dessus.
+if len(sys.argv) > 4:
+    IDS = {int(i) for i in sys.argv[4].split(',') if i.strip()}
+    sel = [x for x in sorted(d["medias"], key=lambda x: x["date"]) if x["id"] in IDS]
 
 
 def propre(n):
