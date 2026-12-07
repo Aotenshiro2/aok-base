@@ -19,6 +19,7 @@ import {
 import { preparerImage } from '@/components/journal-du-jour/EtudePrix'
 import { ChampEnregistre } from '@/components/cours/Devoir'
 import { FOCUS, SURFACE } from '@/components/mes-trades/commun'
+import AnnoterCapture from '@/components/annotation/AnnoterCapture'
 
 const ACCENT = '#8B5CF6'
 
@@ -320,8 +321,11 @@ function Lecteur({ etapes }: { etapes: EtapeRejeu[] }) {
         </button>
       </div>
       {e.capture && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={e.capture.url} alt={`Étape ${e.numero}`} className="w-full rounded-lg" style={{ border: '1px solid var(--node-border)' }} />
+        <div className="relative">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={e.capture.url} alt={`Étape ${e.numero}`} className="w-full rounded-lg" style={{ border: '1px solid var(--node-border)' }} />
+          <AnnoterCapture src={e.capture.url} />
+        </div>
       )}
       <p className="min-h-5 text-[13.5px]" style={{ color: e.phrase ? 'var(--node-title)' : 'var(--node-meta)' }}>
         {e.phrase || 'Pas de phrase pour cette étape.'}
@@ -376,11 +380,12 @@ function CarteEtape({ rejeu, e, source, appliquer }: {
       </div>
       {e.capture ? (
         <figure className="relative">
-          <a href={e.capture.url} target="_blank" rel="noreferrer" className={FOCUS}>
+          <a href={e.capture.url} target="_blank" rel="noreferrer" className={`block ${FOCUS}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={e.capture.url} alt={`Étape ${e.numero}`} loading="lazy"
               className="w-full rounded-lg object-cover" style={{ border: '1px solid var(--node-border)' }} />
           </a>
+          <AnnoterCapture src={e.capture.url} />
           <button type="button" onClick={() => retirer(e.capture!.id)} aria-label={`Retirer la capture de l'étape ${e.numero}`}
             className={`absolute right-1.5 top-1.5 grid size-6 cursor-pointer place-items-center rounded-full ${FOCUS}`}
             style={{ ...SURFACE, color: 'var(--node-meta)' }}>

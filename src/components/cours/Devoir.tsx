@@ -16,6 +16,7 @@ import {
 } from '@/lib/devoir-pur'
 import { preparerImage } from '@/components/journal-du-jour/EtudePrix'
 import { FOCUS, SURFACE } from '@/components/mes-trades/commun'
+import AnnoterCapture from '@/components/annotation/AnnoterCapture'
 
 const VIOLET = '#8B5CF6'
 
@@ -309,11 +310,12 @@ function TempsBloc({ devoir, temps, source, appliquer }: {
         <div className={`grid gap-2 ${temps.captures.length > 1 ? 'sm:grid-cols-2' : ''}`}>
           {temps.captures.map((c, i) => (
             <figure key={c.id} className="relative">
-              <a href={c.url} target="_blank" rel="noreferrer" className={FOCUS}>
+              <a href={c.url} target="_blank" rel="noreferrer" className={`block ${FOCUS}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={c.url} alt={`${nom}, capture ${i + 1}`} loading="lazy"
                   className="w-full rounded-lg object-cover" style={{ border: '1px solid var(--node-border)' }} />
               </a>
+              <AnnoterCapture src={c.url} />
               <button type="button" onClick={() => retirer(c.id)} aria-label={`Retirer la capture ${i + 1} du temps ${temps.numero}`}
                 className={`absolute right-1.5 top-1.5 grid size-6 cursor-pointer place-items-center rounded-full ${FOCUS}`}
                 style={{ ...SURFACE, color: 'var(--node-meta)' }}>

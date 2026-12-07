@@ -5,6 +5,7 @@
 import Link from 'next/link'
 import type { TradeSynthese } from '@/lib/synthese-trades-pur'
 import { LIBELLE_CAUSE, Note } from './commun'
+import AnnoterCapture from '@/components/annotation/AnnoterCapture'
 
 const TEXTE = { color: 'var(--node-preview)' }
 const FORT = { color: 'var(--node-title)' }
@@ -50,10 +51,13 @@ export function ContenuCaptures({ trade }: { trade: TradeSynthese }) {
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       {trade.captures.slice(0, 4).map((c, i) => (
-        <a key={c.messageId} href={c.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg" title="Ouvrir la capture en grand">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={c.url} alt={`Capture ${i + 1} du trade`} className="block h-auto w-full" loading="lazy" />
-        </a>
+        <div key={c.messageId} className="relative">
+          <a href={c.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg" title="Ouvrir la capture en grand">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={c.url} alt={`Capture ${i + 1} du trade`} className="block h-auto w-full" loading="lazy" />
+          </a>
+          <AnnoterCapture src={c.url} />
+        </div>
       ))}
     </div>
   )

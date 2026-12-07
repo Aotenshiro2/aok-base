@@ -19,6 +19,7 @@ import {
   type AnalyseJour, type GroupeAnalyse, type MarcheDuJour,
 } from '@/lib/journal-du-jour-pur'
 import { FOCUS, SURFACE } from '@/components/mes-trades/commun'
+import AnnoterCapture from '@/components/annotation/AnnoterCapture'
 import { marcheSaisi, type EtudeResume } from '@/lib/etude-prix-pur'
 import PanneauEtude, { SOURCE_ETUDE_API, type SourceEtude } from './EtudePrix'
 
@@ -401,11 +402,14 @@ function BandeauUT({ groupe }: { groupe: GroupeAnalyse }) {
         <div className="grid gap-2 sm:grid-cols-2">
           {groupe.images.map(i => (
             <figure key={i.id} className="grid gap-1">
-              <a href={i.content} target="_blank" rel="noreferrer" className={FOCUS}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={i.content} alt={i.legende ?? `Capture ${groupe.nom}`} loading="lazy"
-                  className="w-full rounded-lg object-cover" style={{ border: '1px solid var(--node-border)' }} />
-              </a>
+              <div className="relative">
+                <a href={i.content} target="_blank" rel="noreferrer" className={`block ${FOCUS}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={i.content} alt={i.legende ?? `Capture ${groupe.nom}`} loading="lazy"
+                    className="w-full rounded-lg object-cover" style={{ border: '1px solid var(--node-border)' }} />
+                </a>
+                <AnnoterCapture src={i.content} />
+              </div>
               {i.legende && <figcaption className="text-[11px]" style={{ color: 'var(--node-meta)' }}>{i.legende}</figcaption>}
             </figure>
           ))}

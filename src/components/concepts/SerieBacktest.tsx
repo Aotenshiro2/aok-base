@@ -21,6 +21,7 @@ import {
 import { preparerImage } from '@/components/journal-du-jour/EtudePrix'
 import { ChampEnregistre, OuvrirLien } from '@/components/cours/Devoir'
 import { FOCUS, SURFACE } from '@/components/mes-trades/commun'
+import AnnoterCapture from '@/components/annotation/AnnoterCapture'
 
 const ACCENT = '#8B5CF6'
 
@@ -374,11 +375,12 @@ function CarteJour({ serie, jour, u, c, unite, avecUnite, source, appliquer }: {
 
       {c.captures.map((x, i) => (
         <figure key={x.id} className="relative">
-          <a href={x.url} target="_blank" rel="noreferrer" className={FOCUS}>
+          <a href={x.url} target="_blank" rel="noreferrer" className={`block ${FOCUS}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={x.url} alt={`${nom}, capture ${i + 1}`} loading="lazy"
               className="w-full rounded-lg object-cover" style={{ border: '1px solid var(--node-border)' }} />
           </a>
+          <AnnoterCapture src={x.url} />
           <button type="button" onClick={() => retirer(x.id)} aria-label={`Retirer la capture ${i + 1} de la journée ${jour}`}
             className={`absolute right-1.5 top-1.5 grid size-6 cursor-pointer place-items-center rounded-full ${FOCUS}`}
             style={{ ...SURFACE, color: 'var(--node-meta)' }}>

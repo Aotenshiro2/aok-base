@@ -1,5 +1,29 @@
 # ETAT du journal d etudes
 
+
+## LOT A : ANNOTER UNE CAPTURE (07/12/2026, version 0.1.16, branche annotation, commite NON pousse ; MIGRATION A APPLIQUER)
+
+- Demande de Brice (06/12) : un outil de dessin leger, dans le Journal et pas dans le Carnet. Outils : trait libre, fleche,
+  zone (rectangle), niveau de prix (ligne horizontale sur toute la largeur), texte court (120 caracteres). 4 couleurs (rouge,
+  vert, jaune, bleu), 2 epaisseurs. Gestes : annuler, effacer tout, enregistrer, fermer. Souris et doigt (pointer events,
+  touch-action none sur le calque). L'image n'est jamais modifiee : calque vectoriel { v: 1, formes } en coordonnees 0 a 1,
+  affiche par-dessus ; bouton « Cacher le dessin » / « Montrer le dessin » dans la visionneuse.
+- Ou : la visionneuse commune (ImageLightbox) recoit une barre d'outils (Annoter, montrer/cacher le dessin, fermer). Elle sert
+  deja la note ouverte (NoteReader, DocumentView, NoteMapCanvas, StudyCanvas), la page du concept (ConceptStudy), le tri des
+  trades (ClasserTrades) et la liste du soir. Les vignettes qui ouvraient l'image dans un onglet recoivent AnnoterCapture
+  (dessin par-dessus la vignette + petit crayon qui ouvre la visionneuse outils ouverts) : serie de backtest, rejeu (liste et
+  vue Rejouer), fiche du trade (fiche-commun), devoir, etude du prix, journal du jour.
+- Stockage : table fermee "CaptureAnnotation" (prisma/migrations-manual/20261207200000_capture_annotation.sql, RLS sans policy,
+  REVOKE anon/authenticated), une ligne par membre et par ADRESSE d'image (cle = sha256 de l'adresse). Pourquoi pas une colonne :
+  Message n'a pas de JSON, les JSON de Note sont lus par le Carnet. Table absente : rien ne casse, le bouton Annoter se cache.
+  Ecriture refusee si l'adresse ne figure dans aucun bloc ni texte d'une note du membre. 200 formes, 64 Ko au plus.
+- Route : /api/dessins (POST lecture groupee { srcs }, PUT { src, calque }) ; PAS /api/annotations, qui est la route des
+  jugements A/B/C lue par le Carnet. Code : src/lib/annotation-pur.ts, annotation-serveur.ts, annotation-client.ts,
+  src/components/annotation/ (CalqueSvg, AnnoterCapture). Verif : node scripts/verifier-annotation.mjs (15 blocs).
+- Pas verifie : ecriture reelle en base (table pas appliquee) ; essai a l'ecran sur une page d'essai locale non commitee, sans
+  session (dessin des 5 outils, annuler, enregistrement refuse en 401 comme attendu, ecran telephone a la souris).
+  Pas fait : galerie du concept (vignettes sans calque, le calque se voit en grand), images des notes en tete de serie de
+  backtest, deplacer ou modifier une forme deja posee, nettoyage des calques dont la capture a disparu.
 ## MENTOR ET ETUDE PAR PALIER : OPUS 5.5 POUR LE MAX, SONNET 5.5 POUR LE PREMIUM (07/12/2026, version 0.1.10, decision de Brice relayee par l'Orchestre Dev SaaS ; AUCUNE migration)
 
 - Le mentor du Carnet (/api/mentorat/chat et /plan) suit le palier comme l'etude, avec le meme choix : resoudreModeleMentor
