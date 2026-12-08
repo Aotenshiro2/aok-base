@@ -22,14 +22,19 @@ function normaliser(t: string): string {
   return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim()
 }
 
-/** A qui l'on transmet : Brice, l'equipe, les createurs... */
-const DESTINATAIRE = "(brice|l'?equipe|l ?equipe|equipe|vous|eux|les (createurs|admins?|responsables|formateurs)|l'?admin|aok|aoknowledge|tes createurs|ton createur|tes developpeurs|les devs?)"
+/** A qui l'on transmet : Brice, Melanie, Adrien, Adil (Brice, 08/12), l'equipe, les createurs... */
+const DESTINATAIRE = "(brice|melanie|mel|adrien|adil|les educat(eurs|rices)|l'?equipe|l ?equipe|equipe|vous|eux|les (createurs|admins?|responsables|formateurs)|l'?admin|aok|aoknowledge|tes createurs|ton createur|tes developpeurs|les devs?)"
 
 // Le geste de transmettre une idee (texte normalise : minuscules, sans accents).
 const RE_SUGGESTION: RegExp[] = [
   new RegExp(`\\b(remonte[rsz]?|fais remonter|faire remonter|faites remonter)\\b.{0,40}\\b(a|au|aux) ${DESTINATAIRE}`),
   new RegExp(`\\b(transmet(s|tre|tez|te)?|fais passer|faire passer|faites passer|passe[rz]? le message)\\b.{0,40}\\b(a|au|aux) ${DESTINATAIRE}`),
-  new RegExp(`\\b(dis|dites|dire|signale[rz]?|previen[st]?|prevenir) (le )?(a|au|aux) ${DESTINATAIRE}\\b`),
+  new RegExp(`\\b(dis|dites|dire|signale[rz]?|previen[st]?|prevenir)([- ]le)? (a|au|aux) ${DESTINATAIRE}\\b`),
+  // (08/12, Brice) Les idees dites sans « remonte » : « il faudrait… », « vous devriez… ».
+  /\bil (faudrait|faut) (ajouter|mettre|faire|creer|proposer|prevoir|plus de|moins de|que (vous|brice|melanie|adrien|l'?equipe|les))\b/,
+  /\bvous (devriez|pourriez|devez) (ajouter|mettre|faire|creer|proposer|prevoir|penser|rajouter|organiser)\b/,
+  /\b(ce|ca) serait (mieux|plus (simple|pratique|clair|sympa)) (que|de|d'|si|avec)\b/,
+  /\bpourquoi (ne )?pas (ajouter|mettre|faire|creer|proposer|organiser)\b/,
   /\bsuggestions?\b/,
   /\bje (te |vous )?(suggere|propose)\b/,
   /\b(une |petite |mon |un )?(idee|remarque|retour|feedback) (d'amelioration |pour (brice|l'?equipe|vous|aok))/,
@@ -70,9 +75,15 @@ export function estSuggestionATransmettre(texte: string | null | undefined): boo
 export const TEXTE_SUGGESTION_BRICE = "C'est noté, je transmets à Brice."
 export const TEXTE_SUGGESTION_EQUIPE = "C'est noté, je transmets à l'équipe."
 
-/** Brice nomme, on transmet a Brice ; sinon a l'equipe. Pur. */
+/** La personne nommee recoit la transmission (Brice, Melanie, Adrien, Adil) ; sinon l'equipe. Pur. */
+const NOMMES: [RegExp, string][] = [
+  [/\bbrice\b/, 'Brice'], [/\b(melanie|mel)\b/, 'Mélanie'], [/\badrien\b/, 'Adrien'], [/\badil\b/, 'Adil'],
+]
 export function texteReponseSuggestion(texte: string): string {
-  return /\bbrice\b/.test(normaliser(texte ?? '')) ? TEXTE_SUGGESTION_BRICE : TEXTE_SUGGESTION_EQUIPE
+  const t = normaliser(texte ?? '')
+  const n = NOMMES.find(([re]) => re.test(t))
+  if (!n) return TEXTE_SUGGESTION_EQUIPE
+  return n[1] === 'Brice' ? TEXTE_SUGGESTION_BRICE : `C'est noté, je transmets à ${n[1]}.`
 }
 
 /** La nature du besoin enregistre : une fonction (amelioration souhaitee), jamais un blocage. */

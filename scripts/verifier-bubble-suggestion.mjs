@@ -62,7 +62,20 @@ test('autres suggestions reconnues (Brice ou l equipe)', () => {
     'Dis à Brice que ses lives sont top, continuez comme ça',
     "Tu peux transmettre à l'équipe que les visuels sont super",
     "Fais remonter à l'équipe qu'un récap hebdo serait cool",
+    'Dis à Mélanie que son live de ce matin était top',
+    "Transmets à Adrien que j'adore ses posts mindset",
+    'Tu peux dire à Adil que le site est beaucoup plus clair',
+    'Dis-le à Mel, ses analyses sont géniales',
+    "Il faudrait ajouter un récap des lives chaque semaine",
+    'Vous devriez organiser un live le week-end',
+    "Ce serait mieux d'avoir les replays dans l'ordre",
+    'Pourquoi pas ajouter un quiz après chaque module',
   ]) assert.equal(sug.estSuggestionATransmettre(t), true, t)
+  assert.equal(sug.texteReponseSuggestion('Dis à Mélanie que son live était top'), "C'est noté, je transmets à Mélanie.")
+  assert.equal(sug.texteReponseSuggestion('Dis-le à Mel'), "C'est noté, je transmets à Mélanie.")
+  assert.equal(sug.texteReponseSuggestion("Transmets à Adrien que j'adore ses posts"), "C'est noté, je transmets à Adrien.")
+  assert.equal(sug.texteReponseSuggestion('Tu peux dire à Adil que le site est clair'), "C'est noté, je transmets à Adil.")
+  assert.equal(sug.texteReponseSuggestion('Vous devriez organiser un live le week-end'), "C'est noté, je transmets à l'équipe.")
   assert.equal(sug.texteReponseSuggestion("Tu peux transmettre à l'équipe que les visuels sont super"), "C'est noté, je transmets à l'équipe.")
 })
 
@@ -86,6 +99,10 @@ test('transmettre un probleme, une reclamation ou un remboursement : pas une sug
     "Fais remonter à l'équipe ma réclamation",
     'Dis à Brice de me rappeler',
     'Ce serait bien que vous me remboursiez',
+    "Il faudrait que je me connecte comment ?",
+    "Dis à Mélanie de me rappeler",
+    "Il faudrait que tu m'expliques le breaker",
+    'Vous devriez me rembourser',
   ]) assert.equal(sug.estSuggestionATransmettre(t), false, t)
   assert.equal(sug.estSuggestionATransmettre(''), false)
   assert.equal(sug.estSuggestionATransmettre(null), false)
