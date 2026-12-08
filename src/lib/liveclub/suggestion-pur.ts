@@ -71,19 +71,15 @@ export function estSuggestionATransmettre(texte: string | null | undefined): boo
   return RE_SUGGESTION.some(re => re.test(t))
 }
 
-/** La reponse fixe du bot a une suggestion : courte, sans « un humain lira », sans detail. */
-export const TEXTE_SUGGESTION_BRICE = "C'est noté, je transmets à Brice."
-export const TEXTE_SUGGESTION_EQUIPE = "C'est noté, je transmets à l'équipe."
+/** La reponse fixe du bot a une suggestion : courte, sans « un humain lira », sans detail.
+ * (08/12, Brice) Toujours « l'equipe », quel que soit le prenom cite : tout va au backlog. */
+export const TEXTE_SUGGESTION_EQUIPE = "C'est noté, je fais remonter à l'équipe."
+/** Garde pour compatibilite : meme texte. */
+export const TEXTE_SUGGESTION_BRICE = TEXTE_SUGGESTION_EQUIPE
 
-/** La personne nommee recoit la transmission (Brice, Melanie, Adrien, Adil) ; sinon l'equipe. Pur. */
-const NOMMES: [RegExp, string][] = [
-  [/\bbrice\b/, 'Brice'], [/\b(melanie|mel)\b/, 'Mélanie'], [/\badrien\b/, 'Adrien'], [/\badil\b/, 'Adil'],
-]
-export function texteReponseSuggestion(texte: string): string {
-  const t = normaliser(texte ?? '')
-  const n = NOMMES.find(([re]) => re.test(t))
-  if (!n) return TEXTE_SUGGESTION_EQUIPE
-  return n[1] === 'Brice' ? TEXTE_SUGGESTION_BRICE : `C'est noté, je transmets à ${n[1]}.`
+/** Une seule reponse, quel que soit le destinataire nomme. Pur. */
+export function texteReponseSuggestion(_texte?: string): string {
+  return TEXTE_SUGGESTION_EQUIPE
 }
 
 /** La nature du besoin enregistre : une fonction (amelioration souhaitee), jamais un blocage. */

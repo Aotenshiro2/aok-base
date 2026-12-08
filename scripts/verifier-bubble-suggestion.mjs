@@ -50,7 +50,7 @@ test('incident du 08/12 : suggestion, sans escalade, reponse courte, nature fonc
   assert.equal(dec.demandeHumainTexte(INCIDENT), false)
   assert.equal(dec.declencheurAvant({ messages: [], texte: INCIDENT }), null)
   const rep = sug.texteReponseSuggestion(INCIDENT)
-  assert.equal(rep, "C'est noté, je transmets à Brice.")
+  assert.equal(rep, "C'est noté, je fais remonter à l'équipe.")
   assert.ok(!/humain|aoka|IA/i.test(rep), rep)
   assert.equal(sug.NATURE_SUGGESTION, 'fonction')
 })
@@ -71,12 +71,12 @@ test('autres suggestions reconnues (Brice ou l equipe)', () => {
     "Ce serait mieux d'avoir les replays dans l'ordre",
     'Pourquoi pas ajouter un quiz après chaque module',
   ]) assert.equal(sug.estSuggestionATransmettre(t), true, t)
-  assert.equal(sug.texteReponseSuggestion('Dis à Mélanie que son live était top'), "C'est noté, je transmets à Mélanie.")
-  assert.equal(sug.texteReponseSuggestion('Dis-le à Mel'), "C'est noté, je transmets à Mélanie.")
-  assert.equal(sug.texteReponseSuggestion("Transmets à Adrien que j'adore ses posts"), "C'est noté, je transmets à Adrien.")
-  assert.equal(sug.texteReponseSuggestion('Tu peux dire à Adil que le site est clair'), "C'est noté, je transmets à Adil.")
-  assert.equal(sug.texteReponseSuggestion('Vous devriez organiser un live le week-end'), "C'est noté, je transmets à l'équipe.")
-  assert.equal(sug.texteReponseSuggestion("Tu peux transmettre à l'équipe que les visuels sont super"), "C'est noté, je transmets à l'équipe.")
+  assert.equal(sug.texteReponseSuggestion('Dis à Mélanie que son live était top'), "C'est noté, je fais remonter à l'équipe.")
+  assert.equal(sug.texteReponseSuggestion('Dis-le à Mel'), "C'est noté, je fais remonter à l'équipe.")
+  assert.equal(sug.texteReponseSuggestion("Transmets à Adrien que j'adore ses posts"), "C'est noté, je fais remonter à l'équipe.")
+  assert.equal(sug.texteReponseSuggestion('Tu peux dire à Adil que le site est clair'), "C'est noté, je fais remonter à l'équipe.")
+  assert.equal(sug.texteReponseSuggestion('Vous devriez organiser un live le week-end'), "C'est noté, je fais remonter à l'équipe.")
+  assert.equal(sug.texteReponseSuggestion("Tu peux transmettre à l'équipe que les visuels sont super"), "C'est noté, je fais remonter à l'équipe.")
 })
 
 test('vraies demandes d humain : jamais une suggestion, la reprise prend la main', () => {
