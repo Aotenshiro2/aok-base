@@ -112,7 +112,7 @@ test('declencheur apres : la deuxieme reponse incomprise de suite ne part pas', 
 
 test('textes T1 a T7 : presentation une fois par fil, sans tiret long', () => {
   const premier = textes.textePriseDeMain('humain', false)
-  assert.ok(premier.startsWith("Moi c'est Aoka, le grand frère de Bubble, et moi aussi une IA d'AOKnowledge. C'est noté, l'équipe est prévenue"))
+  assert.ok(premier.startsWith("Moi c'est Aoka, le grand frère de Bubble, et moi aussi une IA d'AOKnowledge. Je prends le relais parce que je peux traiter des demandes plus avancées. C'est noté, l'équipe est prévenue"))
   assert.ok(textes.textePriseDeMain('incomprehension', true).startsWith("Je crois que je t'ai mal compris."))
   assert.ok(textes.reprisePresentee([A(premier, { auteur: 'reprise' })]))
   assert.ok(!textes.reprisePresentee([A('autre')]))
