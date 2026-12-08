@@ -1,10 +1,10 @@
 // (07/12/2026, Brice, B7) L'identite du bot de la bouee (le bot ciel) : son
-// nom et sa photo, en UN seul endroit pour le Journal. Pas encore de nom :
-// « Assistant ». Le site et la Masterclass (depot du workspace) ont la meme
+// nom et sa photo, en UN seul endroit pour le Journal. Son nom : « Bubble »
+// (08/12/2026, choisi par Mélanie, fixé par Brice). Le site et la Masterclass (depot du workspace) ont la meme
 // constante dans leur src/lib/assistant.ts. Pur, importable cote client.
 
 /** Le nom affiche en titre du chat et dans les transcriptions. */
-export const NOM_ASSISTANT = 'Assistant'
+export const NOM_ASSISTANT = 'Bubble'
 
 /** Sa photo (bot ciel bleu, 128 px), servie depuis public/. */
 export const AVATAR_ASSISTANT = '/assistant/bot-ciel.png'

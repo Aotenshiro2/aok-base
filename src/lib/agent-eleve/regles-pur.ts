@@ -27,8 +27,8 @@ export const TEXTE_REGLES_ACCEPTEES = "C'est noté, merci. Tu peux me poser ta q
 
 export const TEXTE_REGLES_ECHEC = "Je n'ai pas pu enregistrer ton accord. Réessaie dans un instant avec le bouton."
 
-/** Le nom de l'agent, en cours de choix avec le Marketing. */
-export const NOM_AGENT = 'le Bot Live Club'
+/** Le nom de l'agent : « Bubble » (08/12/2026, choisi par Mélanie, fixé par Brice). Sans article : « Je suis Bubble ». */
+export const NOM_AGENT = 'Bubble'
 
 /** Le premier message au /start : court, sans pave. */
 export function accueilCourt(prenom: string | null): string {
@@ -42,7 +42,7 @@ export const PHRASE_RISQUE_PERTE =
 export const TEXTE_REGLES = [
   `Merci de valider ce texte avant d'aller plus loin, avec le bouton « ${BOUTON_ACCEPTER} » en bas des règles.`,
   '',
-  'Les règles du Bot Live Club',
+  `Les règles de ${NOM_AGENT}`,
   '',
   "1. Mon cerveau est un modèle d'Anthropic : je peux me tromper. Pour tout ce qui compte, demande un humain, l'équipe te répond ici.",
   `2. Je t'aide à suivre ta formation et à te poser les bonnes questions. Je ne donne ni conseil en investissement, ni avis sur un trade, ni signal, ni montant : tes décisions restent les tiennes. ${PHRASE_RISQUE_PERTE}`,

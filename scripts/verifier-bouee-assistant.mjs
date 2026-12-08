@@ -32,7 +32,7 @@ bloc('B2 : Haiku 5.5 par defaut, effort low, memes outils et meme prompt', () =>
 })
 
 bloc('B7 : la photo du bot ciel et le nom, une constante', () => {
-  assert.equal(A.NOM_ASSISTANT, 'Assistant')
+  assert.equal(A.NOM_ASSISTANT, 'Bubble')
   assert.ok(existsSync(new URL(`../public${A.AVATAR_ASSISTANT}`, import.meta.url)), 'image servie')
   const b = lire('src/components/SupportBubble.tsx')
   assert.ok(!b.includes('LifeBuoy'), 'plus d icone de bouee')

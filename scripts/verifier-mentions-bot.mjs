@@ -25,9 +25,9 @@ const MAINTENANT = new Date('2026-12-05T10:00:00.000Z')
 const il_y_a = (jours) => new Date(MAINTENANT.getTime() - jours * JOUR).toISOString()
 
 test('premiere ligne de l accueil : son nom, sans annonce IA (Brice, 05/12), prenom, sans prenom', () => {
-  assert.equal(ligneIdentiteAccueil('Nelly'), 'Salut Nelly ! Je suis le Bot Live Club.')
-  assert.equal(ligneIdentiteAccueil(), 'Salut ! Je suis le Bot Live Club.')
-  assert.equal(ligneIdentiteAccueil('x'.repeat(60)).length, 'Salut  ! Je suis le Bot Live Club.'.length + 40)
+  assert.equal(ligneIdentiteAccueil('Nelly'), 'Salut Nelly ! Je suis Bubble.')
+  assert.equal(ligneIdentiteAccueil(), 'Salut ! Je suis Bubble.')
+  assert.equal(ligneIdentiteAccueil('x'.repeat(60)).length, 'Salut  ! Je suis Bubble.'.length + 40)
   assert.ok(!ligneIdentiteAccueil('Nelly').includes('\n'))
   assert.ok(!/\bIA\b/.test(ligneIdentiteAccueil('Nelly')))
 })
@@ -139,7 +139,7 @@ test('bot-membre.ts : accueil et avertissement poses par le serveur', () => {
 
 test('prompt-membre.ts : IA quand on lui demande, avertissement laisse au serveur', () => {
   const src = readFileSync(new URL('../src/lib/liveclub/prompt-membre.ts', import.meta.url), 'utf8')
-  assert.ok(src.includes("tu réponds toujours que tu es une IA, l'assistant du Live Club"))
+  assert.ok(src.includes("tu réponds toujours que tu es une IA, Bubble, l'assistant du Live Club"))
   assert.ok(src.includes("Si tu le souhaites, tu peux dire que ton cerveau est un modèle d'Anthropic, sans détailler la tuyauterie"))
   assert.ok(src.includes('le risque de perte en capital'))
 })
@@ -176,7 +176,7 @@ test('annonce de l IA (B5, 07/12) : texte exact de Brice, prenom, sans tiret lon
 
 test('annonce derriere l interrupteur : eteint = accueil d avant, allume = annonce', () => {
   assert.equal(premiereLigneAccueil('Nelly', false), ligneIdentiteAccueil('Nelly'))
-  assert.equal(premiereLigneAccueil(undefined, false), 'Salut ! Je suis le Bot Live Club.')
+  assert.equal(premiereLigneAccueil(undefined, false), 'Salut ! Je suis Bubble.')
   assert.equal(premiereLigneAccueil('Nelly', true), ligneAnnonceIA('Nelly'))
   const src = readFileSync(new URL('../src/lib/liveclub/bot-membre.ts', import.meta.url), 'utf8')
   assert.ok(src.includes('premiereLigneAccueil(prenom, agentElevesActif())'), 'texteAccueil suit l interrupteur')

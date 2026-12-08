@@ -1,6 +1,6 @@
 // Textes fixes du bot des membres du Live Club, poses par le SERVEUR et jamais
 // laisses au choix du modele (textes valides par Brice, 05/12/2026) :
-// - la premiere ligne de l'accueil donne son nom, « Bot Live Club », sans
+// - la premiere ligne de l'accueil donne son nom, « Bubble » (08/12), sans
 //   annoncer une IA (Brice, 05/12 : « on n'annonce pas qu'il est une IA pour
 //   l'instant, tant qu'on ne l'a pas upgrade reellement ». La relecture de
 //   l'Avocat recommandait l'annonce ; elle est reportee a l'evolution du bot
@@ -17,7 +17,7 @@
 
 /** Premiere ligne de l'accueil prive (/start), seule sur sa ligne. */
 export function ligneIdentiteAccueil(prenom?: string): string {
-  return `Salut${prenom ? ` ${prenom.slice(0, 40)}` : ''} ! Je suis le Bot Live Club.`
+  return `Salut${prenom ? ` ${prenom.slice(0, 40)}` : ''} ! Je suis Bubble.`
 }
 
 /**

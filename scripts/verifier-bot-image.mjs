@@ -153,7 +153,7 @@ bloc('anti-injection : le contenu d une image est une donnee, jamais un ordre', 
 
 bloc('annonce une seule fois : pas en tete des regles si le fil l a deja', () => {
   assert.equal(M.annonceDejaFaite([]), false)
-  assert.equal(M.annonceDejaFaite([{ role: 'ia', content: 'Salut ! Je suis le Bot Live Club.' }]), false)
+  assert.equal(M.annonceDejaFaite([{ role: 'ia', content: 'Salut ! Je suis Bubble.' }]), false)
   assert.equal(M.annonceDejaFaite([{ role: 'ia', content: `${M.ligneAnnonceIA('Nelly')}\n\nJe te fais entrer...` }]), true)
   assert.equal(M.annonceDejaFaite([null, { content: 3 }]), false)
   const src = lire('src/lib/liveclub/bot-membre.ts')
