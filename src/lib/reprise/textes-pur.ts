@@ -8,7 +8,7 @@
 import { NOM_BOT_CIEL, NOM_REPRISE } from './config'
 
 /** T1, quand la personne demande un humain. */
-export const T1_HUMAIN = "C'est noté, l'équipe est prévenue et un humain lira ton message. En attendant, je relis toute notre conversation pour voir si je peux déjà t'aider."
+export const T1_HUMAIN = "Ton message reste bien transmis à l'équipe, mais je peux t'aider à régler ta demande avant qu'un humain n'arrive. Je relis toute notre conversation."
 /** T2, apres deux incomprehensions (c'est la reprise qui prend la main). */
 export const T2_INCOMPRIS = "Je crois que je t'ai mal compris. Je reprends tout depuis le début."
 /** T3, reformulation : [besoin] rempli par la reprise. */
