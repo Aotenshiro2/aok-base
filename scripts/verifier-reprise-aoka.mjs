@@ -50,7 +50,9 @@ test('le nom du bot ciel vit dans UNE constante, l accueil s en sert (texte inch
   assert.equal(config.NOM_BOT_CIEL, 'Bubble')
   assert.equal(mentions.ligneIdentiteAccueil('Nelly'), 'Salut Nelly ! Je suis Bubble.')
   assert.match(lire('src/lib/liveclub/mentions-pur.ts'), /NOM_BOT_CIEL_DANS_UNE_PHRASE/)
-  assert.equal(config.NOM_REPRISE, 'Aoka')
+  // (08/12) Un seul nom cote membre : la reprise parle sous le nom du bot ; Aoka reste interne.
+  assert.equal(config.NOM_REPRISE, 'Bubble')
+  assert.equal(config.NOM_REPRISE_INTERNE, 'Aoka')
   assert.equal(config.MODELE_REPRISE, 'claude-opus-5-5')
 })
 
@@ -112,7 +114,7 @@ test('declencheur apres : la deuxieme reponse incomprise de suite ne part pas', 
 
 test('textes T1 a T7 : presentation une fois par fil, sans tiret long', () => {
   const premier = textes.textePriseDeMain('humain', false)
-  assert.ok(premier.startsWith("Moi c'est Aoka, l'IA d'AOKnowledge. C'est noté, l'équipe est prévenue"))
+  assert.ok(premier.startsWith("Moi c'est Bubble, l'IA d'AOKnowledge. C'est noté, l'équipe est prévenue"))
   assert.ok(textes.textePriseDeMain('incomprehension', true).startsWith("Je crois que je t'ai mal compris."))
   assert.ok(textes.reprisePresentee([A(premier, { auteur: 'reprise' })]))
   assert.ok(!textes.reprisePresentee([A('autre')]))

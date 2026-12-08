@@ -197,8 +197,10 @@ import {
 } from './indicateur'
 import { BOUTON_INDICATEUR, TEXTE_BOUTON_PERIME, lireBoutonIndicateur } from './indicateur-pur'
 import {
-  annulerEtapeBesoin, enregistrerBesoinDuBot, lireMessageEtapeBesoin, oublierEtapeBesoin, ouvrirEtapeBesoin, type ReponseBesoin,
+  annulerEtapeBesoin, enregistrerBesoinDuBot, enregistrerSuggestionDuBot, lireMessageEtapeBesoin, oublierEtapeBesoin, ouvrirEtapeBesoin,
+  type ReponseBesoin,
 } from './besoin-etape'
+import { estSuggestionATransmettre, texteReponseSuggestion } from './suggestion-pur'
 import { BOUTON_BESOIN, TEXTE_PERIME_BESOIN, lireBoutonBesoin } from './besoin-etape-pur'
 import { TEXTE_BOUTON_MAX } from '@/lib/besoins/bouton-pur'
 // (06/11, apres-midi) Signaux de friction du bot (bouton perime, message non
@@ -300,14 +302,17 @@ async function versSupport(
   role: 'membre' | 'ia',
   texte: string,
   veutHumain = false,
-): Promise<void> {
+): Promise<string | null> {
+  // (08/12) Rend l'id du fil (une suggestion enregistree en besoin le garde).
   try {
-    await enregistrerEchangeSupport({
+    const trace = await enregistrerEchangeSupport({
       telegramId, membreId: r?.membre_id ?? null, email: r?.email ?? null, role, texte,
       ...(veutHumain ? { veutHumain: true } : {}),
     })
+    return trace?.filId ?? null
   } catch (err) {
     console.warn(`[liveclub/bot] fil support non ecrit : ${messageErreur(err)}`)
+    return null
   }
 }
 
@@ -1495,22 +1500,22 @@ async function traiterTexteLibre(chat: number, u: Utilisateur, texte: string, up
   if (r && r !== 'illisible') {
     // (06/10) Droit ouvert mais hors du groupe : le lien d'abord, l'agent
     // n'a pas d'outil pour le donner. Le message du membre est trace avant.
-    await versSupport(u.id, r, 'membre', texte)
+    const filId = await versSupport(u.id, r, 'membre', texte)
     if (await proposerRetourAuGroupe(chat, u, updateId, { declencheur: 'texte', boutons: clavierMenu(), reprendre: true })) return
     // (13/10) Un tarif reserve pas encore paye : SON lien, pas l'agent (qui
     // donnerait les liens d'abonnement publics). Si l'equipe a la main,
     // l'agent dit d'attendre, comme d'habitude.
     if (await proposerTarifReserve(chat, u, { emailVerifie: r.email, respecterAttenteHumain: true })) return
-    await converserAvecAgent(chat, u, texte, r, clavierMenu(), recuLe)
+    await converserAvecAgent(chat, u, texte, r, clavierMenu(), recuLe, undefined, { filId })
     return
   }
   const profil = await profilSansRattachement(u.id, r)
   if (profil.parcours === 'acces_offert') {
-    await versSupport(u.id, null, 'membre', masquerCodes(texte))
+    const filId = await versSupport(u.id, null, 'membre', masquerCodes(texte))
     if (await proposerRetourAuGroupe(chat, u, updateId, {
       declencheur: 'texte', boutons: clavierAccesOffert(), reprendre: true, droit: profil.droit,
     })) return
-    await converserAvecAgent(chat, u, texte, null, clavierAccesOffert(), recuLe, contexteAccesOffert(profil.acces.texte))
+    await converserAvecAgent(chat, u, texte, null, clavierAccesOffert(), recuLe, contexteAccesOffert(profil.acces.texte), { filId })
     return
   }
   if (r === 'illisible') {
@@ -1700,7 +1705,7 @@ const CLAVIER_REGLES: Bouton[][] = [[{ texte: BOUTON_ACCEPTER, data: DATA_ACCEPT
  * au fil (le compteur s'y arrete, les mesures la lisent), la demande
  * ouverte pour l'equipe (CHOIX REVERSIBLE : aussi apres deux
  * incomprehensions, T4 dit « l'equipe a ton message »), puis T7 (une fois
- * par fil) et T1 ou T2, signes Aoka (auteur 'reprise').
+ * par fil) et T1 ou T2, auteur 'reprise' (08/12 : sous le nom Bubble cote membre).
  */
 async function prendreLaMain(
   chat: number, u: Utilisateur, r: Rattachement | null, texte: string, d: Declencheur, messages: readonly unknown[],
@@ -1745,7 +1750,7 @@ async function converserAvecAgent(
    * part sur le modele des images. preparation : les droits deja lus par
    * imageVersAgentEleve (pas de seconde lecture).
    */
-  extra: { image?: ImageDuTour | null; preparation?: PreparationAgentEleve } = {},
+  extra: { image?: ImageDuTour | null; preparation?: PreparationAgentEleve; filId?: string | null } = {},
 ): Promise<void> {
   const repondre = repondeur(chat, u.id, r)
 
@@ -1765,10 +1770,33 @@ async function converserAvecAgent(
   // consigne des droits ajoutee au contexte de l'agent.
   if (await reglesAMontrer(u.id, r)) {
     // (07/12, B5) Premier message du bot a ce membre depuis l'allumage : l'annonce de l'IA en tete.
-    // Une seule fois : l'accueil du /start l'a peut-etre deja dite (le fil garde les messages du bot).
-    await repondre(annonceDejaFaite(etat?.messages ?? []) ? TEXTE_REGLES : `${ANNONCE_IA}\n\n${TEXTE_REGLES}`, CLAVIER_REGLES)
+    // Une seule fois : l'accueil du /start ou la reprise (08/12) l'a peut-etre deja dite.
+    await repondre(annonceDejaFaite(etat?.messages ?? []) || reprisePresentee(etat?.messages ?? []) ? TEXTE_REGLES : `${ANNONCE_IA}\n\n${TEXTE_REGLES}`, CLAVIER_REGLES)
     return
   }
+
+  // (08/12, incident de 19 h 48) Une simple suggestion a transmettre (« remonte a
+  // Brice que... ») : le serveur repond court, sans modele, sans escalade ni
+  // reprise, et le texte entier devient un besoin de nature 'fonction'. Une vraie
+  // demande (humain, argent, probleme, acces) n'est jamais une suggestion
+  // (suggestion-pur.ts) : elle suit le chemin d'avant.
+  if (estSuggestionATransmettre(texte)) {
+    const ecrit = r ? texte : masquerCodes(texte)
+    const issue = await enregistrerSuggestionDuBot({
+      telegramId: u.id, qui: u.username ? `@${u.username}` : null, filId: extra.filId ?? null, membreId: r?.membre_id ?? null,
+      texteFil: nettoyerPourSupport(ecrit.trim()).slice(0, TEXTE_BOUTON_MAX),
+    })
+    if (issue === 'panne') console.warn('[liveclub/bot] suggestion non enregistree en besoin (le message reste au fil Support)')
+    const texteReponse = texteReponseSuggestion(texte)
+    await repondre(texteReponse, undefined, false, undefined, { auteur: 'bot' })
+    try {
+      await ajouterEchange(u.id, texte, texteReponse)
+    } catch (err) {
+      console.warn(`[liveclub/bot] historique non ecrit : ${messageErreur(err)}`)
+    }
+    return
+  }
+
   const agentEleve = extra.preparation ?? await preparerAgentEleve(u.id, r)
   if (agentEleve.bloque) {
     await repondre(agentEleve.bloque, clavier)

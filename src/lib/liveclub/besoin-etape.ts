@@ -22,6 +22,7 @@ import { analyserTexte } from '@/lib/securite/injection-pur'
 import { PHRASE_BOUTON_BESOIN } from '@/lib/besoins/bouton-pur'
 import { signalerDepuisBot } from '@/lib/besoins/membres'
 import { messageErreur } from './pur'
+import { NATURE_SUGGESTION } from './suggestion-pur'
 import {
   TEXTE_ANNULE_BESOIN, TEXTE_ETAPE_BESOIN, TEXTE_PANNE_BESOIN, TEXTE_PERIME_BESOIN, TEXTE_PRUDENCE_BESOIN,
   TEXTE_QUOTA_BESOIN, TEXTE_RELANCE_BESOIN, TYPE_ETAPE_BESOIN,
@@ -141,4 +142,26 @@ export async function enregistrerBesoinDuBot(o: {
   if (issue === 'ok') return { texte: PHRASE_BOUTON_BESOIN }
   if (issue === 'quota') return { texte: TEXTE_QUOTA_BESOIN }
   return { texte: TEXTE_PANNE_BESOIN, equipe: true }
+}
+
+/**
+ * (08/12, incident de 19 h 48) Une suggestion d'amelioration reperee par le
+ * serveur (suggestion-pur.ts), deja tracee au fil Support : le texte entier
+ * devient un besoin de nature 'fonction' (meme chemin que « Il me manque
+ * quelque chose »). Suspect : rien d'enregistre, Brice prevenu. Le bot repond
+ * le meme texte court quelle que soit l'issue (le message reste dans le fil
+ * Support du Cockpit). Ne jette pas.
+ */
+export async function enregistrerSuggestionDuBot(o: {
+  telegramId: number; qui: string | null; filId: string | null; membreId: string | null; texteFil: string
+}): Promise<'ok' | 'quota' | 'panne' | 'suspect'> {
+  const analyse = analyserTexte(o.texteFil, { niveau: 'injection' })
+  if (analyse.suspect) {
+    await alerterBriceSecurite({
+      source: 'bot Live Club, suggestion à transmettre', qui: o.qui ?? `u${o.telegramId}`, analyse,
+      suite: "Rien n'est noté dans les besoins ; son message est dans son fil Support.",
+    })
+    return 'suspect'
+  }
+  return signalerDepuisBot({ telegramId: o.telegramId, filId: o.filId, membreId: o.membreId, texte: o.texteFil, nature: NATURE_SUGGESTION })
 }

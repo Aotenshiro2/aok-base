@@ -301,7 +301,11 @@ export type IssueBot = 'ok' | 'quota' | 'panne'
  * suspect avant. L'outil est choisi par le classement (le bot couvre tous les
  * outils), bot par defaut. Ne jette pas.
  */
-export async function signalerDepuisBot(o: { telegramId: number; filId: string | null; membreId: string | null; texte: string }): Promise<IssueBot> {
+export async function signalerDepuisBot(o: {
+  telegramId: number; filId: string | null; membreId: string | null; texte: string
+  /** (08/12) La nature imposee : 'fonction' pour une suggestion d'amelioration repérée par le serveur (liveclub/suggestion-pur.ts). */
+  nature?: NatureBesoin
+}): Promise<IssueBot> {
   const membreRef = `telegram:${o.telegramId}`
   try {
     if (await compterSignalements(membreRef) >= SIGNALEMENTS_PAR_JOUR) return 'quota'
@@ -310,6 +314,7 @@ export async function signalerDepuisBot(o: { telegramId: number; filId: string |
     const { carte, besoin } = await carteDuSignalement({
       texte: o.texte, empreinte, outilImpose: null, outilDefaut: OUTIL_DE_APP.telegram, prudence: analyse.suspect,
       origine: 'bot', creePar: 'bouton', qui: `liveclub:u${o.telegramId}`,
+      ...(o.nature ? { fixe: { nature: o.nature } } : {}),
     }, depotsServeur())
     const r = await insererSousCadence({
       besoinId: carte.id, canal: 'telegram', app: 'telegram', filId: o.filId, membreRef, membreId: o.membreId,
