@@ -6,7 +6,7 @@
 /** Le nom affiche en titre du chat et dans les transcriptions. */
 export const NOM_ASSISTANT = 'Bubble'
 
-/** Sa photo (bot ciel, 128 px, fond transparent depuis le 08/12/2026), servie depuis public/. */
+/** Sa photo (bot ciel en gros plan, les yeux lisibles en petit, 128 px, photo de profil retenue le 08/12/2026), servie depuis public/. */
 export const AVATAR_ASSISTANT = '/assistant/bot-ciel.png'
 
 /** Le bout de l'annonce qui la reconnait dans le fil (meme marque que le bot Live Club). */
