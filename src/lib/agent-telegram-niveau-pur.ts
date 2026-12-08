@@ -3,7 +3,7 @@
 // Ferme par defaut :
 //   - un compte de cockpit_allowlist garde le cerveau COMPLET (agent-cockpit.ts) ;
 //   - un compte du niveau animateur (cockpit_niveaux) et PAS dans l'allowlist
-//     parle a l'AGENT ANIMATEUR (agent-espace.ts : 6 outils, aucun SQL, aucun
+//     parle a l'AGENT ANIMATEUR (agent-espace.ts : 7 outils dont un brouillon de post, aucun SQL, aucun
 //     chiffre global, aucune action) ;
 //   - tout autre compte de cockpit_telegram_comptes est refuse comme un inconnu.
 // Aucune base ici : la regle seule, pour etre essayee sans reseau.
@@ -26,7 +26,7 @@ export const TEXTE_NON_TEXTE_ANIMATEUR =
 
 /** /start ou /reset dans l'espace animateur. */
 export const TEXTE_ACCUEIL_ANIMATEUR =
-  'Agent AOK prêt. Demande-moi tes lives du mois, tes gains, un membre, les ventes récentes ou le calendrier de l’académie. Pour répondre à un membre après une alerte du support : « fil 1a2b3c4d : ta réponse ». /reset efface la conversation.'
+  'Agent AOK prêt. Demande-moi tes lives du mois, tes gains, un membre, les ventes récentes, le calendrier de l’académie, ou un brouillon de post dans ta voix (« écris-moi un post Mindset sur… »). Pour répondre à un membre après une alerte du support : « fil 1a2b3c4d : ta réponse ». /reset efface la conversation.'
 
 /**
  * (01/12, Brice) LA REPONSE D'UN ANIMATEUR A UN FIL DU SUPPORT, depuis Agent AOK.

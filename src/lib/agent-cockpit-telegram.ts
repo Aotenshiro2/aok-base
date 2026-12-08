@@ -33,6 +33,7 @@ import {
   type NiveauAgentTelegram,
 } from '@/lib/agent-telegram-niveau-pur'
 import { boucleEspace } from '@/lib/agent-espace'
+import { redigerPostEspace } from '@/lib/agent-espace-redaction'
 import { executeurServeur } from '@/lib/agent-espace-serveur'
 
 // Le TRAITEMENT du canal Telegram de l'agent cockpit (« Agent AOK »), sorti de
@@ -842,7 +843,7 @@ async function ajouterReponseSeule(chatId: number, contenu: string, o: { echec?:
 /**
  * (30/11, go de Brice) LE TOUR DE L'AGENT ANIMATEUR, pour un compte du niveau
  * animateur (cockpit_niveaux, hors allowlist). Jamais boucleAgent : la boucle
- * de la route agent-espace (boucleEspace : memes 6 outils, meme invite), les
+ * de la route agent-espace (boucleEspace : memes 7 outils dont rediger_post depuis le 08/12, meme invite), les
  * fonctions espace_* appelees EN SON NOM (executeurServeur). Texte seulement :
  * vocal, image, piece, reprise demandee par un autre = refuse en clair, sans
  * appeler le modele. Meme conversation persistee (cockpit_agent_conversations),
@@ -919,6 +920,9 @@ async function tourAnimateur(e: EntreeAgentTelegram): Promise<IssueAgentTelegram
     const r = await boucleEspace(historique, {
       userId: compte.user_id, apercu: null, executer: executeurServeur(compte.user_id),
       signal: AbortSignal.timeout(Math.max(5_000, limite - Date.now())),
+      // (08/12) rediger_post : un brouillon dans la voix d'Adrien (personne forcee), range dans ses brouillons.
+      rediger: (entree) => redigerPostEspace(entree, compte.user_id, 'agent_telegram'),
+      limite,
     })
     reponse = r.reply
   } catch (err) {

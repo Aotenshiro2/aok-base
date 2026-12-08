@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { aiErrorMessage } from '@/lib/ai'
+import { redigerPostEspace } from '@/lib/agent-espace-redaction'
 import { corsHeaders, corsPreflight } from '@/lib/support-cors'
 import { boucleEspace, executeurDuCompte } from '@/lib/agent-espace'
 import { analyserTexte, rendreVisible } from '@/lib/securite/injection-pur'
@@ -16,7 +17,8 @@ import type Anthropic from '@anthropic-ai/sdk'
 //   - sinon `apercu` doit etre dans espace_apercus() lu avec CE jeton (vide pour qui n'est pas membre).
 // Aucune autre lecture : pas de prisma, pas de cle service. Pas de piece jointe dans ce mode.
 
-export const maxDuration = 60
+// (08/12/2026) 300 s (comme /api/cockpit/generation) : un brouillon de post (rediger_post) prend 25 a 50 s.
+export const maxDuration = 300
 
 const MAX_HISTORY = 16
 const MAX_MESSAGE_LEN = 2000
@@ -81,8 +83,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    // rediger_post : pour le titulaire seulement. En apercu, aucune generation payante au nom d'un autre
+    // (non branche ici, et refuse aussi par boucleEspace des qu'un apercu est donne).
     const reponse = await boucleEspace(historique, {
       userId: user.id, apercu, executer, signal: AbortSignal.timeout((maxDuration - 5) * 1000),
+      rediger: apercu ? undefined : (entree) => redigerPostEspace(entree, user.id, 'agent_cockpit'),
+      limite: Date.now() + (maxDuration - 15) * 1000,
     })
     return NextResponse.json(reponse, { headers: cors })
   } catch (err) {
