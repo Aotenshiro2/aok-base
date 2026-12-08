@@ -15,9 +15,10 @@ export const MARQUE_ANNONCE_BOUEE = 'je suis une IA conversationnelle'
 /**
  * (07/12, Brice) L'annonce de la bouee, sur le ton de celle du bot Live Club
  * (B5), mais HORS interrupteur : un visiteur du site doit savoir des sa
- * premiere reponse qu'il parle a une IA.
+ * premiere reponse qu'il parle a une IA. (08/12/2026, Brice) Elle s'ouvre par
+ * « Moi c'est Bubble, l'IA d'AOKnowledge » ; la marque ne change pas.
  */
-export const ANNONCE_BOUEE = "Hey, salut ! Si tu ne le savais pas déjà, je suis une IA conversationnelle : "
+export const ANNONCE_BOUEE = "Moi c'est Bubble, l'IA d'AOKnowledge. Si tu ne le savais pas déjà, je suis une IA conversationnelle : "
   + "tu peux m'écrire normalement, comme à quelqu'un de l'équipe. Et si tu préfères un humain, le bouton « Parler à un humain » est là."
 
 /** L'annonce a-t-elle deja ete dite dans ce fil ? (messages du fil Support). Pur. */

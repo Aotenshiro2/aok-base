@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-  ligneIdentiteAccueil, ligneIdentiteAccueilIA, ANNONCE_IA, PHRASE_GRAPHIQUE, ligneAnnonceIA, premiereLigneAccueil, PHRASE_ACCUEIL_DONNEES, TEXTE_AVERTISSEMENT_RISQUE, JOURS_ENTRE_AVERTISSEMENTS,
+  ligneIdentiteAccueil, ligneIdentiteAccueilIA, ANNONCE_IA, MARQUE_ANNONCE_IA, annonceDejaFaite, PHRASE_GRAPHIQUE, ligneAnnonceIA, premiereLigneAccueil, PHRASE_ACCUEIL_DONNEES, TEXTE_AVERTISSEMENT_RISQUE, JOURS_ENTRE_AVERTISSEMENTS,
   toucheAuTradingReel, avertissementRecent, avecAvertissementRisque,
 } from '../src/lib/liveclub/mentions-pur.ts'
 
@@ -166,9 +166,12 @@ test('t9 (05/12) : le texte des lots porte deja la phrase sur le risque, pas de 
 })
 
 test('annonce de l IA (B5, 07/12) : texte exact de Brice, prenom, sans tiret long', () => {
-  assert.equal(ANNONCE_IA, "Hey, salut ! Si tu ne le savais pas déjà, je suis une IA conversationnelle : tu peux me parler normalement, je ne suis pas un menu de réponses toutes faites.")
+  assert.equal(ANNONCE_IA, "Moi c'est Bubble, l'IA d'AOKnowledge. Si tu ne le savais pas déjà, je suis une IA conversationnelle : tu peux me parler normalement, je ne suis pas un menu de réponses toutes faites.")
   assert.equal(ligneAnnonceIA(), ANNONCE_IA)
-  assert.equal(ligneAnnonceIA('  Nelly  '), ANNONCE_IA.replace('Hey, salut !', 'Hey, salut Nelly !'))
+  assert.equal(ligneAnnonceIA('  Nelly  '), `Salut Nelly ! ${ANNONCE_IA}`)
+  assert.ok(ANNONCE_IA.startsWith("Moi c'est Bubble, l'IA d'AOKnowledge"), 'ouverture fixee par Brice le 08/12')
+  assert.ok(ANNONCE_IA.includes(MARQUE_ANNONCE_IA), 'la marque reste : anciennes annonces reconnues')
+  assert.ok(annonceDejaFaite([{ content: 'Hey, salut ! Si tu ne le savais pas déjà, je suis une IA conversationnelle : x' }]), 'ancienne annonce reconnue')
   assert.ok(!ligneAnnonceIA('Nelly').includes('\n'))
   assert.ok(SANS_TIRET_LONG(ANNONCE_IA))
   assert.ok(!/haiku|sonnet|claude|opus/i.test(ANNONCE_IA), 'jamais le modele exact')

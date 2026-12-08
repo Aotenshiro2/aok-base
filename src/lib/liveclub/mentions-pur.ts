@@ -26,8 +26,10 @@ export function ligneIdentiteAccueil(prenom?: string): string {
  * l'accueil prive, et premier message du bot a un membre rattache (avant les
  * regles a accepter). Eteint : l'accueil d'avant (ligneIdentiteAccueil).
  * Jamais le modele exact (PHRASE_ACCUEIL_DONNEES dit « un modele d'Anthropic »).
+ * (08/12/2026, Brice) Elle s'ouvre par « Moi c'est Bubble, l'IA d'AOKnowledge ».
+ * La marque ne change pas : les annonces deja envoyees restent reconnues.
  */
-export const ANNONCE_IA = "Hey, salut ! Si tu ne le savais pas déjà, je suis une IA conversationnelle : "
+export const ANNONCE_IA = "Moi c'est Bubble, l'IA d'AOKnowledge. Si tu ne le savais pas déjà, je suis une IA conversationnelle : "
   + 'tu peux me parler normalement, je ne suis pas un menu de réponses toutes faites.'
 
 /** Le bout de l'annonce qui la reconnait dans le fil (avec ou sans prenom). */
@@ -75,10 +77,10 @@ export function imageDuMessagePrecedent(messages: readonly unknown[], maintenant
   return { file_id: m.piece.file_id, type: m.piece.type, mime: m.piece.mime ?? null, taille: m.piece.taille ?? null }
 }
 
-/** L'annonce de l'IA avec le prenom (« Hey, salut Nelly ! »), seule sur sa ligne. */
+/** L'annonce de l'IA avec le prenom (« Salut Nelly ! Moi c'est Bubble... »), seule sur sa ligne. */
 export function ligneAnnonceIA(prenom?: string): string {
   const p = prenom?.replace(/\s+/g, ' ').trim().slice(0, 40)
-  return p ? ANNONCE_IA.replace('Hey, salut !', `Hey, salut ${p} !`) : ANNONCE_IA
+  return p ? `Salut ${p} ! ${ANNONCE_IA}` : ANNONCE_IA
 }
 
 /** La premiere ligne de l'accueil prive : l'annonce de l'IA si l'agent des eleves est allume, sinon celle d'avant. */

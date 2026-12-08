@@ -43,6 +43,7 @@ bloc('B7 : la photo du bot ciel et le nom, une constante', () => {
 
 bloc('annonce IA : premiere reponse d un fil, une fois, hors interrupteur', () => {
   assert.ok(A.ANNONCE_BOUEE.includes('je suis une IA conversationnelle'))
+  assert.ok(A.ANNONCE_BOUEE.startsWith("Moi c'est Bubble, l'IA d'AOKnowledge. "), 'ouverture fixee par Brice le 08/12')
   const premiere = A.avecAnnonceBouee('Bonjour.', [])
   assert.ok(premiere.startsWith(A.ANNONCE_BOUEE) && premiere.endsWith('\n\nBonjour.'))
   const fil = [{ role: 'user', content: 'x' }, { role: 'assistant', content: premiere }]
