@@ -3550,7 +3550,7 @@ async function tacheTipsAccueil(ctx: Contexte) {
       where g.geste = 'entree_acceptee' and g.resultat = 'fait' and g.telegram_id is not null
         and g.details->>'genre' = 'nouveau' and g.details->>'tips' = 'true'
         and (g.fait_le at time zone 'Europe/Paris')::date >= ${TIPS_ACCUEIL_DEPUIS}::date
-        and g.fait_le > now() - make_interval(days => ${TIPS_FENETRE_JOURS + 1})
+        and g.fait_le > now() - make_interval(days => ${TIPS_FENETRE_JOURS + 1}::int)
       order by g.telegram_id, g.fait_le desc
       limit 300`
   } catch (err) {
@@ -3948,8 +3948,8 @@ async function tachePseudos(ctx: Contexte) {
       select telegram_id, pseudo, nom_affiche
       from public.cockpit_telegram_membres
       where present
-        and ((pseudo is null and maj_le < now() - make_interval(days => ${JOURS_RELECTURE_SANS_PSEUDO}))
-          or maj_le < now() - make_interval(days => ${JOURS_RELECTURE_PSEUDO}))
+        and ((pseudo is null and maj_le < now() - make_interval(days => ${JOURS_RELECTURE_SANS_PSEUDO}::int))
+          or maj_le < now() - make_interval(days => ${JOURS_RELECTURE_PSEUDO}::int))
       order by (pseudo is null) desc, maj_le asc
       limit ${PLAFOND_RELECTURES_PSEUDO}`
   } catch (err) {
