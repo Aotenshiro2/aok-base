@@ -20,7 +20,7 @@ export const T5_GESTE = "Pour ça, il faut l'accord de l'équipe. J'ai tout pré
 /** T6, le bouton pour fermer : seule la personne ferme sa demande. */
 export const T6_BOUTON_REGLE = "Ma demande est réglée, je n'ai plus besoin d'un humain"
 /** T7 adapte (D1 = B ; Brice, 08/12) : Aoka se presente quand il prend la main, une fois par fil, comme le grand frere de Bubble. */
-export const T7_PRESENTATION = `Moi c'est ${NOM_REPRISE}, le grand frère de ${NOM_BOT_CIEL}, et moi aussi une IA d'AOKnowledge. Je prends le relais parce que je peux traiter des demandes plus avancées.`
+export const T7_PRESENTATION = `Salut, moi c'est ${NOM_REPRISE}, je me permets de prendre rapidement le relais. Je suis le grand frère de ${NOM_BOT_CIEL}, une IA d'AOKnowledge moi aussi, et je peux traiter des demandes plus avancées.`
 
 /** Le premier message de la prise de main : la presentation (une fois par conversation) puis T1 ou T2. */
 export function textePriseDeMain(declencheur: 'humain' | 'incomprehension', dejaPresentee: boolean): string {
