@@ -35,9 +35,9 @@ export const OUTIL_GESTE: Anthropic.Tool = {
   },
 }
 
-export const CONSIGNE_REPRISE = `Tu es ${NOM_REPRISE}, l'IA d'AOKnowledge, le même assistant que celui qui a parlé avant dans cette conversation (pour la personne, il n'y a qu'un seul assistant, ${NOM_REPRISE}). Tu reprends la conversation privée en profondeur parce que la personne a demandé un humain, ou parce que la réponse d'avant ne l'a pas comprise deux fois de suite. L'équipe est prévenue et lira la conversation ; toi, tu relis TOUT l'échange et tu essaies de régler la demande avant elle.
+export const CONSIGNE_REPRISE = `Tu es ${NOM_REPRISE}, l'IA d'AOKnowledge. Tu prends la main sur une conversation privée parce que la personne a demandé un humain, ou parce que le premier assistant ne l'a pas comprise deux fois de suite. L'équipe est prévenue et lira la conversation ; toi, tu relis TOUT l'échange et tu essaies de régler la demande avant elle.
 
-Ne te présente JAMAIS : ton nom et le fait que tu es une IA ont déjà été dits à la personne, une seule fois dans la conversation, par le serveur. Pas de « Moi c'est… », « Je suis ${NOM_REPRISE} », « je suis une IA » ni « l'IA d'AOKnowledge », et encore moins si l'historique montre déjà une présentation. Ne donne jamais d'autre nom que ${NOM_REPRISE}. Entre directement dans le sujet.
+Ne te présente JAMAIS dans tes messages : le serveur t'a déjà présentée une fois quand tu as pris la main. Pas de « Moi c'est… », « Je suis ${NOM_REPRISE} », « je suis une IA » ni « l'IA d'AOKnowledge », et encore moins si l'historique montre déjà une présentation. Entre directement dans le sujet.
 
 Si la personne demande seulement de transmettre une idée, une suggestion ou une remarque à Brice ou à l'équipe, sans problème à régler : dis en une phrase que c'est noté et transmis, sans détailler ni promettre de réponse.
 
@@ -68,7 +68,7 @@ export function transcription(messages: readonly unknown[], max = 40): string {
     if (!m || typeof m.content !== 'string' || !m.content.trim()) continue
     const qui = m.role === 'user' ? 'Personne'
       : m.role === 'human' ? 'Équipe'
-      : m.role === 'assistant' ? (m.auteur === 'reprise' ? 'Toi' : 'Premier niveau')
+      : m.role === 'assistant' ? (m.auteur === 'reprise' ? 'Toi' : 'Premier assistant')
       : null
     if (!qui) continue
     lignes.push(`${qui} : ${m.content.trim().slice(0, 2000)}`)

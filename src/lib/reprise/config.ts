@@ -4,8 +4,8 @@
 // Le bot de premier niveau (« bot ciel » : bot du Live Club et bouee du site,
 // Haiku 5.5, Sonnet 5.5 sur image) a son PROPRE nom, pas encore choisi (D1 = B).
 // Ce nom vit ICI et nulle part ailleurs : le jour ou Brice le choisit, on change
-// cette constante. (08/12) La reprise parle sous le meme nom ; « Aoka » ne
-// reste qu'en interne (NOM_REPRISE_INTERNE).
+// cette constante. Seule la reprise s'appelle Aoka : quand elle prend le
+// relais, elle se presente une fois (Brice, 08/12).
 //
 // Tout passe derriere REPRISE_ACTIVE=1, eteint par defaut (comme
 // AGENT_ELEVES_ACTIF) : eteint, les bots font exactement ce qu'ils font
@@ -16,19 +16,10 @@ export const NOM_BOT_CIEL = 'Bubble'
 /** Le meme nom dans une phrase (« Je suis Bubble. ») : un prenom, sans article. */
 export const NOM_BOT_CIEL_DANS_UNE_PHRASE = NOM_BOT_CIEL
 
-/**
- * Le nom que la reprise DIT a la personne. (08/12/2026, Brice, incident de
- * 19 h 48 : le membre a vu deux noms et deux presentations) Un seul nom cote
- * membre : la reprise parle sous le nom du bot, Bubble. Les textes T1 a T7 et
- * la consigne s'en servent.
- */
-export const NOM_REPRISE = NOM_BOT_CIEL
-/**
- * Le nom INTERNE de la reprise (Cockpit, lignes « [système] », synthese pour
- * l'equipe) : jamais dit a la personne. Les lignes deja ecrites au fil
- * (« Reprise par Aoka : ... ») restent reconnues (LIGNE_REPRISE_PREFIXE).
- */
-export const NOM_REPRISE_INTERNE = 'Aoka'
+/** Le nom de la reprise, dit quand elle prend la main (D1 = B ; Brice, 08/12 : on garde Aoka). */
+export const NOM_REPRISE = 'Aoka'
+/** Alias (08/12) : le meme nom, pour le Cockpit et les lignes « [système] ». */
+export const NOM_REPRISE_INTERNE = NOM_REPRISE
 
 /** D4 : la reprise en Opus 5.5. */
 export const MODELE_REPRISE = 'claude-opus-5-5'

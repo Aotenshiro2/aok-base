@@ -1,6 +1,6 @@
 // Verification de l'incident du 08/12/2026 a 19 h 48 (bot Bubble) : une
 // suggestion a remonter a Brice prise pour une demande d'humain, l'IA
-// presentee deux fois sous un autre nom (Aoka). Regles PURES puis un controle
+// presentee deux fois de suite. Regles PURES puis un controle
 // statique des branchements. Aucune base, aucun reseau, aucun appel de modele.
 // Lancement : node scripts/verifier-bubble-suggestion.mjs
 
@@ -92,17 +92,19 @@ test('transmettre un probleme, une reclamation ou un remboursement : pas une sug
   assert.equal(sug.estSuggestionATransmettre('Comment je fais pour voir les replays ?'), false)
 })
 
-test('fil ou l annonce est deja faite : ni la reprise ni Bubble ne se re-presentent', () => {
+test('Aoka se presente une fois quand elle prend le relais, jamais deux fois de suite', () => {
+  // L'annonce de Bubble ne compte pas : Aoka est un autre assistant, elle se presente en prenant le relais.
   const avecAnnonce = [A(`${mentions.ANNONCE_IA}\n\nRègles...`), U('Je veux parler à un humain')]
   assert.equal(mentions.annonceDejaFaite(avecAnnonce), true)
-  assert.equal(textes.reprisePresentee(avecAnnonce), true)
+  assert.equal(textes.reprisePresentee(avecAnnonce), false)
   const prise = textes.textePriseDeMain('humain', textes.reprisePresentee(avecAnnonce))
-  assert.equal(prise, textes.T1_HUMAIN)
-  assert.ok(!/Moi c'est|l'IA d'AOKnowledge/.test(prise))
+  assert.ok(prise.startsWith("Moi c'est Aoka, l'IA d'AOKnowledge. C'est noté"), prise)
+  // Deja presentee dans le fil : T1 seul.
+  assert.equal(textes.textePriseDeMain('humain', textes.reprisePresentee([...avecAnnonce, A(prise, { auteur: 'reprise' })])), textes.T1_HUMAIN)
   // Le fil de l'incident : l'ancienne presentation « Moi c'est Aoka » compte aussi.
   const incident = [U(INCIDENT), A("Moi c'est Aoka, l'IA d'AOKnowledge. C'est noté...", { auteur: 'reprise' })]
   assert.equal(textes.reprisePresentee(incident), true)
-  // La nouvelle presentation de la reprise compte, et ferme l'annonce du bot (regles).
+  // La presentation de la reprise compte.
   assert.equal(textes.reprisePresentee([A(textes.textePriseDeMain('incomprehension', false), { auteur: 'reprise' })]), true)
   // Le filet retire toute auto-presentation du modele de la reprise (second message de l'incident).
   const f = cp.filetReprise("Bien vu… Je suis Aoka, l'IA d'AOKnowledge. Ton idée est transmise à Brice.")
@@ -116,33 +118,27 @@ test('fil ou l annonce est deja faite : ni la reprise ni Bubble ne se re-present
   assert.match(cp.CONSIGNE_REPRISE, /si l'historique montre déjà une présentation/)
 })
 
-test('fil neuf : une seule presentation, sous le nom Bubble', () => {
+test('fil neuf : une seule presentation, sous le nom Aoka', () => {
   const neuf = [U('Je veux parler à un humain')]
   assert.equal(textes.reprisePresentee(neuf), false)
   const prise = textes.textePriseDeMain('humain', textes.reprisePresentee(neuf))
-  assert.ok(prise.startsWith("Moi c'est Bubble, l'IA d'AOKnowledge. C'est noté, l'équipe est prévenue"), prise)
+  assert.ok(prise.startsWith("Moi c'est Aoka, l'IA d'AOKnowledge. C'est noté, l'équipe est prévenue"), prise)
   assert.equal(prise.split("l'IA d'AOKnowledge").length - 1, 1)
   // Les mots de la personne et les lignes « [système] » ne comptent jamais comme une presentation.
   assert.equal(textes.reprisePresentee([U("Moi c'est Bubble, l'IA d'AOKnowledge ?"), { role: 'membre', content: "je suis une IA conversationnelle" }, { role: 'system', content: "[système] Moi c'est Aoka" }]), false)
 })
 
-test('textes membres de la reprise : plus jamais « Aoka »', () => {
-  assert.equal(config.NOM_REPRISE, config.NOM_BOT_CIEL)
+test('textes : Bubble ne dit jamais Aoka, la reprise dit Aoka une seule fois', () => {
+  assert.equal(config.NOM_REPRISE, 'Aoka')
+  for (const t of [sug.TEXTE_SUGGESTION_BRICE, sug.TEXTE_SUGGESTION_EQUIPE, mentions.ANNONCE_IA]) assert.ok(!/aoka/i.test(t), t)
   const membres = [
     textes.T1_HUMAIN, textes.T2_INCOMPRIS, textes.T3_REFORMULATION, textes.T4_PROPOSITION, textes.T5_GESTE,
-    textes.T6_BOUTON_REGLE, textes.T7_PRESENTATION,
+    textes.T6_BOUTON_REGLE, textes.T7_PRESENTATION, cp.CONSIGNE_REPRISE,
     textes.textePriseDeMain('humain', false), textes.textePriseDeMain('incomprehension', false),
-    textes.textePriseDeMain('humain', true), textes.textePriseDeMain('incomprehension', true),
-    cp.CONSIGNE_REPRISE, sug.TEXTE_SUGGESTION_BRICE, sug.TEXTE_SUGGESTION_EQUIPE, mentions.ANNONCE_IA,
   ]
-  for (const t of membres) {
-    assert.ok(!/aoka/i.test(t), t)
-    assert.ok(!/[—–]/.test(t), t)
-  }
-  // La transcription lue par la reprise ne la nomme plus « Aoka ».
-  const m = cp.messagesReprise([U('a'), A('b', { auteur: 'reprise' }), A('c')], 'd')
-  assert.ok(!/aoka/i.test(m[0].content))
-  // Les lignes « [système] » (Cockpit seulement, jamais envoyees au membre) gardent leur prefixe interne.
+  for (const t of membres) assert.ok(!/[—–]/.test(t), t)
+  assert.equal(textes.textePriseDeMain('humain', false).split('Aoka').length - 1, 1)
+  assert.equal(textes.textePriseDeMain('humain', true).includes('Aoka'), false)
   assert.ok(dec.ligneReprise('humain').startsWith('Reprise par Aoka'))
 })
 
@@ -157,7 +153,7 @@ test('branchements : la suggestion passe avant le modele et la reprise, besoin d
   assert.match(bloc, /enregistrerSuggestionDuBot\(/)
   assert.match(bloc, /repondre\(texteReponse, undefined, false, undefined, \{ auteur: 'bot' \}\)/)
   assert.ok(!/veutHumain: true|prendreLaMain/.test(bloc), 'pas d escalade')
-  assert.match(bot, /annonceDejaFaite\(etat\?\.messages \?\? \[\]\) \|\| reprisePresentee\(etat\?\.messages \?\? \[\]\)/)
+  assert.match(bot, /annonceDejaFaite\(etat\?\.messages \?\? \[\]\) \? TEXTE_REGLES/)
   const etape = lire('src/lib/liveclub/besoin-etape.ts')
   assert.match(etape, /signalerDepuisBot\(\{[^}]*nature: NATURE_SUGGESTION \}\)/)
   const membres = lire('src/lib/besoins/membres.ts')

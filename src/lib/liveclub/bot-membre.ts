@@ -1770,8 +1770,8 @@ async function converserAvecAgent(
   // consigne des droits ajoutee au contexte de l'agent.
   if (await reglesAMontrer(u.id, r)) {
     // (07/12, B5) Premier message du bot a ce membre depuis l'allumage : l'annonce de l'IA en tete.
-    // Une seule fois : l'accueil du /start ou la reprise (08/12) l'a peut-etre deja dite.
-    await repondre(annonceDejaFaite(etat?.messages ?? []) || reprisePresentee(etat?.messages ?? []) ? TEXTE_REGLES : `${ANNONCE_IA}\n\n${TEXTE_REGLES}`, CLAVIER_REGLES)
+    // Une seule fois : l'accueil du /start l'a peut-etre deja dite (le fil garde les messages du bot).
+    await repondre(annonceDejaFaite(etat?.messages ?? []) ? TEXTE_REGLES : `${ANNONCE_IA}\n\n${TEXTE_REGLES}`, CLAVIER_REGLES)
     return
   }
 

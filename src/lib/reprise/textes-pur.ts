@@ -2,12 +2,10 @@
 // d'accord de Brice du 07/12/2026). Textes fixes du SERVEUR, jamais laisses
 // au modele. Module PUR.
 //
-// (08/12/2026, incident de 19 h 48) Un seul nom cote membre : la reprise parle
-// sous le nom du bot (NOM_REPRISE = NOM_BOT_CIEL), et une seule presentation de
-// l'IA par conversation, que ce soit celle du bot (ANNONCE_IA) ou la sienne.
+// (08/12/2026, incident de 19 h 48) La reprise (Aoka) se presente une seule
+// fois quand elle prend le relais, jamais deux fois de suite.
 
-import { NOM_REPRISE, NOM_REPRISE_INTERNE } from './config'
-import { MARQUE_ANNONCE_IA } from '../liveclub/mentions-pur'
+import { NOM_REPRISE } from './config'
 
 /** T1, quand la personne demande un humain. */
 export const T1_HUMAIN = "C'est noté, l'équipe est prévenue et un humain lira ton message. En attendant, je relis toute notre conversation pour voir si je peux déjà t'aider."
@@ -21,7 +19,7 @@ export const T4_PROPOSITION = "Voici ce que je te propose : [solution]. Si ça n
 export const T5_GESTE = "Pour ça, il faut l'accord de l'équipe. J'ai tout préparé, un humain va regarder et te répondre."
 /** T6, le bouton pour fermer : seule la personne ferme sa demande. */
 export const T6_BOUTON_REGLE = "Ma demande est réglée, je n'ai plus besoin d'un humain"
-/** T7 adapte : la presentation de l'IA, sous le nom du bot, une fois par conversation. */
+/** T7 adapte (D1 = B) : Aoka se presente quand elle prend la main, une fois par fil. */
 export const T7_PRESENTATION = `Moi c'est ${NOM_REPRISE}, l'IA d'AOKnowledge.`
 
 /** Le premier message de la prise de main : la presentation (une fois par conversation) puis T1 ou T2. */
@@ -30,13 +28,11 @@ export function textePriseDeMain(declencheur: 'humain' | 'incomprehension', deja
   return dejaPresentee ? corps : `${T7_PRESENTATION} ${corps}`
 }
 
-/** Les marques d'une presentation de l'IA deja dite (anciennes comprises : « Moi c'est Aoka »). */
+/** Les marques d'une presentation de la reprise deja dite dans le fil. */
 const MARQUES_PRESENTATION = [
   T7_PRESENTATION,
-  MARQUE_ANNONCE_IA,
-  "l'IA d'AOKnowledge",
-  `Moi c'est ${NOM_REPRISE_INTERNE}`,
-  `Je suis ${NOM_REPRISE_INTERNE}`,
+  `Moi c'est ${NOM_REPRISE}`,
+  `Je suis ${NOM_REPRISE}`,
 ].map(m => m.toLowerCase().replace(/[’`]/g, "'"))
 
 /** Le message est-il de la personne (site : user ; Telegram : membre) ? */
@@ -45,11 +41,10 @@ function estDeLaPersonne(role: unknown): boolean {
 }
 
 /**
- * L'IA s'est-elle deja presentee dans cette conversation ? La reprise (T7,
- * ancienne ou nouvelle), l'annonce du bot (ANNONCE_IA, MARQUE_ANNONCE_IA), ou
- * tout message du bot qui dit « l'IA d'AOKnowledge ». Jamais un message de la
- * personne ni une ligne « [système] ». Alors ni la reprise ni le bot ne se
- * re-presentent.
+ * La reprise (Aoka) s'est-elle deja presentee dans ce fil ? Seulement sa
+ * propre presentation : l'annonce de Bubble ne compte pas, Aoka se presente
+ * quand elle prend le relais. Jamais un message de la personne ni une ligne
+ * « [système] ».
  */
 export function reprisePresentee(messages: readonly unknown[]): boolean {
   return Array.isArray(messages) && messages.some(m => {
