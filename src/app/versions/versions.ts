@@ -18,8 +18,13 @@
 // MISE_A_JOUR à la date du jour. Les versions du Carnet vivent dans son Guide :
 // ici, seulement la version publiée sur le Chrome Web Store (lue par
 // publier_carnet_store.py --etat).
-export const VERSION_JOURNAL = '0.2.1'
-export const MISE_A_JOUR = '1er décembre 2026'
+//
+// Règle du 08/12/2026 : un commit du Journal cite VERSION_JOURNAL et le monte
+// lui-même, avec son entrée ici. Le package.json d'aok-base (dépôt partagé avec
+// le bot, la bouée, les lives, Pilotage, le cockpit) n'est la version d'aucune
+// app : ne jamais écrire « Journal 0.1.x » d'après lui.
+export const VERSION_JOURNAL = '0.2.3'
+export const MISE_A_JOUR = '7 décembre 2026'
 
 export type EntreeFeuilleDeRoute = { titre: string; detail: string }
 export type EntreeVersion = { version: string; titre: string; quand: string; items: string[] }
@@ -64,6 +69,43 @@ export const APPS_LIEES: AppLiee[] = [
 
 export const HISTORIQUE: EntreeVersion[] = [
   {
+    version: '0.2.3',
+    titre: 'Étude, cours et backtest',
+    quand: '6 et 7 décembre 2026',
+    items: [
+      'La Vue concepts sur la carte de l\'accueil : un bouton Carte / Concepts à côté du titre. Tes concepts y sont reliés par les notes qu\'ils partagent ; survoler un concept montre ses notes, un clic ouvre sa fiche.',
+      'L\'étude de prix, dans le journal du jour : sept blocs, du 3M à l\'Intraday Session, avec une à trois captures et une phrase par bloc. Un bloc peut rester vide.',
+      'Mes cours accueille aussi tes formations suivies hors de l\'Académie (YouTube, Skool ou autre) : « Ajouter une formation », puis ses épisodes un par un.',
+      'Le devoir de trading, dans Mes cours : la consigne, la vidéo, quatre temps avec leurs captures et le lien TradingView, puis le récit de ton setup.',
+      'La série de backtest d\'un concept : une image pour une journée, un verdict court, une variante en 5 min ou en 1 min, et tes verdicts fréquents en un clic. Les captures rejoignent la galerie du concept.',
+      'Le rejeu d\'une position, depuis la fiche du trade : tes captures dans l\'ordre du temps, ton état d\'esprit et la qualité du setup.',
+      'Le quiz du jour : tes captures, tes phrases, tes concepts et tes notes de cours reviennent à intervalles espacés. Une série de jours, des points et des médailles ; un filtre Tout, Captures ou Notes de cours.',
+      'La version du jour : quand tu modifies une note après sa journée, le Journal garde la note telle qu\'elle était ce jour-là. « Voir la version du jour » l\'ouvre, avec l\'historique des modifications dessous.',
+      'Annoter une capture : trait libre, flèche, zone, niveau de prix et texte court, à la souris ou au doigt. L\'image n\'est jamais modifiée, et ton dessin se montre ou se cache d\'un bouton.',
+      '7 décembre : la carte de l\'accueil ne se vide plus quand tu reviens de la Vue concepts.',
+    ],
+  },
+  {
+    version: '0.2.2',
+    titre: 'La table d\'étude et tes trades',
+    quand: 'du 1er au 4 décembre 2026',
+    items: [
+      'Le glossaire : un mot qui a plusieurs sens les montre tous côte à côte, et tu choisis le tien. Pour un sigle comme « PP » ou « BB », le Journal te demande une fois ce qu\'il veut dire pour toi ; ta réponse ne vaut que pour toi.',
+      '« Classer mes trades » : tes trades qui n\'ont pas encore de note, un à la fois avec sa capture, depuis la lecture d\'une note ou en vue globale. Dans « Mes trades », un bouton te dit combien en attendent.',
+      'Quand tu notes un trade, tu coches les concepts en jeu. La page du concept montre ensuite tes trades notés avec lui.',
+      'Le Rituel de séance : le cooldown reprend tes trades du jour, à classer sur place, et tes notes C et D avec leur phrase. Le soir, la liste de tes trades du jour, et un bouton pour reprendre tes phrases C et D dans tes erreurs repérées.',
+      'Analyser mes données : la section « Quand et combien », tes résultats en R par jour et par heure d\'entrée, sur 30 jours, 90 jours ou un an.',
+      '« Où tu butes » : chaque friction ouvre sa séance. « Pas lié » retire la note du concept, et la cause dominante se recalcule.',
+      'La fiche d\'un pattern accueille les captures de son déclencheur, prises dans tes notes ou ajoutées par collage ou par fichier.',
+      'La carte de l\'accueil : un double-clic ouvre la note dans un panneau à droite, Échap la referme, et le plein écran est à un clic. Le trait que tu tires entre deux notes porte une flèche et change de couleur selon sa cible.',
+      'La page d\'un concept : « Mapper » remplace « Relier », et les notes suggérées sont remontées.',
+      'La relecture montre les blocs ajoutés après ton tri, en fin de document, et les prix de tes trades sous l\'en-tête de la carte. L\'adresse de l\'image ne s\'affiche plus sous les captures.',
+      'Le graphe de tes concepts : un rond par concept, un trait entre deux concepts présents dans une même note. Un clic ouvre la fiche du concept.',
+      'Le journal du jour : un calendrier au mois et à la semaine, les marchés que tu as étudiés chaque jour, une case « Complété », et ton analyse top-down d\'un marché rangée de la plus grande unité de temps à la plus petite.',
+      'Plus confortable : la page d\'un concept et « Mes trades » s\'ouvrent plus vite, le champ actif se voit de nouveau au clavier, et la note D se lit bien en mode sombre.',
+    ],
+  },
+  {
     version: '0.2.1',
     titre: 'Le glossaire',
     quand: '1er décembre 2026',
@@ -78,6 +120,10 @@ export const HISTORIQUE: EntreeVersion[] = [
     titre: 'Observer les concepts',
     quand: 'en cours depuis le 31 août 2026',
     items: [
+      '30 novembre : « Ça te rappelle peut-être… » sur la carte de l\'accueil. Quand tu ouvres ou poses une note, deux ou trois de tes notes qui partagent un concept avec elle te sont proposées ; « Poser à côté » en met une sur la carte, rien ne se fait sans ton clic.',
+      '30 novembre : quand tu relies deux notes, le Journal te demande ce qu\'est ce lien (il m\'explique, je l\'ai appliqué, je ne l\'ai pas appliqué, il me contredit, ou autre chose). Tu peux ensuite écrire ce que les deux notes t\'apportent ensemble et le ranger dans un concept.',
+      '30 novembre : une note prise pendant une leçon de l\'Académie garde sa leçon. L\'écran « Mes cours » range tes notes sous chaque leçon de tes formations, avec la leçon précédente et la suivante.',
+      '30 novembre : la page d\'un concept propose, après tes notes, les formations et les leçons de l\'Académie qui l\'enseignent.',
       '13 novembre : le Journal retrouve sa police. Depuis mars, hors de l\'accueil, il s\'affichait dans la police de secours du navigateur au lieu de la sienne.',
       '6 novembre : la bouée du support s\'appelle désormais « Aide et idées ». Dedans, « Il me manque quelque chose » : dis-nous ce qui te manque ou ce qui coince, avec une capture si tu veux, et ajoute un « Moi aussi » à ce qui est déjà prévu.',
       '6 novembre : quand l\'import d\'un fichier de trades échoue, ou que ton fichier n\'est pas reconnu, le Journal te propose de le dire à l\'équipe. La phrase est déjà écrite, tu la complètes, et rien ne part sans ton « Envoyer ».',

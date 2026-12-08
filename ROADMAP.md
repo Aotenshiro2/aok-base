@@ -24,6 +24,16 @@ le numéro affiché correspond au module le plus avancé considéré exploitable
 | **0.9.x** | **BÊTA publique** | Onboarding, guide à jour, robustesse multi-utilisateurs |
 | **1.0** | **Pricing en place** | Paiement branché — le journal devient un produit |
 
+**Qui porte le numéro (règle du 08/12/2026).** Le numéro du Journal est
+`VERSION_JOURNAL` dans `src/app/versions/versions.ts`, celui que la page /versions
+affiche. Un commit du Journal cite ce numéro et le monte lui-même, avec son entrée
+datée dans `HISTORIQUE` et `MISE_A_JOUR` à la date du jour. Le `package.json`
+d'aok-base n'est la version d'AUCUNE app : le dépôt est partagé (Journal, bot du
+Live Club, bouée, lives, Pilotage, cockpit). Du 06 au 07/12, des commits l'ont
+monté en l'appelant « Journal 0.1.1 » à « 0.1.18 » : ces numéros ne désignent
+rien, les livraisons correspondantes sont les 0.2.2 et 0.2.3. Un numéro de module
+(0.3, 0.4…) dans un titre de commit désigne le module touché, pas une version.
+
 **Critère de sortie de bêta** : un élève fait le parcours complet — capturer une
 séance, la retravailler, la relire, explorer un concept — sans Brice à côté.
 
