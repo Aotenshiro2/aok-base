@@ -5,7 +5,7 @@
 // (08/12/2026, incident de 19 h 48) La reprise (Aoka) se presente une seule
 // fois quand elle prend le relais, jamais deux fois de suite.
 
-import { NOM_REPRISE } from './config'
+import { NOM_BOT_CIEL, NOM_REPRISE } from './config'
 
 /** T1, quand la personne demande un humain. */
 export const T1_HUMAIN = "C'est noté, l'équipe est prévenue et un humain lira ton message. En attendant, je relis toute notre conversation pour voir si je peux déjà t'aider."
@@ -19,8 +19,8 @@ export const T4_PROPOSITION = "Voici ce que je te propose : [solution]. Si ça n
 export const T5_GESTE = "Pour ça, il faut l'accord de l'équipe. J'ai tout préparé, un humain va regarder et te répondre."
 /** T6, le bouton pour fermer : seule la personne ferme sa demande. */
 export const T6_BOUTON_REGLE = "Ma demande est réglée, je n'ai plus besoin d'un humain"
-/** T7 adapte (D1 = B) : Aoka se presente quand elle prend la main, une fois par fil. */
-export const T7_PRESENTATION = `Moi c'est ${NOM_REPRISE}, l'IA d'AOKnowledge.`
+/** T7 adapte (D1 = B ; Brice, 08/12) : Aoka se presente quand il prend la main, une fois par fil, comme le grand frere de Bubble. */
+export const T7_PRESENTATION = `Moi c'est ${NOM_REPRISE}, le grand frère de ${NOM_BOT_CIEL}, et moi aussi une IA d'AOKnowledge.`
 
 /** Le premier message de la prise de main : la presentation (une fois par conversation) puis T1 ou T2. */
 export function textePriseDeMain(declencheur: 'humain' | 'incomprehension', dejaPresentee: boolean): string {

@@ -98,7 +98,7 @@ test('Aoka se presente une fois quand elle prend le relais, jamais deux fois de 
   assert.equal(mentions.annonceDejaFaite(avecAnnonce), true)
   assert.equal(textes.reprisePresentee(avecAnnonce), false)
   const prise = textes.textePriseDeMain('humain', textes.reprisePresentee(avecAnnonce))
-  assert.ok(prise.startsWith("Moi c'est Aoka, l'IA d'AOKnowledge. C'est noté"), prise)
+  assert.ok(prise.startsWith("Moi c'est Aoka, le grand frère de Bubble, et moi aussi une IA d'AOKnowledge. C'est noté"), prise)
   // Deja presentee dans le fil : T1 seul.
   assert.equal(textes.textePriseDeMain('humain', textes.reprisePresentee([...avecAnnonce, A(prise, { auteur: 'reprise' })])), textes.T1_HUMAIN)
   // Le fil de l'incident : l'ancienne presentation « Moi c'est Aoka » compte aussi.
@@ -122,8 +122,8 @@ test('fil neuf : une seule presentation, sous le nom Aoka', () => {
   const neuf = [U('Je veux parler à un humain')]
   assert.equal(textes.reprisePresentee(neuf), false)
   const prise = textes.textePriseDeMain('humain', textes.reprisePresentee(neuf))
-  assert.ok(prise.startsWith("Moi c'est Aoka, l'IA d'AOKnowledge. C'est noté, l'équipe est prévenue"), prise)
-  assert.equal(prise.split("l'IA d'AOKnowledge").length - 1, 1)
+  assert.ok(prise.startsWith("Moi c'est Aoka, le grand frère de Bubble, et moi aussi une IA d'AOKnowledge. C'est noté, l'équipe est prévenue"), prise)
+  assert.equal(prise.split('Aoka').length - 1, 1)
   // Les mots de la personne et les lignes « [système] » ne comptent jamais comme une presentation.
   assert.equal(textes.reprisePresentee([U("Moi c'est Bubble, l'IA d'AOKnowledge ?"), { role: 'membre', content: "je suis une IA conversationnelle" }, { role: 'system', content: "[système] Moi c'est Aoka" }]), false)
 })
