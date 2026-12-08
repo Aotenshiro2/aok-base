@@ -32,11 +32,11 @@ export const TEXTE_DEMANDE_DEJA_FERMEE = "Ta demande est déjà fermée. Si tu a
 export const TEXTE_FERMETURE_ECHEC = "Je n'ai pas réussi à fermer ta demande. Réessaie dans un instant."
 
 /**
- * CHOIX REVERSIBLE : le jour ou la regle de fermeture change. Une reponse de
- * l'equipe d'avant cette date fermait la demande (regle d'avant). A deplacer
- * au jour ou l'on allume REPRISE_ACTIVE.
+ * Le moment ou la regle de fermeture change : l'allumage de REPRISE_ACTIVE
+ * (08/12/2026, go de Brice). Une reponse de l'equipe d'avant ce moment fermait
+ * la demande (regle d'avant).
  */
-export const DEBUT_FERMETURE_PAR_LA_PERSONNE = '2026-12-08T00:00:00.000Z'
+export const DEBUT_FERMETURE_PAR_LA_PERSONNE = '2026-12-08T11:57:00.000Z'
 
 export type EtatDemande =
   /** Aucune demande d'humain dans ce fil. */
