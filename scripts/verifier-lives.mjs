@@ -495,6 +495,12 @@ bloc('le rapprochement du replay : la lecon (Mel, Adrien), le YouTube de Brice, 
   const flous = msgs.map(m => ({ ...m, texte: 'replay' }))
   assert.match(PG.rapprocherReplays([b21], [], flous, Date.parse('2026-11-11T08:00:00Z'), new Set()).doutes[0].raison, /2 liens YouTube possibles/)
   assert.equal(PG.rapprocherReplays([b21], [], [msgs[2]], Date.parse('2026-11-11T08:00:00Z'), new Set()).poses.length, 0)
+  // (08/12/2026) Brice : la lecon publiee du circuit Zoom passe avant les liens YouTube ; en brouillon, attente.
+  const lf = LECON('live-formation-09-11-2026', '2026-11-09', ['Brice'], { type: 'formation' })
+  assert.deepEqual(PG.rapprocherReplays([b21], [lf], msgs, Date.parse('2026-11-11T08:00:00Z'), new Set()).poses.map(p => [p.cle, p.replay]),
+    [['brice-lun-21h', '/academie/rediffusion-des-lives/live-formation-09-11-2026']])
+  assert.deepEqual(PG.rapprocherReplays([b21], [{ ...lf, statut: 'brouillon' }], [], Date.parse('2026-11-11T08:00:00Z'), new Set()).attentes, [{ cle: 'brice-lun-21h', raison: 'brouillon' }])
+  assert.equal(PG.rapprocherReplays([b21], [LECON('live-club-09-11-2026', '2026-11-09', ['Mélanie'])], msgs, Date.parse('2026-11-11T08:00:00Z'), new Set()).poses[0].replay, 'https://youtu.be/AAA')
   // Un lien hors liste dans le message de Brice : ignore.
   assert.equal(PG.rapprocherReplays([b21], [], [MSG(1, '2026-11-10T12:00:00Z', '255151279', ['https://vimeo.com/1'], { sujet: 'replay' })], Date.parse('2026-11-11T08:00:00Z'), new Set()).poses.length, 0)
   assert.deepEqual(PG.datesCitees('live du 09/11 a 21:00', 2026), [{ jour: '2026-11-09', heure: '21:00' }])

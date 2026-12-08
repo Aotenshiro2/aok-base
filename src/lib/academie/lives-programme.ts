@@ -664,7 +664,8 @@ export function datesCitees(texte: string, annee: number): { jour: string; heure
 
 /**
  * Le replay de chaque live fini qui n'en a pas :
- *   - live de Brice (seul) : le lien YouTube d'un message de Brice poste apres
+ *   - live de Brice (seul) : d'abord la lecon publiee de Rediffusion des Lives (circuit Zoom, comme
+ *     ci-dessous) ; a defaut, le lien YouTube d'un message de Brice poste apres
  *     le debut. Un message qui cite une date ne vaut que pour elle (et pour son
  *     heure si elle est ecrite). Un seul candidat : pose ; plusieurs : doute.
  *   - live de Mel ou d'Adrien : la lecon PUBLIEE de Rediffusion des Lives du
@@ -684,7 +685,13 @@ export function rapprocherReplays(
     const qui = intervenantsDe(l.animateur ?? l.titre)
     const jour = jourParis(l.debut)
     const ici = `${l.titre} du ${jour.slice(8, 10)}/${jour.slice(5, 7)} ${heureParis(l.debut)}`
-    if (qui.length === 1 && qui[0] === 'Brice') {
+    const memeJour = lecons.filter(x => x.live_le === jour && x.module === MODULE_REPLAYS
+      && !(TYPES_PAS_LIVE as readonly string[]).includes(x.type ?? '') && seCroisent(intervenantsDe(x.intervenants), qui)
+      && !pris.has(cheminLecon(x)))
+    const publiees = memeJour.filter(x => x.statut === 'publie')
+    // (08/12/2026) Depuis le circuit Zoom (28/11), le replay valide d'un live de Brice devient lui aussi une lecon
+    // de Rediffusion des Lives : elle passe d'abord ; le lien YouTube poste sur Telegram reste la voie de secours.
+    if (qui.length === 1 && qui[0] === 'Brice' && publiees.length === 0) {
       const candidats: { lien: string; message: number; cite: boolean }[] = []
       for (const m of messages) {
         const t = Date.parse(m.le)
@@ -704,13 +711,9 @@ export function rapprocherReplays(
         pris.add(retenus[0].lien)
       } else if (retenus.length > 1) {
         doutes.push({ cle: l.cle, raison: `${ici} : ${retenus.length} liens YouTube possibles (messages ${retenus.map(c => c.message).join(', ')})` })
-      } else attentes.push({ cle: l.cle, raison: 'absent' })
+      } else attentes.push({ cle: l.cle, raison: memeJour.length ? 'brouillon' : 'absent' })
       continue
     }
-    const memeJour = lecons.filter(x => x.live_le === jour && x.module === MODULE_REPLAYS
-      && !(TYPES_PAS_LIVE as readonly string[]).includes(x.type ?? '') && seCroisent(intervenantsDe(x.intervenants), qui)
-      && !pris.has(cheminLecon(x)))
-    const publiees = memeJour.filter(x => x.statut === 'publie')
     if (publiees.length === 1) {
       const chemin = cheminLecon(publiees[0])
       poses.push({ live_id: l.live_id as string, cle: l.cle, replay: chemin, source: `lecon ${publiees[0].slug}` })
