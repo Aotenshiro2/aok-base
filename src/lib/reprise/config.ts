@@ -10,10 +10,10 @@
 // AGENT_ELEVES_ACTIF) : eteint, les bots font exactement ce qu'ils font
 // aujourd'hui. Module PUR (aucune base, aucun reseau).
 
-/** Le nom du bot de premier niveau. VALEUR PROVISOIRE (celle du code au 07/12), a remplacer par le nom choisi. */
-export const NOM_BOT_CIEL = 'Bot Live Club'
-/** Le meme nom avec son article, pour une phrase (« Je suis le Bot Live Club. »). A ajuster avec le nom. */
-export const NOM_BOT_CIEL_DANS_UNE_PHRASE = `le ${NOM_BOT_CIEL}`
+/** Le nom du bot de premier niveau : Bubble (Brice, 08/12/2026). Le @ Telegram reste @aok_liveclub_bot, plus simple a trouver. */
+export const NOM_BOT_CIEL = 'Bubble'
+/** Le meme nom dans une phrase (« Je suis Bubble. ») : un prenom, sans article. */
+export const NOM_BOT_CIEL_DANS_UNE_PHRASE = NOM_BOT_CIEL
 
 /** Le nom de la reprise, seul nom dit quand elle prend la main (D1 = B). */
 export const NOM_REPRISE = 'Aoka'

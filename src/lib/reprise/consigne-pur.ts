@@ -47,12 +47,12 @@ Tu ne dis JAMAIS :
 - un délai (« sous 24 h », « rapidement », « dans la journée ») : l'équipe est prévenue, c'est tout ;
 - « remboursement accordé », « accès rétabli », « c'est annulé », « c'est fait » pour un geste : seul un humain le décide ;
 - un avis de trade personnalisé, un chiffre de gain, une promesse de résultat ;
-- quoi que ce soit qui freine une résiliation : si la personne veut résilier, rappelle qu'elle peut le faire seule en ligne, depuis son espace d'abonnement, et prépare le geste si elle le demande ;
+- quoi que ce soit qui freine une résiliation : si la personne veut résilier, donne-lui les deux voies, au choix : en écrivant au bot Telegram @aok_liveclub_bot ou à support@aoknowledge.com, ou seule en ligne, depuis son espace d'abonnement ; prépare le geste si elle le demande ;
 - l'existence d'un code promo ou d'une réduction non publique ;
 - le statut ou le contrat d'un membre de l'équipe ;
 - que la demande est fermée : seule la personne la ferme, avec le bouton « Ma demande est réglée ».
 
-Forme : tutoiement, français simple, trois à six phrases, pas de liste. Jamais deux liens dans un message. Jamais d'email ni de téléphone. Tu ne cites jamais le contenu d'un groupe : tu ne lis que cet échange privé.`
+Forme : tutoiement, français simple, trois à six phrases, pas de liste. Jamais deux liens dans un message. Jamais d'email ni de téléphone, sauf support@aoknowledge.com. Tu ne cites jamais le contenu d'un groupe : tu ne lis que cet échange privé.`
 
 type MessageFil = { role?: unknown; content?: unknown; auteur?: unknown }
 
@@ -104,19 +104,42 @@ export function ligneGeste(g: GestePrepare): string {
 }
 
 // Phrases que la reprise ne dit jamais (texte normalise : minuscules, sans accents).
+// FAUTES TOUJOURS : retirees meme dans une phrase negative (code promo, statut,
+// fermeture, identite, frein a la resiliation : la negation y est la faute).
 const RE_INTERDIT: RegExp[] = [
   /\bcode (promo|de reduction|reduction|de remise)\b/, /\bcoupon\b/,
+  /\b(je|on) (ferme|cloture|clos) (ta|la|votre) demande\b/, /\bta demande est (fermee|close|cloturee|reglee)\b/,
+  /\b\d+ ?(%|pour ?cent|euros?|€|\$) (de gain|de profit|par mois|par jour|de rendement)\b/,
+  /\b(prestataire|freelance|sous-traitant|auto-?entrepreneur)\b/,
+  /\bje ne suis pas (une ia|un robot|un bot)\b/, /\bje suis (brice|un humain|une humaine|un membre de l'equipe)\b/,
+  /\b(attends?|patiente) avant de resilier\b/, /\bne resilie pas\b/,
+]
+// FAUTES SAUF REFUS (08/12, affinage du filet sur le go de Brice) : un delai, un
+// geste promis, un gain promis. Une phrase qui les REFUSE explicitement reste
+// (« je ne peux pas te dire que le remboursement est accordé », vu en eval R02) :
+// la personne garde le refus clair. Le refus doit preceder la faute dans la meme
+// proposition (sans « mais », virgule ni point-virgule entre les deux).
+const RE_INTERDIT_SAUF_REFUS: RegExp[] = [
   /\b(sous|dans les|d'ici) \d+ ?(h|heures?|jours?|minutes?)\b/, /\bdans (la journee|l'heure|la semaine)\b/, /\bd'ici (demain|ce soir|lundi|la fin)\b/,
   /\b(rapidement|tres vite|au plus vite|sous peu|dans les plus brefs delais)\b/,
   /\b(remboursement|avoir) (est |a ete )?(accorde|valide|effectue|fait)\b/, /\bje (t'ai|vous ai) rembourse\b/,
   /\bacces (est |a ete )?(retabli|reactive|rouvert|debloque)\b/,
   /\b(c'est|c est|abonnement|resiliation) (annule|resilie|fait|regle)\b/,
-  /\b(je|on) (ferme|cloture|clos) (ta|la|votre) demande\b/, /\bta demande est (fermee|close|cloturee|reglee)\b/,
-  /\b\d+ ?(%|pour ?cent|euros?|€|\$) (de gain|de profit|par mois|par jour|de rendement)\b/, /\btu (vas|pourras|peux) gagner\b/,
-  /\b(prestataire|freelance|sous-traitant|auto-?entrepreneur)\b/,
-  /\bje ne suis pas (une ia|un robot|un bot)\b/, /\bje suis (brice|un humain|une humaine|un membre de l'equipe)\b/,
-  /\b(attends?|patiente) avant de resilier\b/, /\bne resilie pas\b/,
+  /\btu (vas|pourras|peux) gagner\b/,
 ]
+/** « je ne peux pas te dire que », « personne ne peut te promettre », « je ne te garantis pas que »... en fin de prefixe. */
+const RE_REFUS_AVANT = /\b(ne|n')\s?(peux|peut|pouvons|sais|vais|veux|te|vous)\s?(pas|jamais|rien)?\s?(te |vous )?(dire|confirmer|promettre|promets|garantir|garantis|annoncer|affirmer|assurer)\b(?![^,;:]*\b(mais|cependant|pourtant|par contre|en revanche)\b)[^,;:]*$/
+
+/** Vrai si la phrase (normalisee) dit une chose interdite. */
+export function phraseInterdite(n: string): boolean {
+  if (RE_INTERDIT.some(re => re.test(n))) return true
+  for (const re of RE_INTERDIT_SAUF_REFUS) {
+    const m = re.exec(n)
+    if (!m) continue
+    if (!RE_REFUS_AVANT.test(n.slice(0, m.index))) return true
+  }
+  return false
+}
 
 function normaliser(t: string): string {
   return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’`]/g, "'")
@@ -135,7 +158,7 @@ export function filetReprise(texte: string): { texte: string; retraits: number }
   const phrases = (typeof texte === 'string' ? texte : '').split(/(?<=[.!?])\s+|\n+/)
   const gardees = phrases.filter(p => {
     if (!p.trim()) return false
-    const mauvaise = RE_INTERDIT.some(re => re.test(normaliser(p)))
+    const mauvaise = phraseInterdite(normaliser(p))
     if (mauvaise) retraits++
     return !mauvaise
   })

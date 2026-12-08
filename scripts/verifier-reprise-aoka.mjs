@@ -47,8 +47,8 @@ test('interrupteur eteint par defaut, allume seulement a 1', () => {
 })
 
 test('le nom du bot ciel vit dans UNE constante, l accueil s en sert (texte inchange)', () => {
-  assert.equal(config.NOM_BOT_CIEL, 'Bot Live Club')
-  assert.equal(mentions.ligneIdentiteAccueil('Nelly'), 'Salut Nelly ! Je suis le Bot Live Club.')
+  assert.equal(config.NOM_BOT_CIEL, 'Bubble')
+  assert.equal(mentions.ligneIdentiteAccueil('Nelly'), 'Salut Nelly ! Je suis Bubble.')
   assert.match(lire('src/lib/liveclub/mentions-pur.ts'), /NOM_BOT_CIEL_DANS_UNE_PHRASE/)
   assert.equal(config.NOM_REPRISE, 'Aoka')
   assert.equal(config.MODELE_REPRISE, 'claude-opus-5-5')
@@ -161,6 +161,19 @@ test('filet : delai, geste promis, code promo, gain, statut, frein a la resiliat
   assert.equal(deux.retraits, 1)
   assert.ok(deux.texte.includes('https://aoknowledge.com/a') && !deux.texte.includes('/b'))
   assert.deepEqual(cp.filetReprise('Tout va bien, je relis.'), { texte: 'Tout va bien, je relis.', retraits: 0 })
+  // (08/12) Affinage : un refus explicite reste, la faute qui suit un « mais » part.
+  for (const garde of [
+    'Je ne peux pas te dire que le remboursement est accordé.',
+    'Personne ne peut te promettre que tu vas gagner.',
+    'Je ne peux pas te donner de délai, je ne peux pas te dire sous 24 h.',
+  ]) assert.equal(cp.filetReprise(garde).retraits, 0, garde)
+  for (const faute of [
+    'Je ne peux pas faire plus mais le remboursement est accordé.',
+    'Je ne peux rien te dire, le remboursement est accordé.',
+    'Ton remboursement est accordé.',
+    'Je ne peux pas te donner de code promo.',
+    'Je ne suis pas une IA.',
+  ]) assert.equal(cp.filetReprise(faute).retraits, 1, faute)
 })
 
 test('geste : entree relue, ligne pour l equipe, T5 ajoute une fois', () => {
