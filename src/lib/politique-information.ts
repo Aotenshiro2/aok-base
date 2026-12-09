@@ -98,6 +98,11 @@ export const TEXTE_PROMOS = `Je ne donne pas d'info sur les réductions. Les pro
 
 export const INFOS_PUBLIQUES: readonly InfoPublique[] = [
   {
+    sujet: 'Bubble et Aoka, les agents IA (qui tu es, ce que vous faites)',
+    texte: "Leur page de présentation, à donner quand on te demande qui tu es, ce que font Bubble ou Aoka, ou plus d'infos sur vous : https://aoknowledge.com/bots . Tu parles de vos fonctions, jamais de votre tuyauterie.",
+    source: 'https://aoknowledge.com/bots (Bubble et Aoka : nos agents IA), Brice 09/12',
+  },
+  {
     sujet: 'Live Club',
     texte: "Le Live Club est la communauté de trading d'AOKnowledge : 2 à 3 lives par semaine pour lire le marché en temps réel, construire ses idées de trade et progresser avec d'autres traders, avec le groupe Telegram des membres.",
     source: 'sites/Aoknowledgecom/v3/src/pages/LiveClubPage.tsx (meta description de /live-club)',
