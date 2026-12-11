@@ -285,7 +285,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Noel 2026 : le code personnel de la seance offerte (partie 2 achetee du 14/12 au 24/12, heure de Paris).
+  // Noel 2026 : le code personnel de la seance offerte (partie 2 achetee du 20/12 au 24/12, heure de Paris).
   // Un code par commande (idempotent), jamais bloquant, aucun mail (le membre le voit dans Mon coaching).
   if (offre.cle === 'smt-partie-2') {
     await codeNoelApresAchat({ source: 'paypal', reference: c.orderId, email, userId, essai: c.essai })

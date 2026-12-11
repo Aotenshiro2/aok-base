@@ -7,7 +7,7 @@
 // scripts/verifier-codes-noel.mjs.
 //   1. le code : NOEL-XXXX-XXXX, alphabet sans 0, O, 1 ni I (genererCodeNoel,
 //      normaliserCodeNoel) ;
-//   2. la fenetre d'emission : un achat de la partie 2 fait du 14/12 00:00 au
+//   2. la fenetre d'emission : un achat de la partie 2 fait du 20/12 00:00 au
 //      24/12 23:59, heure de Paris (dansFenetreNoel) ;
 //   3. le webhook de Cal : la reponse « code » (valeur simple ou { value }), les
 //      types d'evenement de la seance offerte et leur coach (variable
@@ -53,9 +53,9 @@ export function normaliserCodeNoel(v: unknown): string | null {
 // La fenetre d'emission
 // ---------------------------------------------------------------------------
 
-export const FENETRE_NOEL = { du: '2026-12-14', au: '2026-12-24' } as const
+export const FENETRE_NOEL = { du: '2026-12-20', au: '2026-12-24' } as const
 
-/** Le jour d'un instant, a Paris : « 2026-12-14 ». null si la date est illisible. */
+/** Le jour d'un instant, a Paris : « 2026-12-20 ». null si la date est illisible. */
 export function jourParis(d: Date | string | number): string | null {
   const t = d instanceof Date ? d.getTime() : typeof d === 'number' ? d : Date.parse(d)
   if (!Number.isFinite(t)) return null
@@ -65,7 +65,7 @@ export function jourParis(d: Date | string | number): string | null {
   return `${v('year')}-${v('month')}-${v('day')}`
 }
 
-/** Un achat fait du 14/12 00:00 au 24/12 23:59:59, heure de Paris, donne un code. */
+/** Un achat fait du 20/12 00:00 au 24/12 23:59:59, heure de Paris, donne un code. */
 export function dansFenetreNoel(d: Date | string | number): boolean {
   const j = jourParis(d)
   return j !== null && j >= FENETRE_NOEL.du && j <= FENETRE_NOEL.au

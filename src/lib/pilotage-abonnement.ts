@@ -122,7 +122,7 @@ async function nommerPaiement(cle: string, charge: string, slug: SlugAbonnement)
 
 /**
  * (03/12/2026, Noel) Les offres offertes avec cet abonnement (academie_offres_cadeaux :
- * le Duo annuel achete du 14/12 au 24/12/2026 ouvre la Rediffusion des Lives) : la
+ * le Duo annuel achete du 20/12 au 24/12/2026 ouvre la Rediffusion des Lives) : la
  * fenetre est comparee au DEBUT de l'abonnement chez Stripe. Idempotent (une ligne
  * par abonnement et par offre offerte). Table absente (migration pas appliquee) :
  * rien, un avertissement. Autre erreur : elle remonte (le webhook rend 500, Stripe rejoue).

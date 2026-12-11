@@ -1,7 +1,7 @@
 // LE CODE PERSONNEL DE LA SEANCE OFFERTE : L'EMISSION A L'ACHAT (offre Noel 2026).
 // Appele par les deux chemins d'achat de la partie 2 : PayPal
 // (api/club/paypal/capturer) et Stripe (api/academie/achat/webhook). Un code par
-// achat (idempotent sur la reference), seulement pour un achat fait du 14/12
+// achat (idempotent sur la reference), seulement pour un achat fait du 20/12
 // 00:00 au 24/12 23:59, heure de Paris. Le mail d'achat n'est pas touche.
 // Le filet : scripts/rattrapage-codes-noel.mjs (achats de la fenetre sans code).
 

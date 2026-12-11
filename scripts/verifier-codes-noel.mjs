@@ -48,11 +48,13 @@ bloc('code tape par le membre : remis en forme, ou refuse', () => {
   assert.equal(K.normaliserCodeNoel({ value: 'NOEL-ABCD-EFGH' }), null)
 })
 
-bloc('fenetre : du 14/12 00:00 au 24/12 23:59, heure de Paris', () => {
+bloc('fenetre : du 20/12 00:00 au 24/12 23:59, heure de Paris', () => {
   // Decembre : Paris = UTC+1.
-  assert.equal(K.dansFenetreNoel('2026-12-13T22:59:59Z'), false, '13/12 23:59:59 a Paris')
-  assert.equal(K.dansFenetreNoel('2026-12-13T23:00:00Z'), true, '14/12 00:00 a Paris')
-  assert.equal(K.dansFenetreNoel('2026-12-18T12:00:00Z'), true)
+  assert.equal(K.dansFenetreNoel('2026-12-19T22:59:59Z'), false, '19/12 23:59:59 a Paris')
+  assert.equal(K.dansFenetreNoel('2026-12-19T23:00:00Z'), true, '20/12 00:00 a Paris')
+  assert.equal(K.dansFenetreNoel('2026-12-13T23:00:00Z'), false, '14/12 00:00 a Paris : ancienne ouverture, fermee')
+  assert.equal(K.dansFenetreNoel('2026-12-18T12:00:00Z'), false, '18/12 : avant l ouverture')
+  assert.equal(K.dansFenetreNoel('2026-12-22T12:00:00Z'), true)
   assert.equal(K.dansFenetreNoel('2026-12-24T22:59:59Z'), true, '24/12 23:59:59 a Paris')
   assert.equal(K.dansFenetreNoel('2026-12-24T23:00:00Z'), false, '25/12 00:00 a Paris')
   assert.equal(K.dansFenetreNoel(new Date('2027-12-18T12:00:00Z')), false, 'pas l annee suivante')

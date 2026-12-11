@@ -127,7 +127,7 @@ export async function codesDuCompte(c: ClientSql, userId: string): Promise<CodeD
 }
 
 /**
- * Les achats de la partie 2 faits dans la fenetre (14/12 00:00 au 24/12 23:59,
+ * Les achats de la partie 2 faits dans la fenetre (20/12 00:00 au 24/12 23:59,
  * heure de Paris, par academie_acces.debut) qui n'ont pas encore de code. $1 =
  * slug de l'offre. La reference rendue est celle des chemins d'achat
  * (« paypal:<commande> », « stripe:<cs_...> ») : jamais deux codes pour un achat.
@@ -139,7 +139,7 @@ select a.id::text as acces_id, a.user_id::text as user_id, a.email, a.source, a.
   join public.academie_offres o on o.id = a.offre_id
  where o.slug = $1::text
    and a.source in ('paypal', 'stripe') and a.reference is not null and a.retire_le is null
-   and a.debut >= timestamptz '2026-12-14 00:00:00 Europe/Paris'
+   and a.debut >= timestamptz '2026-12-20 00:00:00 Europe/Paris'
    and a.debut <  timestamptz '2026-12-25 00:00:00 Europe/Paris'
    and not exists (select 1 from public.coaching_codes_offerts k where k.reference = a.source || ':' || a.reference)
  order by a.debut

@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
       // Le mail d'achat (brief F1) : une fois par session (anti-doublon en base,
       // que l'acces vienne d'etre pose ici ou par la confirmation de la page).
       const a = r.achat
-      // Noel 2026 : le code personnel de la seance offerte (partie 2 achetee du 14/12 au 24/12, heure de
+      // Noel 2026 : le code personnel de la seance offerte (partie 2 achetee du 20/12 au 24/12, heure de
       // Paris). Un code par session (idempotent), jamais bloquant ; le mail d'achat n'est pas touche.
       if (a.offreSlug === OFFRE_SMT_PARTIE_2) {
         await codeNoelApresAchat({ source: 'stripe', reference: a.sessionId, email: a.email, userId: a.userId, essai: a.essai })

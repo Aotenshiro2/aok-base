@@ -1,6 +1,6 @@
 // RATTRAPAGE DES CODES DE LA SEANCE OFFERTE (offre Noel 2026, brief
 // D:\7_Agents\briefs\2026-12-08-noel-code-seance-offerte.md). Le filet des deux
-// chemins d'achat : les achats de la partie 2 faits du 14/12 00:00 au 24/12 23:59
+// chemins d'achat : les achats de la partie 2 faits du 20/12 00:00 au 24/12 23:59
 // (heure de Paris, academie_acces.debut) qui n'ont pas encore de code recoivent
 // le leur, avec la MEME reference que l'achat (« paypal:<commande> »,
 // « stripe:<cs_...> ») : jamais deux codes pour un achat, meme si on le relance.

@@ -1,7 +1,7 @@
 /**
  * ESSAI de la migration 20261203190000_academie_offres_cadeaux.sql et de
  * SQL_POSER_CADEAUX (src/lib/pilotage-requetes.ts) : le Premium Duo annuel
- * achete du 14/12/2026 0 h au 24/12/2026 23:59:59 (heure de Paris) ouvre la
+ * achete du 20/12/2026 0 h au 24/12/2026 23:59:59 (heure de Paris) ouvre la
  * Rediffusion des Lives (go de Brice du 03/12, carte noel-duo-rediffusion-0312).
  * Contre la vraie base, dans UNE transaction TOUJOURS ANNULEE (rien ne reste),
  * avec des comptes de test (uuid aleatoires, emails en exemple.invalid) :
@@ -16,8 +16,10 @@
  * Aucun appel a Stripe, aucun mail.
  *
  * Lancement (depuis apps/journal-d-etude) :
- *   node --env-file=.env.local scripts/essayer-cadeaux-noel.mjs [chemin de la migration]
+ *   node --env-file=.env.local scripts/essayer-cadeaux-noel.mjs [migration du 03/12] [migration du 11/12]
  * Sans chemin : ../../sites/Aoknowledgecom/supabase/migrations/... (checkout du workspace).
+ * (11/12) L'ouverture est passee au 20/12 : 20261211210000_noel_ouverture_20_12.sql
+ * est jouee apres celle du 03/12, les deux deux fois.
  */
 
 import assert from 'node:assert/strict'
@@ -29,11 +31,14 @@ import { SQL_ACCES } from '../src/lib/academie/requetes.ts'
 
 const MIGRATION = process.argv[2]
   ?? new URL('../../../sites/Aoknowledgecom/supabase/migrations/20261203190000_academie_offres_cadeaux.sql', import.meta.url)
+const MIGRATION_20_12 = process.argv[3]
+  ?? new URL('../../../sites/Aoknowledgecom/supabase/migrations/20261211210000_noel_ouverture_20_12.sql', import.meta.url)
 
 // --- Decoupage : copie de appliquer-migration.mjs (pas de bloc $$ ici) ---
-const ordres = readFileSync(MIGRATION, 'utf8')
+const decouper = (chemin) => readFileSync(chemin, 'utf8')
   .split('\n').filter((l) => !l.trim().startsWith('--')).join('\n')
   .split(';').map((o) => o.trim()).filter(Boolean)
+const ordres = [...decouper(MIGRATION), ...decouper(MIGRATION_20_12)]
 
 class Annulation extends Error {}
 let etapes = 0
@@ -41,9 +46,10 @@ const ok = (nom) => { etapes++; console.log(`ok  ${nom}`) }
 const prisma = new PrismaClient()
 
 const CAS = [
-  ['2026-12-13T23:59:59+01:00', false, 'veille, derniere seconde'],
-  ['2026-12-14T00:00:00+01:00', true, '14/12 a 0 h pile'],
-  ['2026-12-19T15:30:00+01:00', true, 'milieu de la fenetre'],
+  ['2026-12-14T00:00:00+01:00', false, '14/12 a 0 h : ancienne ouverture, fermee'],
+  ['2026-12-19T23:59:59+01:00', false, 'veille, derniere seconde'],
+  ['2026-12-20T00:00:00+01:00', true, '20/12 a 0 h pile'],
+  ['2026-12-22T15:30:00+01:00', true, 'milieu de la fenetre'],
   ['2026-12-24T23:59:59+01:00', true, '24/12 a 23:59:59'],
   ['2026-12-25T00:00:00+01:00', false, '25/12 a 0 h'],
   ['2026-12-03T12:00:00+01:00', false, 'aujourd hui (03/12)'],
@@ -60,14 +66,14 @@ try {
     assert.equal(lignes.length, 1)
     assert.equal(lignes[0].achetee, 'premium-duo-annuel')
     assert.equal(lignes[0].offerte, 'module-rediffusion-des-lives')
-    assert.equal(new Date(lignes[0].vente_debut).toISOString(), '2026-12-13T23:00:00.000Z')
+    assert.equal(new Date(lignes[0].vente_debut).toISOString(), '2026-12-19T23:00:00.000Z')
     assert.equal(new Date(lignes[0].vente_fin).toISOString(), '2026-12-24T22:59:59.000Z')
     const [rls] = await tx.$queryRawUnsafe(`select relrowsecurity as r, relforcerowsecurity as f from pg_class where oid = 'public.academie_offres_cadeaux'::regclass`)
     assert.deepEqual([rls.r, rls.f], [true, true])
     const [droits] = await tx.$queryRawUnsafe(`select has_table_privilege('anon', 'public.academie_offres_cadeaux', 'select') as anon,
       has_table_privilege('authenticated', 'public.academie_offres_cadeaux', 'select') as auth`)
     assert.deepEqual([droits.anon, droits.auth], [false, false])
-    ok(`migration jouee deux fois (${ordres.length} ordres) : 1 ligne Duo annuel -> Rediffusion, 14/12 0 h -> 24/12 23:59:59 Paris, RLS activee et forcee, rien pour anon ni authenticated`)
+    ok(`migrations du 03/12 et du 11/12 jouees deux fois (${ordres.length} ordres) : 1 ligne Duo annuel -> Rediffusion, 20/12 0 h -> 24/12 23:59:59 Paris, RLS activee et forcee, rien pour anon ni authenticated`)
 
     const fin = new Date(Date.now() + 400 * 24 * 3600 * 1000)
     const rediffusionOuverte = async (compte) => (await tx.$queryRawUnsafe(SQL_ACCES, compte, []))
@@ -105,7 +111,7 @@ try {
     const sub = `sub_essai${compte.replace(/-/g, '').slice(0, 16)}`
     SUBS.push(sub)
     await tx.$queryRawUnsafe(R.SQL_POSER_ABONNEMENT, compte, null, 'premium-duo-mensuel', sub, 8.99, fin, null, 'essai', null)
-    const [m] = await tx.$queryRawUnsafe(R.SQL_POSER_CADEAUX, compte, null, 'premium-duo-mensuel', sub, new Date('2026-12-19T12:00:00+01:00'))
+    const [m] = await tx.$queryRawUnsafe(R.SQL_POSER_CADEAUX, compte, null, 'premium-duo-mensuel', sub, new Date('2026-12-22T12:00:00+01:00'))
     assert.equal(m.crees, 0)
     assert.equal(await rediffusionOuverte(compte), false)
     ok('Duo MENSUEL achete dans la fenetre : rien d offert (seul le Duo annuel est dans la table)')
