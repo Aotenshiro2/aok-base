@@ -36,9 +36,11 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-export const COACHS = ['brice', 'melanie'] as const
+// Adrien (Noel 2026, brief 2026-12-08-noel-code-seance-offerte) : coach du droit d'une seance
+// offerte quand un type d'evenement Cal a son nom (CAL_TYPES_SEANCE_OFFERTE=<type>=adrien).
+export const COACHS = ['brice', 'melanie', 'adrien'] as const
 export type Coach = (typeof COACHS)[number]
-export const NOM_COACH: Record<Coach, string> = { brice: 'Brice', melanie: 'Mélanie' }
+export const NOM_COACH: Record<Coach, string> = { brice: 'Brice', melanie: 'Mélanie', adrien: 'Adrien' }
 export const estCoach = (v: unknown): v is Coach => typeof v === 'string' && (COACHS as readonly string[]).includes(v)
 
 export type SourceDroit = 'pack' | 'etm' | 'cal' | 'offert'
@@ -135,6 +137,9 @@ export function familleDe(d: Pick<Droit, 'source'>): Famille {
 
 export function cleLigne(d: Pick<Droit, 'coach' | 'source' | 'reference'>): string {
   const f = familleDe(d)
+  // Le droit d'un code de seance offerte (Noel 2026) a sa ligne a lui : la route du membre la
+  // remplace par la ligne du code (codes-noel-pur.ts, ligneCode), le cockpit la voit seule.
+  if (d.source === 'offert' && /^NOEL-/.test(d.reference ?? '')) return `${d.coach}:code:${d.reference}`
   return f === 'pack' ? `${d.coach}:pack:${d.reference ?? ''}` : `${d.coach}:${f}`
 }
 
@@ -288,8 +293,8 @@ export function resumerCoaching(droits: Droit[], seances: Seance[], maintenant =
   // Ce qui reste sans place : un coach sans aucun droit a une ligne sans total,
   // sinon c'est « hors droits ».
   const sansDroit = new Map<Coach, { faites: number; prevues: number; nbFaites: number; nbPrevues: number }>()
-  const hors: Record<Coach, number> = { brice: 0, melanie: 0 }
-  const horsMin: Record<Coach, number> = { brice: 0, melanie: 0 }
+  const hors: Record<Coach, number> = { brice: 0, melanie: 0, adrien: 0 }
+  const horsMin: Record<Coach, number> = { brice: 0, melanie: 0, adrien: 0 }
   const horsDe = new Map<string, number>()
   for (const x of comptees) {
     const r = reste.get(x.id) ?? 0
@@ -420,7 +425,7 @@ export type LiensReservation = Partial<Record<string, string | null>>
 export function reserverPour(l: Pick<LigneCoaching, 'coach' | 'famille' | 'pack'>, liens: LiensReservation): Reserver {
   const url = l.famille === 'pack' && l.pack ? liens[l.pack] ?? null : null
   if (url) return { type: 'lien', url, libelle: 'Réserver une séance' }
-  return { type: 'contact', coach: l.coach, libelle: l.coach === 'melanie' ? 'Écrire à Mélanie' : 'Écrire à Brice' }
+  return { type: 'contact', coach: l.coach, libelle: `Écrire à ${NOM_COACH[l.coach]}` }
 }
 
 export type SeanceMembre = {
@@ -512,6 +517,10 @@ export type EvenementCal =
       debut: string
       duree_min: number
       type: string
+      /** Le slug et l'id du type d'evenement (ceux qui existent) : la seance offerte se reconnait par l'un ou l'autre. */
+      types: string[]
+      /** La reponse « code » de la reservation (payload.responses.code, valeur simple ou { value }), ou null. */
+      code: string | null
       /** L'heure est payee chez Cal : elle donne son propre droit d'une seance. */
       paye: boolean
     }
@@ -577,9 +586,14 @@ export function lireEvenementCal(brut: unknown, typesSuivis: ReadonlySet<string>
   const paiements = Array.isArray(p.payment) && p.payment.some(x => obj(x)?.success === true)
   const paye = declencheur === 'BOOKING_PAID' || p.paid === true || paiementId || paiements
 
+  const champCode = obj(p.responses)?.code
+  const brutCode = typeof champCode === 'string' ? champCode : obj(champCode)?.value
+  const code = typeof brutCode === 'string' && brutCode.trim() ? brutCode.trim().slice(0, 80) : null
+
   return {
     geste: 'poser', declencheur, uid, ancienUid: ancien, email,
-    debut: new Date(debut).toISOString(), duree_min: duree, type: slug || idType, paye,
+    debut: new Date(debut).toISOString(), duree_min: duree, type: slug || idType,
+    types: [slug, idType].filter(Boolean), code, paye,
   }
 }
 

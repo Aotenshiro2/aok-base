@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { codeNoelApresAchat } from '@/lib/coaching/codes-noel'
 import { prisma } from '@/lib/db'
 import {
   aAchatClub, alerterEquipeClub, capturerCommandePayPal, configPayPal, envoyerEmailClub, envoyerEmailModele, ErreurPayPal,
@@ -282,6 +283,12 @@ export async function POST(req: NextRequest) {
     } else {
       console.warn(`[club/paypal/capturer] module ouvert sans email confirme (compte=${userId ? tronquer(userId) : '?'}) : pas d'email`)
     }
+  }
+
+  // Noel 2026 : le code personnel de la seance offerte (partie 2 achetee du 14/12 au 24/12, heure de Paris).
+  // Un code par commande (idempotent), jamais bloquant, aucun mail (le membre le voit dans Mon coaching).
+  if (offre.cle === 'smt-partie-2') {
+    await codeNoelApresAchat({ source: 'paypal', reference: c.orderId, email, userId, essai: c.essai })
   }
 
   // Le coaching seul (r.cree), ou le pack de l'offre regroupee (r.creePack) : l'email du coaching, puis l'alerte.

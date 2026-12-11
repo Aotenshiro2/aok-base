@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cleAchat, enregistrerAchat, lireSession, retirerRembourse, secretWebhook } from '@/lib/academie/achat'
 import { estSessionId, verifierSignature } from '@/lib/academie/achat-pur'
+import { OFFRE_SMT_PARTIE_2 } from '@/lib/academie/club-paypal-pur'
+import { codeNoelApresAchat } from '@/lib/coaching/codes-noel'
 import { messageErreur } from '@/lib/liveclub/pur'
 import { mailAchatModule } from '@/lib/mails-achat'
 
@@ -51,6 +53,11 @@ export async function POST(req: NextRequest) {
       // Le mail d'achat (brief F1) : une fois par session (anti-doublon en base,
       // que l'acces vienne d'etre pose ici ou par la confirmation de la page).
       const a = r.achat
+      // Noel 2026 : le code personnel de la seance offerte (partie 2 achetee du 14/12 au 24/12, heure de
+      // Paris). Un code par session (idempotent), jamais bloquant ; le mail d'achat n'est pas touche.
+      if (a.offreSlug === OFFRE_SMT_PARTIE_2) {
+        await codeNoelApresAchat({ source: 'stripe', reference: a.sessionId, email: a.email, userId: a.userId, essai: a.essai })
+      }
       const mail = await mailAchatModule({
         session, sessionId: a.sessionId, moduleSlug: a.moduleSlug, email: a.email, montantEur: a.montantEur, essai: a.essai,
         offreSlug: a.offreSlug,

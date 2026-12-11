@@ -225,7 +225,9 @@ export type IssuePoserCal = { seance: string; etat: 'cree' | 'mis_a_jour' | 'rep
  * Une heure payee cree son droit (une fois), de la duree du rendez-vous, et la
  * seance s'y lie.
  */
-export async function poserSeanceCal(c: ClientSql, ev: Extract<EvenementCal, { geste: 'poser' }>): Promise<IssuePoserCal> {
+export async function poserSeanceCal(
+  c: ClientSql, ev: Extract<EvenementCal, { geste: 'poser' }>, coach: Coach = COACH_CAL,
+): Promise<IssuePoserCal> {
   const userId = await compteDeLEmail(c, ev.email)
   let seance: { id: string; droit_id: string | null } | null = null
   let etat: IssuePoserCal['etat'] = 'cree'
@@ -237,7 +239,7 @@ export async function poserSeanceCal(c: ClientSql, ev: Extract<EvenementCal, { g
   }
   if (!seance) {
     const r = await c.$queryRawUnsafe<{ id: string; droit_id: string | null; cree: boolean }[]>(
-      SQL_POSER_SEANCE_CAL, ev.email, userId, COACH_CAL, ev.debut, ev.duree_min, ev.uid)
+      SQL_POSER_SEANCE_CAL, ev.email, userId, coach, ev.debut, ev.duree_min, ev.uid)
     if (!r[0]) throw new Error('seance Cal introuvable apres insertion')
     seance = r[0]
     etat = r[0].cree ? 'cree' : 'mis_a_jour'
@@ -249,7 +251,7 @@ export async function poserSeanceCal(c: ClientSql, ev: Extract<EvenementCal, { g
   if (ev.paye) {
     if (seance.droit_id) droit = 'deja'
     else {
-      const [d] = await c.$queryRawUnsafe<{ id: string }[]>(SQL_DROIT_CAL, ev.email, userId, COACH_CAL, ev.uid, ev.duree_min)
+      const [d] = await c.$queryRawUnsafe<{ id: string }[]>(SQL_DROIT_CAL, ev.email, userId, coach, ev.uid, ev.duree_min)
       if (d) await c.$executeRawUnsafe(SQL_LIER_DROIT, seance.id, d.id)
       droit = 'cree_ou_lie'
     }

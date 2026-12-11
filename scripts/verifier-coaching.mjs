@@ -127,8 +127,8 @@ await bloc('reste : deux coachs, une ligne chacun, Brice d abord', () => {
   assert.deepEqual(r.lignes.map(l => l.phrase), ['7 h restantes sur 8 h avec Brice', '1,5 h restante sur 3 h avec Mélanie'])
   assert.deepEqual(r.lignes.map(l => l.titre), ['Pack 8 h', 'Heures de coaching'])
   assert.equal(r.prochain.id, 'm2')
-  assert.deepEqual(r.hors_droits, { brice: 0, melanie: 0 })
-  assert.deepEqual(r.hors_droits_min, { brice: 0, melanie: 0 })
+  assert.deepEqual(r.hors_droits, { brice: 0, melanie: 0, adrien: 0 })
+  assert.deepEqual(r.hors_droits_min, { brice: 0, melanie: 0, adrien: 0 })
 })
 
 await bloc('ETM en heures, eleve par eleve : 12 h a 2 x 30 min par semaine (Yacine), 6 h a 1 h toutes les 2 semaines (Florent)', () => {
@@ -199,7 +199,7 @@ await bloc('un coach sans droit : une ligne sans total, en heures ; rien = invis
   assert.equal(r.lignes[0].restantes_min, null)
   assert.equal(r.lignes[0].phrase, '1,5 h de coaching avec Mélanie')
   assert.equal(r.lignes[0].detail, '1 séance faite, 1 prévue')
-  assert.deepEqual(r.hors_droits_min, { brice: 0, melanie: 0 }, 'sans droit, ce n est pas un depassement')
+  assert.deepEqual(r.hors_droits_min, { brice: 0, melanie: 0, adrien: 0 }, 'sans droit, ce n est pas un depassement')
   assert.equal(C.resumerCoaching([], [], MAINTENANT).visible, false)
   assert.equal(C.resumerCoaching([], [seance({ id: 'a', statut: 'annulee', debut: jour(1) })], MAINTENANT).visible, false, 'que des annulees')
   assert.equal(C.resumerCoaching([droit({ id: 'r', retire_le: jour(-1) })], [], MAINTENANT).visible, false, 'que des droits retires')
@@ -277,7 +277,8 @@ await bloc('evenement Cal : creation suivie = seance prevue, invite rattache par
   const e = C.lireEvenementCal(evt('BOOKING_CREATED'), TYPES)
   assert.deepEqual(e, {
     geste: 'poser', declencheur: 'BOOKING_CREATED', uid: 'bk_UID_0001', ancienUid: null, email: 'eleve.demo@exemple.fr',
-    debut: '2026-11-12T09:00:00.000Z', duree_min: 50, type: 'consultation-coaching', paye: false,
+    debut: '2026-11-12T09:00:00.000Z', duree_min: 50, type: 'consultation-coaching',
+    types: ['consultation-coaching', '7'], code: null, paye: false,
   })
   assert.equal(C.lireEvenementCal(evt('BOOKING_PAID', { paymentId: 91 }), TYPES).paye, true)
   assert.equal(C.lireEvenementCal(evt('BOOKING_CREATED', { paid: true }), TYPES).paye, true)
