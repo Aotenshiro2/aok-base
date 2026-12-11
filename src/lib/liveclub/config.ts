@@ -235,6 +235,16 @@ export function sortiesImpayesActives(): boolean {
 }
 
 /**
+ * (11/12) Rappels avant le renouvellement du forfait 3 mois (Brice 24/11,
+ * rappels-renouvellement-pur.ts). Interrupteur A PART, jamais suivi par la
+ * bascule complete : il ecrit a des membres. Absent ou autre que '1' : mode a
+ * blanc (une ligne 'simule' par rappel qui partirait, comptee dans la synthese).
+ */
+export function rappelsRenouvellementActifs(): boolean {
+  return process.env.LIVECLUB_RAPPELS_RENOUVELLEMENT?.trim() === '1'
+}
+
+/**
  * (31/10) Le SUIVI DES LOTS d'un acces broker (lots-pur.ts) : paragraphe de
  * l'admission, relances, pause de l'acces a la fin du delai, carte « lots
  * tradés » de l'equipe. Actif par defaut ; LIVECLUB_SUIVI_LOTS=0 le coupe

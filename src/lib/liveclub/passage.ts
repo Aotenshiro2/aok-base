@@ -112,7 +112,9 @@ import {
 import {
   GRACE_JOURS, PLAFOND_RESILIATIONS_PASSAGE, PLAFOND_SORTIES_PASSAGE, chatId, cleStripeLecture, fermetureDepotPerduActive, lienBot,
   sortiesActives, sortiesImpayesActives, suiviLotsActif, tipsAccueilActifs, botBloqueActif, sortiesBotBloqueActives,
+  rappelsRenouvellementActifs, URL_PORTAIL_CARTE,
 } from './config'
+import { REGLE_RAPPEL, REGLE_RETOUR, decisionRappel, modeleRappelRenouvellement, modeleRetourMembre, momentRappel } from './rappels-renouvellement-pur'
 // (29/11) Le bot des membres bloque : l'etat (bot-bloque.ts) et la decision (bot-bloque-pur.ts).
 import { candidatsBotBloque, effacerBotBloque, type CandidatBotBloque } from './bot-bloque'
 import {
@@ -180,7 +182,7 @@ import {
   modeleRappelPause, modeleDebutPauseSansReprise, modeleRetour, modeleRappelFinAcces, modeleFinAcces,
   modeleSortieDesabonne, modeleRappelPrelevement, modeleRetourSortieAbusive, modeleSortieImpaye, modeleReouverture,
   modeleFinFenetre, modeleRappelFinExemption, modeleFinExemption, boutonsTelegram,
-  emailVeilleImpaye, modeleVeilleImpaye,
+  emailVeilleImpaye, modeleVeilleImpaye, emailRappelRenouvellement, emailRetourMembre,
   type ModeleMessage, type ResultatEmail,
 } from './emails'
 import {
@@ -340,6 +342,17 @@ export type SynthesePassage = {
    * demain) ; coupe : LIVECLUB_DOUBLONS=0. Jamais un nom.
    */
   doublons: { groupes: number; alertes: number; deja_faits: number; echecs: number; coupe: boolean }
+  /**
+   * (z, 11/12) Rappels avant le renouvellement du forfait 3 mois : actif =
+   * interrupteur LIVECLUB_RAPPELS_RENOUVELLEMENT ; j35 / j7 = messages partis ;
+   * simules (dont simules_j35, simules_j7) = qui les recevrait, interrupteur
+   * eteint (mode a blanc) ; deja = deja fait pour cette echeance ;
+   * forfait_inconnu = abonnement dans la fenetre sans periodicite connue ;
+   * sans_contact = ni compte Telegram joignable ni email ; sans_email = avis
+   * parti en prive seulement (L215-1 veut un email) ; retours = messages a
+   * part demandant le retour du membre. Jamais un nom.
+   */
+  renouvellements: { actif: boolean; j35: number; j7: number; simules: number; simules_j35: number; simules_j7: number; deja: number; forfait_inconnu: number; sans_contact: number; sans_email: number; retours: number; echecs: number }
   /**
    * (w) Pseudos du registre (17/11, tachePseudos) : comptes relus chez
    * Telegram (getChatMember, plafonne), pseudo ou nom corriges, illisibles
@@ -2180,6 +2193,142 @@ async function tacheVeillesImpayes(ctx: Contexte, abonnements: AbonnementResume[
       await cloreReservation(ctx, reserve, envoi)
       if (envoi) s.veilles++
       else s.veilles_echecs++
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// (z) Rappels avant le renouvellement du forfait 3 mois (Brice 24/11, go 11/12)
+// ---------------------------------------------------------------------------
+
+/**
+ * Le forfait de chaque abonnement : la copie cockpit_abonnements (periodicite,
+ * 'stripe:sub_...'), puis le jeton d'entree (price_id, periodicite, depuis le
+ * 11/12). Un abonnement absent des deux n'a pas de forfait connu : aucun
+ * rappel, compte dans 'forfait_inconnu'. Jette si la base ne repond pas.
+ */
+async function forfaitsDesAbonnements(ids: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  if (ids.length === 0) return out
+  const cles = ids.map(id => `stripe:${id}`)
+  const copie = await prisma.$queryRaw<{ abonnement_id: string; periodicite: string | null }[]>`
+    select abonnement_id, periodicite from public.cockpit_abonnements
+    where abonnement_id = any(${cles}::text[])`
+  for (const l of copie) if (l.periodicite) out.set(l.abonnement_id.replace(/^stripe:/, ''), l.periodicite)
+  const jetons = await prisma.$queryRaw<{ abonnement_id: string; periodicite: string | null }[]>`
+    select abonnement_id, periodicite from public.cockpit_liveclub_jetons
+    where abonnement_id = any(${ids}::text[]) and periodicite is not null`
+  for (const l of jetons) if (l.periodicite && !out.has(l.abonnement_id)) out.set(l.abonnement_id, l.periodicite)
+  return out
+}
+
+/**
+ * 5 semaines puis 1 semaine avant l'echeance d'un forfait 3 mois : le retour
+ * du membre, l'avis de reconduction et le lien pour ne pas renouveler
+ * (rappels-renouvellement-pur.ts). Une fois par abonnement, moment et fin de
+ * periode (geste 'rappel', regles renouvellement_j35 / renouvellement_j7),
+ * reserve avant l'envoi. Prive d'abord (comptes rattaches, sauf « ne plus
+ * contacter »), sinon email du payeur. INTERRUPTEUR ETEINT par defaut
+ * (rappelsRenouvellementActifs) : une ligne 'simule' par rappel qui partirait,
+ * comptee dans la synthese (mode a blanc), rien ne part.
+ */
+async function tacheRappelsRenouvellement(ctx: Contexte, abonnements: AbonnementResume[], parClient: Map<string, Rattache[]>) {
+  const s = ctx.s.renouvellements
+  const reel = rappelsRenouvellementActifs()
+  s.actif = reel
+  const maintenantMs = ctx.maintenant.getTime()
+  const candidats = abonnements.filter(a => momentRappel(a.finPeriode, maintenantMs) !== null)
+  if (candidats.length === 0) return
+  let forfaits: Map<string, string>
+  try {
+    forfaits = await forfaitsDesAbonnements(candidats.map(a => a.id))
+  } catch (err) {
+    erreur(ctx, 'forfaits_illisibles', err)
+    return
+  }
+  for (const a of candidats) {
+    if (tempsEcoule(ctx)) return
+    const d = decisionRappel(a, forfaits.get(a.id) ?? null, maintenantMs)
+    if (d.issue === 'forfait_inconnu') { s.forfait_inconnu++; continue }
+    if (d.issue !== 'rappel' || !a.finPeriode) continue
+    const moment = d.moment
+    const regle = REGLE_RAPPEL[moment]
+    const fin = a.finPeriode.slice(0, 10)
+    const rattaches = a.clientStripe ? parClient.get(a.clientStripe) ?? [] : []
+    const premier = rattaches[0] ?? null
+
+    let deja: boolean
+    try {
+      deja = await gesteExiste({
+        geste: 'rappel', regle, resultats: reel ? ['fait'] : ['fait', 'simule'],
+        abonnementId: a.id, detail: { cle: 'fin_periode', valeur: fin },
+      })
+    } catch (err) {
+      erreur(ctx, 'journal_illisible', err)
+      s.echecs++
+      continue
+    }
+    if (deja) { s.deja++; continue }
+
+    const prives: number[] = []
+    for (const r of rattaches) {
+      const np = await nePlusContacterPose(r.telegramId)
+      if (np === false) prives.push(r.telegramId)
+    }
+    const emailPayeur = await emailClient(ctx, a.clientStripe)
+    const email = premier?.email ?? emailPayeur
+    if (prives.length === 0 && !email) { s.sans_contact++; continue }
+
+    const details = { moment, fin_periode: fin, canal_prevu: prives.length > 0 ? 'prive' : 'email' }
+    if (!reel) {
+      await tracer(ctx, { geste: 'rappel', resultat: 'simule', regle: REGLE_RAPPEL[moment], details },
+        { telegramId: premier?.telegramId ?? null, membreId: premier?.membreId ?? null, abonnementId: a.id })
+      s.simules++
+      if (moment === 'j35') s.simules_j35++
+      else s.simules_j7++
+      continue
+    }
+    let reserve: bigint | null
+    try {
+      reserve = await reserverGeste({
+        cle: `liveclub:${regle}:${a.id}:${fin}`,
+        deja: Prisma.sql`
+          select 1 from public.cockpit_liveclub_gestes d
+          where d.geste = 'rappel' and d.regle = ${regle} and d.resultat = 'fait'
+            and d.abonnement_id = ${a.id} and d.details->>'fin_periode' = ${fin}::text`,
+        geste: 'rappel', regle, telegramId: premier?.telegramId ?? null, membreId: premier?.membreId ?? null,
+        abonnementId: a.id, details,
+      })
+    } catch (err) {
+      erreur(ctx, 'journal_reservation', err)
+      s.echecs++
+      continue
+    }
+    if (reserve === null) { s.deja++; continue }
+    const finIso = a.finPeriode
+    // L'avis : TOUJOURS par email (ecrit dedie, L215-1), en plus en prive.
+    const parEmail = email
+      ? await prevenir(ctx, [], email, modeleRappelRenouvellement(moment, finIso, URL_PORTAIL_CARTE, 'email'),
+        e => emailRappelRenouvellement(e, moment, finIso))
+      : null
+    if (!email) s.sans_email++
+    const enPrive = prives.length > 0
+      ? await prevenir(ctx, prives, null, modeleRappelRenouvellement(moment, finIso, URL_PORTAIL_CARTE), async () => ({ ok: false as const, erreur: 'prive seulement' }))
+      : null
+    const envoi = parEmail ?? enPrive
+    await cloreReservation(ctx, reserve, envoi)
+    if (!envoi) { s.echecs++; continue }
+    if (moment === 'j35') s.j35++
+    else s.j7++
+    // Le retour du membre, message A PART (jamais dans l'avis), le jour du premier avis.
+    if (moment === 'j35') {
+      const retour = await prevenir(ctx, prives, email, { ...modeleRetourMembre('telegram') },
+        e => emailRetourMembre(e))
+      if (retour) {
+        await tracer(ctx, { geste: 'rappel', resultat: 'fait', regle: REGLE_RETOUR, details: { fin_periode: fin, canal: retour.canal } },
+          { telegramId: retour.telegramId, membreId: premier?.membreId ?? null, abonnementId: a.id })
+        s.retours++
+      }
     }
   }
 }
@@ -4070,6 +4219,7 @@ function nouveauContexte(maintenant: Date): Contexte {
       tips: { envoyes: 0, sautes: 0, decales: 0, absents: 0, sans_droit: 0, equipe: 0, deja_faits: 0, inconnus: 0, echecs: 0, coupe: false, ne_plus_contacter: 0 },
       purge: { conversations: 0 },
       doublons: { groupes: 0, alertes: 0, deja_faits: 0, echecs: 0, coupe: false },
+      renouvellements: { simules: 0, actif: false, j35: 0, j7: 0, simules_j35: 0, simules_j7: 0, deja: 0, forfait_inconnu: 0, sans_contact: 0, sans_email: 0, retours: 0, echecs: 0 },
       pseudos: { relus: 0, corriges: 0, inconnus: 0, echecs: 0 },
       indicateur: { etat: 'pas_lance', transmises: 0, departs: 0, prevenus: 0, verifies: 0, inconnus: 0, echecs: 0 },
       tarifs_reserves: { payees: 0, en_attente: 0, illisibles: 0 },
@@ -4209,6 +4359,9 @@ export async function passageQuotidien(maintenant: Date = new Date()): Promise<S
     await etape('bienvenue', () => tacheBienvenue(ctx, liste, parClient))
     // (y, 05/12) Abonnements en double : lecture seule, alerte a l'equipe.
     await etape('doublons', () => tacheDoublons(ctx, liste))
+    // (z, 11/12) Rappels avant le renouvellement du forfait 3 mois, en dernier :
+    // lecture seule de la liste, interrupteur eteint par defaut.
+    await etape('rappels_renouvellement', () => tacheRappelsRenouvellement(ctx, liste, parClient))
   } else {
     await etape('broker', () => tacheBroker(ctx))
     // Stripe illisible : un compte relie, ou dont un email est connu, lit

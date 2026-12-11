@@ -27,6 +27,7 @@ import {
   BOUTON_EQUIPE_DEPOT, BOUTON_LOTS, EXEMPLE_LOTS, TENUE_LOTS, texteFermetureDepot, texteRelanceLots1, texteRelanceLots2, texteSuspensionLots,
 } from './lots-pur'
 import { modeleConfirmationPauseDepot, modeleRappelPauseDepot, modeleRelanceLotsPauseDepot } from './pause-depot-pur'
+import { modeleRappelRenouvellement, modeleRetourMembre, type MomentRappel } from './rappels-renouvellement-pur'
 
 export type ResultatEmail = { ok: true; id: string | null } | { ok: false; erreur: string }
 
@@ -734,6 +735,16 @@ export function emailDebutPauseSansReprise(email: string): Promise<ResultatEmail
 
 export function emailRetour(email: string, lienBot: string): Promise<ResultatEmail> {
   return envoyerModele(email, modeleRetour(lienBot, 'email'))
+}
+
+/** (11/12) Rappel avant le renouvellement du forfait 3 mois (rappels-renouvellement-pur.ts). */
+export function emailRappelRenouvellement(email: string, moment: MomentRappel, finPeriode: string): Promise<ResultatEmail> {
+  return envoyerModele(email, modeleRappelRenouvellement(moment, finPeriode, URL_PORTAIL_CARTE, 'email'))
+}
+
+/** (11/12) Le retour du membre, envoye a part de l'avis de renouvellement. */
+export function emailRetourMembre(email: string): Promise<ResultatEmail> {
+  return envoyerModele(email, modeleRetourMembre('email'))
 }
 
 export function emailRappelFinBroker(email: string, jusquau: string): Promise<ResultatEmail> {
