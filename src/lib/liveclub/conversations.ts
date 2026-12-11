@@ -19,6 +19,7 @@ import { PLAFOND_MESSAGES_IA_JOUR } from './config'
 import { relationAbsente } from './pur'
 import { ErreurTableLiveClub } from './jetons'
 import { choixExpire, estChoixCompteEnAttente, nouveauChoixCompte, type ChoixCompteEnAttente } from './comptes-telegram-pur'
+import { dernierGifLe } from './gifs-pur'
 
 /** Historique garde par compte (messages, pas echanges). */
 export const MAX_MESSAGES_HISTORIQUE = 20
@@ -30,7 +31,12 @@ function tableConversations(err: unknown): never {
   throw err
 }
 
-export type MessageConserve = { role: 'user' | 'assistant'; content: string; at?: string }
+/**
+ * (10/12) gif : l'ambiance du GIF parti avec ce message du bot ; dernierGifLe :
+ * la date du dernier GIF de ce membre, recopiee sur chaque message du bot par
+ * ajouterEchange (quota d'un GIF par jour, gifs-pur.ts). Jamais montres au modele.
+ */
+export type MessageConserve = { role: 'user' | 'assistant'; content: string; at?: string; gif?: string; dernierGifLe?: string }
 
 /**
  * Premier passage de cet update pour ce compte ? Pose dernier_update_id dans
@@ -107,10 +113,12 @@ export async function lireHistorique(telegramId: number): Promise<MessageConserv
 export async function ajouterEchange(telegramId: number, question: string, reponse: string): Promise<void> {
   const at = new Date().toISOString()
   const avant = await lireHistorique(telegramId)
+  // (10/12) La date du dernier GIF suit le dernier message du bot : le quota du jour survit a la coupe a 20 messages.
+  const gifLe = dernierGifLe(avant)
   const apres = [
     ...avant,
     { role: 'user' as const, content: question.slice(0, MAX_CARACTERES_MESSAGE), at },
-    { role: 'assistant' as const, content: reponse.slice(0, MAX_CARACTERES_MESSAGE), at },
+    { role: 'assistant' as const, content: reponse.slice(0, MAX_CARACTERES_MESSAGE), at, ...(gifLe ? { dernierGifLe: gifLe } : {}) },
   ].slice(-MAX_MESSAGES_HISTORIQUE)
   try {
     await prisma.$executeRaw`
@@ -119,6 +127,25 @@ export async function ajouterEchange(telegramId: number, question: string, repon
       on conflict (telegram_id) do update set messages = excluded.messages, maj_le = now()`
   } catch (err) {
     tableConversations(err)
+  }
+}
+
+/**
+ * (10/12) Un GIF est parti apres la reponse : le dernier message du bot porte
+ * l'ambiance et la date (quota d'un GIF par jour). Lecture puis ecriture,
+ * comme ajouterEchange. Best effort : ne jette pas.
+ */
+export async function noterGifEnvoye(telegramId: number, ambiance: string): Promise<void> {
+  try {
+    const historique = await lireHistorique(telegramId)
+    const i = historique.map(m => m.role).lastIndexOf('assistant')
+    if (i < 0) return
+    historique[i] = { ...historique[i], gif: ambiance, dernierGifLe: new Date().toISOString() }
+    await prisma.$executeRaw`
+      update public.cockpit_liveclub_conversations set messages = ${JSON.stringify(historique)}::jsonb, maj_le = now()
+      where telegram_id = ${telegramId}`
+  } catch (err) {
+    console.warn(`[liveclub/conversations] GIF non note : ${err instanceof Error ? err.message.slice(0, 120) : '?'}`)
   }
 }
 

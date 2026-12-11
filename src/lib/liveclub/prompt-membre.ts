@@ -117,6 +117,8 @@ import { CONSIGNE_NOTER_BESOIN, OUTIL_NOTER_BESOIN } from '../besoins/pur'
 import { CONSIGNE_NOTER_LIMITE, OUTIL_NOTER_LIMITE } from '../besoins/signaux-pur'
 // (27/11) Ne plus recevoir nos messages : la consigne et l'outil (module pur).
 import { CONSIGNE_NE_PLUS_CONTACTER, NOM_OUTIL_NE_PLUS_CONTACTER, NOM_OUTIL_REPRENDRE_MESSAGES } from './ne-plus-contacter-pur'
+// (10/12) L'humour de Bubble, derriere l'interrupteur BUBBLE_HUMOUR (gifs-pur.ts).
+import { CONSIGNE_HUMOUR, OUTIL_ENVOYER_GIF } from './gifs-pur'
 
 /**
  * (27/11, Brice) NE PLUS CONTACTER : la personne ECRIT qu'elle ne veut plus de
@@ -511,10 +513,12 @@ export function consigneLots(e: EtatLots): string {
  * premiers lots chez le broker sont attendus seulement.
  * pauseDepot (01/11) : consignePauseDepotMembre, pour un membre dont la pause
  * par depot broker court (il garde le groupe).
+ * humour (10/12) : CONSIGNE_HUMOUR et l'outil envoyer_gif, en dernier, quand
+ * l'interrupteur BUBBLE_HUMOUR est a 1 seulement ; sinon la requete est la meme qu'avant.
  */
 export function requeteAgentMembre(
   messages: Anthropic.MessageParam[], contexte?: string,
-  o: { relais?: boolean; lots?: EtatLots | null; pauseDepot?: { partenaire: string | null; repriseLe: string } | null; modele?: string } = {},
+  o: { relais?: boolean; lots?: EtatLots | null; pauseDepot?: { partenaire: string | null; repriseLe: string } | null; modele?: string; humour?: boolean } = {},
 ): Anthropic.MessageCreateParamsNonStreaming {
   // (07/12) Le modele du message (modeleAgentMembre) : Sonnet 5.5 pour une image, sinon MODELE_LIVECLUB.
   const modele = o.modele ?? MODELE_LIVECLUB
@@ -529,10 +533,13 @@ export function requeteAgentMembre(
       ...(o.relais ? [{ type: 'text' as const, text: CONSIGNE_RELAIS }] : []),
       ...(o.lots ? [{ type: 'text' as const, text: consigneLots(o.lots) }] : []),
       ...(o.pauseDepot ? [{ type: 'text' as const, text: consignePauseDepotMembre(o.pauseDepot) }] : []),
+      ...(o.humour ? [{ type: 'text' as const, text: CONSIGNE_HUMOUR }] : []),
     ],
     tools: o.relais ? [...OUTILS_MEMBRE, OUTIL_MEMBRE_A_CONTACTER, OUTIL_PROPOSER_CORRECTION_PSEUDO] : OUTILS_MEMBRE,
     messages,
   }
   // (31/10) L'outil des lots en dernier, pour ce membre seulement.
-  return o.lots ? { ...requete, tools: [...(requete.tools ?? []), OUTIL_LOTS] } : requete
+  const avecLots = o.lots ? { ...requete, tools: [...(requete.tools ?? []), OUTIL_LOTS] } : requete
+  // (10/12) L'outil du GIF tout a la fin, interrupteur a 1 seulement.
+  return o.humour ? { ...avecLots, tools: [...(avecLots.tools ?? []), OUTIL_ENVOYER_GIF] } : avecLots
 }

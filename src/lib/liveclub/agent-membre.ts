@@ -90,6 +90,8 @@ import { leverNePlusContacter, nePlusContacterPose, poserNePlusContacter } from 
 // (29/11) Le code promo cite par le membre : lien de paiement avec le code dedans.
 import { NOM_OUTIL_CODE_CITE } from './code-promo-cite-pur'
 import { lienAvecCodeCite } from './code-promo-cite'
+// (10/12) L'humour de Bubble : le GIF, decide et verifie par le serveur (gifs-pur.ts).
+import { NOM_OUTIL_GIF, decisionGif, gifPeutPartir, humourActif } from './gifs-pur'
 
 export { MODELE_LIVECLUB }
 
@@ -155,6 +157,12 @@ export type ReponseAgentMembre = {
    * demande) avec ses propres textes.
    */
   indicateur?: true
+  /**
+   * (10/12) Le GIF retenu (envoyer_gif, interrupteur BUBBLE_HUMOUR a 1) : le
+   * bot l'envoie APRES le texte. Absent sur toute proposition, tout repli,
+   * tout passage a l'equipe et tout theme sensible (gifPeutPartir).
+   */
+  gif?: { ambiance: string; url: string; alt: string }
 }
 
 /**
@@ -324,9 +332,14 @@ async function boucleAgentMembre(
   const lots = await etatLotsDuMembre(telegramId)
   // (01/11) Une pause par depot broker en cours : il garde le groupe (sa consigne).
   const pauseDepot = await pauseDepotPourAgentMembre(telegramId)
+  // (10/12) L'humour : coupe (BUBBLE_HUMOUR absente ou 0) = ni consigne, ni outil, rien de change.
+  const humour = humourActif()
+  const outilsAppeles: string[] = []
+  let gifRetenu: ReponseAgentMembre['gif'] | null = null
+  let texteAvantGif = ''
   for (let tour = 0; tour < MAX_TOURS; tour++) {
     pas.etape = 'requete'
-    const requete = requeteAgentMembre(messages, contexte, { relais, lots, pauseDepot, modele })
+    const requete = requeteAgentMembre(messages, contexte, { relais, lots, pauseDepot, modele, humour })
     pas.etape = tour === 0 ? 'appel_modele' : 'appel_modele_suite'
     const response = await client.messages.create(requete)
     pas.etape = 'usage'
@@ -334,8 +347,12 @@ async function boucleAgentMembre(
 
     pas.etape = 'reponse'
     if (response.stop_reason !== 'tool_use') {
-      const texte = nettoyer(textOf(response))
-      if (texte) return { texte, ...drapeau() }
+      // (10/12) Texte ecrit avant envoyer_gif et rien apres : c'est lui la reponse (humour actif seulement).
+      const texte = nettoyer(textOf(response)) || texteAvantGif
+      if (texte) {
+        const gif = gifRetenu && gifPeutPartir({ texte, outilsAppeles, veutHumain: humain }) ? { gif: gifRetenu } : {}
+        return { texte, ...drapeau(), ...gif }
+      }
       // (06/11) L'agent n'a pas abouti : signal bot.agent_echec (repondreAuMembre).
       suivi.echec = true
       suivi.echecErreur = 'reponse_vide'
@@ -345,8 +362,25 @@ async function boucleAgentMembre(
     pas.etape = 'outils'
     messages.push({ role: 'assistant', content: response.content })
     const resultats: Anthropic.ToolResultBlockParam[] = []
+    // (10/12) Tous les outils de ce tour, avant tout GIF : un outil sensible appele a cote ferme la porte.
+    for (const b of response.content) if (b.type === 'tool_use' && b.name !== NOM_OUTIL_GIF) outilsAppeles.push(b.name)
     for (const bloc of response.content) {
       if (bloc.type !== 'tool_use') continue
+
+      // (10/12, Brice) L'humour : le serveur decide (theme sensible, outil
+      // sensible, quota du jour, prudence) et le dit au modele. Le GIF retenu
+      // ne part qu'avec une reponse en texte libre (gifPeutPartir).
+      if (humour && bloc.name === NOM_OUTIL_GIF) {
+        const d = decisionGif({
+          actif: true, entree: bloc.input, question, historique, outilsAppeles, prudence, dejaRetenu: !!gifRetenu, maintenant: new Date(),
+        })
+        if (d.ok) {
+          gifRetenu = { ambiance: d.gif.ambiance, url: d.gif.url, alt: d.gif.alt }
+          texteAvantGif = nettoyer(textOf(response))
+        }
+        resultats.push({ type: 'tool_result', tool_use_id: bloc.id, content: JSON.stringify(d.contenu) })
+        continue
+      }
 
       // (29/10) Message suspect : ni proposition, ni outil du relais.
       // (31/10) Ni declaration de lots. (01/11) Ni pause par depot broker.

@@ -137,7 +137,7 @@ import {
   ACTEUR_BOT_MEMBRE, type ProfilSansRattachement,
 } from './actions-membre'
 import {
-  premierPassage, reserverMessageIA, lireHistorique, ajouterEchange,
+  premierPassage, reserverMessageIA, lireHistorique, ajouterEchange, noterGifEnvoye,
   poserActionEnAttente, consommerNonce, poserChoixCompte, consommerChoixCompte, choixCompteOuvert,
 } from './conversations'
 import { executerChangementCompte, lireComptesTelegram, signalerCompte, situationChangementCompte } from './comptes-telegram'
@@ -147,6 +147,8 @@ import {
   type ChoixCompte, type CompteTelegramLu,
 } from './comptes-telegram-pur'
 import { repondreAuMembre } from './agent-membre'
+// (10/12) L'humour de Bubble : l'interrupteur, relu avant d'envoyer un GIF.
+import { humourActif } from './gifs-pur'
 import { agentElevesActif, preparerAgentEleve, type PreparationAgentEleve } from '@/lib/agent-eleve/branchement'
 // (07/12) La reprise par Aoka, derriere REPRISE_ACTIVE (src/lib/reprise/).
 import { repriseActive } from '@/lib/reprise/config'
@@ -1900,6 +1902,8 @@ async function converserAvecAgent(
 
   // Le texte vient de l'agent (« IA » au cockpit), sauf son repli fixe (TEXTE_SANS_REPONSE, « Bot »).
   const auteur = reponse.repli ? 'bot' : 'ia'
+  // (10/12) L'ambiance du GIF parti apres le texte, notee dans l'historique (quota du jour).
+  let gifParti: string | null = null
   // (05/12, Brice) L'avertissement sur le risque, texte fixe du serveur et
   // jamais du modele : en fin de reponse quand le message touche au trading
   // reel, au plus une fois tous les 30 jours par membre. La memoire est la
@@ -1924,11 +1928,30 @@ async function converserAvecAgent(
     // les memes boutons que le parcours « Arreter » du menu.
     const boutons = reponse.repli ? clavier : reponse.pauseAvantArret ? clavierPauseAvantArret() : undefined
     await repondre(texteEnvoye, boutons, reponse.veutHumain === true, undefined, { auteur, incompris })
+    // (10/12, Brice) L'humour : le GIF retenu par l'agent part APRES le texte,
+    // jamais avec un repli, la pause avant l'arret, l'equipe ou une reponse
+    // incomprise. Un echec d'envoi ne touche pas la reponse deja partie.
+    if (reponse.gif && !reponse.repli && !reponse.pauseAvantArret && reponse.veutHumain !== true && !incompris && humourActif()) {
+      gifParti = await envoyerGifMembre(chat, reponse.gif.url) ? reponse.gif.ambiance : null
+    }
   }
   try {
     await ajouterEchange(u.id, texte, texteEnvoye)
   } catch (err) {
     console.warn(`[liveclub/bot] historique non ecrit : ${messageErreur(err)}`)
+  }
+  if (gifParti) await noterGifEnvoye(u.id, gifParti)
+}
+
+/** (10/12) Le GIF de l'humour, par le bot des membres. Ne jette pas : false = pas parti. */
+async function envoyerGifMembre(chat: number, url: string): Promise<boolean> {
+  try {
+    const r = await appelTelegram('sendAnimation', { chat_id: chat, animation: url })
+    if (!r.ok) console.warn(`[liveclub/bot] GIF non envoye : ${r.erreur}`)
+    return r.ok
+  } catch (err) {
+    console.warn(`[liveclub/bot] GIF non envoye : ${messageErreur(err)}`)
+    return false
   }
 }
 
