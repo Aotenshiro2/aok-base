@@ -5,6 +5,7 @@ import { capturerAvantEcriture } from '@/lib/note-versions-serveur'
 import { getUserId } from '@/lib/api-auth'
 import { nettoyerConcepts } from '@/lib/trade-concept-pur'
 import { enregistrerConceptsDuTrade } from '@/lib/trade-concept-serveur'
+import { FILTRE_NOTE_VIVANTE } from '@/lib/relire-orphelins-pur'
 
 // Nuances +/− depuis le 08/09/2026 (1.8.6). Stockage ASCII ('B-'), la lettre
 // porte les stats, le modificateur porte la tendance fine du brief mentorat.
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     where: {
       userId,
       ...(noteId ? { noteId } : {}),
-      ...(due ? { reviewedAt: null, reviewDueAt: { lte: new Date() } } : {}),
+      ...(due ? { reviewedAt: null, reviewDueAt: { lte: new Date() }, ...FILTRE_NOTE_VIVANTE } : {}),
     },
     orderBy: { createdAt: 'desc' },
   })

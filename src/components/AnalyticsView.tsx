@@ -5,6 +5,8 @@ import { fmtR, partGagnants, lignesSignificatives, PERIODES, type Issues } from 
 
 // Le D (24/09/2026) est opt-in côté extension : ses colonnes n'apparaissent
 // que si l'élève en a posé, pour ne pas polluer les stats de ceux qui n'en ont pas.
+// En dessous, les analyses tournent sur trop peu de matiere (ROADMAP, 31/08 : « il tourne a vide »).
+const SEUIL_JUGEMENTS = 10
 const GRADES = ['A', 'B', 'C'] as const
 const GRADES_AVEC_D = ['A', 'B', 'C', 'D'] as const
 const GRADE_COLOR: Record<string, string> = { A: '#22c55e', B: '#f59e0b', C: '#ef4444', D: '#991b1b' }
@@ -148,7 +150,15 @@ export default function AnalyticsView({ stats }: { stats: AnalyticsStats }) {
 
         {gradeTotal === 0 && (
           <div className="rounded-xl px-4 py-3 text-xs" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)', color: 'var(--node-meta)' }}>
-            Aucun jugement A/B/C pour l&apos;instant. Note tes trades et tes journées (« 30, une lettre, une phrase ») : ces analyses se rempliront toutes seules.
+            Aucun jugement A/B/C pour l&apos;instant. Note tes trades et tes journées (« 30, une lettre, une phrase ») : ces analyses se rempliront toutes seules.{' '}
+            <Link href="/trades/a-classer" className="underline" style={{ color: 'var(--node-title)' }}>Classer mes trades</Link>
+          </div>
+        )}
+        {/* 0.4 (11/12/2026) : peu de jugements = chiffres fragiles, on dit combien il en manque et ou les poser. */}
+        {gradeTotal > 0 && gradeTotal < SEUIL_JUGEMENTS && (
+          <div className="rounded-xl px-4 py-3 text-xs" style={{ background: 'var(--node-bg)', border: '1px solid var(--node-border)', color: 'var(--node-meta)' }}>
+            {gradeTotal} jugement{gradeTotal > 1 ? 's' : ''} sur la période : les chiffres ci-dessous bougent encore beaucoup. Note encore {SEUIL_JUGEMENTS - gradeTotal} trade{SEUIL_JUGEMENTS - gradeTotal > 1 ? 's' : ''} pour qu&apos;ils commencent à tenir.{' '}
+            <Link href="/trades/a-classer" className="underline" style={{ color: 'var(--node-title)' }}>Classer mes trades</Link>
           </div>
         )}
 

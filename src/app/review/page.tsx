@@ -6,6 +6,7 @@ import ReviewDeck, { ReviewNote, ReorganizeItem, LibraryItem } from '@/component
 import { MessageData, AnnotationData, CanvasNodeData, TradePrixData } from '@/types'
 import { ficheDuBadge } from '@/lib/fiche-trade'
 import { segmentsLiesAuBroker } from '@/lib/fiche-trade-serveur'
+import { noteVivante, verdictsVivants, idsDesTrades } from '@/lib/relire-orphelins-pur'
 
 const mapNode = (n: {
   id: string; canvasId: string; messageId: string | null; noteId: string | null
@@ -29,15 +30,13 @@ type CanvasWithNote = {
     tags?: { tag: { id: string; name: string } }[]
   } | null
 }
-// Les ids des trades d'une note (Note.trades en JSON), pour savoir lesquels un trade du broker porte.
-const idsDesTrades = (trades: unknown): string[] =>
-  Array.isArray(trades) ? trades.map(t => (t && typeof t === 'object' ? (t as { id?: unknown }).id : null)).filter((id): id is string => typeof id === 'string') : []
 
 // `lies` : les trades portés par un trade du broker ; avec des prix tapés, ils
 // font du badge « Trade N » un lien vers la fiche (brief J2, 05/11/2026).
 function buildItem(c: CanvasWithNote, lies: Set<string>): ReviewNote {
   const note = c.note!
-  const anns = (note.annotations ?? []) as unknown as AnnotationData[]
+  // 0.3 (11/12) : un jugement de trade dont le trade n'est plus dans la note ne compte plus.
+  const anns = verdictsVivants((note.annotations ?? []) as unknown as AnnotationData[], note.trades)
   const tradesRaw = Array.isArray(note.trades) ? (note.trades as { id: string; outcome?: string | null; startedAt?: number | null; prix?: TradePrixData; r?: number | null; instrument?: string | null }[]) : []
   const tradeV = anns.some(a => a.tradeRef != null)
   const globalV = anns.some(a => a.tradeRef == null && a.messageRef == null)
@@ -59,7 +58,7 @@ function buildItem(c: CanvasWithNote, lies: Set<string>): ReviewNote {
 }
 
 const noteSelect = {
-  id: true, title: true, favicon: true, trades: true,
+  id: true, title: true, favicon: true, trades: true, deletedAt: true,
   messages: { orderBy: { order: 'asc' as const } },
   annotations: true, // toutes (relues incluses) — pour VOIR les trades notés en contexte
   // 0.3 : les concepts de la note, pour passer de la relecture à l'étude du concept
@@ -96,7 +95,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   })
 
   const aRelire = canvases
-    .filter(c => c.note && c.nodes.length > 0)
+    .filter(c => noteVivante(c.note) && c.nodes.length > 0)
     .filter(c => {
       const relue = c.reviewedAt != null
       const reminderDue = c.reviewReminderAt != null && new Date(c.reviewReminderAt).getTime() <= now
@@ -142,7 +141,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const library: LibraryItem[] = [
     // Notes travaillées — depuis les canvases déjà chargés pour la file
     ...canvases
-      .filter(c => c.note && c.nodes.length > 0)
+      .filter(c => noteVivante(c.note) && c.nodes.length > 0)
       .map(c => ({
         kind: 'note' as const,
         targetId: c.note!.id,

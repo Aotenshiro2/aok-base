@@ -1,5 +1,24 @@
 # ETAT du journal d etudes
 
+## JOURNAL 0.2.4 : RELIRE SANS ORPHELINS, ANALYSER QUI DIT QUOI NOTER (11/12/2026, go de chantier de Brice du 11/12 21 h 47 ; branche journal1112-relire ; AUCUNE migration)
+
+- Mesure avant (11/12, lecture seule, comptes seulement) : 11 canvas d'etude travailles, 0 dont la note manque ou est retiree ;
+  137 jugements (Annotation), 0 sans note, 0 sur une note retiree, 0 dont le trade n'est plus dans Note.trades, 0 dont le bloc
+  n'existe plus. Le menage du 04/12 (24 canvas vides supprimes) avait deja tout fait : il n'y a RIEN a supprimer en base,
+  aucune migration preparee.
+- 0.3 : garde pour la suite, sans suppression. src/lib/relire-orphelins-pur.ts (noteVivante, verdictsVivants, idsDesTrades,
+  FILTRE_NOTE_VIVANTE). /review : une note retiree (deletedAt) sort de la file et de la bibliotheque ; un jugement de trade dont
+  le trade n'est plus dans la note n'est plus montre ni compte « a relire ». Le mode focus (?note=) reste tel quel.
+  GET /api/annotations?due=1 (lu par le Carnet) et le brief du mentor ignorent les jugements d'une note retiree (ceux sans note,
+  positions du courtier, restent). Verif : node scripts/verifier-relire-orphelins.mjs (3 blocs).
+- 0.4 : /analytics, l'etat vide « Aucun jugement » porte un lien « Classer mes trades » (/trades/a-classer) ; entre 1 et 9
+  jugements sur la periode, un encadre dit combien de trades noter encore (SEUIL_JUGEMENTS = 10, AnalyticsView.tsx). Aucune
+  donnee fabriquee.
+- Choix du quiz et de l'annotation (poses sans Brice le 07/12) : listes pour lui dans
+  D:\8_Developpement\ou-on-en-est\choix-journal-quiz-annotation.html. Rien de tranche.
+- 0.5 a 0.8 : rien code (jugement de Brice ou ouverture aux eleves).
+- Pas verifie a l'ecran avec une session membre.
+
 ## KOMOREBI : SA SIGNATURE ET SA LECTURE DES NOTES (11/12/2026, branche komorebi1112 ; migrations 20261211220000 et 20261211221000 APPLIQUEES)
 
 - Go de Brice du 11/12 au soir, relaye par Yume : « Et oui, lance le lot. » Komorebi = ex-Muse, assistant de Brice sur

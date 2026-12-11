@@ -6,6 +6,7 @@
 // Étape 1 du chantier mentorat (TODO extension, section 8) : calcul pur,
 // aucun jeton IA.
 import { prisma } from './db'
+import { FILTRE_NOTE_VIVANTE } from './relire-orphelins-pur'
 
 // Miroirs des types extension (source de vérité : academic.ts, JSONB en base)
 interface TradeCooldown { emotion?: string; error?: string; lesson?: string; doneAt?: number }
@@ -223,7 +224,7 @@ export async function buildMentoratBrief(
     // Le retard de relecture se cadre lui aussi, sinon le mentor reprocherait
     // un retard sur des notes qu'on lui a demandé d'ignorer.
     prisma.annotation.findMany({
-      where: { userId, reviewedAt: null, reviewDueAt: { lte: new Date() } },
+      where: { userId, reviewedAt: null, reviewDueAt: { lte: new Date() }, ...FILTRE_NOTE_VIVANTE },
       select: { noteId: true, tradeRef: true },
     }),
     // La réalité d'exécution importée des plateformes. Hors cadrage dossiers :

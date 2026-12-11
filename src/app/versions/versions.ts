@@ -23,8 +23,8 @@
 // lui-même, avec son entrée ici. Le package.json d'aok-base (dépôt partagé avec
 // le bot, la bouée, les lives, Pilotage, le cockpit) n'est la version d'aucune
 // app : ne jamais écrire « Journal 0.1.x » d'après lui.
-export const VERSION_JOURNAL = '0.2.3'
-export const MISE_A_JOUR = '7 décembre 2026'
+export const VERSION_JOURNAL = '0.2.4'
+export const MISE_A_JOUR = '11 décembre 2026'
 
 export type EntreeFeuilleDeRoute = { titre: string; detail: string }
 export type EntreeVersion = { version: string; titre: string; quand: string; items: string[] }
@@ -68,6 +68,15 @@ export const APPS_LIEES: AppLiee[] = [
 ]
 
 export const HISTORIQUE: EntreeVersion[] = [
+  {
+    version: '0.2.4',
+    titre: 'Relire et analyser',
+    quand: '11 décembre 2026',
+    items: [
+      'Relire : une note que tu as retirée ne revient plus dans ta file de relecture, et le jugement d\'un trade qui n\'est plus dans sa note n\'est plus compté comme à relire.',
+      'Analyser mes données : tant que tu as peu de jugements, la page te dit combien de trades noter encore pour que les chiffres tiennent, avec un lien direct vers « Classer mes trades ».',
+    ],
+  },
   {
     version: '0.2.3',
     titre: 'Étude, cours et backtest',
