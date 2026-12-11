@@ -109,8 +109,11 @@ await cas('notes : Tache voit les notes vers_tab et celles de Tab pour tache ou 
   for (const v of vues) assert.equal(N.notePourTache(v), true, JSON.stringify(v))
   for (const c of cachees) assert.equal(N.notePourTache(c), false, JSON.stringify(c))
   // Le SQL de listerNotesTache dit la meme chose.
-  assert.match(NOTES, /where \(sens = 'vers_tab' or \(sens = 'vers_claude' and auteur = 'tab' and instance in \('tache', 'toutes'\)\)\)/)
-  assert.match(NOTES, /\.filter\(notePourTache\)/)
+  // (11/12/2026) Le SQL est commun a Tache et Komorebi ($3 = l'assistant) : pour Tache, destinataire = 'tache'
+  // n'existe jamais (contrainte), instance = 'tache' oui.
+  assert.match(NOTES, /where \(\(sens = 'vers_tab' and \(destinataire is null or destinataire = \$3\)\)\s+or \(sens = 'vers_claude' and auteur = 'tab' and \(instance = 'toutes' or instance = \$3\)\)\)/)
+  assert.match(NOTES, /\.filter\(\(n\) => notePourAssistant\(n, a\)\)/)
+  assert.match(NOTES, /return listerNotesAssistant\('tache', filtre, limite\)/)
 })
 
 await cas('notes : statut=nouvelle = pas encore lue par Tache, quel que soit le statut de Tab', () => {
@@ -128,16 +131,20 @@ await cas('notes : statut=nouvelle = pas encore lue par Tache, quel que soit le 
   assert.equal(N.lueParTache(luParTache), true)
   assert.equal(N.lueParTache(note({ lue_par: ['sora', 'umi'] })), false)
   // Le SQL suit la meme regle.
-  assert.match(NOTES, /\$1 = 'nouvelle' and not \('tache' = any\(lue_par\)\)/)
-  assert.match(NOTES, /\$1 = 'lue' and 'tache' = any\(lue_par\)/)
+  assert.match(NOTES, /\$1 = 'nouvelle' and not \(\$3 = any\(lue_par\)\)/)
+  assert.match(NOTES, /\$1 = 'lue' and \$3 = any\(lue_par\)/)
   assert.match(NOTES, /\$1 = 'traitee' and statut = 'traitee'/)
 })
 
 await cas('notes : la cle tab garde exactement sa lecture (listerNotes vers_tab, marquerLueParTab)', () => {
   assert.match(ROUTE, /const notes = await listerNotes\('vers_tab', statut as 'nouvelle', limite\)/)
-  assert.match(ROUTE, /tache \? await marquerLueParTache\(chemin\[1\]\) : await marquerLueParTab\(chemin\[1\]\)/)
-  assert.match(NOTES, /update public\.cockpit_perso_notes set statut = 'lue'\s+where note_id = \$1::uuid and sens = 'vers_tab' and statut = 'nouvelle'/)
-  assert.match(NOTES, /cockpit_perso_note_lue\(\$1::uuid, 'tache'\)/)
+  assert.match(ROUTE, /assistant \? await marquerLueParAssistant\(assistant, chemin\[1\]\) : await marquerLueParTab\(chemin\[1\]\)/)
+  assert.match(ROUTE, /const assistant = tache \? \(verdict\.assistant \?\? 'tache'\) : null/)
+  // (11/12/2026) Tab ne voit ni ne marque une note pour Komorebi seul.
+  assert.match(NOTES, /update public\.cockpit_perso_notes set statut = 'lue'\s+where note_id = \$1::uuid and sens = 'vers_tab' and destinataire is null and statut = 'nouvelle'/)
+  assert.match(NOTES, /where sens = \$1 and \(\$2 = 'toutes' or statut = \$2\)\s+and destinataire is null/)
+  assert.match(NOTES, /cockpit_perso_note_lue\(\$1::uuid, \$2\)/)
+  assert.match(NOTES, /return marquerLueParAssistant\('tache', noteId\)/)
 })
 
 // ---------------------------------------------------------------------------
@@ -248,7 +255,8 @@ await cas('pour : Tab peut viser tache, Tache vise les instances (pas lui-meme),
   assert.match(N.lireNoteEntrante(corps('tab'), N.POUR_TAB), /^pour : sora, umi, sekai, tache ou toutes/)
   // La route choisit la liste selon la cle, et l'auteur.
   assert.match(ROUTE, /lireNoteEntrante\(corps, tache \? POUR_TACHE : POUR_TAB\)/)
-  assert.match(ROUTE, /creerNote\('vers_claude', tache \? 'tache' : 'tab',/)
+  // (11/12/2026) l'auteur suit l'assistant de la cle : tache (defaut), komorebi pour la sienne, tab sinon.
+  assert.match(ROUTE, /creerNote\('vers_claude', assistant \?\? 'tab',/)
 })
 
 await cas('message a Brice : il dit que la note vient de Tache ; « toutes » de Tab inclut Tache', () => {

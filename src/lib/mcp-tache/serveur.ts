@@ -17,13 +17,17 @@ import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/db'
 import { journaliser, sousCleDeTache, verifierCle, type LigneJournal } from '@/lib/tab/acces'
 import { GET as getApiTab, POST as postApiTab } from '@/app/api/tab/v1/[[...chemin]]/route'
+import { assistantDeCle, type Assistant } from '@/lib/tab/notes-pur'
 import { bearerAccepte, choisirCleTache, DEBIT_PAR_MINUTE_TACHE_MCP, PORTEE_TACHE_MCP, SECRET_TACHE_MCP, type AppelApi, type ReponseApi, type VerdictCleTache } from '@/lib/mcp-tache/pur'
 
 function raison(err: unknown): string {
   return err instanceof Error ? (err.message.split('\n').filter(Boolean).pop() ?? '') : String(err)
 }
 
-type LigneCle = { cle_id: string; empreinte: string; appels: number }
+// assistant (11/12/2026, migration 20261211220000) : la colonne de la ligne de cle. null = Tache,
+// komorebi = la cle de Komorebi. Elle ne decide d'aucun droit (la portee tache_mcp suffit) : elle
+// signe ses notes et tient sa lecture.
+type LigneCle = { cle_id: string; empreinte: string; appels: number; assistant: string | null }
 
 /** La contrainte de portee connait tache_mcp : la migration 20261101200000 est passee. */
 async function enService(): Promise<boolean> {
@@ -39,7 +43,7 @@ export async function verifierCleTacheMcp(secret: string, entete: string | null)
     if (!(await enService())) return { ok: false, raison: 'pas_en_service', cleId: null }
     cles = SECRET_TACHE_MCP.test(secret)
       ? await prisma.$queryRaw<LigneCle[]>`
-          select c.cle_id::text as cle_id, c.empreinte,
+          select c.cle_id::text as cle_id, c.empreinte, c.assistant,
             (select count(*)::int from public.cockpit_tab_acces a
               where a.cle_id = c.cle_id and a.appele_le > now() - interval '1 minute') as appels
           from public.cockpit_tab_cles c
@@ -52,12 +56,12 @@ export async function verifierCleTacheMcp(secret: string, entete: string | null)
   const c = cles.length ? choisirCleTache(cles, secret) : null
   if (c) {
     if (c.appels >= DEBIT_PAR_MINUTE_TACHE_MCP) return { ok: false, raison: 'debit', cleId: c.cle_id }
-    return { ok: true, cleId: c.cle_id, appelsMinute: c.appels, mode: 'secret' }
+    return { ok: true, cleId: c.cle_id, appelsMinute: c.appels, mode: 'secret', assistant: assistantDeCle(c.assistant) }
   }
   // L'option : le Bearer de la cle API de Tache, verifie par l'API elle-meme (empreinte, coupure, cadence).
   if (/^Bearer\s+\S/i.test(entete ?? '')) {
     const v = await verifierCle(entete)
-    if (v.ok && bearerAccepte(v.portee)) return { ok: true, cleId: v.cleId, appelsMinute: v.appelsMinute, mode: 'bearer' }
+    if (v.ok && bearerAccepte(v.portee)) return { ok: true, cleId: v.cleId, appelsMinute: v.appelsMinute, mode: 'bearer', assistant: 'tache' }
     if (!v.ok && v.status === 429 && v.cleId) return { ok: false, raison: 'debit', cleId: v.cleId }
     if (!v.ok && v.status === 503) return { ok: false, raison: 'base', cleId: null }
   }
@@ -66,7 +70,7 @@ export async function verifierCleTacheMcp(secret: string, entete: string | null)
 
 /** Appelle le handler de l'API de Tab, sous le verdict de Tache, et rend sa reponse et sa ligne de journal. */
 export function appelerApiTache(origine: string, ip: string | null) {
-  return async (appel: AppelApi, cle: { cleId: string; appelsMinute: number }): Promise<ReponseApi> => {
+  return async (appel: AppelApi, cle: { cleId: string; appelsMinute: number; assistant?: Assistant }): Promise<ReponseApi> => {
     const debut = Date.now()
     const url = new URL(`${origine}/api/tab/v1/${appel.chemin.map(encodeURIComponent).join('/')}`)
     for (const [k, v] of appel.query) url.searchParams.append(k, v)
@@ -78,7 +82,7 @@ export function appelerApiTache(origine: string, ip: string | null) {
     })
     // cheminDe() de la route decode chaque segment : on les passe encodes, comme dans une vraie URL.
     const ctx = { params: Promise.resolve({ chemin: appel.chemin.map(encodeURIComponent) }) }
-    const { valeur: res, journaux } = await sousCleDeTache(cle.cleId, cle.appelsMinute, () => (appel.methode === 'GET' ? getApiTab(req, ctx) : postApiTab(req, ctx)))
+    const { valeur: res, journaux } = await sousCleDeTache(cle.cleId, cle.appelsMinute, () => (appel.methode === 'GET' ? getApiTab(req, ctx) : postApiTab(req, ctx)), cle.assistant ?? 'tache')
     // Les lignes ecrites pendant l'appel AVANT celle de la route (aucune aujourd'hui) partent telles quelles.
     for (const l of journaux.slice(0, -1)) await journaliser(l)
     const derniere: LigneJournal | undefined = journaux[journaux.length - 1]

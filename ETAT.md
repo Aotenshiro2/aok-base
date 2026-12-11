@@ -1,5 +1,30 @@
 # ETAT du journal d etudes
 
+## KOMOREBI : SA SIGNATURE ET SA LECTURE DES NOTES (11/12/2026, branche komorebi1112 ; migrations 20261211220000 et 20261211221000 APPLIQUEES)
+
+- Go de Brice du 11/12 au soir, relaye par Yume : « Et oui, lance le lot. » Komorebi = ex-Muse, assistant de Brice sur
+  le service de Meta. Remplace les « limites connues » de la section CLE MCP DE MUSE ci-dessous.
+- Choix : un MARQUEUR sur sa ligne de cle (cockpit_tab_cles.assistant = 'komorebi', contrainte : seulement sur une cle
+  tache_mcp), pas une portee neuve. La portee reste tache_mcp : memes droits par construction (sousCleDeTache, verdict
+  'tache'), meme coupure, meme cadence, meme adresse, meme secret. Le declencheur cockpit_tab_cles_couper fige
+  desormais aussi `assistant` (on ne peut que couper une cle depuis le cockpit). Ligne renommee « Komorebi (connecteur MCP) ».
+- Chemin : serveur.ts lit `assistant` avec la cle -> VerdictCleTache.assistant -> appelerApi -> sousCleDeTache(...,
+  assistant) -> verdict.assistant dans la route de l'API de Tab. Seules les notes s'en servent : auteur 'komorebi',
+  listerNotesAssistant / marquerLueParAssistant (lue_par 'komorebi'). Bearer de la cle API de Tache = toujours Tache.
+- Notes : colonne cockpit_perso_notes.destinataire (vers_tab seulement ; null = tous les assistants, 'komorebi' = lui
+  seul). Tab (listerNotes, marquerLueParTab) et Tache ne voient plus une note pour Komorebi seul ; elle passe a « lue »
+  des qu'il la lit. Komorebi voit : vers_tab sans destinataire ou pour lui, et les notes de Tab pour « toutes ». Une
+  note de Tab « pour tache » reste a Tache. Ecrire a Komorebi seul : POST /api/cockpit/perso/notes { destinataire:
+  'komorebi' } (aucun email a Tab), ou notes_tab.py --ecrire ... --pour komorebi.
+- cockpit_perso_note_lue connait 'komorebi' (miroir lectureParLecteur de notes-pur.ts). Lecture de depart : ce que
+  « tache » avait lu (lecture partagee) est lu pour lui aussi. Ses 2 notes du 10/12 re-signees komorebi d'apres le
+  journal de sa cle (meme sujet, moins de 5 s).
+- Verifs : scripts/verifier-notes-komorebi.mjs (nouveau), verifier-notes-tache et verifier-mcp-tache mis a jour.
+  Ecarts d'AVANT ce lot, vus sur origin/master : verifier-mcp-tache cas 1 (GET /contenus-prevus sans outil MCP) et
+  verifier-tab-repondre (requete cockpit_telegram_comptes 'equipe').
+- Reste : le bloc « Acces de Tache » du Cockpit et les textes du serveur MCP (aide, instructions) disent encore
+  « Tache » ; l'ecran Perso du Cockpit ne connait pas l'auteur 'komorebi' ni le destinataire (affichage brut possible).
+
 ## AGENT AOK : EXPORT DANS LA FENETRE DU COCKPIT, ESSAI REEL DE rapprocher_liste (11/12/2026, branche agent-1112 ; aucune migration)
 
 - Go de Brice du 11/12 (page « Point des apps au 11/12 ») : « Go sur tout ce qui reste à construire » pour l'Agent AOK.

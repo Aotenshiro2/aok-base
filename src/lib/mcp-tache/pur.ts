@@ -66,7 +66,8 @@ export const INTROUVABLE = { erreur: 'Introuvable.' }
 
 /** Ce que le serveur sait de la cle : son id, la cadence deja consommee, et d'ou elle vient. */
 export type VerdictCleTache =
-  | { ok: true; cleId: string; appelsMinute: number; mode: 'secret' | 'bearer' }
+  // assistant (11/12/2026) : qui tient la cle (colonne assistant de la ligne) ; Tache par defaut. Aucun droit n'en depend.
+  | { ok: true; cleId: string; appelsMinute: number; mode: 'secret' | 'bearer'; assistant?: 'tache' | 'komorebi' }
   | { ok: false; raison: 'inconnue' | 'debit' | 'base' | 'pas_en_service'; cleId: string | null }
 
 /** Un appel de l'API de Tab, tel que l'outil le traduit. */
@@ -87,7 +88,7 @@ export type ReponseApi = {
 
 export type Dependances = {
   verifierCle: (secret: string, entete: string | null) => Promise<VerdictCleTache>
-  appelerApi: (appel: AppelApi, cle: { cleId: string; appelsMinute: number }) => Promise<ReponseApi>
+  appelerApi: (appel: AppelApi, cle: { cleId: string; appelsMinute: number; assistant?: 'tache' | 'komorebi' }) => Promise<ReponseApi>
 }
 
 export type EntreePost = { secret: string; entete: string | null; typeContenu: string | null; versionProtocole: string | null; brut: string }
@@ -508,7 +509,7 @@ type Traite = {
   invalide?: boolean
 }
 
-type Contexte = { cleId: string; appels: number; deps: Dependances; parametres: Record<string, unknown> }
+type Contexte = { cleId: string; appels: number; deps: Dependances; parametres: Record<string, unknown>; assistant?: 'tache' | 'komorebi' }
 
 async function appelOutil(id: string | number, params: Record<string, unknown>, c: Contexte): Promise<Traite> {
   const nom = typeof params.name === 'string' ? params.name.slice(0, 60) : ''
@@ -544,7 +545,7 @@ async function appelOutil(id: string | number, params: Record<string, unknown>, 
   }
   let r: ReponseApi
   try {
-    r = await c.deps.appelerApi(appel, { cleId: c.cleId, appelsMinute: c.appels - 1 })
+    r = await c.deps.appelerApi(appel, { cleId: c.cleId, appelsMinute: c.appels - 1, assistant: c.assistant })
   } catch (err) {
     // Jamais le detail a Tache : il reste dans le journal d'acces.
     return {
@@ -652,7 +653,7 @@ export async function traiterPost(e: EntreePost, d: Dependances): Promise<Sortie
     return refusHttp(400, -32600, `Version du protocole MCP non prise en charge : ${versionEntete.slice(0, 40)}. Versions : ${VERSIONS_PROTOCOLE.join(', ')}.`, 'version du protocole')
   }
 
-  const c: Contexte = { cleId: v.cleId, appels: v.appelsMinute, deps: d, parametres }
+  const c: Contexte = { cleId: v.cleId, appels: v.appelsMinute, deps: d, parametres, assistant: v.assistant }
   const messages = Array.isArray(corps) ? corps : [corps]
   if (Array.isArray(corps) && (corps.length === 0 || corps.length > LOT_MAX)) return refusHttp(400, -32600, `Lot vide ou trop long (${LOT_MAX} messages au plus).`, 'lot')
 

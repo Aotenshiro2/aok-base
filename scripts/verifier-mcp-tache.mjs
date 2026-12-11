@@ -133,8 +133,9 @@ await cas('droits : chaque outil se traduit en sa route de l API, avec ses param
 
 await cas('droits : le serveur appelle les handlers de l API sous le verdict de Tache (jamais tab), sans base pour la cle', () => {
   assert.match(SERVEUR, /import \{ GET as getApiTab, POST as postApiTab \} from '@\/app\/api\/tab\/v1\/\[\[\.\.\.chemin\]\]\/route'/)
-  assert.match(SERVEUR, /sousCleDeTache\(cle\.cleId, cle\.appelsMinute, \(\) => \(appel\.methode === 'GET' \? getApiTab\(req, ctx\) : postApiTab\(req, ctx\)\)\)/)
-  assert.match(ACCES, /verdict: \{ ok: true, cleId, portee: 'tache', appelsMinute \}/)
+  // (11/12/2026) l'assistant de la ligne de cle (Komorebi pour la sienne) passe avec, la portee reste 'tache'.
+  assert.match(SERVEUR, /sousCleDeTache\(cle\.cleId, cle\.appelsMinute, \(\) => \(appel\.methode === 'GET' \? getApiTab\(req, ctx\) : postApiTab\(req, ctx\)\), cle\.assistant \?\? 'tache'\)/)
+  assert.match(ACCES, /verdict: \{ ok: true, cleId, portee: 'tache', appelsMinute, assistant \}/)
   assert.match(ACCES, /const mcp = appelMcpTache\.getStore\(\)\n  if \(mcp\) return mcp\.verdict/)
   assert.match(ACCES, /if \(mcp\) \{ mcp\.journaux\.push\(l\); return \}/)
   // Le filtre de l'API ne bouge pas : tab et tache, jamais tache_mcp ni gpt_belrive.

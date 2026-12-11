@@ -12,6 +12,12 @@
 // assistants) et les notes de Tab pour tache ou pour toutes ; il ecrit pour
 // Claude (auteur tache, sens vers_claude). Il garde sa propre lecture
 // (lue_par contient 'tache') sans toucher au statut de Tab.
+//
+// KOMOREBI (11/12/2026, migration 20261211220000_komorebi_notes.sql) : l'assistant
+// de Brice sur le service de Meta (ex-Muse). Il tient une cle tache_mcp (memes
+// droits que Tache) marquee assistant = 'komorebi' : il signe 'komorebi' et a SA
+// lecture (lue_par contient 'komorebi'). Une note vers_tab peut lui etre reservee
+// (destinataire 'komorebi') : ni Tab ni Tache ne la voient.
 
 export const TEXTE_MAX = 20_000
 export const SUJET_MAX = 200
@@ -23,7 +29,17 @@ export type Projet = (typeof PROJETS)[number]
 export type StatutNote = (typeof STATUTS)[number]
 export type Sens = 'vers_claude' | 'vers_tab'
 /** gpt (23/10/2026) : ChatGPT, par le connecteur MCP de Belrive (projet belrive seulement). tache (01/11/2026) : Tache, par sa cle. */
-export type Auteur = 'tab' | 'claude' | 'brice' | 'gpt' | 'tache'
+export type Auteur = 'tab' | 'claude' | 'brice' | 'gpt' | 'tache' | 'komorebi'
+/** Les assistants qui passent par la portee de Tache (cle tache ou tache_mcp) : chacun signe et lit pour lui. */
+export type Assistant = 'tache' | 'komorebi'
+/** Le destinataire d'une note vers_tab : null = tous les assistants, komorebi = Komorebi seul. */
+export type Destinataire = 'komorebi'
+export const NOM_ASSISTANT: Record<Assistant, string> = { tache: 'Tache', komorebi: 'Komorebi' }
+
+/** L'assistant d'une ligne de cle (colonne assistant de cockpit_tab_cles) : null ou inconnu = Tache. */
+export function assistantDeCle(v: unknown): Assistant {
+  return v === 'komorebi' ? 'komorebi' : 'tache'
+}
 /**
  * Les trois instances Claude Code de Brice (22/10/2026) : Umi (WSL), Sora (application de bureau
  * Windows) et Sekai (terminal Windows). toutes = les trois (et Tache pour une note de Tab, depuis le
@@ -51,7 +67,13 @@ export function lireInstance(v: unknown, permis: Instance[] = POUR_DEFAUT): Inst
   return permis.includes(i) ? i : 'invalide'
 }
 
-export type NoteEntrante = { sujet: string; texte: string; projet: Projet; liens: string[]; instance: Instance | null }
+export type NoteEntrante = { sujet: string; texte: string; projet: Projet; liens: string[]; instance: Instance | null; destinataire?: Destinataire | null }
+
+/** Le champ destinataire d'une note pour les assistants : vide = tous, komorebi = Komorebi seul. */
+export function lireDestinataire(v: unknown): Destinataire | null | 'invalide' {
+  if (v === undefined || v === null || v === '') return null
+  return String(v).trim().toLowerCase() === 'komorebi' ? 'komorebi' : 'invalide'
+}
 
 export type NotePerso = {
   note_id: string
@@ -68,6 +90,8 @@ export type NotePerso = {
   ping_envoye_le: string | null
   instance: Instance | null
   lue_par: string[]
+  /** 11/12/2026 : note vers_tab pour Komorebi seul ; null ou absent = tous les assistants. */
+  destinataire?: Destinataire | null
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -110,19 +134,35 @@ export function lireNoteEntrante(corps: unknown, permis: Instance[] = POUR_DEFAU
 // ---------------------------------------------------------------------------
 
 export type FiltreNotes = StatutNote | 'toutes'
-export type Lecteur = 'sora' | 'umi' | 'sekai' | 'tache'
-type Visee = Pick<NotePerso, 'sens' | 'auteur' | 'instance'>
+export type Lecteur = 'sora' | 'umi' | 'sekai' | 'tache' | 'komorebi'
+type Visee = Pick<NotePerso, 'sens' | 'auteur' | 'instance' | 'destinataire'>
 
 /**
- * Les notes que Tache voit : toute note vers_tab (Claude ou Brice ecrit aux assistants), et les
- * notes de Tab pour tache ou pour toutes. Pas les siennes, ni celles de ChatGPT aux instances.
+ * Les notes que voit un assistant de la portee de Tache. Tache : toute note vers_tab sans
+ * destinataire (Claude ou Brice ecrit aux assistants), et les notes de Tab pour tache ou pour
+ * toutes. Komorebi (11/12/2026) : les notes vers_tab sans destinataire ou pour komorebi, et les
+ * notes de Tab pour toutes. Jamais les siennes, ni celles de ChatGPT aux instances.
  */
+export function notePourAssistant(n: Visee, a: Assistant): boolean {
+  if (n.sens === 'vers_tab') return !n.destinataire || n.destinataire === a
+  return n.sens === 'vers_claude' && n.auteur === 'tab' && (n.instance === 'toutes' || n.instance === a)
+}
+
 export function notePourTache(n: Visee): boolean {
-  return n.sens === 'vers_tab' || (n.sens === 'vers_claude' && n.auteur === 'tab' && (n.instance === 'tache' || n.instance === 'toutes'))
+  return notePourAssistant(n, 'tache')
+}
+
+/** Une note pour Tab (GET /notes de sa cle) : vers_tab sans destinataire. */
+export function notePourTab(n: Pick<NotePerso, 'sens' | 'destinataire'>): boolean {
+  return n.sens === 'vers_tab' && !n.destinataire
+}
+
+export function lueParAssistant(n: Pick<NotePerso, 'lue_par'>, a: Assistant): boolean {
+  return (n.lue_par ?? []).includes(a)
 }
 
 export function lueParTache(n: Pick<NotePerso, 'lue_par'>): boolean {
-  return (n.lue_par ?? []).includes('tache')
+  return lueParAssistant(n, 'tache')
 }
 
 /**
@@ -130,11 +170,15 @@ export function lueParTache(n: Pick<NotePerso, 'lue_par'>): boolean {
  * (quel que soit le statut, qui est celui de Tab ou des instances), lue = lue par Tache,
  * traitee = statut traitee, toutes = sans filtre. Meme regle que le SQL de listerNotesTache.
  */
-export function filtreTache(n: Pick<NotePerso, 'statut' | 'lue_par'>, filtre: FiltreNotes): boolean {
+export function filtreAssistant(n: Pick<NotePerso, 'statut' | 'lue_par'>, filtre: FiltreNotes, a: Assistant): boolean {
   if (filtre === 'toutes') return true
-  if (filtre === 'nouvelle') return !lueParTache(n)
-  if (filtre === 'lue') return lueParTache(n)
+  if (filtre === 'nouvelle') return !lueParAssistant(n, a)
+  if (filtre === 'lue') return lueParAssistant(n, a)
   return n.statut === 'traitee'
+}
+
+export function filtreTache(n: Pick<NotePerso, 'statut' | 'lue_par'>, filtre: FiltreNotes): boolean {
+  return filtreAssistant(n, filtre, 'tache')
 }
 
 /**
@@ -153,7 +197,7 @@ export function lecteursAttendus(n: Visee): Lecteur[] | null {
 
 /** Ce que le lecteur a le droit de marquer lu (miroir de la garde de cockpit_perso_note_lue). */
 export function peutMarquerLue(n: Visee, lecteur: Lecteur): boolean {
-  if (lecteur === 'tache') return notePourTache(n)
+  if (lecteur === 'tache' || lecteur === 'komorebi') return notePourAssistant(n, lecteur)
   return n.sens === 'vers_claude' && n.instance !== 'tache'
 }
 
@@ -166,6 +210,8 @@ export function lectureParLecteur(
 ): { statut: StatutNote; lue_par: string[] } | null {
   if (!peutMarquerLue(n, lecteur)) return null
   const lue_par = (n.lue_par ?? []).includes(lecteur) ? [...n.lue_par] : [...(n.lue_par ?? []), lecteur]
+  // 11/12/2026 : une note vers_tab pour Komorebi seul est lue des qu'il la lit.
+  if (n.sens === 'vers_tab' && n.destinataire && n.destinataire === lecteur && n.statut === 'nouvelle') return { statut: 'lue', lue_par }
   const attendus = lecteursAttendus(n)
   if (attendus === null || n.statut !== 'nouvelle') return { statut: n.statut, lue_par }
   return { statut: attendus.every((a) => lue_par.includes(a)) ? 'lue' : 'nouvelle', lue_par }
@@ -178,7 +224,7 @@ export function lireFiltreStatut(v: string | null): StatutNote | 'toutes' | stri
   return `statut inconnu : ${STATUTS.join(', ')} ou toutes.`
 }
 
-const NOM_AUTEUR: Record<Auteur, string> = { tab: 'Tab', claude: 'Claude', brice: 'Brice', gpt: 'ChatGPT', tache: 'Tache' }
+const NOM_AUTEUR: Record<Auteur, string> = { tab: 'Tab', claude: 'Claude', brice: 'Brice', gpt: 'ChatGPT', tache: 'Tache', komorebi: 'Komorebi' }
 
 function nomAuteur(a: Auteur, i: Instance | null): string {
   return a === 'claude' && (i === 'sora' || i === 'umi' || i === 'sekai') ? `Claude (${NOM_INSTANCE[i]})` : NOM_AUTEUR[a]
@@ -206,7 +252,7 @@ export function emailPing(n: { note_id: string; auteur: Auteur; instance: Instan
 
 /** Le message Telegram a Brice quand Tab (ou ChatGPT, auteur gpt, ou Tache) laisse une note pour Claude. */
 export function messageBrice(sujet: string, instance: Instance | null = 'toutes', auteur: Auteur = 'tab'): string {
-  const qui = auteur === 'gpt' ? 'ChatGPT (Belrive)' : auteur === 'tache' ? 'Tache' : 'Tab'
+  const qui = auteur === 'gpt' ? 'ChatGPT (Belrive)' : auteur === 'tache' ? 'Tache' : auteur === 'komorebi' ? 'Komorebi' : 'Tab'
   // « toutes » d'une note de Tab inclut Tache (01/11/2026).
   const pour = (instance ?? 'toutes') === 'toutes' && auteur === 'tab' ? 'Sora, Yume, Sekai et Tache' : NOM_INSTANCE[instance ?? 'toutes']
   return `${qui} a laissé une note pour ${pour} : ${sujet}\nhttps://cockpit.aoknowledge.com/?vue=perso`

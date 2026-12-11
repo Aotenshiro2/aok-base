@@ -3,7 +3,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { prisma } from '@/lib/db'
 import { getUserId } from '@/lib/api-auth'
 import { corsHeaders, corsPreflight } from '@/lib/support-cors'
-import { lireNoteEntrante } from '@/lib/tab/notes-pur'
+import { lireDestinataire, lireNoteEntrante } from '@/lib/tab/notes-pur'
 import { BRICE_USER_ID, creerNote, pingerTab, prevenirBrice } from '@/lib/tab/notes'
 
 /**
@@ -23,6 +23,11 @@ import { BRICE_USER_ID, creerNote, pingerTab, prevenirBrice } from '@/lib/tab/no
  *
  * Une note vers_tab envoie l'email qui reveille Tab ; une note vers_claude
  * previent Brice sur Telegram.
+ *
+ * destinataire (11/12/2026) : une note vers_tab peut aller a Komorebi seul
+ * (destinataire = komorebi, notes_tab.py --ecrire ... --pour komorebi). Ni Tab
+ * ni Tache ne la voient, et aucun email ne part vers Tab : Komorebi la lit par
+ * son connecteur.
  */
 
 export const dynamic = 'force-dynamic'
@@ -58,8 +63,15 @@ export async function POST(req: NextRequest) {
 
   const note = lireNoteEntrante(corps)
   if (typeof note === 'string') return NextResponse.json({ ok: false, erreur: note }, { status: 400, headers })
+  const destinataire = lireDestinataire(corps?.destinataire)
+  if (destinataire === 'invalide') return NextResponse.json({ ok: false, erreur: 'destinataire : komorebi, ou vide pour tous les assistants.' }, { status: 400, headers })
+  if (destinataire && qui === 'tab') return NextResponse.json({ ok: false, erreur: 'destinataire : seulement pour une note aux assistants.' }, { status: 400, headers })
 
   try {
+    if (destinataire) {
+      const creee = await creerNote('vers_tab', qui, { ...note, destinataire })
+      return NextResponse.json({ ok: true, note: creee, ping: { envoye: false, erreur: 'note pour Komorebi seul : pas d\'email a Tab' } }, { status: 201, headers })
+    }
     if (qui === 'tab') {
       const creee = await creerNote('vers_claude', 'tab', note)
       const brice = await prevenirBrice(creee)

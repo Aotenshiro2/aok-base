@@ -18,9 +18,12 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { prisma } from '@/lib/db'
 import { DEBIT_PAR_MINUTE, porteeApi, type PorteeApi } from '@/lib/tab/pur'
+import type { Assistant } from '@/lib/tab/notes-pur'
 
+// assistant (11/12/2026) : QUI tient une cle de portee tache (Tache par defaut, ou Komorebi par
+// sa cle tache_mcp marquee). Ne change aucun droit : seulement la signature et la lecture des notes.
 export type VerdictCle =
-  | { ok: true; cleId: string; portee: PorteeApi; appelsMinute: number }
+  | { ok: true; cleId: string; portee: PorteeApi; appelsMinute: number; assistant?: Assistant }
   | { ok: false; status: 401 | 429 | 503; erreur: string; cleId: string | null }
 
 /** Une ligne du journal d'acces, telle que la route l'ecrit (sans la date, posee par la base). */
@@ -38,12 +41,15 @@ export type LigneJournal = {
 // l'ecrire (le connecteur ecrit la derniere, celle de la route, en mcp-cockpit/...
 // sous sa cle, et les autres telles quelles, apres). Le contexte ne vient
 // jamais d'une requete : seul le code serveur l'ouvre.
-type AppelMcpTache = { verdict: { ok: true; cleId: string; portee: 'tache'; appelsMinute: number }; journaux: LigneJournal[] }
+type AppelMcpTache = { verdict: { ok: true; cleId: string; portee: 'tache'; appelsMinute: number; assistant: Assistant }; journaux: LigneJournal[] }
 const appelMcpTache = new AsyncLocalStorage<AppelMcpTache>()
 
-/** Fait tourner f comme un appel de l'API avec la cle de Tache (verdict deja rendu), et rend les lignes de journal gardees, dans l'ordre. */
-export async function sousCleDeTache<T>(cleId: string, appelsMinute: number, f: () => Promise<T>): Promise<{ valeur: T; journaux: LigneJournal[] }> {
-  const etat: AppelMcpTache = { verdict: { ok: true, cleId, portee: 'tache', appelsMinute }, journaux: [] }
+/**
+ * Fait tourner f comme un appel de l'API avec la cle de Tache (verdict deja rendu), et rend les lignes de journal gardees, dans l'ordre.
+ * assistant (11/12/2026) : celui de la ligne de cle (Komorebi pour la sienne), Tache par defaut. La portee reste 'tache'.
+ */
+export async function sousCleDeTache<T>(cleId: string, appelsMinute: number, f: () => Promise<T>, assistant: Assistant = 'tache'): Promise<{ valeur: T; journaux: LigneJournal[] }> {
+  const etat: AppelMcpTache = { verdict: { ok: true, cleId, portee: 'tache', appelsMinute, assistant }, journaux: [] }
   const valeur = await appelMcpTache.run(etat, f)
   return { valeur, journaux: etat.journaux }
 }

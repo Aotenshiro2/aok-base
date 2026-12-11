@@ -25,14 +25,14 @@ import { prisma } from '@/lib/db'
 import { tgCockpit } from '@/lib/agent-cockpit-telegram'
 import { BASE } from '@/lib/tab/aide'
 import {
-  emailPing, lueParTache, messageBrice, notePourTache,
-  type Auteur, type FiltreNotes, type NoteEntrante, type NotePerso, type Instance, type Sens, type StatutNote,
+  emailPing, lueParAssistant, messageBrice, notePourAssistant,
+  type Assistant, type Auteur, type FiltreNotes, type NoteEntrante, type NotePerso, type Instance, type Sens, type StatutNote,
 } from '@/lib/tab/notes-pur'
 
 export const BRICE_USER_ID = '0636a40b-13a4-4fe8-af11-d060e2810767'
 
 const COLONNES = `note_id::text as note_id, sens, auteur, sujet, texte, projet, liens, statut,
-  cree_le, lu_le, traite_le, ping_envoye_le, instance, lue_par`
+  cree_le, lu_le, traite_le, ping_envoye_le, instance, lue_par, destinataire`
 
 type Ligne = Omit<NotePerso, 'cree_le' | 'lu_le' | 'traite_le' | 'ping_envoye_le'> & {
   cree_le: Date; lu_le: Date | null; traite_le: Date | null; ping_envoye_le: Date | null
@@ -47,6 +47,7 @@ export async function listerNotes(sens: Sens, statut: StatutNote | 'toutes', lim
   const lignes = await prisma.$queryRawUnsafe<Ligne[]>(
     `select ${COLONNES} from public.cockpit_perso_notes
       where sens = $1 and ($2 = 'toutes' or statut = $2)
+        and destinataire is null
       order by cree_le desc limit $3`,
     sens, statut, limite,
   )
@@ -67,9 +68,10 @@ function instanceDe(sens: Sens, auteur: Auteur, i: Instance | null): Instance | 
  */
 export async function creerNote(sens: Sens, auteur: Auteur, n: NoteEntrante, db: Pick<Prisma.TransactionClient, '$queryRawUnsafe'> = prisma): Promise<NotePerso> {
   const lignes = await db.$queryRawUnsafe<Ligne[]>(
-    `insert into public.cockpit_perso_notes (sens, auteur, sujet, texte, projet, liens, instance)
-     values ($1, $2, $3, $4, $5, $6::text[], $7) returning ${COLONNES}`,
+    `insert into public.cockpit_perso_notes (sens, auteur, sujet, texte, projet, liens, instance, destinataire)
+     values ($1, $2, $3, $4, $5, $6::text[], $7, $8) returning ${COLONNES}`,
     sens, auteur, n.sujet, n.texte, n.projet, n.liens, instanceDe(sens, auteur, n.instance),
+    sens === 'vers_tab' ? (n.destinataire ?? null) : null,
   )
   return versNote(lignes[0])
 }
@@ -78,13 +80,13 @@ export async function creerNote(sens: Sens, auteur: Auteur, n: NoteEntrante, db:
 export async function marquerLueParTab(noteId: string): Promise<NotePerso | null> {
   const lignes = await prisma.$queryRawUnsafe<Ligne[]>(
     `update public.cockpit_perso_notes set statut = 'lue'
-      where note_id = $1::uuid and sens = 'vers_tab' and statut = 'nouvelle'
+      where note_id = $1::uuid and sens = 'vers_tab' and destinataire is null and statut = 'nouvelle'
       returning ${COLONNES}`,
     noteId,
   )
   if (lignes[0]) return versNote(lignes[0])
   const deja = await prisma.$queryRawUnsafe<Ligne[]>(
-    `select ${COLONNES} from public.cockpit_perso_notes where note_id = $1::uuid and sens = 'vers_tab'`, noteId)
+    `select ${COLONNES} from public.cockpit_perso_notes where note_id = $1::uuid and sens = 'vers_tab' and destinataire is null`, noteId)
   return deja[0] ? versNote(deja[0]) : null
 }
 
@@ -92,44 +94,55 @@ export async function marquerLueParTab(noteId: string): Promise<NotePerso | null
 
 export type NoteTache = NotePerso & { lue_par_toi: boolean }
 
-/** La note vue par Tache : lue_par_toi = Tache l'a marquee lue. */
-function pourTache(n: NotePerso): NoteTache {
-  return { ...n, lue_par_toi: lueParTache(n) }
+/** La note vue par l'assistant : lue_par_toi = il l'a marquee lue. */
+function pourAssistant(n: NotePerso, a: Assistant): NoteTache {
+  return { ...n, lue_par_toi: lueParAssistant(n, a) }
 }
 
 /**
- * Les notes de Tache : les notes vers_tab (Claude ou Brice ecrit aux assistants) et celles de Tab
- * pour tache ou pour toutes. Le filtre suit SA lecture (filtreTache de notes-pur.ts) : nouvelle =
- * pas encore lue par Tache, lue = lue par Tache, traitee = statut traitee.
+ * Les notes d'un assistant de la portee de Tache (Tache, ou Komorebi depuis le 11/12/2026, regle
+ * dans notePourAssistant de notes-pur.ts). Tache : les notes vers_tab sans destinataire et celles
+ * de Tab pour tache ou pour toutes. Komorebi : les notes vers_tab sans destinataire ou pour
+ * komorebi, et celles de Tab pour toutes. Le filtre suit SA lecture : nouvelle = pas encore lue
+ * par lui, lue = lue par lui, traitee = statut traitee.
  */
-export async function listerNotesTache(filtre: FiltreNotes, limite: number): Promise<NoteTache[]> {
+export async function listerNotesAssistant(a: Assistant, filtre: FiltreNotes, limite: number): Promise<NoteTache[]> {
   const lignes = await prisma.$queryRawUnsafe<Ligne[]>(
     `select ${COLONNES} from public.cockpit_perso_notes
-      where (sens = 'vers_tab' or (sens = 'vers_claude' and auteur = 'tab' and instance in ('tache', 'toutes')))
+      where ((sens = 'vers_tab' and (destinataire is null or destinataire = $3))
+             or (sens = 'vers_claude' and auteur = 'tab' and (instance = 'toutes' or instance = $3)))
         and ($1 = 'toutes'
-             or ($1 = 'nouvelle' and not ('tache' = any(lue_par)))
-             or ($1 = 'lue' and 'tache' = any(lue_par))
+             or ($1 = 'nouvelle' and not ($3 = any(lue_par)))
+             or ($1 = 'lue' and $3 = any(lue_par))
              or ($1 = 'traitee' and statut = 'traitee'))
       order by cree_le desc limit $2`,
-    filtre, limite,
+    filtre, limite, a,
   )
-  // Seconde garde : la meme regle en TypeScript (notePourTache).
-  return lignes.map(versNote).filter(notePourTache).map(pourTache)
+  // Seconde garde : la meme regle en TypeScript (notePourAssistant).
+  return lignes.map(versNote).filter((n) => notePourAssistant(n, a)).map((n) => pourAssistant(n, a))
+}
+
+export async function listerNotesTache(filtre: FiltreNotes, limite: number): Promise<NoteTache[]> {
+  return listerNotesAssistant('tache', filtre, limite)
 }
 
 /**
- * Tache marque lue une note : 'tache' entre dans lue_par par cockpit_perso_note_lue, qui decide
- * aussi du statut (une note vers_tab garde le statut de Tab). Rend la note, ou null si elle
- * n'existe pas ou n'est pas pour Tache.
+ * L'assistant marque lue une note : son nom entre dans lue_par par cockpit_perso_note_lue, qui
+ * decide aussi du statut (une note vers_tab garde le statut de Tab, sauf celle pour Komorebi
+ * seul). Rend la note, ou null si elle n'existe pas ou n'est pas pour lui.
  */
-export async function marquerLueParTache(noteId: string): Promise<NoteTache | null> {
+export async function marquerLueParAssistant(a: Assistant, noteId: string): Promise<NoteTache | null> {
   const r = await prisma.$queryRawUnsafe<{ statut: string | null }[]>(
-    `select public.cockpit_perso_note_lue($1::uuid, 'tache') as statut`, noteId)
+    `select public.cockpit_perso_note_lue($1::uuid, $2) as statut`, noteId, a)
   if (!r[0]?.statut) return null
   const lignes = await prisma.$queryRawUnsafe<Ligne[]>(
     `select ${COLONNES} from public.cockpit_perso_notes where note_id = $1::uuid`, noteId)
   const n = lignes[0] ? versNote(lignes[0]) : null
-  return n && notePourTache(n) ? pourTache(n) : null
+  return n && notePourAssistant(n, a) ? pourAssistant(n, a) : null
+}
+
+export async function marquerLueParTache(noteId: string): Promise<NoteTache | null> {
+  return marquerLueParAssistant('tache', noteId)
 }
 
 export function pingActif(): boolean {
