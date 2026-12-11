@@ -27,9 +27,10 @@ import { lireQui, type Groupe, type QuiLu } from '@/lib/fiche-personne-pur'
 import { resoudrePersonne } from '@/lib/fiche-personne'
 import {
   MAX_ENTREE, NOTE_POPULATION, ancienRattachementProbable, voieDeLaTouche, PLAFOND_POPULATION, POPULATIONS, candidatsParNom, comptesDuGroupe, indexerNoms, lignePersonne,
-  lireEntreeListe, probablesDuGroupe, reponseListe, trouveParFragment, type CompteLu, type EntreeListe, type FaitsPersonne, type LignePersonne,
+  lireEntreeListe, lignesPourFichier, probablesDuGroupe, reponseListe, trouveParFragment, type CompteLu, type EntreeListe, type FaitsPersonne, type LignePersonne,
   type NomAffiche, type Voie,
 } from '@/lib/rapprochement-liste-pur'
+import { csvDeLignes, nomFichierExport, type FichierExport } from '@/lib/agent-export-pur'
 
 type Tx = Prisma.TransactionClient
 
@@ -149,11 +150,16 @@ const uniques = <T>(l: T[]) => [...new Set(l)]
  * Le rapprochement : la reponse au modele (JSON borne) et le nombre de lignes
  * rendues. Ne leve jamais : une panne revient en JSON, sans donnee.
  */
-export async function rapprocherListePourAgent(entree: unknown, o: { fonds: boolean; dureeMaxMs?: number; budgetTableau?: number }): Promise<{ texte: string; lignes: number; tableau?: string }> {
+export async function rapprocherListePourAgent(entree: unknown, o: { fonds: boolean; dureeMaxMs?: number; budgetTableau?: number }): Promise<{ texte: string; lignes: number; tableau?: string; fichier?: FichierExport }> {
   const lu = lireEntreeListe(entree)
   if ('erreur' in lu) return { texte: JSON.stringify({ statut: 'erreur', erreur: lu.erreur }), lignes: 0 }
   try {
-    return await rapprocher(lu, o)
+    const r = await rapprocher(lu, o)
+    // (11/12) Le rapprochement entier en fichier CSV : le canal le remet s'il sait remettre un fichier (livraisonFichier).
+    const fichier: FichierExport | undefined = r.resultats.length
+      ? { nom: nomFichierExport('rapprochement telegram'), csv: csvDeLignes(lignesPourFichier(r.resultats)).csv, lignes: r.resultats.length, tronque: false }
+      : undefined
+    return { texte: r.texte, lignes: r.lignes, ...(r.tableau ? { tableau: r.tableau } : {}), ...(fichier ? { fichier } : {}) }
   } catch (err) {
     const raison = raisonCourte(err)
     console.error(`[cockpit/liste] rapprochement impossible : ${raison}`)

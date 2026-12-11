@@ -22,6 +22,7 @@ const {
   MAX_LISTE, lireEntreeListe, voieDuLien, voieDeLaTouche, comptesDuGroupe, probablesDuGroupe, indexerNoms,
   candidatsParNom, lignePersonne, decompter, phraseDecompte, reponseListe, nomTelegram, ancienRattachementProbable,
   MAX_ENTREE, PLAFOND_POPULATION, MAX_LIGNE, trouveParFragment, tableauListe, MAX_TABLEAU, propre, nomAffiche, sansTableauListe,
+  emailDeLEntree, lignesPourFichier,
 } = await import('../src/lib/rapprochement-liste-pur.ts')
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -642,6 +643,49 @@ await test('perimetre : seul l\'agent du Cockpit importe le rapprochement', () =
   assert.deepEqual(importeurs, [path.join('src', 'lib', 'agent-cockpit.ts')])
   const agent = readFileSync(path.join(RACINE, 'src/lib/agent-cockpit.ts'), 'utf8')
   assert.match(agent, /rapprocherListePourAgent\(bloc\.input, \{ fonds: accesFonds/)
+})
+
+// --- (11/12) Essai reel : entrees collees a la main, fichier du rapprochement entier, nom complet ------------
+
+await test('entree collee : un email dans « Nom <email> », « email; », « mailto: » ; zero ou deux = tel quel', () => {
+  assert.equal(emailDeLEntree('Jean Dupont <Jean.Dupont@X.test>'), 'jean.dupont@x.test')
+  assert.equal(emailDeLEntree('jean@x.test;'), 'jean@x.test')
+  assert.equal(emailDeLEntree('mailto:jean@x.test'), 'jean@x.test')
+  assert.equal(emailDeLEntree('(jean+lc@x.test)'), 'jean+lc@x.test')
+  assert.equal(emailDeLEntree('jean@x.test.'), 'jean@x.test')
+  assert.equal(emailDeLEntree('Jean Dupont'), 'Jean Dupont')
+  assert.equal(emailDeLEntree('a@x.test b@x.test'), 'a@x.test b@x.test')
+  assert.equal(emailDeLEntree('A@X.test'), 'a@x.test')
+  assert.equal(emailDeLEntree('@pseudo'), '@pseudo', 'un @pseudo n est pas un email')
+  const l = lireEntreeListe({ personnes: ['<a@x.test>', 'a@x.test;', ' A@x.test '] })
+  assert.deepEqual(l.personnes, ['a@x.test'])
+  assert.equal(l.doublons, 2)
+})
+
+await test('fichier du rapprochement : toutes les lignes, dans l ordre du tableau, colonnes nommees', () => {
+  const lignes = [
+    { personne: 'b@x.test', telegram: null, dans_groupe: null, voie: null, confiance: 'aucune_trace' },
+    { personne: 'a@x.test', telegram: '@a', dans_groupe: true, voie: 'rattachement', confiance: 'lien_dur', note: 'indice' },
+    { personne: 'Jean X', telegram: null, dans_groupe: null, voie: null, confiance: 'inconnu' },
+  ]
+  const f = lignesPourFichier(lignes)
+  assert.equal(f.length, 3)
+  assert.deepEqual(Object.keys(f[0]), ['personne', 'nom_telegram', 'groupe', 'voie', 'confiance', 'indices'])
+  assert.equal(f[0].personne, 'a@x.test')
+  assert.equal(f[0].groupe, 'dans le groupe')
+  assert.equal(f[2].confiance, 'nom inconnu des fiches et des liens Telegram')
+})
+
+await test('nom complet : la fiche se cherche aussi en « Prenom Nom » et « Nom Prenom », jamais pour un mot seul', () => {
+  const fp = readFileSync(path.join(RACINE, 'src/lib/fiche-personne.ts'), 'utf8')
+  assert.match(fp, /const PRENOM_NOM = /)
+  assert.match(fp, /const NOM_PRENOM = /)
+  assert.equal((fp.match(/position\(' ' in \$2\) > 0 and nullif\(btrim\(m\.prenom\), ''\) is not null/g) ?? []).length, 2)
+})
+
+await test('agent : le rapprochement entier part en fichier par un canal qui sait le remettre, jamais sous prudence', () => {
+  const agent = readFileSync(path.join(RACINE, 'src/lib/agent-cockpit.ts'), 'utf8')
+  assert.match(agent, /if \(fichier && canal\.livraisonFichier && !prudence && fichiers\.length < MAX_FICHIERS_PAR_REPONSE/)
 })
 
 console.log(`\n${n} blocs ok`)

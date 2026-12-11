@@ -142,7 +142,10 @@ bloc('le cablage : meme lecture que requete_sql, refus, destinataire, consigne',
   assert.match(envoi, /sendDocument/)
   assert.ok(!/f\.csv\)?\.slice|console\.\w+\([^)]*f\.csv/.test(envoi), 'le contenu du fichier ne va jamais au log')
   const web = lire('src/app/api/cockpit/agent/route.ts')
-  assert.ok(!/livraisonFichier\s*:/.test(web), 'la fenetre du cockpit ne remet pas de fichier')
+  // (11/12) La fenetre remet le fichier seulement si elle declare savoir l'afficher (capacite 'fichiers'),
+  // a la personne connectee (sa session, ce JSON) ; une fenetre d'avant garde le refus de l'outil.
+  assert.match(web, /\.\.\.\(avecFichiers \? \{ livraisonFichier: true \} : \{\}\)/, 'livraison seulement avec la capacite')
+  assert.match(web, /const fichiers = avecFichiers \? \(reponse\.fichiers \?\? \[\]\) : \[\]/, 'aucun CSV sans la capacite')
   assert.match(web, /delete reponse\.fichiers/)
 })
 

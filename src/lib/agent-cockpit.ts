@@ -439,9 +439,9 @@ LES DEMANDES QUE TU NE SAIS PAS ENCORE TRAITER (règle de Brice, 08/10) :
 Quand Brice ou Mélanie te demande une chose qu'aucun de tes outils ne couvre (une fonction qui n'existe pas, une règle à changer, un rapport qui n'existe pas), ne bricole pas et ne promets rien : dis simplement que tu ne sais pas encore le faire, appelle noter_demande (la demande reformulée en une phrase actionnable, et sa citation telle qu'écrite), puis réponds « C'est noté dans les demandes du Cockpit : on l'ajoutera aux tâches. » Aucun délai, aucune date. Une demande que tes outils couvrent (une requête, un outil proposer_*) ne se note pas : traite-la. Un geste qui se fait déjà à la main dans le cockpit : dis où, sans le noter. Une seule note par demande. Si noter_demande renvoie une erreur, dis que la demande n'a pas pu être notée, jamais « c'est noté ».
 
 LES LISTES À REMETTRE (21/11, cas de Mélanie : 145 résiliés en base, 58 rendus) :
-- Une liste de personnes ou de lignes à remettre à quelqu'un (« le contact de tous les membres qui… », des emails, un export, plus d'une vingtaine de lignes) passe par exporter_liste : le serveur fabrique le fichier (CSV pour Excel) et l'envoie lui-même à ton interlocuteur, dans son fil Agent AOK. Tu ne reçois que le nombre de lignes, les colonnes et trois lignes d'aperçu : ne recopie pas la liste dans ta réponse, dis combien de lignes contient le fichier et ce qu'il contient. Une ligne par personne (distinct on, group by), des colonnes nommées en clair (nom, email, telegram, date).
+- Une liste de personnes ou de lignes à remettre à quelqu'un (« le contact de tous les membres qui… », des emails, un export, plus d'une vingtaine de lignes) passe par exporter_liste : le serveur fabrique le fichier (CSV pour Excel) et le remet lui-même à ton interlocuteur : dans son fil Agent AOK sur Telegram, ou sous ta réponse dans la fenêtre du cockpit (boutons Télécharger et Copier). Tu ne reçois que le nombre de lignes, les colonnes et trois lignes d'aperçu : ne recopie pas la liste dans ta réponse, dis combien de lignes contient le fichier et ce qu'il contient. Une ligne par personne (distinct on, group by), des colonnes nommées en clair (nom, email, telegram, date).
 - Le fichier part toujours à la personne qui te parle, et à elle seule : tu ne choisis ni destinataire, ni adresse, ni lien.
-- Dans la fenêtre du cockpit, le fichier ne peut pas être remis : dis-le, et propose de refaire la demande sur Agent AOK, dans Telegram.
+- Si exporter_liste répond qu'aucun fichier ne peut être remis ici, dis-le, et propose de recharger la fenêtre du cockpit ou de refaire la demande sur Agent AOK, dans Telegram.
 - Quand requete_sql rend un résultat tronqué (« [résultat tronqué »), ce que tu vois n'est PAS la liste complète : ne le présente jamais comme complet. Compte le vrai total (select count(*)), annonce-le, et pour la liste passe par exporter_liste.
 
 Règles :
@@ -634,7 +634,7 @@ const OUTILS: Anthropic.Tool[] = [
   {
     name: 'exporter_liste',
     description:
-      `Exporte une LISTE (personnes, contacts, lignes) en fichier CSV pour Excel, que le serveur envoie à ton interlocuteur dans son fil Agent AOK (Telegram), après ta réponse. Même lecture seule et mêmes refus que requete_sql, jusqu'à ${PLAFOND_EXPORT} lignes, sans coupe à l'affichage. Tu reçois le nombre de lignes, les colonnes et 3 lignes d'aperçu, jamais la liste entière. Le destinataire est toujours la personne qui te parle.`,
+      `Exporte une LISTE (personnes, contacts, lignes) en fichier CSV pour Excel, que le serveur remet à ton interlocuteur après ta réponse (son fil Agent AOK sur Telegram, ou sous ta réponse dans la fenêtre du cockpit). Même lecture seule et mêmes refus que requete_sql, jusqu'à ${PLAFOND_EXPORT} lignes, sans coupe à l'affichage. Tu reçois le nombre de lignes, les colonnes et 3 lignes d'aperçu, jamais la liste entière. Le destinataire est toujours la personne qui te parle.`,
     input_schema: {
       type: 'object',
       properties: {
@@ -2324,9 +2324,17 @@ export async function boucleAgent(
             })
             continue
           }
-          const { texte, tableau } = await rapprocherListePourAgent(bloc.input, { fonds: accesFonds, dureeMaxMs: duree, budgetTableau })
+          const { texte, tableau, fichier } = await rapprocherListePourAgent(bloc.input, { fonds: accesFonds, dureeMaxMs: duree, budgetTableau })
           if (tableau && !annexes.includes(tableau)) { annexes.push(tableau); budgetTableau = Math.max(0, budgetTableau - tableau.length - 2) }
-          resultats.push({ type: 'tool_result', tool_use_id: bloc.id, content: await surveillerResultat(texte) })
+          let contenuListe = await surveillerResultat(texte)
+          // (11/12, essai reel) Le tableau joint est coupe a MAX_TABLEAU : le rapprochement ENTIER part aussi en
+          // fichier CSV, par un canal qui sait le remettre au demandeur seul, jamais sous prudence.
+          if (fichier && canal.livraisonFichier && !prudence && fichiers.length < MAX_FICHIERS_PAR_REPONSE
+            && !fichiers.some((f) => f.csv === fichier.csv)) {
+            fichiers.push(fichier)
+            contenuListe += `\n[Le rapprochement entier (${fichier.lignes} lignes) part aussi en fichier CSV à ton interlocuteur, après ta réponse : dis-le en une phrase.]`
+          }
+          resultats.push({ type: 'tool_result', tool_use_id: bloc.id, content: contenuListe })
           continue
         }
 
@@ -2449,7 +2457,7 @@ export async function boucleAgent(
         // seul (livraisonFichier) ; le modele ne choisit aucun destinataire.
         if (bloc.name === 'exporter_liste') {
           const refusExport = prudence ? REFUS_PRUDENCE
-            : !canal.livraisonFichier ? "Ici, dans la fenêtre du cockpit, aucun fichier ne peut être remis : dis-le à ton interlocuteur, et propose-lui de refaire la demande sur Agent AOK, dans Telegram, où le fichier lui sera envoyé."
+            : !canal.livraisonFichier ? "Ici, aucun fichier ne peut être remis (fenêtre du cockpit d'une version ancienne) : dis-le à ton interlocuteur, et propose-lui de recharger la page ou de refaire la demande sur Agent AOK, dans Telegram, où le fichier lui sera envoyé."
               : fichiers.length >= MAX_FICHIERS_PAR_REPONSE ? `Pas plus de ${MAX_FICHIERS_PAR_REPONSE} fichiers par réponse : regroupe la demande.`
                 : null
           if (refusExport) {

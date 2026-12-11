@@ -1,5 +1,39 @@
 # ETAT du journal d etudes
 
+## AGENT AOK : EXPORT DANS LA FENETRE DU COCKPIT, ESSAI REEL DE rapprocher_liste (11/12/2026, branche agent-1112 ; aucune migration)
+
+- Go de Brice du 11/12 (page « Point des apps au 11/12 ») : « Go sur tout ce qui reste à construire » pour l'Agent AOK.
+- Fenetre du Cockpit : la route /api/cockpit/agent lit `capacites` dans le corps. 'tableau' = le tableau de rapprocher_liste
+  rendu dans le champ JSON `tableau` (plus colle a `reply`) ; 'fichiers' = livraisonFichier pour ce tour, les CSV
+  d'exporter_liste rendus dans `fichiers` ({ nom, csv, lignes, tronque }) a la personne connectee seule. Sans capacites
+  (fenetre d'avant) : repli inchange (tableau colle, l'outil refuse l'export). Front : depot aoknowledge-workspace,
+  apps/cockpit/src/components/AgentJoints.tsx (Telecharger .csv, Copier en tabulations pour Excel ou Sheets).
+- Essai reel de rapprocher_liste (scripts/essai-rapprocher-liste.mjs, lecture seule, n'affiche que des decomptes) : les 152
+  desabonnes du Live Club passes en LISTE D'EMAILS = 79 lien dur, 2 probables, 5 candidats par le nom, 66 sans trace
+  (sans fonds) ; 80 / 6 / 3 / 63 avec fonds. Parite exacte avec la population (152 sur 152, meme confiance, meme nom
+  Telegram). 11 a 13 s pour 152 emails.
+- Defauts trouves et corriges :
+  - Entree collee qui porte un email sans en etre un (« Nom <email> », « email; », « mailto: ») : sortait « inconnu »
+    (41 sur 60). emailDeLEntree (rapprochement-liste-pur.ts) garde l'email s'il y en a exactement un. Apres : identique
+    a la liste propre.
+  - Nom complet « Prenom Nom » : 60 noms de fiches sur 60 sortaient « inconnu », la fiche range le prenom a part et
+    chercherTexte (fiche-personne.ts) ne lisait que m.nom. Deux branches « Prenom Nom » et « Nom Prenom », seulement pour
+    une recherche en plusieurs mots (un prenom seul garde son comportement). Apres : 30 lien dur, 1 probable, 3 candidats,
+    3 plusieurs, 23 sans trace (reference par email : 30 / 1 / 3 / 26). Vaut aussi pour fiche_personne.
+  - Tableau joint coupe a MAX_TABLEAU : 114 lignes sur 152, « 39 lignes de plus : demande la suite ». Le rapprochement
+    ENTIER part maintenant aussi en fichier CSV (lignesPourFichier) par un canal qui sait le remettre (Telegram, fenetre a
+    jour), jamais sous prudence, dans la limite de MAX_FICHIERS_PAR_REPONSE.
+- Verif : verifier-rapprochement-liste (35 blocs, 4 neufs), verifier-export-liste (6, assertion de la fenetre mise a jour),
+  -agent-outils-cockpit, -securite-bots, -agent-espace, -frictions-melanie ok ; tsc propre. Toujours rouges, deja rouges
+  sur master avant ce lot : verifier-fiche-personne (perimetre : tab/aide.ts, tab/generique.ts, tab/lectures.ts) et
+  verifier-agent-equipe (5 appels de traiterTexteAgentTelegram au lieu de 3).
+- Revue des frictions du 11/12 : D:\6_Societe\Pilotage\Data-Performance\agent-cockpit\frictions-2026-12-11.md (aucune
+  demande de plus de 4 messages ; les fils de l'equipe sont remplis de notifications, 0 a 2 messages humains sur 20).
+- Resume court de Melanie : PRET, ETEINT (RESUME_COURT_MELANIE = false, resume.ts). Destinataires equipe lus le 11/12 :
+  2 comptes, dont un reconnu par estMelanie ; verifier-frictions-melanie 15 blocs ok. L'allumer = passer la constante a
+  true, commit et deploiement, sur go de Brice (il envoie des messages a une personne).
+- Pas essaye : un vrai tour de l'agent (modele) dans la fenetre avec un export ; le premier usage sert d'essai.
+
 ## LOT B : LE QUIZ SUR SES NOTES DE COURS (07/12/2026, version 0.1.17, branche quiz-cours ; AUCUNE migration)
 
 - Demande de Brice (06/12) : un quiz qui se base sur ses notes de cours, pour voir s'il se rappelle de ses propres ecrits.

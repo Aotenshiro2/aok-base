@@ -47,6 +47,19 @@ function lireAPartirDe(v: unknown): number {
   return 1
 }
 
+/**
+ * (11/12, essai reel) Une entree collee a la main qui PORTE un email sans en etre un : « Nom <email> »,
+ * « email; », « mailto:email », « (email) ». lireQui n'y voyait qu'un nom et la personne sortait « inconnu »
+ * (41 sur 60 a l'essai). Un seul email dans l'entree = cet email, en minuscules ; zero ou plusieurs = l'entree
+ * telle quelle (un nom, ou une ligne ambigue qu'on ne devine pas).
+ */
+const EMAIL_DANS = /[\p{L}\p{N}._%+'-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu
+export function emailDeLEntree(t: string): string {
+  if (!t.includes('@')) return t
+  const trouves = [...new Set((t.match(EMAIL_DANS) ?? []).map((e) => e.replace(/^[.'-]+|[.'-]+$/g, '').toLowerCase()))]
+  return trouves.length === 1 ? trouves[0] : t
+}
+
 /** Les entrees : une liste (tableau, ou texte coupe aux retours, virgules et points-virgules), ou une population nommee. */
 export function lireEntreeListe(entree: unknown): EntreeListe | { erreur: string } {
   const o = entree && typeof entree === 'object' ? entree as { personnes?: unknown; population?: unknown; page?: unknown; a_partir_de?: unknown } : {}
@@ -67,7 +80,7 @@ export function lireEntreeListe(entree: unknown): EntreeListe | { erreur: string
   let doublons = 0
   for (const b of brutes) {
     if (typeof b !== 'string') continue
-    const t0 = b.replace(/\s+/g, ' ').trim()
+    const t0 = emailDeLEntree(b.replace(/\s+/g, ' ').trim())
     if (!t0) continue
     // Une entree trop longue n'est ni un email ni un nom : coupee (et marquee), elle sortira « illisible ».
     const t = t0.length > MAX_ENTREE ? `${t0.slice(0, MAX_ENTREE)}…` : t0
@@ -445,6 +458,22 @@ export const MAX_NON_TRAITES = 100
 function libelle(l: LignePersonne): string {
   if (l.confiance === 'inconnu') return `${/@/.test(l.personne) ? 'email' : 'nom'} inconnu des fiches et des liens Telegram`
   return LIBELLE_CONFIANCE[l.confiance] + (l.candidats ? ` (${l.candidats})` : '')
+}
+
+/**
+ * (11/12) Le rapprochement ENTIER, en lignes pour un fichier CSV (agent-export-pur, csvDeLignes) : le tableau
+ * joint a la reponse est coupe a MAX_TABLEAU caracteres (113 lignes sur 152 a l'essai du 11/12), le fichier
+ * porte toutes les lignes, dans l'ordre du tableau. Memes colonnes que le tableau, nommees pour Excel.
+ */
+export function lignesPourFichier(lignes: LignePersonne[]): Record<string, string>[] {
+  return [...lignes].sort((x, y) => RANG[x.confiance] - RANG[y.confiance]).map((l) => ({
+    personne: l.personne,
+    nom_telegram: l.telegram ?? '',
+    groupe: l.dans_groupe === null ? '' : l.dans_groupe ? 'dans le groupe' : 'hors du groupe',
+    voie: l.voie ?? '',
+    confiance: libelle(l),
+    indices: l.note ?? '',
+  }))
 }
 
 /**

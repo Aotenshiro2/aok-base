@@ -106,6 +106,12 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}))
   const brut: MessageEntrant[] = Array.isArray(body.messages) ? body.messages : []
+  // (11/12) Ce que la fenetre sait afficher : 'tableau' (le tableau de rapprocher_liste dans un champ a part,
+  // pas colle a la reponse) et 'fichiers' (les CSV d'exporter_liste, rendus au demandeur dans le JSON, a lui
+  // seul : c'est sa session). Une fenetre d'avant (sans capacites) garde le repli : tableau colle, aucun fichier.
+  const capacites = new Set(Array.isArray(body.capacites) ? body.capacites.filter((c: unknown) => typeof c === 'string') : [])
+  const avecTableau = capacites.has('tableau')
+  const avecFichiers = capacites.has('fichiers')
 
   // Poids cumulé des pièces de TOUTE la conversation : le front renvoie
   // l'historique complet à chaque tour, donc un deuxième PDF s'ajoute au
@@ -220,6 +226,8 @@ export async function POST(req: NextRequest) {
       source: 'agent_cockpit', auteur: auteurDemande({ userId }), limite,
       // (29/10) Pas de fil Telegram ici : une question a l'equipe repond dans le fil Telegram du demandeur.
       texteTitulaire, derniereReponse, chatId: null, prudence: analyse.suspect ? analyse : null,
+      // (11/12) La fenetre remet le fichier a la personne connectee, et a elle seule (sa session, ce JSON).
+      ...(avecFichiers ? { livraisonFichier: true } : {}),
       sourceAlerte: 'Agent AOK, fenêtre du cockpit',
     })
   } catch (err) {
@@ -238,11 +246,17 @@ export async function POST(req: NextRequest) {
   delete reponse.traces
   delete reponse.lu
   // (21/11, seconde relecture, C4) Le tableau de rapprocher_liste, compose par le serveur, joint a la reponse affichee.
-  if (reponse.annexe) reponse.reply = `${reponse.reply}\n\n${reponse.annexe}`
+  // (11/12) Fenetre a jour : le tableau dans son propre champ (copie, telechargement) ; sinon le repli d'avant.
+  const tableau = reponse.annexe ?? null
+  if (tableau && !avecTableau) reponse.reply = `${reponse.reply}\n\n${tableau}`
   delete reponse.annexe
-  // (21/11) Aucun fichier d'export ici (ce canal ne declare pas de livraison
-  // de fichier, l'outil le refuse) ; en ceinture, jamais de CSV dans la reponse.
+  // (21/11) Sans la capacite 'fichiers', l'outil a refuse l'export ; en ceinture, jamais de CSV dans la reponse.
+  const fichiers = avecFichiers ? (reponse.fichiers ?? []) : []
   delete reponse.fichiers
+  const joints = {
+    ...(tableau && avecTableau ? { tableau } : {}),
+    ...(fichiers.length ? { fichiers } : {}),
+  }
   if (relances.length) {
     after(async () => {
       for (const r of relances) {
@@ -276,7 +290,7 @@ export async function POST(req: NextRequest) {
         values (${userId}::uuid, ${JSON.stringify({ type, compte, params })}::jsonb)
         returning carte_id::text as carte_id`
       return NextResponse.json(
-        { ...reponse, action: { ...reponse.action, carte_id: carte[0].carte_id } },
+        { ...reponse, ...joints, action: { ...reponse.action, carte_id: carte[0].carte_id } },
         { headers: cors },
       )
     } catch (err) {
@@ -284,6 +298,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           ...reponse,
+          ...joints,
           action: {
             ...reponse.action,
             cle_presente: false,
@@ -295,5 +310,5 @@ export async function POST(req: NextRequest) {
       )
     }
   }
-  return NextResponse.json(reponse, { headers: cors })
+  return NextResponse.json({ ...reponse, ...joints }, { headers: cors })
 }

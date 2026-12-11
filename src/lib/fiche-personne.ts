@@ -53,6 +53,9 @@ function versTouches(l: LigneTouche[]): Touche[] {
   return r
 }
 
+const PRENOM_NOM = `btrim(btrim(m.prenom) || ' ' || coalesce(btrim(m.nom), ''))`
+const NOM_PRENOM = `btrim(coalesce(btrim(m.nom), '') || ' ' || btrim(m.prenom))`
+
 /** Un nom, un pseudo, un ancien nom : partout ou un nom est ecrit, accents et casse ignores. */
 async function chercherTexte(tx: Tx, motif: string, exact: string): Promise<Touche[]> {
   const n = (c: string) => N(c, '$3', '$4')
@@ -88,6 +91,15 @@ async function chercherTexte(tx: Tx, motif: string, exact: string): Promise<Touc
       union all
       select 'membre', m.membre_id::text, 'fiche membre', m.nom, ${n('m.nom')} = $2
         from public.cockpit_membres m where ${n('m.nom')} like $1
+      union all
+      -- (11/12, essai reel de rapprocher_liste) « Prenom Nom » et « Nom Prenom » : la fiche range le prenom a part,
+      -- un nom complet ne touchait jamais m.nom seul (60 noms de fiches sur 60 sortaient « inconnu »). Seulement
+      -- pour une recherche en plusieurs mots : un prenom seul (« Jean ») garde son comportement d'avant.
+      select 'membre', m.membre_id::text, 'fiche membre', ${PRENOM_NOM}, ${n(PRENOM_NOM)} = $2
+        from public.cockpit_membres m where position(' ' in $2) > 0 and nullif(btrim(m.prenom), '') is not null and ${n(PRENOM_NOM)} like $1
+      union all
+      select 'membre', m.membre_id::text, 'fiche membre', ${NOM_PRENOM}, ${n(NOM_PRENOM)} = $2
+        from public.cockpit_membres m where position(' ' in $2) > 0 and nullif(btrim(m.prenom), '') is not null and ${n(NOM_PRENOM)} like $1
       union all
       select 'membre', m.membre_id::text, 'pseudo déclaré au paiement', m.telegram, ${n("ltrim(m.telegram, '@')")} = $2
         from public.cockpit_membres m where ${n('m.telegram')} like $1
