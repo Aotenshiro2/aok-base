@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { getUserId } from '@/lib/api-auth'
 import { ecrireActivite } from '@/lib/activite-jour'
+import { Prisma } from '@prisma/client'
 
 /**
  * POST /api/activite — compteurs d'activité d'un membre, jour par jour
@@ -75,6 +76,35 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, enregistres: lignes.length })
   } catch (error) {
     console.error('[api/activite]', error)
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 })
+  }
+}
+
+/**
+ * GET /api/activite — l'activité du COMPTE, jour par jour (11/12/2026, Brice :
+ * passé de Brave à Aside, son panneau ne montrait que l'appareil courant).
+ * Un jour vaut le MAXIMUM de chaque compteur entre ses appareils, pas la
+ * somme : les notes synchronisées existent sur plusieurs appareils et seraient
+ * comptées deux fois. Seulement ses propres lignes, 400 jours au plus.
+ * Réponse : { jours: [{ jour, ecrits, mentor, trades, jugements, consultees }] }
+ */
+export async function GET(req: NextRequest) {
+  try {
+    const userId = await getUserId(req)
+    if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const lignes = await prisma.$queryRaw<{ jour: string; ecrits: number; mentor: number; trades: number; jugements: number; consultees: number }[]>(Prisma.sql`
+      SELECT to_char("jour", 'YYYY-MM-DD') AS jour,
+             MAX("ecrits")::int AS ecrits, MAX("mentor")::int AS mentor, MAX("trades")::int AS trades,
+             MAX("jugements")::int AS jugements, MAX("consultees")::int AS consultees
+      FROM "ActiviteJour"
+      WHERE "userId" = ${userId} AND "app" = 'carnet' AND "jour" >= CURRENT_DATE - 400
+      GROUP BY "jour"
+      HAVING MAX("ecrits") + MAX("mentor") + MAX("trades") + MAX("jugements") + MAX("consultees") > 0
+      ORDER BY "jour"
+    `)
+    return NextResponse.json({ jours: lignes }, { headers: { 'Cache-Control': 'private, no-store' } })
+  } catch (error) {
+    console.error('[api/activite GET]', error)
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 })
   }
 }
