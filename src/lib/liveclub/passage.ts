@@ -2658,7 +2658,10 @@ async function tacheBienvenue(ctx: Contexte, abonnements: AbonnementResume[], pa
     if (!email) { s.sans_email++; continue }
     let prep: Awaited<ReturnType<typeof preparerBienvenue>>
     try {
-      prep = await preparerBienvenue(a.id, { clientStripe: a.clientStripe, email, sessionTropAncienne: false })
+      prep = await preparerBienvenue(a.id, {
+        clientStripe: a.clientStripe, email, sessionTropAncienne: false,
+        priceId: a.forfait?.priceId ?? null, periodicite: a.forfait?.periodicite ?? null,
+      })
     } catch (err) {
       erreur(ctx, relationAbsente(err) ? 'jetons_table_absente' : 'bienvenue_jeton', err)
       s.echecs++

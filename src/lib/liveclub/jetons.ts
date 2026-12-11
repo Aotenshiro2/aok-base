@@ -43,6 +43,9 @@ export type NouveauJeton = {
   abonnementId?: string | null
   accesId?: string | null
   email?: string | null
+  /** (11/12) Le forfait Stripe d'un jeton 'entree' d'abonnement (null pour un acces broker). */
+  priceId?: string | null
+  periodicite?: string | null
 }
 
 /**
@@ -74,10 +77,10 @@ export async function creerJeton(n: NouveauJeton, dureeJours = 30): Promise<stri
   try {
     await prisma.$executeRaw`
       insert into public.cockpit_liveclub_jetons
-        (jeton, usage, client_stripe, abonnement_id, acces_id, email, expire_le)
+        (jeton, usage, client_stripe, abonnement_id, acces_id, email, expire_le, price_id, periodicite)
       values (${jeton}, ${n.usage}, ${n.clientStripe ?? null}, ${n.abonnementId ?? null},
               ${n.accesId ?? null}::uuid, ${n.email ? normaliserEmail(n.email) : null},
-              now() + make_interval(days => ${jours}::int))`
+              now() + make_interval(days => ${jours}::int), ${n.priceId ?? null}, ${n.periodicite ?? null})`
   } catch (err) {
     tableJetons(err)
   }

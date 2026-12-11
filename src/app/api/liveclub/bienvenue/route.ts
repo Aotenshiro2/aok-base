@@ -136,6 +136,7 @@ export async function POST(req: NextRequest) {
   try {
     prep = await preparerBienvenue(abonnementId, {
       clientStripe: session.clientStripe, email: session.email, sessionTropAncienne,
+      priceId: session.forfait.priceId, periodicite: session.forfait.periodicite,
     })
   } catch (err) {
     console.warn(`[liveclub/bienvenue] jeton impossible : ${relationAbsente(err) ? 'table cockpit_liveclub_jetons absente (migration 20260929200000)' : messageErreur(err)}`)

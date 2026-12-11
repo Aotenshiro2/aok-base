@@ -157,6 +157,12 @@ export type AbonnementResume = {
   aRemise: boolean
   /** « mois », « 3 mois », « an » : la periode du prix (price.recurring), null si illisible. */
   periodicite: string | null
+  /**
+   * (11/12) Le forfait du premier item (price.id, et sa periodicite au format
+   * de cockpit_abonnements : 'month', 'quarter', 'year'...), pose sur le jeton
+   * d'entree. Optionnel dans le type : resumerAbonnement le pose toujours.
+   */
+  forfait?: ForfaitJeton
   /** Stripe preleve tout seul (charge_automatically), pas une facture envoyee a payer. */
   prelevementAuto: boolean
   /**
@@ -579,6 +585,42 @@ export function periodiciteAbonnement(sub: Record<string, unknown>): string | nu
   return n === 1 ? noms[0] : `${n} ${noms[1]}`
 }
 
+/** (11/12) Le forfait achete, tel que le jeton d'entree le garde. */
+export type ForfaitJeton = { priceId: string | null; periodicite: string | null }
+
+/**
+ * (11/12) La periodicite d'un price.recurring de Stripe, a la convention de
+ * cockpit_abonnements.periodicite : 1 mois 'month', 3 mois 'quarter', 1 an
+ * 'year', sinon interval + '_' + interval_count ('month_6', 'week_1'). null si
+ * illisible (pas d'objet, interval absent, prix non recurrent).
+ */
+export function periodiciteDe(recurring: unknown): string | null {
+  if (!recurring || typeof recurring !== 'object') return null
+  const r = recurring as { interval?: unknown; interval_count?: unknown }
+  const interval = typeof r.interval === 'string' ? r.interval.trim().toLowerCase() : ''
+  if (!/^[a-z]{1,20}$/.test(interval)) return null
+  const n = typeof r.interval_count === 'number' && Number.isInteger(r.interval_count) && r.interval_count > 0
+    ? r.interval_count : 1
+  if (interval === 'month' && n === 1) return 'month'
+  if (interval === 'month' && n === 3) return 'quarter'
+  if (interval === 'year' && n === 1) return 'year'
+  return `${interval}_${n}`
+}
+
+/**
+ * (11/12) Le forfait d'un abonnement Stripe brut : le prix du premier item
+ * (items.data[0].price). Jamais d'exception : ce qui manque vaut null.
+ */
+export function forfaitAbonnement(sub: unknown): ForfaitJeton {
+  if (!sub || typeof sub !== 'object') return { priceId: null, periodicite: null }
+  const items = ((sub as { items?: { data?: unknown } }).items?.data)
+  const prix = Array.isArray(items) ? (items[0] as { price?: unknown } | undefined)?.price : null
+  if (!prix || typeof prix !== 'object') return { priceId: null, periodicite: null }
+  const p = prix as { id?: unknown; recurring?: unknown }
+  const priceId = typeof p.id === 'string' && /^price_[A-Za-z0-9]+$/.test(p.id) ? p.id : null
+  return { priceId, periodicite: periodiciteDe(p.recurring) }
+}
+
 /**
  * Resume d'un abonnement Stripe brut (latest_invoice expand ou non). null si
  * aucun de ses items ne porte un des produits donnes : ce n'est pas un
@@ -638,6 +680,7 @@ export function resumerAbonnement(
     montantPeriode: montantPeriodeAbonnement(sub),
     aRemise: abonnementARemise(sub),
     periodicite: periodiciteAbonnement(sub),
+    forfait: forfaitAbonnement(sub),
     prelevementAuto: sub.collection_method !== 'send_invoice',
     debutLe: isoDepuisSec(sub.start_date) ?? isoDepuisSec(sub.created),
     creeLe: isoDepuisSec(sub.created),

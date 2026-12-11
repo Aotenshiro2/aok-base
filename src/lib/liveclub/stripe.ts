@@ -17,6 +17,7 @@ import {
   type AbonnementResume, resumerAbonnement, preparerPoseDePause, metadonneesAdoption,
   effacementMetadonneesPause, nbMoisPauseValide, statutDonneDroit, normaliserEmail, requeteRechercheEmail,
   enRetardDePaiement, etatImpaye, lireImpaye, premierEchecFacture, lireEtatFormule, type VersFormule,
+  forfaitAbonnement, type ForfaitJeton,
 } from './pur'
 import {
   corpsCalendrierChangement, decisionAnnulationChangement, decisionChangement, effacementMetadonneesChangement,
@@ -686,6 +687,8 @@ export type SessionCheckoutResume = {
   montantTotal: number | null
   /** currency de la session en majuscules (EUR, USD), null s'il manque. */
   devise: string | null
+  /** (11/12) Le forfait de l'abonnement (items.data[0].price) : jeton d'entree. Champs null si illisible. */
+  forfait: ForfaitJeton
 }
 
 function premierMot(s: unknown): string | null {
@@ -763,6 +766,7 @@ export async function lireSessionCheckout(sessionId: string): Promise<SessionChe
     prix,
     montantTotal: typeof s.amount_total === 'number' ? s.amount_total / 100 : null,
     devise: typeof s.currency === 'string' && s.currency ? s.currency.toUpperCase() : null,
+    forfait: forfaitAbonnement(sub),
   }
 }
 

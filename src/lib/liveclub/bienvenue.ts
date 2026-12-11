@@ -33,9 +33,17 @@ export type PreparationBienvenue =
  */
 export async function preparerBienvenue(
   abonnementId: string,
-  n: { clientStripe: string | null; email: string | null; sessionTropAncienne: boolean },
+  n: {
+    clientStripe: string | null
+    email: string | null
+    sessionTropAncienne: boolean
+    /** (11/12) Le prix Stripe de l'abonnement (price_...), null si inconnu. */
+    priceId: string | null
+    /** (11/12) 'month', 'quarter', 'year'... (periodiciteDe, pur.ts), null si inconnue. */
+    periodicite: string | null
+  },
 ): Promise<PreparationBienvenue> {
-  return prisma.$transaction(async tx => {
+  const prep = await prisma.$transaction(async (tx): Promise<PreparationBienvenue> => {
     await tx.$executeRaw`
       select pg_advisory_xact_lock(hashtext('liveclub_bienvenue'), hashtext(${abonnementId}))`
 
@@ -59,9 +67,9 @@ export async function preparerBienvenue(
       jeton = genererJeton()
       await tx.$executeRaw`
         insert into public.cockpit_liveclub_jetons
-          (jeton, usage, client_stripe, abonnement_id, email, expire_le)
+          (jeton, usage, client_stripe, abonnement_id, email, expire_le, price_id, periodicite)
         values (${jeton}, 'entree', ${n.clientStripe}, ${abonnementId}, ${n.email},
-                now() + make_interval(days => ${DUREE_JETON_JOURS}::int))`
+                now() + make_interval(days => ${DUREE_JETON_JOURS}::int), ${n.priceId}, ${n.periodicite})`
       nouveau = true
     }
 
@@ -77,4 +85,23 @@ export async function preparerBienvenue(
     }
     return { issue: 'lien', jeton, nouveau, dejaUtilise: Boolean(valable?.utilise), envoyerEmail }
   })
+  await completerForfait(abonnementId, n.priceId, n.periodicite)
+  return prep
+}
+
+/**
+ * (11/12) Les jetons d'entree de cet abonnement crees avant que le forfait y
+ * soit pose (price_id null) le recoivent. Hors de la transaction et sans
+ * jamais jeter : un echec ici ne fait pas echouer la bienvenue.
+ */
+async function completerForfait(abonnementId: string, priceId: string | null, periodicite: string | null) {
+  if (!priceId && !periodicite) return
+  try {
+    await prisma.$executeRaw`
+      update public.cockpit_liveclub_jetons
+      set price_id = ${priceId}, periodicite = ${periodicite}
+      where abonnement_id = ${abonnementId} and usage = 'entree' and price_id is null`
+  } catch (err) {
+    console.warn(`[liveclub/bienvenue] forfait du jeton non pose : ${err instanceof Error ? err.message : String(err)}`)
+  }
 }
