@@ -261,9 +261,21 @@ export function lireSignalDuBouton(v: unknown, app: AppBouton): CleSignal | null
 export const CADENCE_CLE_MINUTES = 60
 /** 30 signaux par personne et par 24 heures glissantes. */
 export const SIGNAUX_PAR_JOUR = 30
-/** 3 personnes distinctes en 7 jours sur une cle = une carte a_trier. */
-export const SEUIL_PERSONNES = 3
+/**
+ * Le seuil par gravite (Brice, 24/11/2026, applique le 11/12) : 2 personnes distinctes en 7 jours sur une
+ * cle = une carte a_trier (au lieu de 3) ; 1 seule pour un signal qui BLOQUE un membre (video illisible,
+ * paiement refuse ; connexion et acces n'ont pas encore de cle). Reglable ici, et nulle part ailleurs
+ * (l'ecran du cockpit recopie ces deux chiffres dans SEUIL_SIGNAL pour son texte).
+ */
+export const SEUIL_PERSONNES = 2
+export const SEUIL_BLOQUANT = 1
+export const CLES_BLOQUANTES: readonly string[] = ['academie.video_illisible', 'site.paiement_refuse']
 export const SEUIL_JOURS = 7
+
+/** Le seuil d'une cle : 1 si elle bloque un membre, 2 sinon. */
+export function seuilDuSignal(cle: string): number {
+  return CLES_BLOQUANTES.includes(cle) ? SEUIL_BLOQUANT : SEUIL_PERSONNES
+}
 
 export type DecisionCadence = 'ecrire' | 'cadence_cle' | 'cadence_jour'
 
@@ -280,8 +292,8 @@ export function decisionCadence(o: { dejaCetteHeure: boolean; aujourdhui: number
  * son statut, est gardee telle quelle : rattachement, jamais de reouverture
  * (une carte refusee reste refusee).
  */
-export function decisionSeuil(o: { personnes7j: number; carteExiste: boolean }): 'rien' | 'rattacher' | 'creer' {
-  if (o.personnes7j < SEUIL_PERSONNES) return 'rien'
+export function decisionSeuil(o: { personnes7j: number; carteExiste: boolean; cle?: string }): 'rien' | 'rattacher' | 'creer' {
+  if (o.personnes7j < (o.cle ? seuilDuSignal(o.cle) : SEUIL_PERSONNES)) return 'rien'
   return o.carteExiste ? 'rattacher' : 'creer'
 }
 

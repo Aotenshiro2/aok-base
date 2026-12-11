@@ -29,7 +29,7 @@ import { erreurCourte, estTableAbsente } from './pur'
 import type { Depots } from './moteur'
 import { depotsServeur, noterBesoinsDuChat, noterBesoinsTelegram } from './serveur'
 import {
-  CADENCE_CLE_MINUTES, CORPS_SIGNAL_MAX_OCTETS, RE_PERSONNE, SEUIL_JOURS, SEUIL_PERSONNES,
+  CADENCE_CLE_MINUTES, CORPS_SIGNAL_MAX_OCTETS, RE_PERSONNE, SEUIL_JOURS, seuilDuSignal,
   appareilEmpreinte, besoinDeLimite, besoinDuSignal, contexteServeur, decisionCadence, decisionSeuil, echangeSensible,
   estRefusPolitique, jourEmpreinte, lireCorpsSignal, rienANoter, triLimites,
   type BilanLimites, type CleSignal, type Contexte, type SuiviLimites,
@@ -140,10 +140,10 @@ async function evaluerSeuil(cle: CleSignal): Promise<void> {
       select count(distinct s.personne)::int as n from public.besoin_signal s
       where s.cle = ${cle} and s.created_at > now() - ${SEUIL_JOURS}::int * interval '1 day'`
     const personnes7j = Number(l[0]?.n ?? 0)
-    if (personnes7j < SEUIL_PERSONNES) return
+    if (personnes7j < seuilDuSignal(cle)) return
     const depots = depotsServeur()
     const carte = await depots.carteParCle(cle)
-    if (decisionSeuil({ personnes7j, carteExiste: carte !== null }) === 'creer') await carteDuSignal(cle, depots)
+    if (decisionSeuil({ personnes7j, carteExiste: carte !== null, cle }) === 'creer') await carteDuSignal(cle, depots)
   } catch (err) {
     console.warn(`[besoins/signal] seuil non evalue : ${erreurCourte(err)}`)
   }

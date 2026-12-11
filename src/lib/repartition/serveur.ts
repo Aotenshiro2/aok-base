@@ -25,7 +25,7 @@ import {
   type Commission, type Cote, type Depense, type DepenseLives, type Litige, type NatureReglement, type Reglement, type Repartition,
   litigeDeLigne, phraseReglement,
   type TarifIntervenant, type TauxPartenaire, type TypeRepartition, type UniteIntervenant, type Vente,
-  NOM_COTE, PART_APPORTEUR_PCT, PART_BRICE_COMMUNE_PCT, bornesMois, centimes, cleIntervenant, commissionDuTaux, coteDuCompte, deMois,
+  NOM_COTE, PARTS_PROPRIETAIRE, PART_BRICE_COMMUNE_PCT, partProprietairePct, bornesMois, centimes, cleIntervenant, commissionDuTaux, coteDuCompte, deMois,
   depenseDesLives, etapeApresDepot, etapeApresMarquage,
   euros, glissementCommission, jourDuPaiement, jourParis, libelleDepenseLives, libelleJour, libelleLives, libelleMois,
   libelleTarif, libelleTaux, moisDe, moisParis, moisPrevuCommission, moisValide, partsCommission, pourcent,
@@ -547,7 +547,8 @@ export function repartitionEnEuros(r: Repartition) {
     // Les regles en clair, pour l'ecran du cockpit : son bundle est servi sans
     // session, il n'embarque donc aucune regle de partage (cockpit/CLAUDE.md).
     regles: {
-      partage: `Celui qui apporte la vente prend ${PART_APPORTEUR_PCT} %, l'autre ${100 - PART_APPORTEUR_PCT} %.`,
+      partage: `Le propriétaire du produit vendu prend ${partProprietairePct(r.mois)} %, l'autre ${100 - partProprietairePct(r.mois)} % (taux de ce mois-ci). `
+        + `Taux datés : ${PARTS_PROPRIETAIRE.map((p, i) => (i === 0 ? `${p.pct}/${100 - p.pct}` : `${p.pct}/${100 - p.pct} à partir de ${libelleMois(p.aPartirDu)}`)).join(', ')}.`,
       depense: `Une dépense commune se partage ${PART_BRICE_COMMUNE_PCT}/${100 - PART_BRICE_COMMUNE_PCT}, sauf part donnée. `
         + 'Rattachée à un côté ou à un produit, elle est déduite de ce côté avant son partage.',
       commission: "Une commission compte dans le mois où elle est reçue. Tant qu'elle ne l'est pas, elle glisse de mois en mois.",
@@ -555,7 +556,7 @@ export function repartitionEnEuros(r: Repartition) {
       litige: "Un paiement contesté et perdu sort du partage, avec ses frais de litige, du côté du Stripe qui l'avait encaissé, le mois où il est perdu. Un litige en cours ne change rien tant qu'il n'est pas perdu.",
       reglement: "Pendant le mois, les sommes s'accumulent : une dette (l'un doit une somme à l'autre, hors des ventes) ou une avance (l'un a donné de l'argent à l'autre). En fin de mois, celui qui doit paie le solde : le mois est réglé.",
     },
-    part_apporteur_pct: PART_APPORTEUR_PCT,
+    part_apporteur_pct: partProprietairePct(r.mois),
     parts: paire(r.parts),
     en_main: paire(r.enMain),
     reglements: { mel_vers_brice: versEuros(r.reglements.melVersBrice), brice_vers_mel: versEuros(r.reglements.briceVersMel) },
@@ -842,8 +843,9 @@ function phraseCommission(o: {
     + (o.nature === 'depot' ? ` si ${o.client} fait ses lots d'ici là, sinon elle glisse au mois suivant.` : '.')
   // (20/11) En dollars : aucun 70/30 a l'avance (il se fera sur les euros reçus).
   if (o.devise !== 'EUR') return `${debut} En dollars : le 70/30 se fera sur les euros réellement reçus, sans conversion.`
-  const parts = partsCommission(o.attendue)
-  return `${debut} Part de Mel : ${euros(parts.mel)}, part de Brice : ${euros(parts.brice)} (70/30, avant dépenses).`
+  const parts = partsCommission(o.attendue, prevu)
+  const pp = partProprietairePct(prevu)
+  return `${debut} Part de Mel : ${euros(parts.mel)}, part de Brice : ${euros(parts.brice)} (${pp}/${100 - pp}, avant dépenses).`
 }
 
 /**
@@ -1071,7 +1073,7 @@ export async function controlerActionRepartition(a: ActionAgent): Promise<Contro
       if (p.etat === 'recue') {
         // (20/11) Le recu est en euros (ce qui est arrive) : le 70/30 se fait dessus.
         const recue = centimes(p.montant) ?? 0
-        const parts = partsCommission(recue)
+        const parts = partsCommission(recue, p.le ? moisDe(String(p.le)) : moisParis(new Date()))
         complement += ` Reçue : ${euros(recue)}${devise !== 'EUR' ? ' (les euros arrivés sur le compte)' : ''}, part de Mel ${euros(parts.mel)}, part de Brice ${euros(parts.brice)}.`
       }
       if (regularisation && c.acces_id) complement += ` ${PHRASE_CARTE_REGULARISATION}`
@@ -1475,7 +1477,7 @@ async function executer(a: ActionAgent, posePar: string, acteur: string): Promis
     }
     if (etat === 'recue') {
       const recue = centimes(p.montant) ?? 0
-      const parts = partsCommission(recue)
+      const parts = partsCommission(recue, moisDe(le))
       // (20/11) Attendue en dollars : pas d'ecart calcule (deux devises, aucun taux).
       const deviseAttendue = deviseOuEuro(c.devise)
       const ecart = deviseAttendue === 'EUR' ? recue - (centimes(c.commission_attendue) ?? 0) : 0

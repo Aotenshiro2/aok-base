@@ -10,7 +10,8 @@
 //    Stripe de Brice (compte « aoknowledge »). Le compte d'un paiement est
 //    connu par cockpit_paiements.compte, pose par la collecte
 //    (collect_stripe.py, _compte de chaque charge).
-// 2. Celui qui apporte la vente prend 70 %, l'autre 30 %. Saro est hors
+// 2. Le proprietaire du produit (son cote) prend 70 %, l'autre 30 % ; 60/40
+//    a partir du 01/01/2027 (PARTS_PROPRIETAIRE, date par mois). Saro est hors
 //    calcul : il n'apparait nulle part ici.
 // 3. Base du partage d'une vente : encaisse - frais Stripe - remboursements.
 //    Un intervenant (Adrien...) ne prend rien sur les ventes : il touche une
@@ -62,8 +63,33 @@
 export type Cote = 'brice' | 'mel'
 export const COTES: readonly Cote[] = ['brice', 'mel']
 
-/** La part de celui qui apporte la vente (Brice, 08/10). L'autre prend le reste. */
-export const PART_APPORTEUR_PCT = 70
+/**
+ * LE SEUL ENDROIT A REGLER : la part du PROPRIETAIRE DU PRODUIT, datee par
+ * mois de Paris ('YYYY-MM'). L'autre cote prend le reste. Le cote proprietaire
+ * est celui du produit vendu (Stripe de Brice = cote Brice ; Stripe de Mel,
+ * commissions et affiliations = cote Mel), jamais celui qui apporte la vente
+ * (correction de Brice du 24/11/2026).
+ * - 70 % jusqu'au 31/12/2026 (regle du 08/10/2026) ;
+ * - 60 % a partir du 01/01/2027 (Brice, 24/11/2026 : « a partir de janvier,
+ *   avec Mel, on repasse sur du 60-40 »). Lecture « 60 % au proprietaire du
+ *   produit » : celle de l'Orchestre Marketing, pas encore confirmee mot pour
+ *   mot par Brice. Pour l'inverser ou la dater autrement, changer la ligne ici.
+ * Chaque mois garde le taux de sa periode : un changement AJOUTE une ligne,
+ * il ne recalcule jamais l'historique. Lignes triees par aPartirDu croissant.
+ */
+export const PARTS_PROPRIETAIRE: readonly { aPartirDu: string; pct: number }[] = [
+  { aPartirDu: '0000-01', pct: 70 },
+  { aPartirDu: '2027-01', pct: 60 },
+]
+
+/** La part du proprietaire du produit pour un mois 'YYYY-MM' (ou un jour 'YYYY-MM-DD'). */
+export function partProprietairePct(mois: string): number {
+  const m = mois.slice(0, 7)
+  let pct = PARTS_PROPRIETAIRE[0].pct
+  for (const p of PARTS_PROPRIETAIRE) if (p.aPartirDu <= m) pct = p.pct
+  return pct
+}
+
 /** Une depense commune sans repartition donnee. */
 export const PART_BRICE_COMMUNE_PCT = 50
 
@@ -73,9 +99,10 @@ export function autreCote(c: Cote): Cote {
   return c === 'brice' ? 'mel' : 'brice'
 }
 
-/** La part de Brice (en %) sur un flux d'un cote : 70 s'il l'a apporte, 30 sinon. */
-export function partBriceDuCote(c: Cote): number {
-  return c === 'brice' ? PART_APPORTEUR_PCT : 100 - PART_APPORTEUR_PCT
+/** La part de Brice (en %) sur un flux d'un cote au mois donne : la part du proprietaire si c'est son cote, le reste sinon. */
+export function partBriceDuCote(c: Cote, mois: string): number {
+  const p = partProprietairePct(mois)
+  return c === 'brice' ? p : 100 - p
 }
 
 /** Le cote d'un compte Stripe de cockpit_paiements.compte, ou null (PayPal, virement, inconnu). */
@@ -600,9 +627,9 @@ export function moisDeLaCommission(c: Pick<Commission, 'statut' | 'recueLe'>): s
   return c.statut === 'recue' && c.recueLe ? moisDe(c.recueLe) : null
 }
 
-/** Le partage d'une commission : cote Mel, donc 70 % Mel, 30 % Brice. */
-export function partsCommission(montant: number): Record<Cote, number> {
-  return partager(montant, partBriceDuCote('mel'))
+/** Le partage d'une commission au mois ou elle compte : cote Mel, donc 70 % Mel, 30 % Brice (60/40 a partir de 2027). */
+export function partsCommission(montant: number, mois: string): Record<Cote, number> {
+  return partager(montant, partBriceDuCote('mel', mois))
 }
 
 // ---------------------------------------------------------------------------
@@ -962,13 +989,13 @@ export function repartitionDuMois(e: EntreeRepartition): Repartition {
     const morceaux = [`${g.ventes.length} vente${g.ventes.length > 1 ? 's' : ''}`, `encaissé ${euros(encaisse)}`]
     if (rembourse) morceaux.push(`remboursé ${euros(rembourse)}`)
     morceaux.push(`frais Stripe ${euros(frais)}${inconnus ? ` (${inconnus} inconnus)` : ''}`)
-    const parts = partager(net, partBriceDuCote(g.cote))
+    const parts = partager(net, partBriceDuCote(g.cote, e.mois))
     lignes.push({
       genre: 'ventes',
       libelle: `${nomOffre(g.offreId)} (Stripe de ${NOM_COTE[g.cote]})`,
       phrase: `${nomOffre(g.offreId)} : ${NOM_COTE[g.cote]} a encaissé ${euros(net)} après frais Stripe`
         + `${rembourse ? ' et remboursements' : ''}. ${quiDoit(parts.brice - enMain.brice,
-        100 - PART_APPORTEUR_PCT)}.`,
+        100 - partProprietairePct(e.mois))}.`,
       cote: g.cote,
       enMain,
       parts,
@@ -998,13 +1025,13 @@ export function repartitionDuMois(e: EntreeRepartition): Repartition {
     cotes.mel.commissions += c.recue
     const enMain = zero()
     enMain[c.encaissePar] = c.recue
-    const parts = partsCommission(c.recue)
+    const parts = partsCommission(c.recue, e.mois)
     lignes.push({
       genre: 'commission',
       libelle: `Commission ${c.partenaire}${c.client ? `, ${c.client}` : ''}`,
       phrase: `Commission ${c.partenaire}${c.client ? ` (${c.client})` : ''} reçue par ${NOM_COTE[c.encaissePar]} : `
         + `${euros(c.recue)}. ${quiDoit(parts.brice - enMain.brice,
-        c.encaissePar === 'mel' ? 100 - PART_APPORTEUR_PCT : PART_APPORTEUR_PCT)}.`,
+        c.encaissePar === 'mel' ? 100 - partProprietairePct(e.mois) : partProprietairePct(e.mois))}.`,
       cote: 'mel',
       enMain,
       parts,
@@ -1033,7 +1060,7 @@ export function repartitionDuMois(e: EntreeRepartition): Repartition {
         deja.montant += d.montant
         parIntervenant.set(cle, deja)
       }
-      const parts = partager(-d.montant, partBriceDuCote(d.cote))
+      const parts = partager(-d.montant, partBriceDuCote(d.cote, e.mois))
       lignes.push({
         genre: 'depense',
         libelle: d.libelle,
@@ -1088,7 +1115,7 @@ export function repartitionDuMois(e: EntreeRepartition): Repartition {
     cotes[l.cote].litiges += perte
     const enMain = zero()
     enMain[l.cote] = -perte
-    const parts = partager(-perte, partBriceDuCote(l.cote))
+    const parts = partager(-perte, partBriceDuCote(l.cote, e.mois))
     const date = l.closLe
       ? `clos le ${libelleJour(l.closLe)}`
       : `daté de son ouverture le ${libelleJour(l.ouvertLe)}, Stripe ne datant pas la perte`

@@ -1340,17 +1340,24 @@ await bloc('signaux, corps et contexte : cle du serveur refusee, app de la cle, 
   assert.deepEqual(SP.contexteServeur('bot.agent_echec', { sujet: 'x' }), {})
 })
 
-await bloc('signaux, cadence et seuil : une fois par heure et par cle, 30 par jour, 3 personnes en 7 jours, carte existante jamais rouverte', async () => {
+await bloc('signaux, cadence et seuil : une fois par heure et par cle, 30 par jour, 2 personnes en 7 jours (1 si bloquant), carte existante jamais rouverte', async () => {
   assert.equal(SP.CADENCE_CLE_MINUTES, 60)
   assert.equal(SP.SIGNAUX_PAR_JOUR, 30)
-  assert.equal(SP.SEUIL_PERSONNES, 3)
+  assert.equal(SP.SEUIL_PERSONNES, 2)
+  assert.equal(SP.SEUIL_BLOQUANT, 1)
+  assert.equal(SP.seuilDuSignal('academie.video_illisible'), 1)
+  assert.equal(SP.seuilDuSignal('site.paiement_refuse'), 1)
+  assert.equal(SP.seuilDuSignal('journal.import_echec'), 2)
+  for (const k of SP.CLES_BLOQUANTES) assert.ok(SP.CLES_SIGNAUX.includes(k), k)
   assert.equal(SP.SEUIL_JOURS, 7)
   assert.equal(SP.decisionCadence({ dejaCetteHeure: false, aujourdhui: 0 }), 'ecrire')
   assert.equal(SP.decisionCadence({ dejaCetteHeure: true, aujourdhui: 0 }), 'cadence_cle')
   assert.equal(SP.decisionCadence({ dejaCetteHeure: false, aujourdhui: 29 }), 'ecrire')
   assert.equal(SP.decisionCadence({ dejaCetteHeure: false, aujourdhui: 30 }), 'cadence_jour')
-  assert.equal(SP.decisionSeuil({ personnes7j: 2, carteExiste: false }), 'rien')
-  assert.equal(SP.decisionSeuil({ personnes7j: 3, carteExiste: false }), 'creer')
+  assert.equal(SP.decisionSeuil({ personnes7j: 1, carteExiste: false }), 'rien')
+  assert.equal(SP.decisionSeuil({ personnes7j: 2, carteExiste: false }), 'creer')
+  assert.equal(SP.decisionSeuil({ personnes7j: 1, carteExiste: false, cle: 'academie.video_illisible' }), 'creer')
+  assert.equal(SP.decisionSeuil({ personnes7j: 1, carteExiste: false, cle: 'journal.import_echec' }), 'rien')
   assert.equal(SP.decisionSeuil({ personnes7j: 9, carteExiste: true }), 'rattacher')
   // La carte d'un signal : creee a_trier avec le titre FIXE et cree_par signal ; une carte deja la (meme refusee) gardee telle quelle.
   const d = fauxDepots()
@@ -1367,7 +1374,7 @@ await bloc('signaux, cadence et seuil : une fois par heure et par cle, 30 par jo
   assert.ok(i('pg_advisory_xact_lock(hashtextextended(${`besoins:signal:${personne}`}') < i('as heure') && i('as heure') < i('insert into public.besoin_signal'))
   assert.ok(i('insert into public.besoin_signal') < i('await evaluerSeuil(o.cle)'))
   assert.ok(!/update public\.besoin\b/.test(s), 'jamais de statut change par un signal')
-  assert.match(s, /if \(personnes7j < SEUIL_PERSONNES\) return/)
+  assert.match(s, /if \(personnes7j < seuilDuSignal\(cle\)\) return/)
   assert.ok(!/setInterval|setTimeout|cron/i.test(s), 'aucune minuterie')
 })
 

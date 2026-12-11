@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict'
 import {
-  euros, centimes, partager, arrondi, pourcent, partBriceDuCote, coteDuCompte, lireCote,
+  euros, centimes, partager, arrondi, pourcent, partBriceDuCote, partProprietairePct, coteDuCompte, lireCote,
   jourParis, moisParis, jourDuPaiement, moisSuivant, moisPrecedent, bornesMois, libelleMois, libelleJour,
   tarifsEnVigueur, tarifDuMois, depenseDesLives, libelleTarif, libelleLives, libelleDepenseLives, UNITES_INTERVENANT,
   tauxEnVigueur, commissionDuTaux, libelleTaux, calculerVente, venteDePaiement,
@@ -78,9 +78,24 @@ test('montants en centimes, euros lisibles sans espace insecable', () => {
   assert.equal(arrondi(2.5), 3)
 })
 
+test('bascule datee : 70/30 pour decembre 2026, 60/40 pour janvier 2027', () => {
+  const com = (jour) => ({ id: jour, partenaire: 'RaiseFx', client: 'm', le: jour, lotsFaitsLe: null, statut: 'recue', attendue: 10000, devise: 'EUR', recue: 10000, recueLe: jour, encaissePar: 'mel' })
+  const dec = repartitionDuMois({ mois: '2026-12', moisCourant: '2027-01', ventes: [], commissions: [com('2026-12-31')], depenses: [], reglements: [] })
+  const jan = repartitionDuMois({ mois: '2027-01', moisCourant: '2027-01', ventes: [], commissions: [com('2027-01-01')], depenses: [], reglements: [] })
+  assert.deepEqual(dec.lignes[0].parts, { brice: 3000, mel: 7000 })
+  assert.deepEqual(jan.lignes[0].parts, { brice: 4000, mel: 6000 })
+})
+
 test('partage 70/30 au centime pres, les deux parts font le tout', () => {
-  assert.equal(partBriceDuCote('brice'), 70)
-  assert.equal(partBriceDuCote('mel'), 30)
+  assert.equal(partBriceDuCote('brice', '2026-12'), 70)
+  assert.equal(partBriceDuCote('mel', '2026-12'), 30)
+  // 60/40 a partir du 01/01/2027, au proprietaire du produit (Brice, 24/11/2026)
+  assert.equal(partBriceDuCote('brice', '2027-01'), 60)
+  assert.equal(partBriceDuCote('mel', '2027-01'), 40)
+  assert.equal(partBriceDuCote('mel', '2027-06-15'), 40)
+  assert.equal(partProprietairePct('2026-12-31'), 70)
+  assert.equal(partProprietairePct('2027-01-01'), 60)
+  assert.deepEqual(partsCommission(25000, '2027-02'), { brice: 10000, mel: 15000 })
   assert.deepEqual(partager(1001, 30), { brice: 300, mel: 701 })
   assert.deepEqual(partager(-6000, 50), { brice: -3000, mel: -3000 })
   assert.deepEqual(partager(5, 50), { brice: 3, mel: 2 })
@@ -90,7 +105,7 @@ test('partage 70/30 au centime pres, les deux parts font le tout', () => {
       assert.equal(r.brice + r.mel, m)
     }
   }
-  assert.deepEqual(partsCommission(25000), { brice: 7500, mel: 17500 })
+  assert.deepEqual(partsCommission(25000, '2026-11'), { brice: 7500, mel: 17500 })
 })
 
 test('cotes et comptes Stripe', () => {
@@ -854,7 +869,7 @@ test('devise des depots : lue, gardee, jamais convertie, 70/30 sur les euros rec
   const recue = { ...usd, statut: 'recue', recue: 58648, recueLe: '2026-11-30' }
   const r2 = repartitionDuMois({ ...base, commissions: [recue] })
   assert.equal(r2.cotes.mel.commissions, 58648)
-  assert.deepEqual(r2.lignes[0].parts, partsCommission(58648))
+  assert.deepEqual(r2.lignes[0].parts, partsCommission(58648, '2026-11'))
   assert.match(r2.lignes[0].detail, /attendue 650 \$$/)
   assert.deepEqual(r2.commissions.attendues.dollars, { nb: 0, montant: 0 })
 
